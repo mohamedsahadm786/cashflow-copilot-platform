@@ -232,7 +232,8 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 | `customer_relationship` | `customer_id` (PK with tenant), `account_owner`, `crm_tier`, `open_opportunity_amount`, `sales_hold`, `synced_at` | From the CRM (phase 4.0). Empty when no CRM |
 | `invoices` | `customer_id`, `erp_id`, `number`, `issue_date`, `due_date`, `currency`, `total_amount`, `open_amount`, `status`, `erp_updated_at` | `UNIQUE(tenant_id, erp_id)`, `UNIQUE(tenant_id, number)`, `CHECK (open_amount BETWEEN 0 AND total_amount)` |
 | `invoice_lines` | `invoice_id`, `description`, `quantity`, `unit_price`, `vat_rate`, `line_total` | |
-| `e_invoice_status` | `invoice_id` or `credit_note_id`, `pint_ae_id`, `status` (`submitted`/`accepted`/`rejected`), `reason_code`, `reason_text`, `received_at`, `raw_object_key` | **Append-only history.** The latest row per document is the current status |
+| `e_invoice_status` | `invoice_id` or `credit_note_id`, `pint_ae_id`, `mls_code` (`AB` accepted / `AP` accepted + forwarding confirmed / `RE` rejected), `status` (`submitted`/`accepted`/`rejected`, derived from the code), `reason_code` (e.g. `BV`), `reason_text`, `received_at`, `raw_object_key` | **Append-only history.** The latest row per document is the current status. MLS is the **technical** status (did the file pass validation?), not payment (`docs/discovery/pint-ae-notes.md`) |
+| `invoice_responses` | `invoice_id`, `code` (`AB`/`IP`/`UQ`/`CA`/`RE`/`AP`/`PD`), `reason_code` (e.g. `PPD` = partly paid), `note`, `received_at` | **Optional** buyer business status, stored only if the ASP forwards it. `UQ` or a commercial `RE` → open a dispute; `PD` = payment *initiated*, used only as **matching evidence**, never as proof of payment |
 | `ar_tasks` | `kind` (`einvoice_rejected`/`manual_action`/`unmatched_cash`/`sales_hold`), `invoice_id`, `title`, `details`, `status` (`open`/`done`), `assignee_role` | The to-do list on Priya's screen |
 
 ### 5.4 Bank files and cash application
@@ -828,7 +829,7 @@ OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic c
 | # | Question | Decide in |
 |---|---|---|
 | 1 | ~~Demo tenant name~~ **Decided: Rimalcrest Distribution LLC.** Recheck the UAE trade-licence registers before publishing anything | 0.4 |
-| 2 | Does PINT AE carry any payment status, or only invoice acceptance (MLS)? | 0.3 |
+| 2 | ~~Payment status in PINT AE?~~ **Answered in 0.3:** MLS is technical only (AB/AP/RE). The optional Peppol Invoice Response has `PD` = payment *initiated*. **Bank matching stays the truth for "paid"** (`docs/discovery/pint-ae-notes.md`) | 0.3 |
 | 3 | Odoo version and API (XML-RPC vs JSON-RPC vs the newer JSON API) for the `erp` profile | 1.6 |
 | 4 | Embedding model (Qwen3-Embedding-0.6B vs BGE-M3) → fixes the vector dimension | 3.4 |
 | 5 | Which mailbox goes first in real life: Gmail (free to test) or M365 (what UAE companies use)? | 3.1 |
