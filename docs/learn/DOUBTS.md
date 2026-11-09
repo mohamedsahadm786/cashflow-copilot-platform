@@ -1218,3 +1218,22 @@ Then the matching steps (lesson 05c, Scene 4c):
 2. **Which invoices?** Combinations of **Al Noor's** open invoices that add up to the amount (45,000 + 33,500 = 78,500).
 3. **Evidence?** The remittance email says "0061 and 0063" → confidence goes up.
 4. **Ambiguous?** Two different combinations both equal 78,500, or the amount is short → **lower confidence → Priya decides**. The system never guesses silently.
+
+---
+
+## Doubt 38 (10 Nov 2026): "What is going on? What is the gh auth code, what is CI (does it run on GitHub itself?), and is `make` the same as make.com, like n8n?"
+
+| Thing | Plain meaning | Analogy |
+|---|---|---|
+| **git** | Saves snapshots of the code on the laptop | A save button with full history |
+| **GitHub** | A website that stores a copy of those snapshots online | Google Drive for code |
+| **`gh` + the login code** | GitHub's command-line tool. The one-time code (`567E-1E2A`) told GitHub "this laptop is allowed to act as mohamedsahadm786", so Claude can open PRs and read CI results from here | Logging into WhatsApp Web by scanning a code |
+| **Pull request (PR)** | "Please add these changes to `main`", with a page that shows the changes and the check results | Submitting homework for marking |
+| **CI** | On every push, **GitHub starts a fresh Linux machine on its own servers**, downloads our code, runs `make lint / typecheck / test` and the secret scan, then deletes the machine. Green ✅ = safe to merge, red ❌ = something broke | An automatic examiner who checks every submission |
+| **`make`** | **Not make.com.** A 40-year-old developer tool: the `Makefile` gives short names to long commands (`make check` = lint + types + tests). It runs on the laptop and in CI | Speed-dial for commands |
+
+**make.com vs make:** make.com (like n8n or Zapier) is a website for connecting apps with automations. `make` is a small program on the computer that runs our commands. Same name, unrelated things.
+
+**Why all this matters:** the laptop and GitHub run the **same** `make` commands, so if it passes here it passes there. CI catches mistakes before they reach `main`.
+
+**CI vs CD (deploying the upgraded app):** today we only have **CI** (checking). **CD**, which builds the app and ships it to the cloud automatically, comes in M6: GitHub Actions builds the image → registry (ECR) → ArgoCD updates the app.
