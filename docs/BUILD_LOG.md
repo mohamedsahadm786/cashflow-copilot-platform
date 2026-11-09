@@ -127,3 +127,43 @@
 **Blueprint/plan changes:** TOOLS.md got a "Pinned versions" table.
 
 **Interview line:** "Day one I set up a strict baseline: ruff with security rules, mypy strict, pytest, and pre-commit with gitleaks secret scanning, all locked through uv, so the same checks run on my laptop and in CI."
+
+## #002 · Phase 0.2 · GitHub + CI v1 · 10 Nov 2026
+
+**Goal:** every push and pull request runs the same checks as `make check` on GitHub, plus a secret scan of the whole history.
+
+**What we built:**
+- `.github/workflows/ci.yml` with two parallel jobs:
+  - **lint · types · tests:** `make install` (uv, from `uv.lock`, cached) → `make lint` → `make typecheck` → `make test`;
+  - **secret scan:** gitleaks over the **full git history** (`fetch-depth: 0`), the same version as the laptop hook.
+- Least-privilege token (`permissions: contents: read`); `concurrency` cancels outdated runs; job timeouts.
+- Actions pinned to **commit SHAs** with the version in a comment (`actions/checkout` v7.0.1, `astral-sh/setup-uv` v10.3.3).
+- Root `README.md` with the CI badge and a "start here" table.
+- Installed the GitHub CLI `gh` 2.103.3 (`winget install GitHub.cli`); the user logged in with `gh auth login --web`.
+
+**Decisions made (and why):**
+- The proof failure was a **broken test**, not a lint error. Local pre-commit hooks run lint and types but not tests, so a broken test gets past `git commit` and only CI catches it. That also avoided skipping the hooks with `--no-verify`.
+- PRs are **squash-merged**: one clean commit on `main`; the PR page keeps the red → green history.
+- **Branch protection can't be enabled.** GitHub answered `403: Upgrade to GitHub Pro or make this repository public to enable this feature.` House rule instead: code changes go through a PR and are merged only when CI is green. Small bookkeeping commits (checkpoint, log) go straight to `main`, where CI still runs.
+
+**Problems → cause → fix:**
+1. Symptom: both jobs failed in ~4 s: `Unable to resolve action astral-sh/setup-uv@v10, unable to find version v10`.
+   Cause: setup-uv publishes only full version tags (`v10.3.3`), not a moving major tag `v10` (actions/checkout does have `v7`).
+   Fix: pinned both actions to the commit SHA of their exact release tag, which is safer anyway (a tag can be moved, a SHA can't).
+   Lesson: check what tags an action really publishes (`git ls-remote --tags`) instead of assuming `@vN` exists.
+2. Symptom: the GitHub MCP tool returned `Not Found` for the private repo.
+   Cause: its token isn't authorised for this account's private repos.
+   Fix: installed `gh` and logged in as the user.
+
+**Findings / lessons:**
+- The GitHub-hosted runner is Ubuntu 26.04. The Makefile commands work unchanged there, which proves the "same commands on the laptop and in CI" design.
+- A full install + lint + types + tests run takes ~12 s thanks to the uv cache.
+
+**Proof:** PR #1 https://github.com/mohamedsahadm786/cashflow-copilot-platform/pull/1:
+- run 42683561750: **red**, `FAILED tests/unit/test_ci_demo.py::test_ci_catches_a_broken_test — 1 failed, 2 passed`;
+- run 42683806626: **green** (both jobs pass);
+- squash-merged as `97330f2`.
+
+**Blueprint/plan changes:** TOOLS.md pins `gh` and the action versions. The BUILD_GUIDE 0.2 step "protect main" is replaced by the house rule above.
+
+**Interview line:** "CI runs the exact same make targets as my laptop, scans the full git history for secrets, uses a read-only token and SHA-pinned actions. I proved it works by pushing a deliberately broken test and watching the PR go red."

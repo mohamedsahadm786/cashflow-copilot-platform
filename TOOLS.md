@@ -18,6 +18,9 @@
 | pre-commit | 4.7.0 | 0.1 |
 | pre-commit-hooks | v6.0.0 | 0.1 |
 | gitleaks | v8.30.0 | 0.1 |
+| GitHub CLI `gh` (laptop) | 2.103.3 | 0.2 |
+| actions/checkout | v7.0.1 (SHA-pinned) | 0.2 |
+| astral-sh/setup-uv | v10.3.3 (SHA-pinned) | 0.2 |
 | Docker (laptop) | 29.2.0 | (0.6) |
 | Node (laptop) | 22.19.0 | (1.9) |
 

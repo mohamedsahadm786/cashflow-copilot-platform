@@ -150,7 +150,7 @@ Legend: ✍️ = you write the first draft · 🧪 = test(s) · 📌 = proof · 
 #### 0.2 GitHub + CI v1
 1. Create the repository; push `main`.
 2. `.github/workflows/ci.yml`: checkout → set up uv (with cache) → `uv sync --frozen` → lint → typecheck → test.
-3. Protect `main`: PRs only, CI must pass.
+3. ~~Protect `main`~~: not possible on a free **private** repo (GitHub 403). House rule: code goes through a PR and is merged only on green CI (BUILD_LOG #002).
 4. Add the CI badge to a minimal `README.md`.
 5. 📌 A green badge + a PR that went red on purpose (a lint error), then green.
 6. 🧠 "What does your CI check, and why does it run on PRs?"

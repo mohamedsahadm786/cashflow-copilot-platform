@@ -13,9 +13,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M0: Foundation and data repair |
-| **Current phase** | 0.2 GitHub + CI v1: **not started** (0.1 ✅ done) |
-| **Last finished step** | Phase 0.1 repo init (BUILD_LOG #001) |
-| **Next step** | Phase 0.2: `.github/workflows/ci.yml`, push, protect `main` |
+| **Current phase** | 0.3 Verify the PINT AE spec: **not started** (0.1 ✅, 0.2 ✅) |
+| **Last finished step** | Phase 0.2 CI v1, PR #1 merged as `97330f2` (BUILD_LOG #002) |
+| **Next step** | Phase 0.3: research the official PINT AE spec + MoF/FTA pages → `docs/discovery/pint-ae-notes.md` |
 | **Waiting on** | Nothing: continue with 0.2 |
 | **Last updated** | 10 Nov 2026 |
 
@@ -34,12 +34,12 @@
 | Git repository | ✅ `main`, remote = private `cashflow-copilot-platform` |
 | `backend/` / `.venv` | ✅ created (Python 3.13.7) |
 | Docker Compose stack | ❌ none yet (phase 0.6) |
-| Known missing tools | `gh` only (make installed; pre-commit is a dev dependency) |
+| Tools | make 4.4.1, gh 2.103.3 (logged in as mohamedsahadm786; full path `C:\Program Files\GitHub CLI\gh.exe` until a new terminal is opened) |
 | Running containers for this project | none |
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
-| M0 | 0.1 ✅ · 0.2 ⬜ · 0.3 ⬜ · 0.4 ⬜ · 0.5 ⬜ · 0.6 ⬜ |
+| M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ⬜ · 0.4 ⬜ · 0.5 ⬜ · 0.6 ⬜ |
 |---|---|
 | **M1** | 1.1 ⬜ · 1.2 ⬜ · 1.3 ⬜ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
@@ -64,7 +64,7 @@
 0.1 step 9 ✅ .env.example
 0.1 step 10 ✅ make check green; BUILD_LOG #001; first commit + push
 ```
-**Phase 0.1 DONE.** Next: phase 0.2 (CI on GitHub Actions + branch protection).
+**Phase 0.1 DONE. Phase 0.2 DONE** (CI green; branch protection impossible on a free private repo → house rule: code via PR, merge only on green CI).
 ```
 ```
 Note: `make` is at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ezwinports.make_…\bin`; it's on the user PATH for **new** terminals.
