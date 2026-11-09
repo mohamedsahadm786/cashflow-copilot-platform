@@ -167,3 +167,32 @@
 **Blueprint/plan changes:** TOOLS.md pins `gh` and the action versions. The BUILD_GUIDE 0.2 step "protect main" is replaced by the house rule above.
 
 **Interview line:** "CI runs the exact same make targets as my laptop, scans the full git history for secrets, uses a read-only token and SHA-pinned actions. I proved it works by pushing a deliberately broken test and watching the PR go red."
+
+## #003 · Phase 0.3 · Verify the PINT AE spec · 10 Nov 2026
+
+**Goal:** find out what UAE e-invoicing really gives us. Above all: does it tell us when an invoice is **paid**?
+
+**What we built:** `docs/discovery/pint-ae-notes.md` (the two status layers, the 5-corner flow, code lists, the fields we'll parse, the timeline, sources with confidence marks). BLUEPRINT §5.3 and §22 Q2 updated.
+
+**Decisions made (and why):**
+- `e_invoice_status` stores the real **MLS code** (AB/AP/RE + reason such as BV), not just accepted/rejected.
+- New optional `invoice_responses` table for buyer business codes (UQ/CA/RE/AP/PD), because the UAE doesn't clearly mandate them; we use them when an ASP forwards them.
+- `PD` is treated as **evidence**, never proof: Peppol defines it as payment *initiated*, not money received.
+
+**Problems → cause → fix:**
+1. Symptom: early sources said "MLS status" and "paid" in the same breath.
+   Cause: two different Peppol messages: MLS (technical, mandated) vs Invoice Response (business, optional).
+   Fix: read the official Peppol code list (UNCL4343 subset) and the MLS profile separately; documented the difference in a table.
+2. Symptom: sources disagree on the PINT AE version (1.0.1 vs 1.0.4), field counts and the ASP deadline (31 Jul vs 30 Oct 2026).
+   Cause: the mandate changed (ministerial amendment), and most sources are vendor blogs.
+   Fix: confidence marks on each claim; recheck against the MoF/FTA PDFs in phase 4.3.
+
+**Findings / lessons:**
+- **The product thesis holds:** e-invoicing does not tell the seller "money received". Cash application from bank statements is still needed, and e-invoicing adds rejection and dispute signals on top.
+- **Timing:** the mid-market (< AED 50M) must appoint an ASP by 31 Mar 2027 and go live 1 Jul 2027, so they're shopping now, which is our ASP/partner channel window.
+
+**Proof:** `docs/discovery/pint-ae-notes.md`, with 13 linked sources.
+
+**Blueprint/plan changes:** BLUEPRINT §5.3 (`e_invoice_status.mls_code`, new `invoice_responses`), §22 Q2 answered.
+
+**Interview line:** "I checked the Peppol specs before building. The UAE's mandated status is message-level only, AB/AP/RE. Payment, if it comes at all, is an optional buyer response meaning 'initiated'. So bank reconciliation stays the source of truth, and e-invoice signals feed it as evidence."
