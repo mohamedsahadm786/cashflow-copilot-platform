@@ -1,0 +1,29 @@
+# INTERVIEW_PREP.md
+
+Filled in as phases complete. Every answer should cite real numbers from this project (eval scores, costs, latencies, drill results). Write each answer in your own words: you must be able to say it without notes.
+
+## The 10 questions this project will attract (research H)
+1. **Why Kafka?** What breaks with a Postgres outbox alone, and at what volume do you need Kafka? *(after phase 7.5)*
+2. **A poison message arrives at 2am.** Walk through idempotency, retries and the DLQ. *(after 5.3, 5.5)*
+3. **Why Kubernetes instead of ECS or Compose?** What did it cost in operations? *(after 6.2, 6.9)*
+4. **What is the cost per tenant per month?** Where is the vLLM vs API break-even? *(after 6.9, 8.3)*
+5. **How do you know the dispute agent is right?** Show the eval set and a regression you caught. *(after 2.6, 3.6)*
+6. **How is tenant isolation enforced?** What happens if the middleware is bypassed? *(after 1.3)*
+7. **What are your RPO and RTO?** Have you restored a backup? *(after 6.8)*
+8. **The schema is wrong and you can't migrate for 6 months.** What do you do? *(practise after 1.2)*
+9. **What would you delete to ship in two weeks?** *(any time; see the ADR removal triggers)*
+10. **Which parts did AI write?** Explain the trickiest one without looking. *(every phase)*
+
+## Per-ADR "why" answers
+One short paragraph per ADR in `docs/DECISIONS.md`, written after building it.
+
+## Answers drafted during the course
+- **"Your ERP already has customer contacts. Why integrate a CRM too?"** The ERP knows *who to bill*; the CRM knows *the relationship*: account owner, tier, and whether Sales is closing a new deal right now. Dunning tone and timing depend on that. Example: a firm reminder to a customer with an AED 2M deal in negotiation is paused and routed to the account owner (a "sales hold"). The product still runs without a CRM, because many mid-market firms don't have one (ADR-021).
+- **"Did you self-host the model or use an API?"** Both, on purpose. Day to day the gateway calls APIs: cheaper at low volume, better quality, nothing idle. Self-hosted vLLM is a residency tier for regulated tenants; I measured where it breaks even (phase 8.3) and turned it off after each benchmark (ADR-014).
+
+## FDE decomposition practice
+Practise breaking vague customer problems into parts, using this project's domain:
+- "Our DSO went up 15 days this quarter. Fix it."
+- "We're moving from Tally to SAP B1 next month; keep collections running."
+- "Our bank changed its statement format overnight."
+- "The CFO wants AI to send reminders automatically. Should we?"

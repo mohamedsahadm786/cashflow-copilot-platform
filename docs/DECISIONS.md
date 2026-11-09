@@ -1,0 +1,267 @@
+# Architecture Decision Records (ADRs)
+
+Each record covers one decision: the context, the choice, the alternatives considered, the consequences, and the **removal trigger** (what would make us undo it).
+Interviewers will ask "why X?" about every component. The answer is here.
+
+Status values: `Accepted`, `Proposed`, `Superseded`.
+
+---
+
+## ADR-001: Product concept, an e-invoicing-native AR cash layer
+- **Status:** Accepted (1 Nov 2026)
+- **Context:**
+  - UAE e-invoicing goes live in 2027.
+  - Late payment is widespread (58%) and DSO is about 81 days.
+  - Five concepts were scored (research E).
+- **Decision:** Build receivables, cash application, disputes and collections on top of e-invoice and bank data. Sell through ASPs and ERP partners. See `docs/CONCEPT.md`.
+- **Alternatives:**
+  - A sovereign LLM gateway (absorbed as our deployment layer).
+  - Healthcare claims (needs too much domain expertise).
+  - AML/KYC (small buyers, little funding).
+  - Customs documents (crowded).
+- **Removal trigger:** Track B interviews (10 controllers, 2 ASPs) show no willingness to pay, or show that AR is already bundled by their ERP or ASP.
+
+## ADR-002: Python FastAPI monolith with clear modules, not microservices
+- **Status:** Accepted
+- **Decision:**
+  - One backend codebase (`backend/`) with internal modules: connectors, ledger, cash, disputes, collections, llm, mcp.
+  - It runs as separate **processes**: API, Temporal workers, consumers.
+  - It deploys as several Kubernetes Deployments built from the same image.
+- **Why:** One person can't operate 10 services. Separate processes still give independent scaling, which is the part interviewers care about.
+- **Alternatives:** Microservices per domain (resume-driven, research H), or Go for the hot paths.
+- **Removal trigger:** One module needs a different scaling profile or language. The first candidate is bank-file ingestion written in Go (backend posts use Go 50% of the time, research G). That would be its own ADR.
+
+## ADR-003: Postgres as the system of record, with pgvector, RLS and JSONB
+- **Status:** Accepted
+- **Decision:** Postgres 16+ holds everything transactional:
+  - pgvector for similarity search
+  - Postgres full-text search for hybrid retrieval
+  - JSONB for raw payloads and agent traces
+  - Row-Level Security for tenant isolation
+- **Alternatives:** Qdrant, MongoDB, Neo4j. All three were dropped. Each added a separate tenancy model and something extra to operate, for under 10M vectors and plainly relational data.
+- **Removal trigger:** Vectors exceed about 20M per tenant, or p95 vector-query latency exceeds 150 ms after tuning. Then evaluate pgvectorscale first, Qdrant second.
+
+## ADR-004: Multi-tenancy uses a pool model plus RLS, with a silo option
+- **Status:** Accepted
+- **Decision:**
+  - Shared SaaS uses a shared database. Every row has a `tenant_id`, enforced by RLS: `SET app.tenant_id` per transaction, and policies on every table.
+  - **Silo (BYOC)** = the same Helm chart installed as a dedicated deployment in the customer's own cloud.
+- **Why:** The pool model is cheap and scales to many tenants. The silo model answers residency and regulated buyers. Both run identical code.
+- **Must prove:** a test that bypasses the application layer and shows RLS still blocks cross-tenant reads (interview question 6).
+
+## ADR-005: Temporal for long-running workflows; drop Celery
+- **Status:** Accepted
+- **Context:** Collections cycles and dispute approvals wait days for humans, must survive crashes, and need timers and escalation.
+- **Decision:**
+  - Temporal handles workflows, schedules (ERP sync, bank pulls) and retries.
+  - Locally, run `temporal server start-dev`, a single binary that is light on RAM.
+  - In the cluster, use the Temporal Helm chart backed by Postgres.
+- **Alternatives:**
+  - DBOS: lighter and Postgres-native, but weaker resume signal.
+  - Celery: has no durable waits and no human-in-the-loop support.
+  - Inngest/Restate: credible, but less common.
+- **Removal trigger:** The operating cost of Temporal exceeds its value for the number of workflows we actually run (fewer than 1,000 active workflows a day in production would make DBOS the better fit).
+
+## ADR-006: Transactional outbox, then Debezium, then Kafka; keep a Postgres-only mode
+- **Status:** Accepted
+- **Context:** Financial events ("payment applied", "credit note issued") must never be lost or duplicated, must be replayable for audit, and fan out to several consumers (ERP writer, analytics, audit, notifications).
+- **Decision:**
+  - Business code writes the event to an `outbox` table **in the same transaction** as the data change.
+  - Debezium (Kafka Connect) streams the outbox into Kafka topics.
+  - Consumers are idempotent: an `inbox` table is keyed on `event_id`, failed messages go to a dead-letter topic (DLQ), and retries use backoff.
+  - **`EVENTS_BACKEND=postgres`** switches to a simple outbox poller with no Kafka. The core profile uses it.
+- **Honest scale note:** AR volume (thousands of events a day per tenant) does not require Kafka. Kafka earns its place through:
+  - (1) replay for audit and backfills
+  - (2) fan-out to independent consumers
+  - (3) feeding the lakehouse
+  - (4) headroom
+  - The load test (phase 7.5) measures the point at which the Postgres poller falls behind.
+- **Alternatives:** A Postgres queue (pgmq) only, Redis Streams, or Redpanda. Managed MSK / Event Hubs cost too much for demos.
+- **Removal trigger:** If the measured fan-out needs stay at 2 or fewer consumers, run Postgres-only in shared SaaS and keep Kafka for BYOC tenants that ask for it.
+
+## ADR-007: LLM gateway with residency tiers
+- **Status:** Accepted
+- **Decision:**
+  - Every model call goes through `backend/src/cashflow/llm/gateway.py`.
+  - It routes by **task class** (extract / classify / reason / draft) and by the **tenant's residency tier**:
+
+| Tier | Providers | For |
+|---|---|---|
+| `global` | Anthropic API, OpenAI API | Default SaaS tenants |
+| `uae_managed` | Azure OpenAI UAE North (Regional deployments), Core42 Compass, OCI GenAI Abu Dhabi | UAE-resident tenants |
+| `uae_selfhosted` | vLLM inside the tenant's or our UAE cluster | Regulated tenants (banks, government) |
+
+  - The gateway also handles:
+    - provider prompt caching
+    - per-tenant token and cost metering
+    - circuit breakers with fallback *within the same tier only*
+    - OpenTelemetry GenAI spans
+    - recording and replay for tests
+- **Why:** Residency is a real buyer question. Claude is not available in-country (Bedrock me-central-1 is global inference only; the Anthropic API offers only us/global). Research F(a).
+- **Rule:** A tenant's data never falls back to a provider outside its tier.
+
+## ADR-008: Defending against prompt injection with quarantined extraction
+- **Status:** Accepted
+- **Context:** Customer emails are untrusted input. OWASP's top agentic risk (ASI01) is goal hijack.
+- **Decision:**
+  1. **Quarantined extractor:** an LLM call with *no tools* and *no access to tenant data* turns the email into a typed schema (invoice refs, amounts, claim type, quoted text). The output is validated with Pydantic.
+  2. **Privileged agent:** sees only the validated fields, never the raw email text, when it chooses tools.
+  3. **Recipient allowlist:** outbound email goes only to known customer contacts.
+  4. **Approval gates:** every send and every payment application below the threshold needs a human approval with the right role.
+  5. **Hash-chained, append-only audit log** of every tool call and approval.
+  6. **A red-team suite in CI** (promptfoo) of injection emails. Any regression fails the build.
+- **Alternatives:** Output filtering only (Guardrails AI). Kept as an extra layer for PII and schema checks, not as the defence itself.
+
+## ADR-009: Retrieval uses PageIndex for contracts and hybrid pgvector + FTS for past cases
+- **Status:** Accepted
+- **Decision:**
+  - MSA and policy PDFs: PageIndex tree navigation (structured, section-numbered documents).
+  - Past disputes and emails: hybrid search (BM25-style Postgres FTS + pgvector), reranked.
+  - Multilingual embeddings: Qwen3-Embedding-0.6B or BGE-M3, which run on CPU.
+- **Dropped:** GraphRAG/Neo4j. Parent and subsidiary exposure is a recursive SQL CTE.
+- **Must prove:** retrieval metrics on our own eval set, including Arabic queries.
+
+## ADR-010: Evals are part of the product
+- **Status:** Accepted
+- **Decision:**
+  - A golden set per agent, growing to 200–500 cases:
+    - cash matching: precision/recall at the auto-apply threshold
+    - disputes: classification accuracy plus recommendation correctness
+    - dunning: rubric pass rate
+  - Failure categories come from reading traces (error analysis).
+  - LLM judges are calibrated against my own labels (Cohen's kappa ≥ 0.7, or the judge is not trusted).
+  - CI fails on regression.
+  - Online evals run on sampled production traces in Langfuse.
+  - Cost and latency are reported next to quality.
+- **Tools:** pytest-based harness, promptfoo for red-teaming, Ragas for retrieval metrics, Langfuse.
+
+## ADR-011: Kubernetes with Helm and ArgoCD for deployment; Compose for development
+- **Status:** Accepted
+- **Decision:**
+  - One Helm umbrella chart (`deploy/helm/cashflow`).
+  - ArgoCD app-of-apps for GitOps.
+  - k3d locally for platform work.
+  - EKS (AWS) and AKS (Azure) in the cloud.
+  - Docker Compose stays the everyday dev path and runs without Kubernetes.
+- **Why:** BYOC means installing into many clusters identically (ADR-004).
+- **Alternatives:** ECS Fargate. It is simpler and would be the right choice for a SaaS-only company, but it doesn't install into a customer's Azure cloud.
+- **Removal trigger:** BYOC is dropped after Track B validation. Then move shared SaaS to ECS Fargate and say so in the case study.
+
+## ADR-012: Terraform for AWS me-central-1 (full) and Azure UAE North (DR/BYOC)
+- **Status:** Accepted
+- **Decision:** Terraform modules with remote state and locking. `terraform plan` runs on PRs; apply is manual and approved.
+
+| | AWS me-central-1 (primary) | Azure UAE North (DR + BYOC proof) |
+|---|---|---|
+| Network | VPC | VNet |
+| Cluster | EKS + Karpenter | AKS |
+| Database | RDS Postgres | Postgres Flexible Server |
+| Storage | S3 | Blob |
+| Secrets/keys | KMS, Secrets Manager | Key Vault |
+| Images | ECR | — |
+| CI access | IAM roles for GitHub OIDC | — |
+
+- **DR (amended 9 Nov 2026):**
+  - RDS automated backups + PITR protect against mistakes inside AWS.
+  - For a region outage: an hourly `pg_dump` CronJob → S3 → replicated to Azure Blob → restore drill into Postgres Flexible Server, with RPO/RTO measured.
+  - Stretch: logical replication RDS → Azure over a site-to-site VPN (RPO in seconds; caveats: DDL and sequences aren't replicated).
+  - *Amendment reason:* the original plan said WAL-G/pgBackRest, which **cannot run against RDS** (there's no WAL or filesystem access). Those tools stay reserved for self-run Postgres (e.g. a BYOC customer on CloudNativePG).
+- **Cost discipline:** apply, demo, then destroy. Budgets and alerts. No resource lives longer than a demo session unless stated.
+- **Why both clouds:** the March 2026 me-central-1 outage (research F(b)), the 29/30 AWS–Azure split in UAE job posts (G), and Azure dominance in government and banking.
+
+## ADR-013: Supply-chain security in CI
+- **Status:** Accepted
+- **Decision:** GitHub Actions with:
+  - OIDC to AWS and Azure (no stored keys)
+  - lint, type-check, tests and the eval gate
+  - image build, Trivy scan, a Syft SBOM and cosign signing
+  - Kyverno policy in the cluster: only signed images from our registry are admitted
+  - `terraform plan` posted on the PR
+- **Why:** Finance buyers' security questionnaires ask for exactly this (SOC 2-style).
+
+## ADR-014: Self-hosted inference with vLLM, scale-to-zero
+- **Status:** Accepted
+- **Decision:**
+  - vLLM production-stack Helm chart on a GPU node pool managed by Karpenter (AWS) and scaled to zero by KEDA when idle.
+  - Model: an Arabic-capable open-weight model of about 7–8B parameters, quantised to fit a single L4 GPU.
+  - Started only for demos and benchmarks.
+- **Must prove:** benchmark vs the API on the same eval set (quality, p50/p95 latency, cost per 1,000 tasks) and the **break-even token volume**.
+- **Removal trigger:** None for BYOC regulated tiers. For shared SaaS it's never on by default.
+- **Rejected for this scale:** llm-d disaggregation and NVIDIA Dynamo (padding at one GPU).
+- **Amendment (5 Nov 2026, replaces 4 Nov): the employer's vLLM endpoint as a client-only extra.**
+  - **Priority is unchanged:** API providers (`global`, `uae_managed`) and the cloud are primary. The cloud GPU session (phase 8.2b) is the main self-hosting proof.
+  - The user's employer already runs vLLM serving a Qwen model on a 2× RTX PRO 6000 Blackwell Max-Q server (96 GB each). The employer knows and supports the user using it.
+  - **We are only a client.** The gateway gets an `onprem_vllm` provider (OpenAI-compatible API) in the `uae_selfhosted` tier, used for benchmarks and evals (phase 8.2a).
+  - **Hard rules:**
+    - **The server stays clean:** no project code, files, containers, models, adapters or data are copied to or left on it.
+    - Synthetic data only.
+    - Access through a private tunnel only.
+    - Respect the employer's load: small, scheduled benchmark runs.
+  - The LoRA fine-tune (ADR-019) therefore runs on Colab or a cloud GPU, not on this server.
+
+## ADR-015: REST + OpenAPI + SSE; drop GraphQL
+- **Status:** Accepted
+- **Decision:**
+  - FastAPI REST with an OpenAPI spec.
+  - A generated TypeScript client.
+  - Server-Sent Events (SSE) for agent progress and live queues.
+  - Webhooks are HMAC-verified.
+- **Why:** There is one first-party frontend, and GraphQL added a schema layer with no client that needs it.
+
+## ADR-016: Frontend is React 19 + Vite + TanStack Router/Query + Tailwind
+- **Status:** Accepted
+- **Why:** A single-page dashboard app with no SEO needs. TypeScript appears in 67% of FDE posts.
+
+## ADR-017: Auth uses its own JWT/RBAC, with OIDC SSO (Entra ID, Google)
+- **Status:** Accepted
+- **Decision:**
+  - Short-lived access JWT.
+  - Rotating refresh token in an httpOnly cookie, stored hashed.
+  - RBAC roles: `platform_admin`, `platform_support`, `tenant_admin`, `controller`, `analyst`, `viewer`.
+  - **Amount-based approval limits** per role, configured per tenant.
+  - SSO through OIDC with Microsoft Entra ID (UAE enterprises run Microsoft 365) and Google.
+- **Alternatives:** Keycloak (another heavy service), or Auth0/Clerk (data leaves the region).
+
+## ADR-018: Lakehouse (thin) uses Kafka, Iceberg on S3/MinIO, dbt and DuckDB
+- **Status:** Proposed (milestone 7)
+- **Decision:**
+  - The Iceberg sink connector writes the events topics into Iceberg tables.
+  - dbt-duckdb models produce aging, DSO and cash-forecast marts.
+  - The marts are shown in the app.
+- **Honest label:** analytics extensibility, not a scale requirement.
+- **Rejected:** Spark/Databricks (data volume is too small), and Airflow (Temporal schedules cover orchestration; Airflow could be added as a separate data-engineering exercise).
+
+## ADR-019: Bilingual dunning fine-tune with a pre-registered success bar
+- **Status:** Proposed (milestone 8)
+- **Decision:**
+  - LoRA fine-tune of an Arabic-capable open model on rubric-scored bilingual dunning pairs.
+  - Compare on a blind judge panel (calibrated judge plus my labels) against a frontier model with a good prompt.
+  - **Ship it only if** quality is within 2 points of the frontier model **and** cost per 1,000 emails is at least 5× lower when self-hosted. The result is published either way.
+- **Replaces:** DPO on Llama 3.1 8B (stale model; the existing data has templated diversity).
+
+## ADR-020: Observability uses OpenTelemetry into Prometheus, Loki, Tempo and Grafana, plus Langfuse
+- **Status:** Accepted
+- **Decision:**
+  - OTel SDK (with GenAI semantic conventions) sends to the OTel Collector, which fans out to:
+    - Prometheus for metrics
+    - Loki for logs
+    - Tempo for traces
+  - Langfuse holds LLM traces, evals and cost.
+  - Grafana dashboards:
+    - SLOs
+    - agent quality
+    - cost per tenant
+    - queue and consumer lag
+- **Dropped:** Jaeger (Tempo keeps it all in one Grafana stack).
+
+## ADR-021: CRM connector (Salesforce) as a planned integration, not a requirement
+- **Status:** Accepted (3 Nov 2026; phase 4.0). Replaces "CRM optional" in earlier docs.
+- **Context:** Collections tone depends on the relationship: account owner, customer tier and any open deal. The ERP holds billing contacts but not these. Many UAE mid-market firms have no CRM, so we cannot require one.
+- **Decision:**
+  - A Salesforce connector behind the same `Connector` interface as Odoo (OAuth, REST/SOQL, idempotent sync).
+  - It pulls account owner, tier, contact roles and open opportunities into `customer_relationship`.
+  - An open opportunity above a tenant-set amount creates a **sales hold**: dunning pauses until the account owner approves.
+  - Billing contacts still come from the ERP; the CRM never decides who gets an invoice reminder by itself.
+- **Must prove:** the core profile runs with the CRM switched off; a sales-hold case appears in the queue.
+- **Alternatives:** HubSpot free CRM (smaller UAE footprint), Odoo's built-in CRM module (same system as the ERP, so it proves nothing about a second connector), Dynamics 365 Sales (no free builder tier).
+- **Removal trigger:** if discovery (Track B) shows no target customer uses a CRM for AR-relevant data, keep the connector interface and drop the Salesforce implementation.

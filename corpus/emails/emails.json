@@ -1,0 +1,714 @@
+[
+  {
+    "id": 1,
+    "from": "priya.nair@techmart-uae.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment Confirmation – INV-2026-0008 | AED 42,387.00",
+    "body": "Dear AR Team,\n\nPlease be advised that payment for invoice INV-2026-0008 in the amount of AED 42,387.00 has been processed today via bank transfer from our Emirates NBD account.\n\nSWIFT Reference: ENBD2604280047\nValue Date: 28 April 2026\nBeneficiary: Al Futtaim Distribution LLC\n\nKindly confirm receipt and update your records accordingly. Please do not hesitate to contact me should there be any discrepancy.\n\nBest regards,\nPriya Nair\nFinance Officer\nTechMart Electronics LLC\npriya.nair@techmart-uae.example.com\n+971 55 218 7702",
+    "date": "2026-04-27T10:15:00+04:00",
+    "thread_id": "thread-001",
+    "customer_code": "techmart",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0008"
+    ]
+  },
+  {
+    "id": 2,
+    "from": "ravi.patel@gulfstars-trading.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Re: Payment – INV-2026-0015 – Gulf Stars Trading",
+    "body": "Dear Team,\n\nFurther to our earlier conversation with your collections team, I am pleased to confirm that we have released payment for invoice INV-2026-0015 (AED 63,680.00) as of today.\n\nTransfer details:\n  Bank: Mashreq Bank\n  Reference: MASH260428009\n  Amount: AED 63,680.00\n  Invoice: INV-2026-0015\n\nWe apologise for the slight delay — our finance team was short-staffed during the Eid break. We appreciate your patience and look forward to continuing our business relationship.\n\nWarm regards,\nRavi Patel\nFinance Manager\nGulf Stars Trading Co.\n+971 50 644 8801",
+    "date": "2026-04-26T14:30:00+04:00",
+    "thread_id": "thread-002",
+    "customer_code": "gulfstars",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0015"
+    ]
+  },
+  {
+    "id": 3,
+    "from": "layla.mansour@alrahma-foodstuff.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment Processed – INV-2026-0023",
+    "body": "Hello,\n\nThis is to confirm that payment for invoice INV-2026-0023 (AED 168,696.00) was processed on 25 April 2026 via our standard bank transfer.\n\nSWIFT Ref: ADCB260425-0338\nPlease apply to invoice INV-2026-0023.\n\nIf there is any issue with receipt, please contact me directly.\n\nBest,\nLayla Mansour\nAccounts Payable\nAl Rahma Foodstuff LLC\nlayla.mansour@alrahma-foodstuff.example.com",
+    "date": "2026-04-25T09:05:00+04:00",
+    "thread_id": "thread-003",
+    "customer_code": "alrahma",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0023"
+    ]
+  },
+  {
+    "id": 4,
+    "from": "hassan.mubarak@dubaifashionmart.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment Confirmation – INV-2026-0033 & INV-2026-0039",
+    "body": "Dear Al Futtaim AR Team,\n\nPlease find below payment confirmation for two invoices settled today from our ADCB corporate account:\n\n  Invoice INV-2026-0033: AED 149,760.00\n  Invoice INV-2026-0039: AED 108,000.00\n  Total Transferred: AED 257,760.00\n  Bank Reference: ADCB260427-4421\n\nBoth invoices are within our agreed Net 45 payment terms. Kindly issue a receipt for our records.\n\nRegards,\nHassan Mubarak\nFinance Director\nDubai Fashion Mart\nhassan.mubarak@dubaifashionmart.example.com\n+971 55 236 1102",
+    "date": "2026-04-26T11:00:00+04:00",
+    "thread_id": "thread-004",
+    "customer_code": "dubaifashion",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0033",
+      "INV-2026-0039"
+    ]
+  },
+  {
+    "id": 5,
+    "from": "sara.alfalasi@emiratesretail-holdings.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "TT Confirmation – INV-2026-0052 – Emirates Retail Holdings",
+    "body": "Dear Accounts Receivable,\n\nOn behalf of Emirates Retail Holdings, please be advised that we have transferred payment for INV-2026-0052 amounting to AED 465,000.00.\n\nWire Transfer Details:\n  Remitting Bank: First Abu Dhabi Bank (FAB)\n  SWIFT Reference: FAB2604240221\n  Date of Transfer: 24 April 2026\n  Amount: AED 465,000.00\n\nThis payment covers the Management Service Fee for Q1 2026. Please confirm application to the correct invoice.\n\nKind regards,\nSara Al Falasi\nGroup Treasurer\nEmirates Retail Holdings\nsara.alfalasi@emiratesretail-holdings.example.com",
+    "date": "2026-04-24T15:45:00+04:00",
+    "thread_id": "thread-005",
+    "customer_code": "emiratesretail",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0052"
+    ]
+  },
+  {
+    "id": 6,
+    "from": "yusuf.sheikh@sharjahindustrial.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment Sent – INV-2026-0056",
+    "body": "Dear AR Team,\n\nKindly note that payment for INV-2026-0056 (AED 109,150.00) was released from our Sharjah Islamic Bank account on 22 April 2026.\n\nReference: SIB260422-0814\nPlease confirm upon receipt.\n\nThank you,\nYusuf Sheikh\nAccounts Manager\nSharjah Industrial Supplies\nyusuf.sheikh@sharjahindustrial.example.com\n+971 50 895 7702",
+    "date": "2026-04-22T10:20:00+04:00",
+    "thread_id": "thread-006",
+    "customer_code": "sharjahindustrial",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0056"
+    ]
+  },
+  {
+    "id": 7,
+    "from": "james.walsh@adhospitality.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment Confirmation – INV-2026-0064",
+    "body": "Hello,\n\nPlease be advised that we have processed payment for invoice INV-2026-0064 (AED 250,240.00) for the supply of hotel linen and F&B provisions.\n\nTransfer Reference: NBAD260421-0055\nOriginating Account: Abu Dhabi Hospitality Group – Operations Account\nDate: 21 April 2026\n\nPlease apply to INV-2026-0064. If any reconciliation is needed, James Walsh (+971 55 127 9902) is the point of contact.\n\nBest regards,\nJames Walsh\nHotel Operations Director\nAbu Dhabi Hospitality Group",
+    "date": "2026-04-21T09:30:00+04:00",
+    "thread_id": "thread-007",
+    "customer_code": "abudhabihospitality",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0064"
+    ]
+  },
+  {
+    "id": 8,
+    "from": "aisha.khoury@alnoormedical.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment – INV-2026-0077",
+    "body": "Dear Team,\n\nWe have transferred AED 41,685.00 in settlement of invoice INV-2026-0077.\n\nBank: Dubai Islamic Bank\nRef: DIB260420-3301\nDate: 20 April 2026\n\nRegards,\nAisha Khoury\nOperations Manager\nAl Noor Medical Supplies",
+    "date": "2026-04-20T13:10:00+04:00",
+    "thread_id": "thread-008",
+    "customer_code": "alnoormedical",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0077"
+    ]
+  },
+  {
+    "id": 9,
+    "from": "imran.hassan@oasisbuilding.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Partial Payment – INV-2026-0090",
+    "body": "Dear Al Futtaim AR,\n\nPlease be informed that we have processed a payment of AED 147,330.00 against invoice INV-2026-0090.\n\nSWIFT Reference: ENBD260419-7712\nTransfer Date: 19 April 2026\n\nWe acknowledge this invoice had been outstanding for some time and appreciate your patience. The remaining open invoices are under review by our project finance team and we expect to settle within the coming two weeks.\n\nRegards,\nImran Hassan\nProject Finance Lead\nOasis Building Materials\nimran.hassan@oasisbuilding.example.com",
+    "date": "2026-04-19T10:00:00+04:00",
+    "thread_id": "thread-009",
+    "customer_code": "oasisbuilding",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0090"
+    ]
+  },
+  {
+    "id": 10,
+    "from": "vivek.sharma@novalogistics-fze.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment Confirmation – INV-2026-0096 & INV-2026-0097",
+    "body": "Dear AR Team,\n\nWe confirm payment of AED 122,220.00 covering the following invoices:\n  INV-2026-0096: AED 52,020.00\n  INV-2026-0097: AED 70,200.00\n\nBank Transfer Ref: HSBC260418-0044\nDate: 18 April 2026\n\nKindly confirm application. Please note that our open invoices INV-2026-0095 and INV-2026-0099 are currently under review due to a delivery discrepancy — our commercial team will be in touch separately.\n\nBest,\nVivek Sharma\nOperations Manager\nNova Logistics FZE\nvivek.sharma@novalogistics-fze.example.com",
+    "date": "2026-04-18T11:30:00+04:00",
+    "thread_id": "thread-010",
+    "customer_code": "novalogistics",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0096",
+      "INV-2026-0097"
+    ]
+  },
+  {
+    "id": 11,
+    "from": "priya.nair@techmart-uae.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment – INV-2026-0010 & INV-2026-0011",
+    "body": "Dear AR Team,\n\nWe are pleased to confirm payment for the following invoices processed today:\n\n  INV-2026-0010: AED 179,082.00\n  INV-2026-0011: AED 91,226.00\n  Combined: AED 270,308.00\n\nSWIFT Ref: ENBD2604170033\nOriginating Bank: Emirates NBD\n\nPlease confirm receipt and update accordingly.\n\nBest regards,\nPriya Nair\nFinance Officer, TechMart Electronics LLC",
+    "date": "2026-04-17T16:00:00+04:00",
+    "thread_id": "thread-011",
+    "customer_code": "techmart",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0010",
+      "INV-2026-0011"
+    ]
+  },
+  {
+    "id": 12,
+    "from": "layla.mansour@alrahma-foodstuff.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment Confirmation – INV-2026-0028 & INV-2026-0029",
+    "body": "Hello AR Team,\n\nConfirming payment for two Al Rahma invoices:\n\n  INV-2026-0028: AED 137,315.00\n  INV-2026-0029: AED 41,968.00\n  Total: AED 179,283.00\n\nADCB Reference: ADCB260416-0229\nTransfer Date: 16 April 2026\n\nBest,\nLayla Mansour\nAccounts Payable, Al Rahma Foodstuff LLC",
+    "date": "2026-04-16T09:45:00+04:00",
+    "thread_id": "thread-012",
+    "customer_code": "alrahma",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0028",
+      "INV-2026-0029"
+    ]
+  },
+  {
+    "id": 13,
+    "from": "hassan.mubarak@dubaifashionmart.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment – INV-2026-0042 & INV-2026-0043",
+    "body": "Dear Team,\n\nConfirming payment for invoices INV-2026-0042 (AED 246,840.00) and INV-2026-0043 (AED 499,800.00). Total transferred: AED 746,640.00.\n\nReference: ADCB260415-8812\nThis covers the spring apparel collection delivery of 14 April.\n\nRegards,\nHassan Mubarak\nFinance Director, Dubai Fashion Mart",
+    "date": "2026-04-15T14:15:00+04:00",
+    "thread_id": "thread-013",
+    "customer_code": "dubaifashion",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0042",
+      "INV-2026-0043"
+    ]
+  },
+  {
+    "id": 14,
+    "from": "yusuf.sheikh@sharjahindustrial.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment Sent – INV-2026-0057 & INV-2026-0058",
+    "body": "Dear Al Futtaim AR,\n\nPayment processed for INV-2026-0057 (AED 141,960.00) and INV-2026-0058 (AED 116,660.00). Combined AED 258,620.00.\n\nSIB Reference: SIB260414-0557\nDate: 14 April 2026.\n\nThanks,\nYusuf Sheikh, Sharjah Industrial Supplies",
+    "date": "2026-04-14T10:30:00+04:00",
+    "thread_id": "thread-014",
+    "customer_code": "sharjahindustrial",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0057",
+      "INV-2026-0058"
+    ]
+  },
+  {
+    "id": 15,
+    "from": "james.walsh@adhospitality.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment – INV-2026-0067 & INV-2026-0072",
+    "body": "Hello,\n\nConfirming payment for the following:\n  INV-2026-0067: AED 220,400.00\n  INV-2026-0072: AED 174,680.00\n  Total: AED 395,080.00\n\nFAB Reference: FAB260413-0992\nDate: 13 April 2026.\n\nBest,\nJames Walsh, Abu Dhabi Hospitality Group",
+    "date": "2026-04-13T15:00:00+04:00",
+    "thread_id": "thread-015",
+    "customer_code": "abudhabihospitality",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0067",
+      "INV-2026-0072"
+    ]
+  },
+  {
+    "id": 16,
+    "from": "aisha.khoury@alnoormedical.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment Confirmation – INV-2026-0081 & INV-2026-0082",
+    "body": "Dear AR,\n\nConfirming payment for INV-2026-0081 (AED 36,680.00) and INV-2026-0082 (AED 53,270.00). Total AED 89,950.00.\n\nDIB Reference: DIB260412-0017\nDate: 12 April 2026.\n\nRegards,\nAisha Khoury, Al Noor Medical Supplies",
+    "date": "2026-04-12T11:00:00+04:00",
+    "thread_id": "thread-016",
+    "customer_code": "alnoormedical",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0081",
+      "INV-2026-0082"
+    ]
+  },
+  {
+    "id": 17,
+    "from": "ravi.patel@gulfstars-trading.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment – INV-2026-0020 & INV-2026-0021",
+    "body": "Dear AR Team,\n\nWe have transferred AED 89,525.00 covering invoices INV-2026-0020 (AED 15,225.00) and INV-2026-0021 (AED 74,300.00).\n\nMashreq Reference: MASH260411-0033\nDate: 11 April 2026.\n\nApologies for the 18-day delay on INV-2026-0020 — internal approval was held up. It will not recur.\n\nBest,\nRavi Patel, Gulf Stars Trading Co.",
+    "date": "2026-04-11T09:15:00+04:00",
+    "thread_id": "thread-017",
+    "customer_code": "gulfstars",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0020",
+      "INV-2026-0021"
+    ]
+  },
+  {
+    "id": 18,
+    "from": "vivek.sharma@novalogistics-fze.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment Confirmation – INV-2026-0100",
+    "body": "Dear Team,\n\nConfirming payment of AED 61,740.00 for INV-2026-0100.\n\nHSBC Reference: HSBC260410-0088\nDate: 10 April 2026.\n\nKind regards,\nVivek Sharma, Nova Logistics FZE",
+    "date": "2026-04-10T13:00:00+04:00",
+    "thread_id": "thread-018",
+    "customer_code": "novalogistics",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0100"
+    ]
+  },
+  {
+    "id": 19,
+    "from": "hassan.mubarak@dubaifashionmart.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment – INV-2026-0044 & INV-2026-0046 & INV-2026-0048",
+    "body": "Dear AR,\n\nThree invoices settled today:\n  INV-2026-0044: AED 449,280.00\n  INV-2026-0046: AED 313,200.00\n  INV-2026-0048: AED 292,320.00\n  Total: AED 1,054,800.00\n\nADCB Reference: ADCB260409-2201\nDate: 9 April 2026.\n\nHassan Mubarak, Finance Director, Dubai Fashion Mart",
+    "date": "2026-04-09T10:00:00+04:00",
+    "thread_id": "thread-019",
+    "customer_code": "dubaifashion",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0044",
+      "INV-2026-0046",
+      "INV-2026-0048"
+    ]
+  },
+  {
+    "id": 20,
+    "from": "layla.mansour@alrahma-foodstuff.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Payment – INV-2026-0030",
+    "body": "Hello,\n\nConfirming payment of AED 127,214.00 for INV-2026-0030.\n\nADCB Reference: ADCB260408-0119\nDate: 8 April 2026.\n\nLayla Mansour, Al Rahma Foodstuff LLC",
+    "date": "2026-04-08T09:00:00+04:00",
+    "thread_id": "thread-020",
+    "customer_code": "alrahma",
+    "category": "payment_confirmation",
+    "references_invoices": [
+      "INV-2026-0030"
+    ]
+  },
+  {
+    "id": 21,
+    "from": "ahmed.khan@techmart-uae.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Formal Dispute – Damaged Goods – INV-2026-0001",
+    "body": "Dear Al Futtaim AR Team,\n\nI am writing to formally raise a dispute against invoice INV-2026-0001 (AED 34,392.00) concerning a shipment of Sony 65\" OLED TVs received at our Al Quoz warehouse on 24 February 2026.\n\nUpon inspection, 8 out of 8 units were found to have cracked screen panels, consistent with impact damage during transit. Our warehouse team documented the damage with photographs and a signed delivery inspection report (attached separately via our procurement portal).\n\nAs per Section 7.3 of our Master Service Agreement, we are entitled to raise a damage claim within 7 business days of delivery. This notification is within that window.\n\nWe are requesting a full credit note against this invoice pending investigation. Please acknowledge receipt of this dispute within 24 hours as per your SOP.\n\nRegards,\nAhmed Khan\nProcurement Manager\nTechMart Electronics LLC\nahmed.khan@techmart-uae.example.com\n+971 50 312 4401",
+    "date": "2026-04-24T11:00:00+04:00",
+    "thread_id": "thread-021",
+    "customer_code": "techmart",
+    "category": "dispute_damaged_goods",
+    "references_invoices": [
+      "INV-2026-0001"
+    ]
+  },
+  {
+    "id": 22,
+    "from": "marketing@officepro-supplies.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Exclusive Offer: Office Stationery Bulk Deals – April 2026",
+    "body": "Dear Procurement Team,\n\nWe are pleased to offer you exclusive April 2026 pricing on our complete range of office stationery and supplies:\n\n  - A4 Copy Paper 80gsm (box of 5 reams): AED 42.00 (was AED 49.00)\n  - Ballpoint Pens Blue (box of 50): AED 18.50\n  - File Folders A4 (pack of 50): AED 31.00\n\nOrder before 30 April 2026 to receive free delivery to any Dubai address.\n\nTo unsubscribe, reply to this email or call +971 4 555 0199.\n\nMarketing Team\nOfficePro Supplies LLC\nDubai Investment Park, Dubai, UAE",
+    "date": "2026-04-24T08:30:00+04:00",
+    "thread_id": "thread-050",
+    "customer_code": "external",
+    "category": "noise",
+    "references_invoices": []
+  },
+  {
+    "id": 23,
+    "from": "ahmed.khan@techmart-uae.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Re: Formal Dispute – Damaged Goods – INV-2026-0002",
+    "body": "Dear AR Team,\n\nFollowing our earlier dispute on INV-2026-0001, I wish to raise an additional damage claim on invoice INV-2026-0002 (AED 114,756.00) relating to a Lenovo ThinkPad T14 Gen3 consignment delivered on 25 February 2026.\n\n14 units out of the 20 received showed damage to the screen hinges, rendering them unsaleable. This represents a loss of AED 80,329.20. We have raised this within our 7-business-day claim window.\n\nPlease log this as a second dispute and advise on the consolidated credit note process.\n\nRegards,\nAhmed Khan\nProcurement Manager, TechMart Electronics LLC",
+    "date": "2026-04-25T16:00:00+04:00",
+    "thread_id": "thread-022",
+    "customer_code": "techmart",
+    "category": "dispute_damaged_goods",
+    "references_invoices": [
+      "INV-2026-0002"
+    ]
+  },
+  {
+    "id": 24,
+    "from": "ahmed.khan@techmart-uae.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Damaged Goods Dispute – INV-2026-0005",
+    "body": "Dear Team,\n\nI am raising a third damage dispute this month regarding INV-2026-0005 (AED 191,799.00) — a shipment of iPhone 15 Pro 256GB units received 1 March 2026.\n\n3 units were found with bent chassis (packaging appeared tampered with). While the quantity is small, the per-unit value is significant. We are claiming AED 11,997.00 against this invoice.\n\nPlease confirm acknowledgement and advise the expected resolution timeline.\n\nAhmed Khan\nProcurement Manager\nTechMart Electronics LLC",
+    "date": "2026-04-26T10:00:00+04:00",
+    "thread_id": "thread-023",
+    "customer_code": "techmart",
+    "category": "dispute_damaged_goods",
+    "references_invoices": [
+      "INV-2026-0005"
+    ]
+  },
+  {
+    "id": 25,
+    "from": "riyad.sabbagh@alnoormedical.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Dispute – Damaged Goods – INV-2026-0076",
+    "body": "Dear Al Futtaim AR,\n\nI am Dr. Riyad Sabbagh, Medical Director at Al Noor Medical Supplies. I write to formally dispute invoice INV-2026-0076 (AED 24,085.00) on grounds of damaged goods.\n\nThe consignment of Saline IV Bags 500ml received on 20 April 2026 included 3 cases (150 units) with compromised seal integrity. These items cannot be used in a clinical setting and must be returned. This represents approximately AED 1,170.00 in damaged stock.\n\nUnder Section 7.3 of our MSA, our claim window is 3 business days from delivery. This email is sent within that window.\n\nPlease issue a credit note for the damaged portion and arrange collection.\n\nRegards,\nDr. Riyad Sabbagh\nMedical Director, Al Noor Medical Supplies\nriyad.sabbagh@alnoormedical.example.com",
+    "date": "2026-04-23T09:30:00+04:00",
+    "thread_id": "thread-024",
+    "customer_code": "alnoormedical",
+    "category": "dispute_damaged_goods",
+    "references_invoices": [
+      "INV-2026-0076"
+    ]
+  },
+  {
+    "id": 26,
+    "from": "tariq.binsaeed@sharjahindustrial.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Pricing Discrepancy – INV-2026-0061",
+    "body": "Dear Al Futtaim AR Team,\n\nI am writing regarding a pricing discrepancy on invoice INV-2026-0061 (AED 37,380.00) for the supply of Industrial Bearings 6205ZZ.\n\nOur Purchase Order SIN-2026-0445 dated 10 March 2026 shows an agreed unit price of AED 370.00 per 24-pack. However, the invoice reflects AED 380.00 per 24-pack — an overcharge of AED 10.00 per unit. With 98 packs ordered, this represents an overbilling of AED 980.00.\n\nPlease issue a credit note for AED 980.00 against this invoice. We will withhold the disputed amount from our next payment run pending resolution.\n\nBest regards,\nTariq Bin Saeed\nPurchasing Manager\nSharjah Industrial Supplies\ntariq.binsaeed@sharjahindustrial.example.com",
+    "date": "2026-04-22T14:00:00+04:00",
+    "thread_id": "thread-025",
+    "customer_code": "sharjahindustrial",
+    "category": "dispute_pricing_error",
+    "references_invoices": [
+      "INV-2026-0061"
+    ]
+  },
+  {
+    "id": 27,
+    "from": "ravi.patel@gulfstars-trading.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Invoice Pricing Dispute – INV-2026-0017",
+    "body": "Dear AR Team,\n\nWe have reviewed invoice INV-2026-0017 (AED 71,030.00) and identified a pricing discrepancy on the Commercial Shelving Units line item.\n\nOur signed quotation (QTN-2025-1147) clearly states AED 400.00 per unit. The invoice charges AED 420.00 per unit for 50 units — resulting in an overcharge of AED 1,000.00. We request a corrected invoice or credit note for this difference.\n\nWe will process payment for the undisputed amount of AED 70,030.00 on our next payment run.\n\nRegards,\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+    "date": "2026-04-21T10:30:00+04:00",
+    "thread_id": "thread-026",
+    "customer_code": "gulfstars",
+    "category": "dispute_pricing_error",
+    "references_invoices": [
+      "INV-2026-0017"
+    ]
+  },
+  {
+    "id": 28,
+    "from": "noora.aldhaheri@adhospitality.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Pricing Dispute – INV-2026-0065",
+    "body": "Dear Accounts Receivable,\n\nWe have identified an error in invoice INV-2026-0065 (AED 323,320.00) for the supply of Commercial Refrigerators and Bath Towels.\n\nOur framework agreement (signed January 2026) specifies Commercial Refrigerators at AED 5,500.00 per unit, not AED 5,800.00 as billed. We ordered 10 units, resulting in an overbilling of AED 3,000.00.\n\nPlease issue a credit note accordingly. We will settle the undisputed balance of AED 320,320.00 within our Net 60 payment terms from the corrected invoice date.\n\nKind regards,\nNoora Al Dhaheri\nGroup Procurement Head\nAbu Dhabi Hospitality Group\nnoora.aldhaheri@adhospitality.example.com",
+    "date": "2026-04-20T11:00:00+04:00",
+    "thread_id": "thread-027",
+    "customer_code": "abudhabihospitality",
+    "category": "dispute_pricing_error",
+    "references_invoices": [
+      "INV-2026-0065"
+    ]
+  },
+  {
+    "id": 29,
+    "from": "marco.russo@novalogistics-fze.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Delivery Delay Dispute – INV-2026-0095",
+    "body": "Dear Al Futtaim AR Team,\n\nI am writing regarding invoice INV-2026-0095 (AED 69,410.00) for Sea Freight services on the Dubai-Mumbai route.\n\nThe agreed transit time per our service contract was 12 days. The actual transit for this shipment was 19 days, causing our client to incur demurrage charges of AED 8,500.00. We hold Al Futtaim Distribution responsible for this delay as no force majeure notification was provided.\n\nWe are requesting a credit of AED 8,500.00 against this invoice. If you need the demurrage invoice from the port authority, I can provide it.\n\nPlease respond within 24 hours as per our dispute handling agreement.\n\nMarco Russo\nCommercial Director\nNova Logistics FZE\nmarco.russo@novalogistics-fze.example.com",
+    "date": "2026-04-19T15:30:00+04:00",
+    "thread_id": "thread-028",
+    "customer_code": "novalogistics",
+    "category": "dispute_delivery_delay",
+    "references_invoices": [
+      "INV-2026-0095"
+    ]
+  },
+  {
+    "id": 30,
+    "from": "bilal.qureshi@oasisbuilding.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Delivery Delay – INV-2026-0086 & INV-2026-0087",
+    "body": "Dear AR Team,\n\nWe are disputing delivery delays affecting invoices INV-2026-0086 (AED 74,000.00) and INV-2026-0087 (AED 134,700.00).\n\nBoth invoices relate to a cement and rebar delivery for our project at Dubai South. The agreed delivery window was 5-7 March 2026. Actual delivery was 14 March 2026 — a delay of 7 days that resulted in project downtime costs of approximately AED 22,000.00.\n\nWe are requesting a penalty credit equivalent to 2% of the combined invoice value (AED 4,174.00) as stipulated in our delivery SLA addendum. We will withhold this amount from our next payment.\n\nBilal Qureshi\nProcurement Director\nOasis Building Materials",
+    "date": "2026-04-18T09:00:00+04:00",
+    "thread_id": "thread-029",
+    "customer_code": "oasisbuilding",
+    "category": "dispute_delivery_delay",
+    "references_invoices": [
+      "INV-2026-0086",
+      "INV-2026-0087"
+    ]
+  },
+  {
+    "id": 31,
+    "from": "riyad.sabbagh@alnoormedical.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Quantity Mismatch – INV-2026-0079",
+    "body": "Dear Al Futtaim AR,\n\nFollowing our stock reconciliation for the week ending 18 April 2026, we have identified a quantity discrepancy on invoice INV-2026-0079 (AED 64,015.00).\n\nThe invoice lists 350 cartons of 3-Ply Surgical Masks (50-box carton). Our goods receipt confirms only 320 cartons were physically received. This shortfall of 30 cartons at AED 210.00 each represents a discrepancy of AED 6,300.00.\n\nWe request a credit note for the 30 undelivered cartons. Please note this is raised within our 3-business-day claim window per our MSA.\n\nDr. Riyad Sabbagh\nMedical Director, Al Noor Medical Supplies",
+    "date": "2026-04-17T10:00:00+04:00",
+    "thread_id": "thread-030",
+    "customer_code": "alnoormedical",
+    "category": "dispute_quantity_mismatch",
+    "references_invoices": [
+      "INV-2026-0079"
+    ]
+  },
+  {
+    "id": 32,
+    "from": "hassan.mubarak@dubaifashionmart.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Remittance Advice – Dubai Fashion Mart – April 2026 Batch 1",
+    "body": "Dear Al Futtaim AR Team,\n\nPlease find below our remittance advice for April 2026 Batch 1 payment released today (AED 1,054,800.00):\n\n  INV-2026-0042  AED 246,840.00  Due 15-Apr-2026   SETTLED\n  INV-2026-0043  AED 499,800.00  Due 15-Apr-2026   SETTLED\n  INV-2026-0044  AED 449,280.00  Due 18-Apr-2026   SETTLED (early)\n\n  Wait — please disregard INV-2026-0044 in this batch. The above total is AED 746,640.00 for INV-2026-0042 and INV-2026-0043 only. INV-2026-0044 was paid in a separate transfer (see email of 9 April).\n\nTotal in this remittance: AED 746,640.00\nBank Reference: ADCB260415-8812\n\nKindly reconcile accordingly.\n\nHassan Mubarak\nFinance Director, Dubai Fashion Mart",
+    "date": "2026-04-15T16:30:00+04:00",
+    "thread_id": "thread-031",
+    "customer_code": "dubaifashion",
+    "category": "remittance_advice",
+    "references_invoices": [
+      "INV-2026-0042",
+      "INV-2026-0043"
+    ]
+  },
+  {
+    "id": 33,
+    "from": "ravi.patel@gulfstars-trading.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Remittance Advice – Gulf Stars – INV-2026-0021 & INV-2026-0022",
+    "body": "Dear AR,\n\nRemittance for payment of AED 151,240.00 processed 12 April 2026:\n\n  INV-2026-0021  AED 74,300.00   PAID\n  INV-2026-0022  AED 76,940.00   PAID\n\nMashreq Bank Reference: MASH260412-0088\n\nPlease allocate accordingly. Note INV-2026-0018 (AED 79,695.00) remains disputed — we will revert once the pricing query is resolved.\n\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+    "date": "2026-04-12T14:00:00+04:00",
+    "thread_id": "thread-032",
+    "customer_code": "gulfstars",
+    "category": "remittance_advice",
+    "references_invoices": [
+      "INV-2026-0021",
+      "INV-2026-0022"
+    ]
+  },
+  {
+    "id": 34,
+    "from": "layla.mansour@alrahma-foodstuff.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Remittance – Al Rahma March Payments",
+    "body": "Hello AR Team,\n\nRemittance for March 2026 payment cycle:\n\n  INV-2026-0023  AED 168,696.00  PAID\n  INV-2026-0028  AED 137,315.00  PAID\n  INV-2026-0030  AED 127,214.00  PAID\n  Total: AED 433,225.00\n\nADCB Batch Reference: ADCB260325-BATCH03\n\nPlease confirm allocation.\n\nLayla Mansour, Accounts Payable, Al Rahma Foodstuff LLC",
+    "date": "2026-04-09T09:00:00+04:00",
+    "thread_id": "thread-033",
+    "customer_code": "alrahma",
+    "category": "remittance_advice",
+    "references_invoices": [
+      "INV-2026-0023",
+      "INV-2026-0028",
+      "INV-2026-0030"
+    ]
+  },
+  {
+    "id": 35,
+    "from": "james.walsh@adhospitality.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Remittance – Abu Dhabi Hospitality – Q1 Settlements",
+    "body": "Dear Team,\n\nRemittance for Q1 2026 invoice settlements:\n\n  INV-2026-0064  AED 250,240.00  PAID 21-Apr-2026\n  INV-2026-0067  AED 220,400.00  PAID 13-Apr-2026\n  INV-2026-0071  AED 368,560.00  PAID 10-Apr-2026\n  INV-2026-0072  AED 174,680.00  PAID 13-Apr-2026\n  Total: AED 1,013,880.00\n\nFAB Batch Ref: FAB260421-BATCH-Q1\n\nKindly confirm all four are applied correctly.\n\nJames Walsh, Hotel Operations Director, Abu Dhabi Hospitality Group",
+    "date": "2026-04-21T17:00:00+04:00",
+    "thread_id": "thread-034",
+    "customer_code": "abudhabihospitality",
+    "category": "remittance_advice",
+    "references_invoices": [
+      "INV-2026-0064",
+      "INV-2026-0067",
+      "INV-2026-0071",
+      "INV-2026-0072"
+    ]
+  },
+  {
+    "id": 36,
+    "from": "sara.alfalasi@emiratesretail-holdings.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Group Remittance – Emirates Retail Holdings – INV-2026-0052",
+    "body": "Dear Al Futtaim AR,\n\nRemittance for group payment processed 24 April 2026:\n\n  INV-2026-0052  AED 465,000.00  Management Service Fee Q1 2026  PAID\n  FAB Reference: FAB2604240221\n\nKhalid Al Mansoori has signed off on this payment. Please allocate to the correct cost centre and confirm.\n\nSara Al Falasi\nGroup Treasurer, Emirates Retail Holdings",
+    "date": "2026-04-24T16:00:00+04:00",
+    "thread_id": "thread-035",
+    "customer_code": "emiratesretail",
+    "category": "remittance_advice",
+    "references_invoices": [
+      "INV-2026-0052"
+    ]
+  },
+  {
+    "id": 37,
+    "from": "priya.nair@techmart-uae.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Remittance – TechMart – INV-2026-0012 & INV-2026-0013",
+    "body": "Dear AR,\n\nRemittance for two invoices paid this week:\n\n  INV-2026-0012  AED 108,243.00  PAID\n  INV-2026-0013  AED  69,369.00  PAID\n  Total: AED 177,612.00\n\nENBD Reference: ENBD2604070091\n\nPlease note that INV-2026-0001, INV-2026-0002, and INV-2026-0005 remain under dispute — we will not be processing payment on those until resolution.\n\nPriya Nair, Finance Officer, TechMart Electronics LLC",
+    "date": "2026-04-07T11:00:00+04:00",
+    "thread_id": "thread-036",
+    "customer_code": "techmart",
+    "category": "remittance_advice",
+    "references_invoices": [
+      "INV-2026-0012",
+      "INV-2026-0013"
+    ]
+  },
+  {
+    "id": 38,
+    "from": "yusuf.sheikh@sharjahindustrial.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Remittance Advice – Sharjah Industrial – March Cycle",
+    "body": "Dear Al Futtaim AR,\n\nMarch 2026 remittance:\n\n  INV-2026-0056  AED 109,150.00  PAID 22-Apr-2026\n  INV-2026-0057  AED 141,960.00  PAID 14-Apr-2026\n  INV-2026-0058  AED 116,660.00  PAID 14-Apr-2026\n  Total: AED 367,770.00\n\nSIB Batch Ref: SIB260422-MARCH-R\n\nYusuf Sheikh, Accounts Manager, Sharjah Industrial Supplies",
+    "date": "2026-04-22T15:30:00+04:00",
+    "thread_id": "thread-037",
+    "customer_code": "sharjahindustrial",
+    "category": "remittance_advice",
+    "references_invoices": [
+      "INV-2026-0056",
+      "INV-2026-0057",
+      "INV-2026-0058"
+    ]
+  },
+  {
+    "id": 39,
+    "from": "aisha.khoury@alnoormedical.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Remittance – Al Noor Medical – April Payments",
+    "body": "Dear AR Team,\n\nRemittance for April 2026 payments:\n\n  INV-2026-0077  AED 41,685.00  PAID 20-Apr-2026\n  INV-2026-0081  AED 36,680.00  PAID 12-Apr-2026\n  INV-2026-0082  AED 53,270.00  PAID 12-Apr-2026\n  Total: AED 131,635.00\n\nDIB Batch Reference: DIB260420-APRBATCH\n\nNote: INV-2026-0076 and INV-2026-0079 are under active dispute — payment withheld.\n\nAisha Khoury, Operations Manager, Al Noor Medical Supplies",
+    "date": "2026-04-20T14:00:00+04:00",
+    "thread_id": "thread-038",
+    "customer_code": "alnoormedical",
+    "category": "remittance_advice",
+    "references_invoices": [
+      "INV-2026-0077",
+      "INV-2026-0081",
+      "INV-2026-0082"
+    ]
+  },
+  {
+    "id": 40,
+    "from": "imran.hassan@oasisbuilding.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Remittance – Oasis Building – INV-2026-0090 & INV-2026-0092",
+    "body": "Dear Al Futtaim AR,\n\nRemittance for two settled invoices:\n\n  INV-2026-0090  AED 147,330.00  PAID 19-Apr-2026\n  INV-2026-0092  AED 140,300.00  PAID 15-Apr-2026\n  Total: AED 287,630.00\n\nENBD Reference: ENBD260419-OASIS\n\nWe acknowledge the remaining invoices are overdue. Our CFO has approved a payment plan and our collections liaison will be in touch this week.\n\nImran Hassan, Project Finance Lead, Oasis Building Materials",
+    "date": "2026-04-19T11:30:00+04:00",
+    "thread_id": "thread-039",
+    "customer_code": "oasisbuilding",
+    "category": "remittance_advice",
+    "references_invoices": [
+      "INV-2026-0090",
+      "INV-2026-0092"
+    ]
+  },
+  {
+    "id": 41,
+    "from": "vivek.sharma@novalogistics-fze.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Remittance – Nova Logistics – INV-2026-0096 INV-2026-0097 INV-2026-0100",
+    "body": "Dear AR,\n\nRemittance for three settled invoices:\n\n  INV-2026-0096  AED  52,020.00  PAID 18-Apr-2026\n  INV-2026-0097  AED  70,200.00  PAID 18-Apr-2026\n  INV-2026-0100  AED  61,740.00  PAID 10-Apr-2026\n  Total: AED 183,960.00\n\nHSBC Reference: HSBC260418-BATCH-NL\n\nVivek Sharma, Operations Manager, Nova Logistics FZE",
+    "date": "2026-04-18T14:00:00+04:00",
+    "thread_id": "thread-040",
+    "customer_code": "novalogistics",
+    "category": "remittance_advice",
+    "references_invoices": [
+      "INV-2026-0096",
+      "INV-2026-0097",
+      "INV-2026-0100"
+    ]
+  },
+  {
+    "id": 42,
+    "from": "bilal.qureshi@oasisbuilding.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Request for Account Statement – Oasis Building Materials",
+    "body": "Dear Al Futtaim AR Team,\n\nCould you please provide a full account statement for Oasis Building Materials covering the period 1 January 2026 to 27 April 2026? We are conducting an internal audit and need to reconcile our records with yours.\n\nSpecifically, we need:\n  1. All invoices issued within the period\n  2. All payments received and applied\n  3. Current outstanding balance\n\nPlease send to bilal.qureshi@oasisbuilding.example.com and copy imran.hassan@oasisbuilding.example.com.\n\nThank you for your cooperation.\n\nBilal Qureshi\nProcurement Director\nOasis Building Materials",
+    "date": "2026-04-25T10:00:00+04:00",
+    "thread_id": "thread-041",
+    "customer_code": "oasisbuilding",
+    "category": "general_query",
+    "references_invoices": []
+  },
+  {
+    "id": 43,
+    "from": "sanjay.mehta@gulfstars-trading.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Reconciliation Query – Gulf Stars Trading",
+    "body": "Hello,\n\nOur accounts team has flagged a discrepancy in our records for March 2026. We show invoice INV-2026-0018 (AED 79,695.00) as under dispute but it appears on your statement as open overdue. Could you clarify the status from your end?\n\nAlso, please confirm whether INV-2026-0015 has been applied to our March payment batch (MASH2604280009).\n\nThanks,\nSanjay Mehta\nOperations Director\nGulf Stars Trading Co.\nsanjay.mehta@gulfstars-trading.example.com",
+    "date": "2026-04-23T13:30:00+04:00",
+    "thread_id": "thread-042",
+    "customer_code": "gulfstars",
+    "category": "general_query",
+    "references_invoices": [
+      "INV-2026-0015",
+      "INV-2026-0018"
+    ]
+  },
+  {
+    "id": 44,
+    "from": "noora.aldhaheri@adhospitality.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Contact Update – Abu Dhabi Hospitality Group",
+    "body": "Dear AR Team,\n\nPlease note the following contact update for Abu Dhabi Hospitality Group effective 1 May 2026:\n\nNew AP point of contact:\n  Name: Fatima Al Kaabi\n  Title: Senior AP Analyst\n  Email: fatima.alkaabi@adhospitality.example.com\n  Phone: +971 50 334 5566\n\nPlease update your records and copy her on all future invoice correspondence and statements.\n\nKind regards,\nNoora Al Dhaheri\nGroup Procurement Head\nAbu Dhabi Hospitality Group",
+    "date": "2026-04-26T11:30:00+04:00",
+    "thread_id": "thread-043",
+    "customer_code": "abudhabihospitality",
+    "category": "general_query",
+    "references_invoices": []
+  },
+  {
+    "id": 45,
+    "from": "mohammed.alhashimi@alrahma-foodstuff.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Query – INV-2026-0027 Overdue Notice",
+    "body": "Dear AR Team,\n\nWe received an overdue notice for INV-2026-0027 (AED amount not stated in the notice). Could you confirm the exact amount outstanding and the original due date?\n\nOur records show this invoice was received late and the due date should be extended accordingly. Please advise.\n\nMohammed Al Hashimi\nProcurement Lead\nAl Rahma Foodstuff LLC\nmohammed.alhashimi@alrahma-foodstuff.example.com",
+    "date": "2026-04-24T09:30:00+04:00",
+    "thread_id": "thread-044",
+    "customer_code": "alrahma",
+    "category": "general_query",
+    "references_invoices": [
+      "INV-2026-0027"
+    ]
+  },
+  {
+    "id": 46,
+    "from": "khalid.almansoori@emiratesretail-holdings.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Group Credit Limit Review Request",
+    "body": "Dear Al Futtaim Distribution AR,\n\nAs we approach the mid-year review, I would like to request a formal review of the group credit limit for Emirates Retail Holdings and its subsidiaries (TechMart Electronics LLC and Dubai Fashion Mart).\n\nGiven the growth in our procurement volumes over H1 2026, we believe the current limits are constraining our ordering flexibility. I would welcome a meeting with your finance team to discuss. Please have the appropriate contact reach out to me directly.\n\nKhalid Al Mansoori\nGroup CFO\nEmirates Retail Holdings\nkhalid.almansoori@emiratesretail-holdings.example.com\n+971 50 451 3301",
+    "date": "2026-04-22T10:00:00+04:00",
+    "thread_id": "thread-045",
+    "customer_code": "emiratesretail",
+    "category": "general_query",
+    "references_invoices": []
+  },
+  {
+    "id": 47,
+    "from": "newsletters@businessdayme.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "This Week in UAE Finance: Top 10 AR Automation Trends",
+    "body": "Dear Valued Reader,\n\nWelcome to this week's Business Day ME Finance Newsletter!\n\nIn this issue:\n  - Top 10 AR Automation Trends for 2026\n  - UAE VAT Update: New Regulations Effective June 2026\n  - Interview: How Mid-Market Companies Are Tackling Late Payments\n  - Event: CFO Summit Abu Dhabi, 15 May 2026 – Register Now\n\nTo unsubscribe from this mailing list, click here.\n\nBusiness Day ME | Dubai Media City | businessdayme.example.com",
+    "date": "2026-04-25T08:00:00+04:00",
+    "thread_id": "thread-046",
+    "customer_code": "external",
+    "category": "noise",
+    "references_invoices": []
+  },
+  {
+    "id": 48,
+    "from": "noreply@zoom.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Your Zoom meeting recording is available",
+    "body": "Hi there,\n\nYour Zoom meeting recording from 25 April 2026 is now available in your Zoom account.\n\nMeeting: Q1 AR Review\nDuration: 47 minutes\nParticipants: 6\n\nClick here to view your recording. Recordings are stored for 30 days.\n\nZoom Video Communications | zoom.example.com",
+    "date": "2026-04-25T07:15:00+04:00",
+    "thread_id": "thread-047",
+    "customer_code": "external",
+    "category": "noise",
+    "references_invoices": []
+  },
+  {
+    "id": 49,
+    "from": "ali.hussain@globalsupplies-generic.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Invoice INV-9944 Attached – Please Process",
+    "body": "Dear Sir/Madam,\n\nPlease find attached our invoice INV-9944 for AED 12,500.00 for cleaning supplies delivered to your Dubai Festival City office on 20 April 2026.\n\nPayment terms: Net 15 days.\n\nFor queries, contact: +971 55 889 0011\n\nAli Hussain\nGlobal General Supplies LLC",
+    "date": "2026-04-21T12:00:00+04:00",
+    "thread_id": "thread-048",
+    "customer_code": "external",
+    "category": "noise",
+    "references_invoices": []
+  },
+  {
+    "id": 50,
+    "from": "outofoffice@techmart-uae.example.com",
+    "to": "ar@alfuttaim-distribution.example.com",
+    "subject": "Out of Office: Ahmed Khan is away until 3 May 2026",
+    "body": "I am currently out of office and will return on Sunday, 3 May 2026.\n\nFor urgent procurement matters, please contact Sameer Joshi at sameer.joshi@techmart-uae.example.com or +971 50 419 3303.\n\nFor AR and invoice queries, please contact Priya Nair at priya.nair@techmart-uae.example.com.\n\nThis is an automated message. Please do not reply directly to this email.\n\nAhmed Khan\nProcurement Manager\nTechMart Electronics LLC",
+    "date": "2026-04-27T09:01:00+04:00",
+    "thread_id": "thread-049",
+    "customer_code": "techmart",
+    "category": "noise",
+    "references_invoices": []
+  }
+]

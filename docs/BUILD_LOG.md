@@ -1,0 +1,129 @@
+# BUILD_LOG.md — The log book
+
+> **What this file is:** a diary of the build. After every phase (and after any big problem), we add one entry: what we built, what went wrong, how we fixed it, and what we learned.
+>
+> **Why it matters:**
+> 1. **New chat sessions:** the next session can see *how* things were built, not only *that* they were.
+> 2. **Interviews:** "Tell me about a hard bug" and "what would you do differently?" come straight from the **Problems** and **Findings** sections.
+> 3. **The case study** (phase 9.2) is mostly written from this file.
+>
+> **Rules:**
+> - The newest entry goes at the **bottom**. Entries are numbered: `#001`, `#002`, …
+> - Write what really happened, including mistakes and dead ends. A log with no problems is not believable.
+> - Exact commands and exact error messages (shortened if long) beat descriptions.
+> - Link the proof (test output, screenshot path, PR, commit).
+> - Short is fine. Five honest lines beat a page of filler.
+
+`CHECKPOINT.md` says **where we are now**. This file says **how we got here**.
+
+---
+
+## Entry template (copy it for each new entry)
+
+```markdown
+## #NNN · Phase X.Y · <short title> · <date>
+
+**Goal:** what this phase/step was meant to achieve (one line).
+
+**What we built:**
+- files/modules created or changed
+- key commands run
+
+**Decisions made (and why):**
+- e.g. "Used tasks.ps1 instead of make: no admin rights to install make" (link the ADR if it is a big one)
+
+**Problems → cause → fix:**
+1. Symptom: `exact error message`
+   Cause: …
+   Fix: …
+   Test added: tests/…
+
+**Findings / lessons:**
+- something we now understand that we didn't before
+
+**Proof:** link or paste (test output, metric, screenshot path, PR #)
+
+**Blueprint/plan changes:** sections updated in BLUEPRINT.md / BUILD_PLAN.md / ADRs (or "none")
+
+**Interview line:** one sentence you could say about this phase.
+
+**Time spent:** ~N hours · **Commit:** <hash>
+```
+
+---
+
+## Entries
+
+## #000 · Pre-build · Recovery and planning docs written · 10 Nov 2026
+
+**Goal:** before writing any code, make the repo self-explanatory, so a new chat session can pick up the work without the old conversation.
+
+**What we built:**
+- `START_HERE.md`: the first file a new session reads; the read order and a prompt to paste.
+- `CHECKPOINT.md`: the bookmark (current phase, last finished step, next step).
+- `docs/BLUEPRINT.md`: the detailed spec (tables, statuses, rules, workflows, events, endpoints, keys, settings).
+- `docs/BUILD_GUIDE.md`: the loop every phase follows, the testing strategy, the git workflow, and the steps for M0–M1 in detail.
+- `docs/BUILD_LOG.md`: this file.
+- `CLAUDE.md` now points every new session to `START_HERE.md` → `CHECKPOINT.md`.
+
+**Decisions made (and why):**
+- Kept `systemdesign.md` as the short **map** and put the exact details in `BLUEPRINT.md`, so the same detail isn't written twice and can't drift.
+- The `payments` table is merged into `bank_lines` (a received credit line *is* the payment). `systemdesign.md` §5 was updated.
+- The "approval signaller" consumer became **`signaller`**: it also signals `CollectionCase` workflows about payments and disputes.
+- Similar-case search returns past disputes' **structured fields**, never old email text. Otherwise an old malicious email could reach the privileged agent through search results.
+- AI-suggested matches always go to review until phase 2.4 proves calibration.
+
+**Problems → cause → fix:** none (no code yet).
+
+**Findings / lessons:**
+- Writing the spec exposed the "lookups before the tenant is known" problem (login, webhooks) under RLS. The answer is narrow `SECURITY DEFINER` functions, not BYPASSRLS (BLUEPRINT §4.3).
+
+**Proof:** the files above.
+
+**Blueprint/plan changes:** created BLUEPRINT and BUILD_GUIDE; systemdesign §3 and §5 updated.
+
+**Interview line:** "Before writing code I wrote a spec with every table, status machine and invariant, so the build was about implementing decisions, not making them under pressure."
+
+## #001 · Phase 0.1 · Repo init · 10 Nov 2026
+
+**Goal:** a clean, checked Python project skeleton in a Git repo, so every later phase starts from "make check is green".
+
+**What we built:**
+- Installed `make` 4.4.1 (`winget install ezwinports.make`) and updated uv 0.8.2 → 0.13.7 (`uv self update`).
+- `git init -b main`; remote = the private `cashflow-copilot-platform`.
+- `.gitignore` (secrets, `var/`, caches, Terraform state, model files) and `.gitattributes` (LF line endings in Git).
+- `uv init --package --name cashflow --python 3.13 --vcs none backend` → `backend/src/cashflow/`.
+- Dev group: ruff, mypy (strict), pytest, pytest-asyncio, hypothesis, pre-commit (versions in TOOLS.md).
+- `backend/pyproject.toml` tool config: ruff rules include bandit security (`S`), timezone-safe datetimes (`DTZ`) and no stray `print` (`T20`).
+- `.pre-commit-config.yaml`: file hygiene, private-key detection, **gitleaks** secret scan, and ruff/mypy run from the backend venv.
+- `Makefile`: `install`, `hooks`, `lint`, `format`, `typecheck`, `test`, `check`.
+- `.env.example` covering every setting in BLUEPRINT §3, with no secrets.
+- First code + tests: `cashflow.__version__`, `main()`, `tests/unit/test_version.py`.
+
+**Decisions made (and why):**
+- Python 3.13 (installed, current) instead of 3.12: the blueprint says 3.12+.
+- `--vcs none` on `uv init`, so uv doesn't make a second git repo inside `backend/`.
+- ruff and mypy run as **local** pre-commit hooks via `uv run`, so hooks and CI use exactly the versions in `uv.lock` (no second copy to drift).
+- The Makefile only has targets that work today; `up`, `migrate` and the rest arrive with their phases (no placeholders).
+- Boilerplate is written by Claude; the user drafts the **core logic** (RLS, approvals, matching), the parts interviewers drill.
+
+**Problems → cause → fix:**
+1. Symptom: `make` not found right after installing it.
+   Cause: winget adds it to the user PATH, but already-open terminals keep the old PATH.
+   Fix: open a new terminal (in this session it was called by its full path).
+2. Symptom: `PytestDeprecationWarning: asyncio_default_fixture_loop_scope is unset`.
+   Cause: newer pytest-asyncio wants the loop scope set explicitly.
+   Fix: `asyncio_default_fixture_loop_scope = "function"` in pyproject.
+3. Symptom: the pre-commit `end-of-file-fixer` failed on 5 corpus JSON files.
+   Cause: the generated JSON files had no final newline.
+   Fix: the hook added the newlines; the second run passed.
+
+**Findings / lessons:**
+- Running every hook on all files once (`pre-commit run --all-files`) catches old problems that would otherwise appear in a random later commit.
+- Git warned about CRLF → LF: `.gitattributes` now stores LF in Git, which is what Linux CI expects.
+
+**Proof:** `make check` → ruff "All checks passed", mypy "no issues found in 2 source files", pytest "2 passed". All 11 pre-commit hooks passed on all files.
+
+**Blueprint/plan changes:** TOOLS.md got a "Pinned versions" table.
+
+**Interview line:** "Day one I set up a strict baseline: ruff with security rules, mypy strict, pytest, and pre-commit with gitleaks secret scanning, all locked through uv, so the same checks run on my laptop and in CI."

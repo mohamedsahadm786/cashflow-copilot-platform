@@ -1,0 +1,1220 @@
+# Your doubts, answered
+
+Every doubt you ask is saved here, so you can come back to it. Newest at the bottom.
+
+---
+
+## Doubt 1 (3 Nov 2026): "Why is the CRM optional? We need it for interviews and for dunning emails, right?"
+
+**Short answer: you were right, and the plan has changed.** The CRM is now a **planned connector** (phase 4.0, ADR-021), not "optional". But the product must still **work without** a CRM. Both things are true at once. Here's why.
+
+### What each system knows
+| Question the dunning email needs answered | ERP (Odoo) knows? | CRM (Salesforce) knows? |
+|---|---|---|
+| Which invoice is late, by how many days, how much? | ✅ | ❌ |
+| What email address do we send the bill reminder to? | ✅ (billing contact) | ✅ |
+| Who is the account manager for this customer? | ❌ | ✅ |
+| How important is this customer (tier, years, revenue)? | Partly | ✅ |
+| Is Sales negotiating a new deal with them **right now**? | ❌ | ✅ |
+
+So for **sending** a reminder, the ERP alone is enough. For sending the **right** reminder, at the right moment, in the right tone, the CRM adds real value.
+
+### Why the product must still work without a CRM
+Many UAE mid-sized companies **don't have a CRM**, or their CRM is a messy spreadsheet. If our product required one, we couldn't sell to them. So:
+- **Without CRM:** reminders use the ERP contact, and tone comes from how late the invoice is.
+- **With CRM:** tone also uses customer importance, the account manager is copied, and big open deals trigger a **sales hold**.
+
+### The sales hold (the feature that makes CFOs nod)
+```
+TechMart is 50 days late  →  software wants to send a FIRM reminder
+        ↓
+CRM says: Sales is closing a new AED 2,000,000 order with TechMart this week
+        ↓
+Software does NOT send. It creates a task: "Sales hold: ask the account manager first"
+        ↓
+Account manager says "wait until Thursday" or "go ahead"  →  human approves
+```
+Without this, Finance sends an angry email and Sales loses a 2M deal. This fight happens in real companies all the time.
+
+### Why it helps your interviews (your point, and it's a good one)
+- **Salesforce** is the most common enterprise system that FDEs are asked to connect to.
+- Two **different** connectors (Odoo for money, Salesforce for relationships) behind one `Connector` design proves your design really works for "any system". With only one connector, an interviewer can say "you built it for Odoo only".
+- It's an FDE story: "I found that collections tone depends on data the ERP doesn't have, so I integrated the CRM, but kept it optional so customers without one can still buy."
+
+**Why we didn't use Odoo's own CRM module (it's free and already there):** it lives inside the same Odoo system, so it would prove nothing about connecting a second, different system. Salesforce Developer Edition is also free.
+
+---
+
+## Doubt 2 (3 Nov 2026): "We're not hosting vLLM, we're using APIs, because Azure GPUs aren't free. Right?"
+
+**Short answer: half right.** We **do** host vLLM, but only **for short sessions**, not all the time. Day to day, we use APIs.
+
+### First, what these words mean
+- **LLM API:** you send text over the internet to a company (Anthropic, OpenAI) and their model answers. You pay per use, like a taxi: pay per ride, no car to own.
+- **vLLM:** free, open-source software that runs an open model (like Llama or Qwen) **on your own GPU machine**. Like owning a car: you pay for the car every hour, even when it's parked.
+
+### The plan, in three layers
+| Where | What runs | Cost | When |
+|---|---|---|---|
+| **Your laptop (every day)** | The app calls **APIs** through our LLM gateway | A few dollars a month for testing | Always |
+| **Free GPU notebooks** (Google Colab, Kaggle) | You **learn vLLM** hands-on: load a model, serve it, measure speed | Free (limited hours per week) | When you reach milestone 8 |
+| **Cloud GPU (AWS or Azure), short sessions** | vLLM on Kubernetes with **scale-to-zero**, the real production setup | About USD 1 per GPU-hour (check prices at that time), paid from free credits | A few sessions of 2–3 hours, then `terraform destroy` |
+
+So it's not "API instead of vLLM". It's **"API by default, vLLM as a special tier"**. This is ADR-014 and phases 8.2–8.3.
+
+### Why not run vLLM all the time?
+1. **Money.** A GPU left on 24 hours a day is about USD 700+ a month. Your credits would be gone in days. That's why the plan is "turn on, measure, destroy".
+2. **Your laptop can't do it.** No GPU, and 8 GB of RAM. (That's why `CLAUDE.md` forbids installing vLLM locally.)
+3. **APIs are better at small volume.** Frontier API models give higher quality, and you pay nothing when idle.
+
+### Then why host vLLM at all?
+1. **Real business reason:** some customers (banks, government) **are not allowed** to send data to a foreign API. Their data must stay in the UAE, on their own machines. For them, we run the model inside their own cloud. That's the `uae_selfhosted` tier.
+2. **The interview question:** "When is self-hosting cheaper than an API?" You'll answer with **your own measured number** (phase 8.3: the break-even point), not a guess. Very few candidates can do that.
+3. **Skill:** "vLLM" and "GPU serving on Kubernetes" appear in senior AI job posts.
+
+### About "Azure GPUs aren't free"
+True, and the same on AWS. Two traps for new accounts:
+- **GPU quota starts at 0** on both clouds. You must **request** GPU access, and it can be refused. Request it early (in milestone 6), not on demo day.
+- **Free plans block GPUs.** On AWS you must switch to the **Paid plan** (the credits still pay, but after they run out, your card pays). On Azure the free trial normally doesn't allow GPU machines either; you upgrade to pay-as-you-go.
+
+Lesson 09 will show the exact safe steps: budget alerts first, then GPU, then destroy.
+
+---
+
+## Doubt 3 (4 Nov 2026): "I thought everything (code, libraries, DB) goes in ONE container. You say Redis is one container, Postgres another. What's the truth? And how do we carry many containers?"
+
+**The truth: one main job per container.** Many containers, working together. Not one big box.
+
+### Back to the food trucks
+Imagine a food festival. You don't build one giant truck that has the kitchen, the fridge, the drinks counter and the toilets all inside. You park **several trucks side by side**:
+- a **kitchen truck** (our code),
+- a **fridge truck** (Postgres, the database),
+- a **quick snacks counter** (Redis, a fast short-term memory),
+- a **planner truck** that remembers long jobs (Temporal),
+- the customer's **supplier truck** (Odoo, standing in for the customer's ERP).
+
+### What goes in OUR app's container
+Our own container holds **our Python code + Python + all the libraries** (FastAPI, etc.). So you were partly right: code and its libraries do travel together in one box. But the **database is NOT inside it**. It's a separate container.
+
+```
+┌──────────────────────────┐   ┌──────────────┐   ┌────────┐   ┌───────────┐   ┌────────┐
+│ cashflow-api             │   │ postgres     │   │ redis  │   │ temporal  │   │ odoo   │
+│ our code + Python + libs │──▶│ the database │   │ cache  │   │ workflows │   │ the ERP│
+└──────────────────────────┘   └──────────────┘   └────────┘   └───────────┘   └────────┘
+       built BY US                  downloaded ready-made, official images
+```
+
+### Why separate boxes and not one?
+| Reason | One giant box | Separate boxes |
+|---|---|---|
+| **Updating our code** (10 times a day) | Rebuild everything, including the database. Risky | Rebuild only the small `cashflow-api` box. The database keeps running |
+| **Data safety** | Delete the box = **lose all the data** | The database keeps its data in a **volume** (a folder outside the box), so it survives |
+| **Growing** | Busy at month-end? You must copy the whole thing, database too (two databases = chaos) | Run 5 copies of the API box, still **one** database |
+| **Ready-made parts** | You'd install Postgres yourself, by hand | Use the **official** Postgres image, already tested by experts |
+| **Crashes** | One part crashes = everything is down | Redis crashes = only Redis restarts |
+
+This rule has a name: **"one process per container"**.
+
+### How do we "carry" many containers?
+**You don't carry the containers. You carry the recipe**, which is a few small text files:
+
+1. **`Dockerfile`**: the recipe to build **our** box ("start from Python 3.12, copy our code, install the libraries").
+2. **Images**: the built boxes.
+   - Ready-made ones (Postgres, Redis, Odoo) are downloaded from **Docker Hub**, a free public shelf of images.
+   - Ours is built from the Dockerfile and later stored in a **registry** (GitHub Container Registry, or AWS ECR / Azure ACR in the cloud).
+3. **`compose.yaml`**: the **plan of the festival**. It says which trucks, which versions, how they talk to each other, where the data folders are, and which ports. A small version:
+
+```yaml
+services:
+  postgres:
+    image: postgres:17          # ready-made, downloaded
+    ports: ["5433:5432"]        # laptop port 5433 → box port 5432
+    volumes: [pgdata:/var/lib/postgresql/data]   # data survives
+  redis:
+    image: redis:7
+  api:
+    build: ./backend            # OUR box, built from backend/Dockerfile
+    depends_on: [postgres, redis]
+    environment:
+      DATABASE_URL: postgresql://app@postgres:5432/cashflow   # boxes find each other by name
+volumes:
+  pgdata:
+```
+
+Then one command starts everything:
+```
+docker compose --profile core up
+```
+On any machine (your laptop, a friend's laptop, a cloud server), the same files give the **same** system. That's the whole point.
+
+### And with 50 containers in the cloud?
+Compose is great for **one machine**. In the cloud we have many machines and many copies of each box. There, **Kubernetes** does the job, and **Helm** is the bigger version of `compose.yaml` (lesson 09). Same idea, bigger festival.
+
+### Why "profiles"?
+Your laptop has 8 GB of RAM. Starting every box at once (Kafka, Grafana, Odoo…) won't fit. So `compose.yaml` groups boxes into **profiles**:
+- `core`: the small set you always need
+- `erp`: adds Odoo
+- `events`: adds Kafka
+
+You start only what today's work needs.
+
+---
+
+## Doubt 4 (4 Nov 2026): "API is the default, vLLM is for the project and interviews. And I manage my company's server with 2× RTX PRO 6000 Blackwell Max-Q (96 GB each). Can we use it?"
+
+**Your summary of the LLM plan is correct:** API by default, with vLLM as a special tier. And yes, the server is a **huge** advantage. But there's one serious risk to handle **before** you touch it.
+
+### ⚠️ The risk: who owns the project?
+In most employment contracts (in the UAE too), work done **using the employer's equipment or time** can legally belong to the **employer**. If you build or train parts of Cashflow Copilot on company GPUs without permission:
+- the company could claim it owns the project, or the fine-tuned model;
+- **you might not be able to sell it**, which is one of your three goals;
+- you might break your company's IT policy just by running personal work on their server. Being the admin doesn't make it allowed.
+
+**A wording warning.** The company "mentioned it but didn't ask you to build it". So in interviews and pitches, **never say "I built this for my company"**:
+- It isn't true.
+- A curious interviewer may ask the company.
+
+The honest version is stronger anyway: *"It's my own product. I benchmarked the self-hosted tier on a 2-GPU Blackwell server I administer, with my employer's permission."*
+
+### The safe way (5 rules, now in ADR-014 and `CLAUDE.md`)
+1. **Get written permission** from your manager; an email is enough. Something like: "Can I use the GPU server outside working hours for a personal learning project, with no company data?" Also read your contract's **intellectual property** clause.
+2. **Synthetic data only.** No company data, ever.
+3. **Code lives on your laptop and GitHub**, not on company machines.
+4. **Private access only** (SSH or Tailscale tunnel). Never open the server to the internet.
+5. **Free the GPUs after each session**, so your colleagues' work isn't blocked.
+
+If your company later wants the product, that's great: it becomes your **first customer** (or design partner), with a proper agreement. That's a much better story than "I built it for them".
+
+### What the server unlocks (once permitted)
+| Before (plan) | With your server |
+|---|---|
+| Learn vLLM on free Colab/Kaggle (small GPUs, time limits) | Real professional GPUs, no time limit |
+| Only small 7–8B models | Also **70B-class models** (192 GB of VRAM in total), so you can compare small vs large |
+| One GPU | **Two GPUs**: learn **tensor parallelism** (one model split across 2 GPUs), a real senior skill |
+| Fine-tune on Colab, carefully | LoRA fine-tune comfortably on your own hardware |
+| Self-hosting only in the cloud | A true **on-premises** story: exactly what a bank's own data center looks like (`uae_selfhosted` tier) |
+
+We still do **one short cloud GPU session** (phase 8.2b). "Scale to zero on Kubernetes in the cloud" is a separate cloud skill that the server can't show.
+
+**Technical note:** these are **Blackwell** GPUs (very new). They need recent CUDA and vLLM versions. We'll check vLLM's release notes and pin exact versions at phase 8.2a, not now.
+
+**Plan updated:** `BUILD_PLAN.md` phases 8.2a (on-prem) and 8.2b (cloud), the ADR-014 amendment, and the `CLAUDE.md` rules.
+
+### Update (5 Nov 2026): your decision, and the final plan
+You clarified four things:
+1. The goal is a **hard-core interview project and a product to sell**, so **APIs and the cloud are primary**.
+2. The server is only an **extra** for senior-level AI engineering.
+3. It **already runs vLLM with Qwen**, and your company knows and supports this.
+4. **Nothing of ours may be left on the server.**
+
+So the final plan is simpler:
+
+| What | Where it runs |
+|---|---|
+| Daily AI calls | APIs (Anthropic / OpenAI, plus UAE-hosted models) |
+| "Deploy vLLM on Kubernetes, scale to zero" (the cloud skill) | One short **cloud** GPU session (phase 8.2b), then destroy |
+| Benchmark "self-hosted vs API" | Our gateway **calls** your company's existing vLLM endpoint over a private tunnel (phase 8.2a). We are only a **client**, like a browser visiting a website |
+| LoRA fine-tune | Colab or a cloud GPU (it would need files on the server, so not there) |
+
+**"Client only"** means our code runs on **your laptop** and just sends requests to the server's vLLM address. Nothing is copied, installed or saved on the server. Use synthetic data only.
+
+Your company being supportive is great. A short written "yes" (one email or chat message) is still worth having. It protects you if you later sell the product.
+
+---
+
+## Doubts 5–8 (7 Nov 2026): outbox, saga, Kafka, MCP, cloud
+
+- **What is the outbox? Saga + outbox? Polling, Debezium, Kafka? Why outbox + Kafka and not Kafka only?** Answered in full in [lesson 05a](05a_EVENTS_OUTBOX_SAGA_KAFKA.md). Short versions:
+  - The outbox is **a table in our own Postgres**, not a product or a separate database.
+  - Kafka alone means a dual write, which can lose or invent events.
+  - Kafka keeps events for **7 days by default**, not forever. Postgres is the system of record.
+  - Yes, we build both: the outbox always, and the delivery switches between the poller and Debezium + Kafka.
+- **Are we building an MCP server?** Yes (phase 4.4). It lets a customer's own AI assistant (Claude, ChatGPT) safely ask "what's overdue for TechMart?" or **propose** a reminder. Write tools only create pending approvals. Covered in lesson 07.
+- **Cloud from zero (Terraform, ECS/EKS, GitOps, ArgoCD; "RunPod in AWS")?** Answered in [lesson 05b](05b_CLOUD_ARCHITECTURE.md).
+  - RunPod is a **separate GPU company**, not part of AWS.
+  - ArgoCD is the **CD** half of CI/CD.
+  - Terraform is made by HashiCorp, not by AWS or Azure.
+
+---
+
+## Doubt 9 (8 Nov 2026): "If the ERP reads an outbox event with SKIP LOCKED, the CFO dashboard and analytics can't read it. So it's broken, right?"
+
+**Your instinct found a real weakness, but the conclusion is slightly off.** Here's the full picture.
+
+**What the first version actually did:** consumers didn't poll at all. **One** waiter (the poller) took each event and handed it to **all** consumers in a row, then marked it delivered. `SKIP LOCKED` was only between **two copies of that waiter**. So every consumer did get the event, and it wasn't broken.
+
+**But you sensed the real problem:** with one waiter doing everything in a row, if Odoo is down, the ERP step fails, and the CFO dashboard and analytics wait too. The consumers aren't **independent**.
+
+**The fix (lesson 05a, section 4 is now rewritten):**
+```
+outbox row "payment applied"
+      │  dispatcher
+      ▼
+event_deliveries:  (erp-writer, evt-1, pending)
+                   (audit,      evt-1, pending)
+                   (cfo-dash,   evt-1, pending)
+                   (analytics,  evt-1, pending)
+      │                │               │
+ ERP writer ×2      audit ×1      dashboard ×1    ← each reads ONLY its own rows
+ (SKIP LOCKED between the 2 ERP writer copies only)
+```
+- Each consumer has **its own to-do row**, so locking the ERP row doesn't hide anything from the dashboard.
+- `SKIP LOCKED` only stops **two copies of the same consumer** from grabbing the same job.
+- Odoo down? Only the ERP writer's rows wait. The others carry on.
+
+This is exactly how Kafka works too: every **consumer group** gets every event, and inside one group the work is split.
+
+---
+
+## Doubt 10 (8 Nov 2026): "Why the outbox? Why not just poll (or Debezium-read) the payments table directly? Is it because there are many tables?"
+
+**"Many tables" is one reason. There are five, and the others are stronger.** Yes, Debezium **can** read the payments table directly. The WAL records every table's changes, as you said. That's called **plain CDC**, and it's a real, common technique. Here's why we still use an outbox for **business events**:
+
+| # | Problem with watching the payments table directly | The outbox fixes it by… |
+|---|---|---|
+| 1 | **One business fact touches several tables.** "Payment applied" changes `payment_allocations`, `invoices.status`, `approvals` and `audit_log`. Consumers would see 4 separate row changes and have to guess they belong together | One outbox row = one complete business event |
+| 2 | **A row change isn't a meaning.** The WAL says "row 991: `status` changed from `suggested` to `applied`". Was it a human approval? An auto-apply? A correction? | `event_type = 'ar.payment.applied'` with `approved_by: omar`. The **intent** is explicit |
+| 3 | **Coupling.** If the ERP writer reads your internal table, renaming one column next month breaks the ERP writer, the dashboard and analytics, all at once | The outbox is a **public contract** with a `schema_version`. Internal tables can change freely |
+| 4 | **Noise and secrets.** Every update to every column flows out, including internal columns, and maybe sensitive ones (bank account numbers) | You choose exactly what goes in the payload |
+| 5 | **Polling a normal table misses things.** Changed twice between two polls (applied, then reversed)? You only see the final state. Deleted rows? Invisible. "What's new?" needs extra timestamp columns everywhere | The outbox is **append-only history**: every event is a new row, nothing is overwritten |
+
+**So when IS plain CDC (Debezium on normal tables) right?** For **copying data**, not announcing business events. Example: mirroring all our tables into the lakehouse for analytics (milestone 7). There you *want* every row change, and nobody needs "intent". Saying this in an interview is a strong signal:
+> *"Outbox for business events between components (intent, a stable contract, one event per business fact). Plain CDC for data replication to analytics."*
+
+---
+
+## Doubt 11 (8 Nov 2026): "What does 'fails for good' mean? An outage is a failure. After the service is back, shouldn't it just continue?"
+
+**You're right about outages.** "Fails for good" means something different. There are two kinds of failure:
+
+| Kind | Example | What we do |
+|---|---|---|
+| **Temporary** (also called *transient*) | Odoo is down, the network times out, Odoo is overloaded ("try later") | **Retry and continue.** Wait 10 s, 1 min, 5 min… Temporal keeps retrying; when Odoo is back, the saga **continues where it stopped**. Nothing is undone. *This is what you described, and you're right.* |
+| **Permanent** ("fails for good") | Odoo is **up and working** but says **NO**: "the accounting period for March is **locked**, no new documents allowed", "this invoice was **cancelled** yesterday", "customer is archived" | Retrying a million times gives the same NO. So **compensate**: undo the earlier steps and give the problem to a human |
+
+"For good" is English for "**permanently**, forever". It doesn't mean "good". It's not a crash; it's a **business rejection**.
+
+### An example to memorise: booking an Umrah trip 🕋
+You book: **1. flight → 2. hotel in Makkah → 3. visa**. Three different companies, no "single transaction" across them.
+
+- **Flight booked ✅. Hotel website down ⏳** → that's temporary. You try again in an hour; it works. Continue. Nothing is cancelled.
+- **Flight ✅, hotel ✅, visa REJECTED ❌** → permanent; asking again tomorrow gives the same answer. Now you **compensate in reverse order**: cancel the hotel, cancel the flight (and accept the cancellation fee).
+- **Order rule:** you'd book the **non-refundable** thing **last**. If the flight were non-refundable, you'd get the visa first.
+
+Map it to our dispute:
+
+| Umrah | Our dispute saga |
+|---|---|
+| Flight | Save the credit note in our DB (cancellable) |
+| Hotel | Create the credit note in Odoo (cancellable) |
+| Non-refundable step, done last | Send the email to TechMart (can't unsend) |
+| Hotel website down → retry | Odoo down → retry, then continue |
+| Visa rejected → cancel bookings | Odoo says "period locked" → void our credit note, reopen the task for Omar |
+
+**One more thing:** the saga's promise is "**in the end**, everything or nothing". For a few seconds or minutes in between, some steps are done and some aren't. That in-between state is visible, unlike a database transaction. That's the price of working across systems.
+
+---
+
+## Doubt 12 (8 Nov 2026): "Why a saga at all? Write the DB + outbox, then let Odoo and email run in parallel via events (poller or Kafka)."
+
+**Because B and C depend on each other.** Parallel fan-out only works when the steps are **independent**.
+
+Look at what the email actually says:
+> "Dear TechMart, we have issued credit note **CN-2027-0012** for AED 14,286 against INV-2026-0045."
+
+- `CN-2027-0012` is the number **Odoo creates** in step B. The email **can't be written** until B succeeds.
+- Run them in parallel and Odoo rejects ("period locked")? You've already emailed the customer about a credit note **that doesn't exist**. You can't unsend it. Now TechMart deducts AED 14,286 from their next payment, your books don't show it, and Priya spends a week untangling it.
+- And in parallel, **who decides to undo things** when B fails? Nobody is in charge.
+
+**The rule to remember:**
+
+| Steps are… | Use | Example |
+|---|---|---|
+| **Independent**: none needs another's result, and one failing doesn't require undoing another | **Events, in parallel** (outbox → poller or Kafka) | Payment applied → ERP update, CFO dashboard, analytics, audit |
+| **Dependent**: ordered, needing earlier results, needing undo on failure | **Saga** (Temporal, one after another) | Dispute approved → DB → Odoo → email |
+
+*(Advanced note: you can build a saga purely from events, called "choreography", but the order and undo logic then hides across many listeners. We use Temporal as the conductor, i.e. "orchestration". Lesson 05a, section 9.)*
+
+---
+
+## The three check questions you asked me to answer (lesson 05a)
+
+### Q6. Why must every consumer be idempotent? How does the inbox table do it?
+**Why:** delivery is **at-least-once**: a consumer can receive the same event **twice**. Example:
+1. The ERP writer reads "payment applied for INV-0045".
+2. It marks INV-0045 paid in Odoo ✅.
+3. It crashes **before** saving "I've done this one" (its bookmark / `done` status).
+4. It restarts, sees the event as not done, and processes it **again**.
+
+For "mark as paid" a repeat might be harmless, but for "**create** a credit note in Odoo" or "**send** an email", a repeat means **two** credit notes or **two** emails to the customer.
+
+**How the inbox does it:** before doing the work, the consumer inserts the `event_id` into its `inbox` table, which only allows each `(consumer, event_id)` once:
+```sql
+INSERT INTO inbox (consumer, event_id) VALUES ('erp-writer', 'evt-1')
+ON CONFLICT DO NOTHING;   -- already there? insert nothing
+```
+- Inserted → first time → do the work.
+- Not inserted → **seen before → skip**.
+
+Our own database changes and the inbox row are saved in the **same transaction**, so "done" and "remembered as done" can't disagree. For **outside** systems like Odoo, we also send a stable reference (the event ID or our credit-note ID) so Odoo can refuse a duplicate. This is called an **idempotency key**.
+
+### Q7. The three "Kafka only" options and what each breaks
+1. **Save in Postgres, then publish to Kafka** → the **dual write**: a crash between the two loses the event. The DB says "paid", Odoo never hears, and the customer gets a reminder for a paid invoice.
+2. **Publish to Kafka only; a consumer writes Postgres later** → **our own database is behind**. Priya refreshes and doesn't see her approval. Worse, checks that need the *current* state ("already paid?", "within the approval limit?") read old data, so the same payment could be applied twice.
+3. **Kafka as the only source of truth (event sourcing)** → you'd have to **rebuild a database on top of Kafka**: queries, money transactions and **RLS tenant isolation** (our biggest safety rule). Huge effort, and RLS no longer protects us.
+
+### Q9. Saga vs outbox: which problem does each solve?
+- **Outbox:** "**Tell** everyone, reliably, that **one thing happened**." It solves the **dual write** between our database and the messaging system. It's a broadcast to independent listeners. *Example: payment applied → ERP, dashboard, analytics.*
+- **Saga:** "**Do** several dependent steps across **different systems**, in order, and **undo** the earlier ones if a later one fails permanently." *Example: dispute approved → DB → Odoo → email.*
+- **Together:** each saga step that changes our DB also writes its outbox event **in the same transaction**. Saga = the conductor of the steps; outbox = the reliable announcement of each step's result.
+
+---
+
+## Doubt 13 (8 Nov 2026): "Here's my explanation of Kafka. Am I correct? And why does Kafka need a manager (ZooKeeper / KRaft)?"
+
+**Score: about 80% right, and well explained.** Everything about the outbox, the WAL, Debezium inside Kafka Connect and retention is correct. These are the parts to fix:
+
+| You said | Correction |
+|---|---|
+| "The outbox table could be called anything; it's just an ordinary table" | ✅ Exactly right |
+| "The WAL logs changes in all 100 tables; it's for recovery and replication" | ✅ Right |
+| "The event we call a topic" | ❌ **An event is one message. A topic is the named stream that holds many events.** Newspaper analogy: the **topic** is the newspaper ("Gulf News"), each **event** is one article. `ar.payment.applied` is the topic; "INV-0045 paid by Omar at 10:42" is one event in it |
+| "Debezium sees changes in all 100 tables" | ⚠️ It **could**, but we **configure** it to watch only the `outbox` table (a "table include list"). Everything else is ignored |
+| "Kafka splits the topic into 4 pieces: one for ERP, one for CFO dashboard…" | ❌ **The biggest fix.** The event is stored **once**. **Every consumer group reads the whole topic**, each with its **own bookmark** (offset). Kafka doesn't make copies per consumer; four readers read the same newspaper, each at their own page |
+| "Each piece has a key = tenant ID + ERP, so ERP knows it's for it" | ❌ The key is **`tenant_id:invoice_id`**, about **the data**, not the destination. Its job: all events about the **same invoice** go into the **same partition**, so they stay **in order** ("applied" can never be processed after "reversed") |
+| "Operations happen simultaneously" | ⚠️ **Independently**, more than simultaneously. The dashboard may process it in 50 ms, analytics in 5 minutes. They don't wait for each other |
+
+**So what are partitions really for?** **Speed inside one consumer group.** A topic has, say, 6 partitions (lanes). If the ERP writer is slow, run 3 copies of it; Kafka gives each copy 2 lanes. Lanes split the **work of one consumer**. They don't separate different consumers.
+
+```
+topic ar.payment.applied: 6 partitions (P0..P5), each event stored ONCE
+
+group "erp-writer"  (3 copies):  copy A ← P0,P1   copy B ← P2,P3   copy C ← P4,P5
+group "cfo-dash"    (1 copy):    copy A ← P0..P5 (all)
+group "analytics"   (1 copy):    copy A ← P0..P5 (all)
+     every group sees EVERY event; each has its own bookmark per partition
+```
+
+### Why does Kafka need a "manager" (ZooKeeper → KRaft)?
+The manager isn't for the **flow of messages**. It's for the **cluster of servers**.
+
+In production, Kafka isn't one machine; it's usually **3 or more brokers** (servers), and each partition is **copied** onto several of them so a dead server loses nothing. That raises questions that need **one agreed answer**, at every moment:
+- Which brokers are **alive** right now?
+- For partition P3, which broker is the **leader** (the one that accepts writes), and which ones hold **copies**?
+- Broker 2 just died. **Who becomes the new leader** for its partitions? All the brokers must agree, or two of them might both accept writes and the data splits.
+- Which topics exist, with what settings?
+
+**Analogy:** three bank branches keep copies of the same ledger. If the main branch goes offline, the others must **agree** on which one is now main, or two branches will both accept deposits and the ledgers disagree. Someone has to run that agreement. That's the "manager". The proper term is the **controller** / **cluster metadata**.
+
+| | ZooKeeper (old) | **KRaft** (now) |
+|---|---|---|
+| What | A **separate** system (its own servers) that Kafka asked for decisions | The agreement logic **built into Kafka itself** (using the *Raft* consensus algorithm) |
+| Status | Removed in **Kafka 4.0** (2025) | The only mode in current Kafka. **We use KRaft** |
+| Why the change | Two systems to run, secure and keep in sync | One system: simpler and faster to recover |
+
+**On your laptop:** one broker, so the "manager" has almost nothing to do (KRaft still runs inside it). It matters in the cloud, with 3 brokers, which is exactly what the chaos drill in phase 5.5 tests: kill a broker and watch a new leader get elected.
+
+---
+
+## About your worry: "AI made my brain rotten"
+
+What you sent today is the evidence against it.
+- You took a hard topic you'd never seen, explained it **in your own words**, and got ~80% right.
+- You found a real weakness in my lesson (consumer independence), which made me rewrite section 4.
+- You challenged the design ("why not just poll the payments table?", "why not parallel instead of a saga?"). Those are the exact questions senior interviewers ask.
+
+A rotten brain doesn't do that.
+
+What's probably true is that **focus is a muscle**, and using AI to get instant answers trains it less. Research in 2025 (for example MIT's *"Your Brain on ChatGPT"* study) found lower mental engagement when people let an LLM do the thinking. The fix is the method you already used today. Keep doing it:
+1. **Explain before you ask.** Write or say your version first (like your Kafka explanation), *then* compare. This is called **active recall**, and it's the strongest learning method we know.
+2. **Short, deep blocks.** 25–40 minutes, phone in another room, one lesson section. Then a 5-minute break. Don't aim for hours at first; rebuild the muscle.
+3. **Build by hand.** In the build phases, you write the first version of each core piece (the outbox, the inbox check, the RLS policy) and I review it. Struggling for 20 minutes is the learning; don't skip it.
+4. **Use AI as a coach, not a crutch.** Ask "check my explanation" rather than "explain it to me". You did exactly that today.
+5. **Sleep, food and exercise** matter more for focus than any app. If the fog stays for weeks, or comes with low mood, it's worth talking to a doctor. That's not weakness; it's maintenance.
+
+Being a "slow learner" who asks questions like these will beat a fast reader who never challenges anything, in interviews and in real work.
+
+---
+
+## Doubt 14 (9 Nov 2026): "If the inbox row is written BEFORE the work, and the work then fails, the event looks 'done' but isn't. Your example is wrong, right?"
+
+**Your logic is 100% correct for the design you described.** If you:
+1. write "I took event-1" and **save it permanently**, then
+2. do the Odoo work, and it fails,
+
+then after a restart the consumer sees "event-1 taken" and skips it. The payment never reaches Odoo. That's a real bug with a name: **at-most-once** delivery (maybe zero times, never twice). It's as bad as duplicates, just in the other direction.
+
+**The lesson's design avoids it with one detail I didn't explain clearly: the inbox row is only *saved permanently* (COMMIT) after the work succeeds.** (Lesson 05a §6 now has the clearer code.)
+
+### First, where everything lives (this was missing)
+- **The "ERP writer" is OUR code**, a small process inside Cashflow Copilot. **Odoo doesn't read Kafka.** Odoo only receives API calls from our ERP writer.
+- **The `inbox` table is in OUR Postgres**, next to the outbox:
+  ```sql
+  CREATE TABLE inbox (
+      consumer   TEXT NOT NULL,          -- 'erp-writer', 'analytics', ...
+      event_id   UUID NOT NULL,
+      done_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (consumer, event_id)   -- the same pair can never appear twice
+  );
+  ```
+
+### How a transaction makes "write first" safe
+Inside a transaction, the inbox row is **written but not yet saved for real**. It's in pencil, not ink. Two endings:
+- **COMMIT** = ink. It becomes permanent.
+- **ROLLBACK** (on any error or crash) = the pencil is erased, as if it was never written.
+
+```
+BEGIN
+  1. INSERT inbox (erp-writer, evt-1)      ← pencil
+  2. Odoo: does a payment with ref=evt-1 exist?  No → create it (ref = evt-1)
+COMMIT                                     ← ink, only if step 2 succeeded
+```
+
+### Every crash point, checked
+| Where it fails | What's saved | After restart | Result |
+|---|---|---|---|
+| Before step 1 | Nothing | Event re-delivered → do it | ✅ Done once |
+| Step 2 fails (Odoo down / error) | Rollback erases the pencil inbox row | Event re-delivered → inbox empty → try again | ✅ Not lost (**your scenario is handled**) |
+| Odoo **succeeded**, crash **before COMMIT** | Pencil erased, but the payment **is in Odoo** | Event re-delivered → inbox empty → step 2 asks Odoo "ref=evt-1 exists?" → **yes → skip creating** → COMMIT | ✅ No duplicate, thanks to protection 2 |
+| After COMMIT | Inbox row in ink | Event re-delivered → INSERT conflicts → skip | ✅ Done once |
+
+### So there are two protections, not one
+1. **The inbox** protects **our own database** from repeats. It's enough on its own for consumers that only write to our Postgres (audit, analytics, dashboard), because their work and the inbox row are in the **same** transaction: both in ink, or both erased.
+2. **The idempotency key** (`ref = event_id`) protects the **outside system** (Odoo, Gmail), which our transaction can't cover. We ask before acting, or the outside system refuses a duplicate key itself. (Stripe, payment gateways and most good APIs support this.)
+
+**Interview line:** *"The inbox makes my own database writes exactly-once, because the inbox row commits in the same transaction as the work. For external side effects, I pass the event ID as an idempotency key, because no transaction spans my DB and Odoo."*
+
+*(Small advanced note: keeping a DB transaction open while calling Odoo is fine at our volume. At large scale you'd use a status column instead, "processing → done". Same idea.)*
+
+---
+
+## Doubt 15 (9 Nov 2026): "What exactly goes into the outbox row? Just 'payment applied', or the amount and details too?"
+
+**The details too.** Enough that a consumer can do its job **without asking us again**. Here's a real outbox row for Omar's approval:
+
+| Column | Value | Why |
+|---|---|---|
+| `event_id` | `7f3c9a1e-…` (UUID) | Unique identity; used for the inbox and the idempotency key |
+| `tenant_id` | `zayan` | Whose data (isolation) |
+| `event_type` | `ar.payment.applied` | **What happened.** Decides the Kafka topic |
+| `aggregate_id` | `INV-2026-0045` | **What it's about.** Becomes the Kafka key (ordering) |
+| `schema_version` | `1` | So the payload can change safely in future |
+| `created_at` | `2027-06-03 10:42:00` | When |
+| `payload` (JSON) | see below | The facts |
+
+```json
+{
+  "allocation_id": 5512,
+  "bank_line_id": 991,
+  "invoice_no": "INV-2026-0045",
+  "customer_id": "techmart",
+  "amount": 500000.00,
+  "currency": "AED",
+  "method": "rules",            // or "ai", "manual"
+  "confidence": 0.97,
+  "approved_by": "omar",
+  "invoice_now_fully_paid": true
+}
+```
+
+Two industry styles exist:
+| Style | Payload | Good | Bad |
+|---|---|---|---|
+| **Thin** ("notification") | Only IDs: "allocation 5512 happened" | Small; no data copied | Every consumer must **call our API back** to get details, which is slower and more coupled |
+| **Fat** ("event-carried state") | All the facts the consumers need | Consumers work alone, and replay works even if data changes later | Bigger. Must **never** include secrets (no bank passwords, no full card or account numbers) |
+
+**We use "fat, but no secrets".**
+
+---
+
+## Doubt 16 (9 Nov 2026): "Topic vs event. 'Payment applied' is one event. Does that one event become one topic? When do many events become a topic?"
+
+**No. A single event never becomes its own topic.** Topics are created **once, at design time**, like creating a WhatsApp group. Events are the **messages** posted into that group, forever.
+
+**Real-world example: Talabat (food delivery).**
+- At design time, engineers create a topic `orders.placed`.
+- Every time **anyone** in the UAE places an order, **one event** is added to that topic: "order #8812, Al Bait Kitchen, AED 54, Karama".
+- One topic, **millions of events** per day. The topic is never "full" and never "done".
+
+**In our project:**
+| | What it is | How many |
+|---|---|---|
+| **Topic** `ar.payment.applied` | Created once (the topic list is in `systemdesign.md` §6) | **1** |
+| **Events** in it | One per payment ever applied, for every tenant | Thousands per day, forever (each kept for 7 days by default) |
+
+So "INV-0045 paid by Omar" is **one event**. Next minute, "INV-0052 paid by Priya" is **another event in the same topic**.
+
+**When do you make a new topic?** For a **different kind** of fact that different consumers care about: `ar.dispute.opened`, `ar.credit_note.issued`, and so on. One topic per kind of event is the simple rule we use.
+
+---
+
+## Doubt 17 (9 Nov 2026): "6 consumers = 6 partitions? And if events stay 7 days, why do we need extra copies for the slow ERP writer?"
+
+### Your box model is good. Two fixes
+You said: each event is a small box with a sticker (`tenant_id:invoice_id`), and all six consumers can grab it.
+- **Fix 1: reading doesn't take the box away.** It's like a notice board: everyone can **read** the same notice; nobody removes it. No hands fighting over it. The box stays until retention (7 days) deletes it.
+- **Fix 2: 6 consumers does NOT mean 6 partitions.** Partitions have nothing to do with how many *different* consumers there are. Even with **1 partition**, all 6 consumer groups each read every event.
+
+### And "replicating the boxes for the slow worker": that's not what happens
+Nothing is copied for the slow worker. What we add is **more copies of the slow worker**. Partitions are what let those copies share the work without stepping on each other.
+
+### Then why add workers, if the events wait 7 days anyway? The maths
+Your own numbers:
+- ERP writer: **5 minutes** per event → it can finish **12 events per hour**.
+- Payments arriving at month-end: **100 per hour**.
+
+| After… | Arrived | ERP finished | Backlog (waiting) |
+|---|---|---|---|
+| 1 hour | 100 | 12 | 88 |
+| 1 day | 2,400 | 288 | 2,112 |
+| 7 days | 16,800 | 2,016 | **14,784** |
+
+The backlog **never shrinks**. It grows every hour. Two disasters follow:
+1. **Business:** a payment made on Monday reaches Odoo **days** later. Meanwhile Odoo still says "unpaid", so the reminder system emails the customer about an invoice they already paid. The CFO's numbers are wrong.
+2. **Data loss:** after 7 days, Kafka **deletes** the oldest events (retention), **before the ERP writer ever read them**. Those payments never reach Odoo at all.
+
+"The events wait 7 days" only helps if the worker **eventually catches up**. If it arrives slower than it works, it never catches up.
+
+**The fix:** run **10 copies** of the ERP writer → 120 events/hour > 100 arriving → the backlog drains. For 10 copies to share the work **without two copies taking the same box**, the topic needs **at least 10 partitions** (lanes). Kafka gives each copy its own lanes.
+
+```
+topic ar.payment.applied: 12 partitions (lanes)
+
+erp-writer group (slow): 10 copies → each copy owns 1–2 lanes → together 120/hour ✅
+cfo-dash group (fast):    1 copy   → owns all 12 lanes       → 1 s per event, easily keeps up
+```
+
+**Rule:** the number of partitions = the **maximum parallel copies** of any one consumer you'll ever need. It's about speed, not about how many different consumers exist.
+
+In our project, real volumes are small, so the ERP writer will keep up with 1–2 copies. Phase 7.5's load test is where you'll **see** lag grow and then shrink when you add copies, with KEDA scaling them automatically on "consumer lag" (lesson 05b, D4).
+
+---
+
+## Doubt 18 (9 Nov 2026): "Why more than one Kafka broker? Why spread partitions across brokers? Is KRaft like Kubernetes managing containers?"
+
+### Why more than one broker? Two reasons
+**1. Survival (the main reason for us).** With one broker, if that machine dies:
+- every producer and consumer **stops**;
+- if its disk is lost, **every event is gone**.
+
+So in production each partition is **copied to 3 brokers** (*replication factor 3*):
+- One copy is the **leader**: it accepts writes and serves reads.
+- Two are **followers**: they keep exact copies.
+- Leader's broker dies → a follower becomes the new leader **in seconds**. Nobody loses data, nobody notices.
+
+You understood this part right: "one crashes, it goes to another".
+
+**2. Capacity.** One machine has limited disk, network and CPU. At big companies, one topic can receive millions of events a second. One machine can't take that, so the partitions are **spread** across many brokers to share the load. For **us**, capacity isn't the reason (our volume is small); **survival** is.
+
+### Why spread partitions across brokers, specifically?
+So that **no single broker is the leader of everything**:
+```
+            broker 1        broker 2        broker 3
+P0          LEADER          copy            copy
+P1          copy            LEADER          copy
+P2          copy            copy            LEADER
+```
+- The **work** (all writes go to leaders) is shared evenly.
+- If broker 2 dies, **only P1** needs a new leader, and brokers 1 and 3 still have everything.
+
+### Is KRaft like Kubernetes? Yes, that's a very good analogy
+| | Kubernetes control plane | Kafka KRaft controller |
+|---|---|---|
+| Watches | Which **nodes** and **pods** are alive | Which **brokers** are alive |
+| Decides | Where each pod runs | Which broker is **leader** of each partition |
+| When something dies | Starts a **new pod** elsewhere | Makes a **follower the new leader** (it doesn't create machines) |
+| Stores | Cluster state (in etcd) | Cluster metadata (topics, partitions, leaders) |
+| Agreement method | **Raft** (inside etcd) | **Raft** (that's the "Raft" in KRaft) |
+
+Fun fact: both use the **same agreement algorithm, Raft**. It lets 3 or 5 machines agree on one answer even if one of them dies. That's why both systems recommend an **odd number** (3, 5) of controllers: a majority can always be counted.
+
+**And with one broker?** You're right that there's nothing to elect. KRaft still runs inside that one broker (it holds the topic list), but it does almost nothing. That's our laptop. In the cloud we run **3 brokers** (via Strimzi), and phase 5.5's chaos drill kills one so you can **watch** a new leader get elected.
+
+---
+
+## About "sorry for asking a lot of questions, we're not advancing"
+
+These aren't bad questions. Doubts 14 and 17 are exactly where real production systems lose payments, and you found both by reasoning alone. Interviewers ask exactly these.
+
+**But you're right that we need to move forward. Here's the change:**
+- Some doubts are **easier to settle by building** than by reading. Doubt 14 will feel obvious once you write the inbox code yourself and **kill the process** mid-way (phase 5.3). So from now on, when a doubt is really a "how exactly does the code behave" question, I'll answer briefly and add it to a **"prove it while building"** list, and you'll test it with your own hands.
+- **New pace:** read 05b and 06 (the stack). Then **start building phase 0.1** while reading lessons 07–12 alongside, because those lessons describe milestones that are weeks away anyway.
+
+---
+
+## Doubt 19 (9 Nov 2026): "My fruit-table explanation of topics, keys, partitions, brokers and KRaft. Everything correct?"
+
+**Score: about 85%.** The big picture is right. Two things need fixing: **what the key is**, and **who owns the partitions**.
+
+| You said | Verdict | The fix |
+|---|---|---|
+| Plates = topics; one plate holds only mangoes; each mango = one event | ✅ Right | One **kind** of event per topic, e.g. `payments.applied` or `disputes.received`. |
+| People who eat only mangoes = workers for that topic | ✅ Mostly right | Those people are a **consumer group** (e.g. "ERP writer"). The group *subscribes* to the mango plate. |
+| "The key is like mango, apple…" | ❌ **Wrong** | The fruit **type** is the **topic**, not the key. The **key is a sticker on each mango**, e.g. `tenant_42:INV-1001`. Kafka uses the sticker to decide **which section of the plate** the mango lands in. All mangoes with the same sticker always go to the same section, **in order**. That's why "payment applied" never overtakes "invoice created" for the same invoice. |
+| (Hidden in the analogy) eating removes the mango | ⚠️ Analogy breaks | In Kafka, **reading does not remove** an event. Every group reads **every** mango; each group just keeps its own **bookmark** (called an *offset*). Think of a photo of a mango, not a real one. |
+| Slow work (5 min per event) → backlog grows → add 10 parallel workers | ✅ Right | That's exactly doubt 17's maths. |
+| Why not 1,000 workers? Server capacity (CPU, RAM) | ✅ Partly | Two more limits: (1) workers in one group can **never exceed the partition count**, and extra workers sit **idle**; (2) the **downstream system** (Odoo) would be flooded with requests. Its API limit is often the real ceiling, not our server. |
+| Mango (slow) needs many partitions; grape (fast) needs few | ✅ Right | Partition count is chosen **per topic**. |
+| "Partitions are under one single consumer" | ❌ **Wrong** | Partitions belong to the **topic** (the plate), not to a consumer. **Every** group sees the **same** sections. Each group splits the sections among **its own** workers. So the **slowest group** decides how many sections the plate needs. |
+| X workers → X partitions | ⚠️ Almost | It's **at least X**, and in practice a bit more (e.g. 12 for 10 workers) for headroom. Adding partitions later is allowed, but it **changes which section a sticker maps to**, which can break ordering for events in flight. So we pick a generous number up front. |
+| Mangoes are split between workers | ⚠️ Detail | They're split **by sticker (key hash)**, not handed out in turns. The same invoice always goes to the same section, so always to the same worker. |
+| Many brokers = backup + capacity; partitions spread across brokers | ✅ Right | It's the replication factor 3 plus leader election from doubt 18. |
+| Workers can access everything | ✅ Right | Each worker connects to the broker that **leads** its assigned sections. Kafka tells it which broker that is. |
+| KRaft / ZooKeeper is the manager | ✅ Right | Since Kafka 4.0 it's **KRaft only**; ZooKeeper is removed. We use KRaft. |
+
+**One-line interview version:**
+> "A topic holds one kind of event. Partitions are slices of that topic. The key decides the slice, so the same invoice stays in order. Each consumer group reads every event with its own offset. Inside a group, each partition goes to one worker, so the partition count caps that group's parallelism. Brokers hold replicated partitions for survival and capacity, and KRaft manages leadership and metadata."
+
+**"Prove it while building" list:** in phase 5.5, start 3 ERP writer copies on a 2-partition topic and watch the third one sit idle.
+
+---
+
+## Doubt 20 (9 Nov 2026): "My explain-back of the cloud basics: laptop as server, EC2, Docker, images, S3, Lambda. Correct?"
+
+**Score: about 75%.** The server, EC2 and S3 parts are right. **The Docker image part has a real mistake**, and it's the root of your ECR doubt (doubt 22), so fix it first.
+
+| You said | Verdict | The fix |
+|---|---|---|
+| A laptop running 24/7 is a server; its specs are the server's specs | ✅ Right | A server is just a computer whose job is to answer other computers. |
+| AWS/Azure data centers rent you pieces of giant machines; you pay for what you use | ✅ Right | Mostly **per second or per hour**, not a fixed subscription. That's why `terraform destroy` saves money. |
+| EC2 (AWS) / Virtual Machines (Azure) = a bare rented computer; you install everything | ✅ Right | This is IaaS from 05b Part A. |
+| Redis in one container, Postgres in another, our code in another | ✅ Right | One job per container. |
+| "A Docker image is the blueprint for the **entire** application; one image composes all the containers" | ❌ **Wrong** | See the three-word table below. **One image = one kind of container.** A project has **several** images. |
+| The recipe analogy | ⚠️ Shifted by one | The **recipe** is the **Dockerfile**. The **image** is the **frozen ready meal** made from it. |
+| S3 stores PDFs, videos, images | ✅ Right | S3 also hosts **static websites**: our React frontend (just HTML/JS files) can be served from S3 + CloudFront. So "can't host anything" is almost right, not fully. |
+| Lambda runs only when called; you pay only per call; good for a house-price model | ✅ Right | Limits: max **15 minutes** per run, no GPU, and a **cold start** (the first call after idle is slower). |
+| A stopped EC2 costs nothing | ⚠️ Almost | A stopped EC2 still charges for its **disk** (EBS). Only a terminated one stops costing. |
+
+### The three words that fix everything
+
+| Word | What it is | Size | Analogy |
+|---|---|---|---|
+| **Dockerfile** | A text file of instructions: "start from Python 3.13, copy the code, install the libraries" | A few **KB** | The **recipe** written on paper |
+| **Image** | The **built result**: a frozen copy of an operating system's basics + Python + all libraries + our code | **100 MB – 1 GB** | A **frozen ready meal** packed in a box. Same box every time, ready to heat |
+| **Container** | A **running** copy of an image | — | The meal **heated and on a plate**. You can heat 10 from the same box type |
+
+And a fourth one, which is what you were really describing:
+
+| **docker-compose.yml** | A list: "run the `postgres:17` image, the `redis` image, and **our** image three times with different commands" | A few KB | The **dinner menu** that says which meals to serve together |
+
+**So our project has several images:**
+- **Images we build** (from our Dockerfiles): `cashflow-backend` (one image, used by the API, the Temporal worker, the outbox poller and the consumers, each started with a **different command**) and `cashflow-web` (the React frontend).
+- **Images other people built** that we just download: `postgres`, `redis`, `temporalio/server`, `apache/kafka`, `debezium/connect`…
+
+Compose (or Kubernetes) reads the menu and starts containers from **all** of these images.
+
+---
+
+## Doubt 21 (9 Nov 2026): "Why RDS? Install Postgres in a Docker container on EC2 (or Kubernetes). It does what our code says. Why the f*** pay for managing it?"
+
+You're right about one thing: **RDS doesn't change what your code does.** `INSERT payment` works the same on both. RDS is about everything that happens **around** your code: on bad days, at 3 a.m., when nobody is watching.
+
+### The story: Friday 3 a.m., two companies
+
+**Company A: Postgres in a container on one EC2.**
+- 3:00 a.m.: the EC2's disk fails (it happens; AWS literally tells you to plan for it).
+- The container is gone. The Docker volume was on that disk, so **every payment and invoice is gone**.
+- "We had backups!" Did someone set up the backup script? Did it run last night? Was it ever **restored** once to check it works? Usually, the honest answer is no.
+- Monday: the CFO asks where three days of cash applications went.
+
+**Company B: RDS (Multi-AZ).**
+- 3:00 a.m.: the same disk failure.
+- RDS had a **standby copy** in another building (availability zone), updated on every write. Within about **1–2 minutes** it switches over automatically. The app reconnects.
+- Nobody wakes up. A notification email says "failover completed".
+
+### What RDS does that your container doesn't
+
+| Job | Postgres in your container | RDS |
+|---|---|---|
+| Daily backups | You write a script, schedule it, store it, monitor it | Automatic |
+| Restore to **any second** in the last 1–35 days (someone ran `DELETE` without `WHERE` at 14:03:21) | Very hard | One click / one command (PITR) |
+| A hot standby in another AZ with automatic failover | You build it (replication, failover tool, fencing) | A checkbox: Multi-AZ |
+| Security patches and minor version upgrades | You, during a maintenance window you organise | Automatic, in a window you choose |
+| Disk full at 2 a.m. | Database stops | Storage autoscaling grows it |
+| Encryption at rest | You configure it | A checkbox (KMS) |
+| Monitoring (slow queries, CPU, connections) | You install and wire tools | Built in (Performance Insights) |
+
+**One line:** with a container, **you** are the database administrator 24/7. With RDS, AWS is, and you pay extra for that.
+
+### "Then let Kubernetes manage the Postgres container!"
+Kubernetes is excellent at **stateless** things (the API, workers): kill one, start another, nothing is lost. A database is **stateful**: its data must survive and must not be written by two copies at once. Running Postgres safely on Kubernetes needs an **operator** (e.g. **CloudNativePG**), persistent volumes and careful setup. Companies do it, but it's a skill of its own, and you still own the 3 a.m. problems.
+
+### The honest trade-off (interview gold)
+| | RDS / Azure Flexible Server | Self-run (container / CloudNativePG) |
+|---|---|---|
+| Cost | ~1.5–2× the raw machine | Cheaper machines, but **your time** costs |
+| Control | Limited: no superuser, no file access, only approved extensions | Full |
+| Example limit | **WAL-G can't run on RDS** (no WAL file access). We found this mistake in our own plan and fixed ADR-012 (see 05b Part H) | Any tool you like |
+| Who's on call | AWS (for the database layer) | You |
+
+**Our choice:** RDS on AWS and Flexible Server on Azure, because one person can't be a 24/7 DBA, and finance data can't be lost. On the **laptop**, Postgres runs in a container (port 5433), because losing laptop data costs nothing.
+
+> **Interview line:** "Managed Postgres doesn't change my queries. It buys backups, point-in-time restore, multi-AZ failover and patching. I trade some control and money for not being the 3 a.m. DBA. I'd self-host only with an operator like CloudNativePG and a team that owns it."
+
+---
+
+## Doubt 22 (9 Nov 2026): "Why ECR? A Docker image is a few KB. Store it in S3. And one project has one image, right? Without Kubernetes, do we still need ECR?"
+
+Doubt 20 already fixes the base: the **Dockerfile** is a few KB, but the **image** is **hundreds of MB**, and a project has **several** images.
+
+### Why a registry (ECR) instead of a folder in S3?
+You *could* save an image as a big `.tar` file in S3. People don't, because a registry does five things a folder can't:
+
+| Registry feature | Why it matters |
+|---|---|
+| **Speaks the Docker protocol** | `docker pull`, ECS and Kubernetes **only know how to pull from a registry**. They can't pull from an S3 folder. |
+| **Layers, downloaded only once** | An image is a stack of layers (Python, libraries, our code). Change one line of code → only the small top layer (a few MB) is uploaded and downloaded, not 800 MB again. |
+| **Versions (tags)** | `cashflow-backend:v1.4`, `v1.5`. Roll back = run `v1.4` again. |
+| **Security scanning** | ECR scans images for known vulnerabilities. |
+| **Access control** | Only our cluster's IAM role can pull; only CI can push. Works with **cosign** signatures, so Kyverno can refuse unsigned images (05b Part G). |
+
+ECR is AWS's registry. Others: **Docker Hub** (public images like `postgres`), **GHCR** (GitHub's), **ACR** (Azure's). It's the same idea everywhere.
+
+### Without Kubernetes, just Compose on one EC2: do we still need a registry?
+You have two choices:
+1. **Build the image on the server itself** (`docker compose build` on the EC2). It works for a hobby project, but now the server needs the source code and build tools; every server might build a slightly different image; and building eats the server's CPU while it's serving users.
+2. **Build once in CI → push to a registry → every server pulls the exact same image.** ✅ This is the professional way: "what we tested is exactly what runs".
+
+So yes: even without Kubernetes, a real setup uses a registry (ECR, GHCR or Docker Hub). **Rule: build once, run the same image everywhere.**
+
+---
+
+## Doubt 23 (9 Nov 2026): "Everyone uses Nginx as a reverse proxy / load balancer. Why ALB/NLB? And Ingress, isn't that a load balancer too? Why not Nginx? Give me a mind map."
+
+### The key fact
+**Ingress is not a program. It's a YAML rule sheet.** It says: "requests for `app.cashflow.ae/api` go to the `api` service; `/` goes to the `web` service." A program called an **Ingress controller** reads that sheet and does the actual work.
+
+**Nginx can be that program!** So "Ingress or Nginx?" is not a choice. It was historically "Ingress rules, **executed by** Nginx" (the `ingress-nginx` controller). *(Note: the Kubernetes project retired `ingress-nginx` in 2026; the newer standard is **Gateway API**. We'll check the current options in phase 6.6.)*
+
+### Why ALB if Nginx works?
+Your Nginx runs in a container **on a machine**. If that machine dies, your front door dies, and the whole site is down even if 10 API pods are healthy elsewhere.
+
+| | Nginx in a container | ALB (AWS managed) |
+|---|---|---|
+| Where it runs | On one of your machines | AWS runs it across **several AZs** for you |
+| Machine dies | Front door is gone | Nothing happens |
+| Traffic spike | You scale it | It scales itself |
+| HTTPS certificate | You install and renew it (certbot) | Free certificate from **ACM**, auto-renewed |
+| Firewall (WAF) | Extra setup | Attach AWS WAF with a click |
+| Who's on call | You | AWS |
+
+It's the **same "managed vs self-run" trade as RDS** (doubt 21). Once you see that pattern, half of cloud makes sense.
+
+**ALB vs NLB:**
+- **ALB** (Application LB) understands **HTTP**: it can route by path (`/api`) or host name. For websites and APIs, so for us.
+- **NLB** (Network LB) only sees **raw TCP connections**: faster, for non-HTTP things (e.g. letting a customer connect to Kafka or a database).
+
+### How they connect: the mind map
+```
+Priya's browser
+   │  "https://app.cashflow.ae/api/payments"
+   ▼
+DNS (Route 53): "app.cashflow.ae = this ALB's address"
+   │
+   ▼
+ALB  ← managed by AWS, across 2–3 AZs, holds the HTTPS certificate
+   │   (created automatically by the "AWS Load Balancer Controller",
+   │    which reads our Ingress YAML; Terraform/Helm set this up)
+   ▼
+Ingress rules: /api → service "api";  / → service "web"
+   │
+   ▼
+Service "api"  ← a stable inside address that spreads requests
+   │
+   ├──▶ api pod 1  (node A, AZ-1)
+   ├──▶ api pod 2  (node B, AZ-2)
+   └──▶ api pod 3  (node C, AZ-3)
+```
+On AWS, the **AWS Load Balancer Controller** turns our Ingress YAML into a real ALB. So the **Ingress = the rules**, **ALB = the muscle that executes them**, and no Nginx is needed at the front. Nginx may still appear **inside** the `web` pod, just to serve the React files. That's a fine, small job for it.
+
+On the laptop, there's no ALB: you just open `localhost:8000`.
+
+---
+
+## Doubt 24 (9 Nov 2026): "EC2 for few users; ECS scales automatically but is AWS-only. Is there Kubernetes inside ECS? And EKS is for using the same thing on every cloud, right?"
+
+| You said | Verdict | The fix |
+|---|---|---|
+| Few users → one EC2 + Compose; scaling up and down is manual | ✅ Right | That's option 1 in 05b Part C. |
+| ECS automatically adds and removes containers and replaces dead ones; it's AWS-only | ✅ Right | |
+| "In ECS there is still Kubernetes" | ❌ **Wrong** | **ECS has no Kubernetes inside.** It's AWS's **own**, separate container manager, simpler and with its own config format. Two different products that solve the same problem. |
+| "EKS works on every cloud" | ⚠️ **Half right** | **EKS itself is AWS-only.** It's AWS's *rental* of Kubernetes. Azure's rental is **AKS**, Google's is **GKE**. What's portable is **Kubernetes**, the standard inside all three. |
+
+### The analogy
+- **Kubernetes** = the **English language**. It's the same everywhere.
+- **EKS / AKS / GKE** = **schools** in different countries that teach in English. Each school is run locally, but what you write (YAML, Helm charts) is understood by all of them.
+- **ECS** = a school that teaches in its **own private language**. It's easier to learn, but only spoken in one country (AWS).
+
+### Why all these options exist
+- **ECS (+ Fargate):** for companies that will **only ever** use AWS and want simplicity. Very common, and a perfectly good choice.
+- **Azure Container Apps:** the same idea for Azure-only companies (it actually runs on Kubernetes **hidden** underneath, but you never touch it).
+- **EKS / AKS:** for companies that want the **standard**, its huge toolbox (Helm, ArgoCD, KEDA, Strimzi…), or that run on several clouds.
+
+**Why we pick EKS + AKS:** our BYOC promise says "we install in **your** cloud". One Helm chart then works in a customer's AWS **and** a customer's Azure. With ECS, the Azure customer would need a totally different setup. (ADR-011 has the trade-off and the removal trigger.)
+
+---
+
+## Doubt 25 (9 Nov 2026): "Kubernetes: scale containers, e.g. 10 Postgres containers for many payments. Pods = containers, nodes = machines. Right?"
+
+| You said | Verdict | The fix |
+|---|---|---|
+| Kubernetes adds copies when load rises, removes them when it falls, replaces dead ones | ✅ Right | It's the "desired state" from 05b D1. |
+| Each worker lives in a container; Kubernetes copies containers | ✅ Right | |
+| **"Make 10 Postgres containers = 10 databases, workers write in parallel"** | ❌ **Dangerous, wrong** | See below. |
+| Pod ≈ container | ✅ Mostly | A pod is a thin **wrapper** around usually one container. It's the smallest unit Kubernetes moves around. |
+| "20+ containers = 20 pods" | ⚠️ Detail | Usually it's a **few kinds** of pods, each with **several copies**: e.g. 3 × api, 5 × worker, 2 × consumer. Copies of the same kind are called **replicas**. |
+| Node = the machine (VM) where pods run | ✅ Right | The **scheduler** (part of the control plane) decides which node each pod goes to. |
+
+### Why you can't copy a database 10 times
+Copying the **API** is safe: every API pod is identical and **remembers nothing**; the memory is in Postgres. That's called **stateless**.
+
+A database **is** the memory (**stateful**). With 10 independent Postgres copies:
+- The invoice is saved in DB number 3. The payment arrives and lands in DB number 7. **DB 7 has never heard of that invoice.**
+- The CFO dashboard asks "total cash collected?" Which of the 10 databases is the truth? None of them.
+
+That's like a company with 10 separate bank ledgers that never talk to each other.
+
+**How databases really grow:**
+1. **Bigger machine** first (more CPU and RAM). This goes surprisingly far; one good Postgres handles thousands of writes per second, and our scale is tiny.
+2. **Read replicas:** **one** writer plus copies that are **only for reading** (dashboards, reports). They stay in sync automatically.
+3. **Connection pooling** (PgBouncer): many app pods share a few database connections.
+4. **Sharding** (splitting data by tenant across databases): only at very large scale. It's hard, and a last resort.
+
+**Rule:** Kubernetes scales the **stateless** parts. The database scales **differently**, and on cloud that's usually RDS's job (doubt 21).
+
+---
+
+## Doubt 26 (9 Nov 2026): "Why Helm? There's only one Kubernetes; nobody needs to manage it. Just give the YAML to Kubernetes. Why this unwanted middleman? And the .env thing makes no sense."
+
+### The fix: Helm doesn't manage Kubernetes
+Helm manages **our YAML files**. Kubernetes doesn't need a manager; **our pile of YAML** does.
+
+### The problem without Helm
+Our app needs ~20 YAML files: a Deployment, Service and config for each of api, worker, poller, consumers and web, plus the Ingress, KEDA rules, secrets and network rules.
+
+Now we have **several places** to install them:
+- the laptop (k3d): 1 copy of each, no HTTPS
+- the AWS demo: 3 API copies, `app.cashflow.ae`, ALB
+- the Azure DR: 2 copies, Azure-style load balancer
+- BYOC customer A, customer B…: their domain, their sizes, their image version
+
+**Without Helm:** copy the 20 files for each place and hand-edit them. That's 20 × 5 = **100 files**. Releasing v1.5 means editing the image version in dozens of files, and missing one means a broken deploy.
+
+### With Helm
+Write the 20 files **once** as **templates with blanks**:
+```yaml
+# templates/api-deployment.yaml (the template, written once)
+replicas: {{ .Values.api.replicas }}
+image: cashflow-backend:{{ .Values.image.tag }}
+```
+Then each place gets **one small file** that fills in the blanks:
+```yaml
+# values-aws.yaml (10 lines, not 20 files)
+api:
+  replicas: 3
+image:
+  tag: v1.5
+domain: app.cashflow.ae
+```
+Install:
+```
+helm install cashflow ./deploy/helm/cashflow -f values-aws.yaml
+```
+This is like a **wedding invitation template in Word with mail merge**: one design, a list of names, and 200 correct invitations.
+
+*(About the ".env" confusion: 05b talks about `values.yaml`, not `.env`. A `.env` file holds settings for **one** app on the laptop; a `values.yaml` holds settings for a **whole Helm install**. They're similar ideas at different sizes.)*
+
+### What else Helm gives
+| Feature | Why it matters |
+|---|---|
+| `helm upgrade` | Change v1.4 → v1.5 in one command |
+| `helm rollback cashflow 3` | v1.5 broke something → back to the previous release in seconds |
+| Install other people's software | Strimzi (Kafka), Temporal, KEDA, ArgoCD all ship as Helm charts: one command each instead of writing hundreds of YAML lines yourself |
+| **Our BYOC product** | The customer's IT team gets **one chart** + a values file. That's what we sell for BYOC. |
+
+> **Interview line:** "Helm doesn't manage the cluster. It's a package manager that templates our manifests, so one chart deploys to laptop, AWS, Azure and each customer with a small values file, with versioned upgrades and rollbacks."
+
+---
+
+## Doubt 27 (9 Nov 2026): "KEDA copies containers inside one VM; when the VM is full, Karpenter buys a new VM and puts the extra containers there. Left and right hands of Kubernetes. Correct?"
+
+**Score: about 80%.** The division of labour is right: **KEDA = how many pods; Karpenter = how many machines.** Three fixes:
+
+| You said | Verdict | The fix |
+|---|---|---|
+| KEDA works "inside one virtual machine" | ❌ | KEDA works on the **whole cluster**. It decides the **number** of pods ("we need 8 workers"); it doesn't care which machine they land on. |
+| KEDA's trigger | ➕ Add this | Normal Kubernetes scaling (HPA) looks at **CPU and memory**. KEDA looks at **real work waiting**: Kafka lag, queue length, outbox backlog, Temporal tasks. And it can scale to **zero**, which normal scaling can't. |
+| Karpenter places the extra containers on the new VM | ⚠️ | Karpenter only **starts the machine**. The Kubernetes **scheduler** then places the waiting pods on it. |
+| Karpenter "purchases" a VM | ⚠️ Word choice | It **rents** one, billed per second, and it **returns** empty machines too. It also picks the **cheapest machine type** that fits, including Spot (discounted spare capacity). |
+| Left hand and right hand of Kubernetes | ✅ Nice | Both are add-ons, not built in. |
+
+### The full chain, using our GPU example
+```
+1. 50 documents waiting for the AI          (nothing running, 0 vLLM pods, 0 GPU machines, $0/hour)
+2. KEDA sees the queue → "I want 1 vLLM pod"
+3. Scheduler: "no machine has a GPU" → pod waits (Pending)
+4. Karpenter sees the Pending pod → rents a GPU machine (a few minutes)
+5. Scheduler places the vLLM pod on it → it loads the model → works through the queue
+6. Queue empty for 10 min → KEDA → 0 pods
+7. Karpenter sees an empty GPU machine → returns it → back to $0/hour
+```
+
+Now you're ready for **05b Part E (Terraform)**.
+
+---
+
+## Doubt 28 (9 Nov 2026): "'Approve payment matches up to AED 25,000.' What is a payment match?"
+
+**A payment match is the decision "this money in the bank pays for *these* invoices".** Accountants call the work **cash application** (lesson 01).
+
+### The everyday version
+You rent a flat and your friend owes you for three things: rent share AED 3,000, electricity AED 400, a dinner AED 200. One day AED 3,400 arrives in your bank with the note "money". You think: *"3,000 + 400 = 3,400, so that's rent + electricity. The dinner is still unpaid."* That thinking is a **payment match**.
+
+### The Zayan version
+The bank statement says only:
+```
++ AED 78,500   from AL NOOR MED LLC   ref: "PAYMENT"
+```
+Odoo shows Al Noor has 4 unpaid invoices:
+```
+INV-0058  AED 12,000
+INV-0061  AED 45,000
+INV-0063  AED 33,500
+INV-0066  AED  9,800
+```
+**The match:** "This AED 78,500 pays INV-0061 + INV-0063" (45,000 + 33,500 = 78,500). After approval:
+- those two invoices are marked **paid** in our DB and in **Odoo**;
+- INV-0058 and INV-0066 stay **open**, and reminders continue for them only.
+
+### "The money already arrived. Why does matching need approval at all?"
+Because a **wrong match** causes real damage, even though no money leaves the company:
+
+| Wrong match | What goes wrong |
+|---|---|
+| We mark INV-0058 paid instead of INV-0063 | We **stop chasing** INV-0063, which is really unpaid → the money may never come |
+| …and the same mistake the other way | We **send a reminder** for an invoice the customer already paid → an angry customer |
+| The payment was from a different customer with a similar name | Two customers' accounts are both wrong; the **books are wrong**, and the auditor finds it |
+| A short payment (they paid 78,000, not 78,500) matched as "paid in full" | AED 500 silently disappears |
+
+**The bigger the amount, the bigger the damage from a mistake**, so the limit is by amount:
+- **Up to AED 25,000:** Priya (analyst) can approve alone.
+- **Above:** Omar (controller) must also approve.
+- **Very sure matches** (invoice number in the reference + exact amount, confidence ≥ the threshold) are applied **automatically**, with no approval at all. That's the 31 of 40 in lesson 05c.
+
+### And a "credit note" is different
+A payment match **labels money that came in**. A **credit note** **gives money away** (TechMart pays AED 14,286 less, forever). That's why credit notes have **stricter** limits (analyst AED 5,000).
+
+---
+
+## Doubt 29 (10 Nov 2026): "Temporal is an upgraded Celery, right? Does Temporal do everything: schedule, pick tasks, do the work, tell the frontend? And it remembers 'last synced at', so Postgres doesn't need to?"
+
+### Fix 1: Temporal has two halves, and only one of them is "Temporal"
+| Half | Who writes it | Where it runs | Its job |
+|---|---|---|---|
+| **Temporal Server** | The Temporal company (open source) | Its own container/pods, with its own database | The **memory and the to-do board**: schedules, task queues, every workflow's history, timers, signals |
+| **Workers** | **Us.** Our Python code + the Temporal SDK library | **Our** `worker` pods | **The actual work**: call Odoo, parse files, call the AI, write Postgres |
+
+**The Temporal server never runs our code. It never calls Odoo, the AI or Postgres.** Workers keep asking the server "any task for me?" (they **pull**). When a worker finishes a task, it reports the result back to the server, which writes it in that workflow's history.
+
+**Analogy: Uber.**
+- The **Uber platform** (Temporal Server) holds the list of trip requests, knows which trips are in progress, and remembers every finished trip. **It doesn't drive.**
+- The **drivers** (our workers) open the app, accept a trip, drive, and press "trip complete".
+- A driver's car breaks down mid-trip → the platform knows the trip wasn't completed → gives it to another driver.
+
+So "is everything done by Temporal?" → **Temporal coordinates and remembers; our workers do the work.**
+
+### Fix 2: Temporal never talks to the frontend
+Temporal doesn't know the browser exists. The screen updates like this:
+```
+worker finishes a step → writes Postgres (+ outbox) → api learns of it (Redis pub/sub) → SSE push → Priya's screen
+```
+The browser only ever talks to **our API**.
+
+### Fix 3: Celery vs Temporal
+| | Celery (+ Redis/RabbitMQ) | Temporal |
+|---|---|---|
+| Unit | One **task**: "send this email" | A whole **process** of many steps: "match → wait for approval (days) → apply → post to Odoo" |
+| Memory | Fire and forget. A crash mid-way → you build your own state tracking | Remembers every step's result; a crash → another worker continues from the next step |
+| Waiting days for a human | Not really (you'd poll a DB yourself) | Built in: signals + durable timers |
+| Schedules | Celery Beat (one process; it's a single point of failure) | Schedules stored in the server |
+
+"Upgraded Celery" is a fair *first* picture, but the real difference is **memory of long, multi-step processes**. That's why ADR-005 dropped Celery.
+
+### Fix 4: "last synced at" must live in Postgres (I corrected lesson 05c)
+Every 15 minutes the schedule starts a **new, separate** workflow run. **A new run doesn't remember the previous run.** Temporal's memory is *per workflow run*. So the sync cursor ("synced up to 14:00") is saved in Postgres (`connections.last_synced_at`), in the same transaction as the invoices. That's also better: Postgres is the truth, and you can see the cursor with one SQL query.
+
+### "Is the Temporal Schedule just polling?"
+**Yes.** The schedule is an alarm clock, and the work it starts **polls** Odoo ("anything changed since 14:00?"). That's a **pull**. A **webhook** is a **push** (Odoo calls us). We use both: push for speed, the pull as a safety net for lost webhooks. For the bank's SFTP folder, polling is the only option: banks don't call webhooks.
+
+---
+
+## Doubt 30 (10 Nov 2026): "The gateway checks who the tenant is and their plan/subscription, then routes by task to the right AI setup. Right?"
+
+**About 85% right.** One fix: the gateway checks the tenant's **residency tier**, not their **plan**.
+
+| Check | Means | Example |
+|---|---|---|
+| **Residency tier** | **Where** this company's data is allowed to go (a legal/compliance rule the customer chooses) | `global` (any provider, e.g. OpenAI in the US) / `uae_managed` (only providers processing in the UAE) / `uae_selfhosted` (only our own vLLM in a UAE cloud) |
+| **Task class** | Which **size** of model the job needs | `extract`/`classify` → small, cheap; `reason`/`draft` → mid-tier |
+| **Budget** | How much AI this tenant may spend today | A cap so a bug can't burn AED 10,000 overnight |
+
+The plan (what they pay us) may set the budget, but the **tier** decides **where data may go**. That's the part interviewers care about.
+
+---
+
+## Doubt 31 (10 Nov 2026): "What is Microsoft 365? Is it one big room with every tenant's mailbox inside, and we ask it for a tenant's email?"
+
+### What Microsoft 365 is
+**Microsoft 365** is the office package companies rent from Microsoft: **Outlook email** (the part we use, technically "Exchange Online"), Teams, Word, Excel, OneDrive. Zayan pays Microsoft for it, **not us**. Most UAE companies use it; some use **Google Workspace** (Gmail) instead.
+
+### The fix: it's not *our* room
+Picture Microsoft 365 as a **huge tower** owned by Microsoft:
+- **Each company rents its own apartment** in the tower. Zayan's apartment is called Zayan's **Microsoft 365 tenant** (Microsoft uses the word "tenant" too!). Al Noor has another apartment, TechMart another.
+- Inside Zayan's apartment are **rooms = mailboxes**: `rashid@zayan.ae`, `priya@zayan.ae`, `ar@zayan.ae`…
+- **We don't own any of this.** We're a visitor with a **key**.
+
+### How we get the key (one time, during setup; lesson 03 chapter 6)
+1. We register **"Cashflow Copilot"** once as an **app** with Microsoft (in Microsoft Entra ID).
+2. Zayan's IT admin (Lina) clicks **"Connect Microsoft 365"** in our setup screen → Microsoft shows **"Cashflow Copilot wants to read and send mail. Allow?"** → she clicks **Allow** ("admin consent").
+3. Her IT team then **limits** our access to **one mailbox only**, `ar@zayan.ae` (Exchange lets admins restrict an app to specific mailboxes). We can't read Rashid's email.
+4. We store in **our** Postgres `connections` table: Zayan's Microsoft tenant ID, the mailbox `ar@zayan.ae`, and the access credentials (encrypted with KMS).
+
+### Thousands of customers?
+Then we have **thousands of rows in `connections`**, one key per apartment. When we ask Microsoft Graph (Microsoft's API) for an email, the token we send **says which apartment** it's for, so Microsoft knows exactly where to look. Microsoft handles the "which mailbox is where" problem; we just hold the right key per tenant.
+
+**Google Workspace customers:** same idea, different tower (the Gmail API, a Google admin's consent). Our code has one `MailConnector` interface with two implementations.
+
+### "If we install in **their** cloud (BYOC), how do we collect all the inboxes?"
+We **don't collect** anything centrally. A BYOC install serves **one company**, so it holds **one** `connections` row: their own mailbox key, stored in **their** cloud's database. Microsoft's tower is the same. Only the **visitor** (our software) now lives in Zayan's own cloud instead of ours.
+```
+SaaS:  Our cloud ──(1,000 keys)──▶ Microsoft tower (1,000 apartments)
+BYOC:  Zayan's cloud ──(1 key)───▶ Microsoft tower (Zayan's apartment only)
+```
+
+---
+
+## Doubt 32 (10 Nov 2026): "How does the webhook know the tenant? What's in the ID? And why check a secret, if the notification comes from inside Microsoft and is genuine?"
+
+### How the webhook is set up
+A webhook isn't something inside Microsoft that "catches" emails for us. It's a **subscription we create**:
+> We tell Microsoft Graph: *"When a **new message** arrives in mailbox `ar@zayan.ae`, send a POST to `https://app.cashflow.ae/webhooks/m365`, and include this secret word: `k8Jq…` (the `clientState`)."*
+
+Microsoft replies: "OK, subscription ID = `sub-777`". **We save `sub-777 → tenant Zayan` in Postgres.** Subscriptions **expire after a few days**, so a Temporal Schedule renews them.
+
+### What Microsoft actually sends us
+```json
+{ "subscriptionId": "sub-777",
+  "clientState": "k8Jq…",
+  "changeType": "created",
+  "resource": "Users/<mailbox-id>/Messages/AAMkAD…abc",
+  "tenantId": "<Zayan's Microsoft tenant ID>" }
+```
+- **No email content**, just a **pointer**: "message `…abc` was created".
+- **We** work out our tenant from `subscriptionId` → our table → Zayan. So the "abc" in the lesson = Microsoft's **message ID**.
+- Then **we** fetch the email ourselves with Zayan's key.
+
+### Why check the secret?
+Because our webhook address `https://app.cashflow.ae/webhooks/m365` is a **public URL on the internet**. The notification does **not** come from "inside" our system. It travels over the internet like any other request, and **anyone** can send a POST to that URL:
+```
+curl -X POST https://app.cashflow.ae/webhooks/m365 -d '{"subscriptionId":"sub-777", ...}'
+```
+Without a check, an attacker could flood us with fake "new email" notifications, making us burn AI money and queue junk. The `clientState` secret is something **only Microsoft and we** know, so a missing or wrong secret means **reject**. (Even a fake that passes can only make us fetch a **real** email from Microsoft with our key, which limits the damage. That's a second layer.)
+
+It's like a courier at your door: "I'm from Amazon". You still check the **order number** before opening the door.
+
+---
+
+## Doubt 33 (10 Nov 2026): "My walk-through of email ingestion. Correct? And is there an outbox event for 'email extracted'?"
+
+**About 80% right.** Fixes in order:
+
+| You said | Verdict | The fix |
+|---|---|---|
+| The webhook notification arrives with the tenant, mailbox and email ID | ⚠️ | It has the subscription ID + message ID; **we** map the subscription to the tenant (doubt 32) |
+| "A Temporal worker catches it, or some other stuff" | ❌ | The **api** pod receives the webhook (it's an HTTP request). The api asks the **Temporal server** "start workflow `EmailIngest`" and answers Microsoft `202` straight away |
+| The task appears on a board common to the whole software | ⚠️ | There are a few **named task queues** (e.g. `workflows`, `agents`), not one board. Each workflow also has its **own history** |
+| The worker grabs the task and replies "I accepted" | ⚠️ | It reports **"done, here's the result"** when the step finishes. Temporal writes that into the history. If no "done" arrives in time, Temporal gives the task to another worker |
+| `fetch_email` → OAuth → save to S3 + `email_messages` | ✅ | |
+| Then the AI via the gateway → tool-less extractor → JSON → Pydantic → save to Postgres | ✅ | Exactly. (It's the **LLM gateway**, our code, not an "API Gateway" product) |
+| "Everything is Temporal" | ⚠️ | Temporal **orchestrates**; **our** worker code does each step (doubt 29) |
+
+**Is there an outbox event for "email extracted"?** Rule of thumb: **we emit an event when a business fact happens that another part of the system must react to.**
+- "Email extracted" → nobody else reacts; **the same workflow** simply continues. So **no event**. (It's still recorded in `audit_log`.)
+- "Dispute opened" (the result) → the dashboard, notifications and analytics care → **`ar.dispute.opened`** goes to the outbox.
+
+Events are for **facts others care about**, not for every internal step.
+
+---
+
+## Doubt 34 (10 Nov 2026): "If we install in their cloud (or a bank's own servers), what stops them saying 'thanks, bye' and never paying? How do we get money or switch it off?"
+
+A real and important business question. Companies like GitLab, Elastic and Confluent all face it with self-hosted products. **Five layers protect us, and the honest truth is that the contract matters more than technology.**
+
+| Layer | What it is | Why it works |
+|---|---|---|
+| **1. The contract** | A signed licence/subscription agreement, **paid annually in advance**, with arbitration (e.g. DIAC in Dubai) | Banks and big companies **don't run unlicensed software**: their auditors, regulators and lawyers would flag it. This is the main protection |
+| **2. Updates stop** | Our images live in **our private registry**. Pull access is tied to an active licence | UAE e-invoicing rules, PINT AE versions, bank formats and security patches keep changing. Without updates, the install **falls behind within months**. The customer is really paying for the updates and support |
+| **3. A signed licence file** | A small file: `{customer: Zayan, expires: 2027-12-31, max_users: 20}`, **signed** with our private key. The app checks the signature with our public key, **offline** | Can't be edited (the signature breaks). After expiry: a warning, then a grace period, then **read-only mode** |
+| **4. Support and SLA** | Help when the bank changes its file format at 2 a.m. | Lesson 03 chapter 8: things break; they need us |
+| **5. Optional usage heartbeat** | With consent: the app reports metadata only (version, user count), never business data | Many banks block outbound traffic, so this is optional, never required |
+
+**What we must never do:** a hidden "kill switch" that deletes data or blocks finance operations. That's dangerous (it could stop a company paying salaries), likely illegal, and it destroys trust. Read-only mode after a long grace period is the industry norm.
+
+**Bank on its own servers (air-gapped, no internet):** same model. We ship a **signed offline bundle** (images + Helm chart) and a **licence file**; updates are delivered as new signed bundles.
+
+**Honest point:** a determined customer *could* keep running an old copy illegally. No technology fully prevents that. The contract, the need for updates and the relationship are what make them pay. Interviewers like this honesty.
+
+*(Licensing is a Track B / BYOC-stage feature, not needed for the early milestones.)*
+
+---
+
+## Doubt 35 (10 Nov 2026): "OpenAI's API is in the USA. So how can 'uae_managed' work? And what is Azure OpenAI? OpenAI and Microsoft are different companies."
+
+### Azure OpenAI
+- **OpenAI** makes the GPT models. Its own API (`api.openai.com`) mainly processes data in the **US**.
+- **Microsoft** invested heavily in OpenAI and has a **licence** to run OpenAI's models **inside Microsoft's own Azure data centres**. That's **Azure OpenAI** (now part of Microsoft's **Azure AI Foundry**).
+- You call **Microsoft's** endpoint (e.g. `zayan-ai.openai.azure.com`), you pay **Microsoft**, and you sign **Microsoft's** contract. You can choose the **region**, e.g. **UAE North** (Dubai).
+
+It's the same GPT model, rented through a different shop, with a different location and contract.
+
+### The catch (an interview-level detail)
+Azure has **deployment types**. A **"Global"** deployment may process your request in **any** country (cheaper, more capacity). For `uae_managed` we must use a **regional** deployment in **UAE North**. Also, not every model is available in every region; **we'll check the current UAE North model list when we build the gateway** (milestone 3), not guess.
+
+### So the tiers map like this
+| Tier | Allowed providers (examples) |
+|---|---|
+| `global` | OpenAI API, Anthropic API (US/global processing) |
+| `uae_managed` | Azure OpenAI **regional UAE North**, **Core42 Compass** (G42's UAE-hosted AI platform) |
+| `uae_selfhosted` | **Our own vLLM** (open model) running on GPU machines in a UAE cloud region |
+
+---
+
+## Doubt 36 (10 Nov 2026): "What if a customer wants to use their own API keys? Or their own self-hosted LLM?"
+
+Both are supported by the gateway design. It's called **"bring your own key"** (BYOK):
+1. In the setup screen, the customer's admin adds a **provider connection**: e.g. "Azure OpenAI, endpoint `zayan-ai.openai.azure.com` (UAE North), key `…`". Or for self-hosted: "our vLLM at `https://llm.zayan.internal`".
+2. It's saved in `connections`, **encrypted** with KMS, like the Odoo key.
+3. The gateway, for Zayan's calls, **uses their connection first**. The bill goes to **their** Azure account under **their** contract.
+4. **The tier is still enforced:** if Zayan's tier is `uae_managed` and someone adds a plain OpenAI US key, the gateway **refuses** it. Residency rules beat convenience.
+
+In **BYOC** this is the normal case: the bank uses its own Azure OpenAI or its own vLLM, and nothing leaves its cloud.
+
+---
+
+## Doubt 37 (10 Nov 2026): "A customer pays a few invoices with no invoice number. The email tells us the tenant, then we check that tenant's pending invoices for amounts that add up. Same mechanism?"
+
+**The mechanism is right** (find open invoices whose amounts add up). **One important word is wrong: tenant vs customer.**
+
+| Word | Who | Example |
+|---|---|---|
+| **Tenant** | **Our** customer: the company using Cashflow Copilot | **Zayan** |
+| **Customer** | **Zayan's** customer: the company that owes Zayan money | **Al Noor Medical** |
+
+- **The tenant is never guessed from the payer's email.** We already know it's Zayan because the **bank file came from Zayan's bank connection** and the email arrived in **Zayan's mailbox**, `ar@zayan.ae`. Every connection belongs to exactly one tenant.
+- **The payer's email address tells us the *customer***: `accounts@alnoor.ae` matches a contact of **Al Noor Medical** in Zayan's `contacts` table.
+
+Then the matching steps (lesson 05c, Scene 4c):
+1. **Which customer?** From the email sender, or the payer name on the bank line ("AL NOOR MED LLC" → fuzzy match to Al Noor's known names).
+2. **Which invoices?** Combinations of **Al Noor's** open invoices that add up to the amount (45,000 + 33,500 = 78,500).
+3. **Evidence?** The remittance email says "0061 and 0063" → confidence goes up.
+4. **Ambiguous?** Two different combinations both equal 78,500, or the amount is short → **lower confidence → Priya decides**. The system never guesses silently.

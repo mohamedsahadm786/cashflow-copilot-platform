@@ -1,0 +1,2582 @@
+[
+  {
+    "invoice_number": "INV-2026-0001",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 34392.0,
+    "currency": "AED",
+    "issued_date": "2026-02-24",
+    "due_date": "2026-04-25",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Sony 65\" OLED TV",
+        "quantity": 8,
+        "unit_price_aed": 4299.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0002",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 114756.0,
+    "currency": "AED",
+    "issued_date": "2026-01-27",
+    "due_date": "2026-03-28",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Sony 65\" OLED TV",
+        "quantity": 8,
+        "unit_price_aed": 4299.0
+      },
+      {
+        "description": "HP LaserJet Pro MFP",
+        "quantity": 28,
+        "unit_price_aed": 1299.0
+      },
+      {
+        "description": "Lenovo ThinkPad T14 Gen3",
+        "quantity": 8,
+        "unit_price_aed": 5499.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0003",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 167520.0,
+    "currency": "AED",
+    "issued_date": "2026-04-23",
+    "due_date": "2026-06-22",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Logitech MX Master 3S Mouse",
+        "quantity": 480,
+        "unit_price_aed": 349.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0004",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 103176.0,
+    "currency": "AED",
+    "issued_date": "2026-04-06",
+    "due_date": "2026-06-05",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Sony 65\" OLED TV",
+        "quantity": 24,
+        "unit_price_aed": 4299.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0005",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 191799.0,
+    "currency": "AED",
+    "issued_date": "2025-12-07",
+    "due_date": "2026-02-05",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_60plus",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Samsung 55\" UHD TV",
+        "quantity": 101,
+        "unit_price_aed": 1899.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0006",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 93351.0,
+    "currency": "AED",
+    "issued_date": "2026-01-16",
+    "due_date": "2026-03-17",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "HP LaserJet Pro MFP",
+        "quantity": 38,
+        "unit_price_aed": 1299.0
+      },
+      {
+        "description": "iPhone 15 Pro 256GB",
+        "quantity": 11,
+        "unit_price_aed": 3999.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0007",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 153972.0,
+    "currency": "AED",
+    "issued_date": "2026-03-20",
+    "due_date": "2026-05-19",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Lenovo ThinkPad T14 Gen3",
+        "quantity": 28,
+        "unit_price_aed": 5499.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0008",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 42387.0,
+    "currency": "AED",
+    "issued_date": "2026-01-16",
+    "due_date": "2026-03-17",
+    "paid_date": "2026-04-11",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "iPhone 15 Pro 256GB",
+        "quantity": 5,
+        "unit_price_aed": 3999.0
+      },
+      {
+        "description": "HP LaserJet Pro MFP",
+        "quantity": 4,
+        "unit_price_aed": 1299.0
+      },
+      {
+        "description": "Sony 65\" OLED TV",
+        "quantity": 4,
+        "unit_price_aed": 4299.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0009",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 68784.0,
+    "currency": "AED",
+    "issued_date": "2026-02-17",
+    "due_date": "2026-04-18",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Sony 65\" OLED TV",
+        "quantity": 16,
+        "unit_price_aed": 4299.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0010",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 179082.0,
+    "currency": "AED",
+    "issued_date": "2026-01-05",
+    "due_date": "2026-03-06",
+    "paid_date": "2026-03-19",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Logitech MX Master 3S Mouse",
+        "quantity": 135,
+        "unit_price_aed": 349.0
+      },
+      {
+        "description": "iPhone 15 Pro 256GB",
+        "quantity": 33,
+        "unit_price_aed": 3999.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0011",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 91226.0,
+    "currency": "AED",
+    "issued_date": "2025-11-29",
+    "due_date": "2026-01-28",
+    "paid_date": "2026-02-10",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Logitech MX Master 3S Mouse",
+        "quantity": 107,
+        "unit_price_aed": 349.0
+      },
+      {
+        "description": "Samsung 55\" UHD TV",
+        "quantity": 8,
+        "unit_price_aed": 1899.0
+      },
+      {
+        "description": "Sony 65\" OLED TV",
+        "quantity": 9,
+        "unit_price_aed": 4299.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0012",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 108243.0,
+    "currency": "AED",
+    "issued_date": "2026-01-19",
+    "due_date": "2026-03-20",
+    "paid_date": "2026-04-14",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "HP LaserJet Pro MFP",
+        "quantity": 45,
+        "unit_price_aed": 1299.0
+      },
+      {
+        "description": "Sony 65\" OLED TV",
+        "quantity": 6,
+        "unit_price_aed": 4299.0
+      },
+      {
+        "description": "iPhone 15 Pro 256GB",
+        "quantity": 6,
+        "unit_price_aed": 3999.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0013",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 69369.0,
+    "currency": "AED",
+    "issued_date": "2026-02-18",
+    "due_date": "2026-04-19",
+    "paid_date": "2026-05-04",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "iPhone 15 Pro 256GB",
+        "quantity": 5,
+        "unit_price_aed": 3999.0
+      },
+      {
+        "description": "Samsung 55\" UHD TV",
+        "quantity": 26,
+        "unit_price_aed": 1899.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0014",
+    "customer_id": 1,
+    "customer_code": "techmart",
+    "customer_name": "TechMart Electronics LLC",
+    "amount_aed": 191757.0,
+    "currency": "AED",
+    "issued_date": "2026-01-29",
+    "due_date": "2026-03-30",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "iPhone 15 Pro 256GB",
+        "quantity": 17,
+        "unit_price_aed": 3999.0
+      },
+      {
+        "description": "Sony 65\" OLED TV",
+        "quantity": 16,
+        "unit_price_aed": 4299.0
+      },
+      {
+        "description": "Lenovo ThinkPad T14 Gen3",
+        "quantity": 10,
+        "unit_price_aed": 5499.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0015",
+    "customer_id": 2,
+    "customer_code": "gulfstars",
+    "customer_name": "Gulf Stars Trading Co.",
+    "amount_aed": 63680.0,
+    "currency": "AED",
+    "issued_date": "2025-11-20",
+    "due_date": "2026-01-04",
+    "paid_date": "2026-01-28",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Commercial Shelving Unit 180cm",
+        "quantity": 91,
+        "unit_price_aed": 420.0
+      },
+      {
+        "description": "Safety Work Gloves Heavy Duty (dozen)",
+        "quantity": 268,
+        "unit_price_aed": 95.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0016",
+    "customer_id": 2,
+    "customer_code": "gulfstars",
+    "customer_name": "Gulf Stars Trading Co.",
+    "amount_aed": 24050.0,
+    "currency": "AED",
+    "issued_date": "2026-03-23",
+    "due_date": "2026-05-07",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Industrial Packaging Tape 48mm x 100m (carton)",
+        "quantity": 130,
+        "unit_price_aed": 185.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0017",
+    "customer_id": 2,
+    "customer_code": "gulfstars",
+    "customer_name": "Gulf Stars Trading Co.",
+    "amount_aed": 71030.0,
+    "currency": "AED",
+    "issued_date": "2026-03-09",
+    "due_date": "2026-04-23",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Safety Work Gloves Heavy Duty (dozen)",
+        "quantity": 168,
+        "unit_price_aed": 95.0
+      },
+      {
+        "description": "Stretch Wrap Film 500mm x 300m (roll)",
+        "quantity": 298,
+        "unit_price_aed": 65.0
+      },
+      {
+        "description": "Commercial Shelving Unit 180cm",
+        "quantity": 85,
+        "unit_price_aed": 420.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0018",
+    "customer_id": 2,
+    "customer_code": "gulfstars",
+    "customer_name": "Gulf Stars Trading Co.",
+    "amount_aed": 79695.0,
+    "currency": "AED",
+    "issued_date": "2026-02-25",
+    "due_date": "2026-04-11",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Cardboard Box 60x40x40cm (50-pack)",
+        "quantity": 260,
+        "unit_price_aed": 145.0
+      },
+      {
+        "description": "Industrial Packaging Tape 48mm x 100m (carton)",
+        "quantity": 227,
+        "unit_price_aed": 185.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0019",
+    "customer_id": 2,
+    "customer_code": "gulfstars",
+    "customer_name": "Gulf Stars Trading Co.",
+    "amount_aed": 22485.0,
+    "currency": "AED",
+    "issued_date": "2026-01-14",
+    "due_date": "2026-02-28",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Commercial Shelving Unit 180cm",
+        "quantity": 17,
+        "unit_price_aed": 420.0
+      },
+      {
+        "description": "Cardboard Box 60x40x40cm (50-pack)",
+        "quantity": 28,
+        "unit_price_aed": 145.0
+      },
+      {
+        "description": "Industrial Packaging Tape 48mm x 100m (carton)",
+        "quantity": 61,
+        "unit_price_aed": 185.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0020",
+    "customer_id": 2,
+    "customer_code": "gulfstars",
+    "customer_name": "Gulf Stars Trading Co.",
+    "amount_aed": 15225.0,
+    "currency": "AED",
+    "issued_date": "2026-01-01",
+    "due_date": "2026-02-15",
+    "paid_date": "2026-03-10",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Cardboard Box 60x40x40cm (50-pack)",
+        "quantity": 105,
+        "unit_price_aed": 145.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0021",
+    "customer_id": 2,
+    "customer_code": "gulfstars",
+    "customer_name": "Gulf Stars Trading Co.",
+    "amount_aed": 74300.0,
+    "currency": "AED",
+    "issued_date": "2025-12-23",
+    "due_date": "2026-02-06",
+    "paid_date": "2026-03-06",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Cardboard Box 60x40x40cm (50-pack)",
+        "quantity": 179,
+        "unit_price_aed": 145.0
+      },
+      {
+        "description": "Safety Work Gloves Heavy Duty (dozen)",
+        "quantity": 135,
+        "unit_price_aed": 95.0
+      },
+      {
+        "description": "Industrial Packaging Tape 48mm x 100m (carton)",
+        "quantity": 192,
+        "unit_price_aed": 185.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0022",
+    "customer_id": 2,
+    "customer_code": "gulfstars",
+    "customer_name": "Gulf Stars Trading Co.",
+    "amount_aed": 76940.0,
+    "currency": "AED",
+    "issued_date": "2026-03-09",
+    "due_date": "2026-04-23",
+    "paid_date": "2026-05-17",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Stretch Wrap Film 500mm x 300m (roll)",
+        "quantity": 290,
+        "unit_price_aed": 65.0
+      },
+      {
+        "description": "Industrial Packaging Tape 48mm x 100m (carton)",
+        "quantity": 314,
+        "unit_price_aed": 185.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0023",
+    "customer_id": 3,
+    "customer_code": "alrahma",
+    "customer_name": "Al Rahma Foodstuff LLC",
+    "amount_aed": 168696.0,
+    "currency": "AED",
+    "issued_date": "2025-11-08",
+    "due_date": "2025-12-08",
+    "paid_date": "2025-12-07",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "UHT Milk 1L (carton of 24)",
+        "quantity": 1917,
+        "unit_price_aed": 88.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0024",
+    "customer_id": 3,
+    "customer_code": "alrahma",
+    "customer_name": "Al Rahma Foodstuff LLC",
+    "amount_aed": 191012.0,
+    "currency": "AED",
+    "issued_date": "2026-03-23",
+    "due_date": "2026-04-22",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Sugar 25kg (sack)",
+        "quantity": 1492,
+        "unit_price_aed": 75.0
+      },
+      {
+        "description": "UHT Milk 1L (carton of 24)",
+        "quantity": 899,
+        "unit_price_aed": 88.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0025",
+    "customer_id": 3,
+    "customer_code": "alrahma",
+    "customer_name": "Al Rahma Foodstuff LLC",
+    "amount_aed": 187899.0,
+    "currency": "AED",
+    "issued_date": "2026-04-17",
+    "due_date": "2026-05-17",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Frozen Chicken Breast 5kg (case)",
+        "quantity": 596,
+        "unit_price_aed": 145.0
+      },
+      {
+        "description": "UHT Milk 1L (carton of 24)",
+        "quantity": 433,
+        "unit_price_aed": 88.0
+      },
+      {
+        "description": "Sugar 25kg (sack)",
+        "quantity": 845,
+        "unit_price_aed": 75.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0026",
+    "customer_id": 3,
+    "customer_code": "alrahma",
+    "customer_name": "Al Rahma Foodstuff LLC",
+    "amount_aed": 118110.0,
+    "currency": "AED",
+    "issued_date": "2026-04-20",
+    "due_date": "2026-05-20",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Olive Oil Extra Virgin 1L (carton of 12)",
+        "quantity": 381,
+        "unit_price_aed": 310.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0027",
+    "customer_id": 3,
+    "customer_code": "alrahma",
+    "customer_name": "Al Rahma Foodstuff LLC",
+    "amount_aed": 40760.0,
+    "currency": "AED",
+    "issued_date": "2026-03-28",
+    "due_date": "2026-04-27",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Sugar 25kg (sack)",
+        "quantity": 157,
+        "unit_price_aed": 75.0
+      },
+      {
+        "description": "Olive Oil Extra Virgin 1L (carton of 12)",
+        "quantity": 21,
+        "unit_price_aed": 310.0
+      },
+      {
+        "description": "Frozen Chicken Breast 5kg (case)",
+        "quantity": 155,
+        "unit_price_aed": 145.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0028",
+    "customer_id": 3,
+    "customer_code": "alrahma",
+    "customer_name": "Al Rahma Foodstuff LLC",
+    "amount_aed": 137315.0,
+    "currency": "AED",
+    "issued_date": "2026-01-25",
+    "due_date": "2026-02-24",
+    "paid_date": "2026-02-22",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Frozen Chicken Breast 5kg (case)",
+        "quantity": 947,
+        "unit_price_aed": 145.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0029",
+    "customer_id": 3,
+    "customer_code": "alrahma",
+    "customer_name": "Al Rahma Foodstuff LLC",
+    "amount_aed": 41968.0,
+    "currency": "AED",
+    "issued_date": "2026-01-23",
+    "due_date": "2026-02-22",
+    "paid_date": "2026-02-23",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "UHT Milk 1L (carton of 24)",
+        "quantity": 121,
+        "unit_price_aed": 88.0
+      },
+      {
+        "description": "Olive Oil Extra Virgin 1L (carton of 12)",
+        "quantity": 58,
+        "unit_price_aed": 310.0
+      },
+      {
+        "description": "Frozen Chicken Breast 5kg (case)",
+        "quantity": 92,
+        "unit_price_aed": 145.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0030",
+    "customer_id": 3,
+    "customer_code": "alrahma",
+    "customer_name": "Al Rahma Foodstuff LLC",
+    "amount_aed": 127214.0,
+    "currency": "AED",
+    "issued_date": "2025-11-23",
+    "due_date": "2025-12-23",
+    "paid_date": "2025-12-23",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "UHT Milk 1L (carton of 24)",
+        "quantity": 343,
+        "unit_price_aed": 88.0
+      },
+      {
+        "description": "Olive Oil Extra Virgin 1L (carton of 12)",
+        "quantity": 313,
+        "unit_price_aed": 310.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0031",
+    "customer_id": 3,
+    "customer_code": "alrahma",
+    "customer_name": "Al Rahma Foodstuff LLC",
+    "amount_aed": 142076.0,
+    "currency": "AED",
+    "issued_date": "2025-12-24",
+    "due_date": "2026-01-23",
+    "paid_date": "2026-01-26",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "UHT Milk 1L (carton of 24)",
+        "quantity": 757,
+        "unit_price_aed": 88.0
+      },
+      {
+        "description": "Basmati Rice 5kg (carton of 10)",
+        "quantity": 343,
+        "unit_price_aed": 220.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0032",
+    "customer_id": 3,
+    "customer_code": "alrahma",
+    "customer_name": "Al Rahma Foodstuff LLC",
+    "amount_aed": 197175.0,
+    "currency": "AED",
+    "issued_date": "2026-02-27",
+    "due_date": "2026-03-29",
+    "paid_date": "2026-03-26",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Frozen Chicken Breast 5kg (case)",
+        "quantity": 407,
+        "unit_price_aed": 145.0
+      },
+      {
+        "description": "Basmati Rice 5kg (carton of 10)",
+        "quantity": 628,
+        "unit_price_aed": 220.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0033",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 149760.0,
+    "currency": "AED",
+    "issued_date": "2025-11-05",
+    "due_date": "2025-12-20",
+    "paid_date": "2025-12-24",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Leather Belt Assorted (dozen)",
+        "quantity": 416,
+        "unit_price_aed": 360.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0034",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 459240.0,
+    "currency": "AED",
+    "issued_date": "2026-04-13",
+    "due_date": "2026-05-28",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Men's Cotton Polo Shirt (dozen)",
+        "quantity": 293,
+        "unit_price_aed": 480.0
+      },
+      {
+        "description": "Leather Belt Assorted (dozen)",
+        "quantity": 885,
+        "unit_price_aed": 360.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0035",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 409680.0,
+    "currency": "AED",
+    "issued_date": "2026-03-25",
+    "due_date": "2026-05-09",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Leather Belt Assorted (dozen)",
+        "quantity": 298,
+        "unit_price_aed": 360.0
+      },
+      {
+        "description": "Sports Sneakers Mixed Sizes (dozen)",
+        "quantity": 280,
+        "unit_price_aed": 1080.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0036",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 204660.0,
+    "currency": "AED",
+    "issued_date": "2026-03-12",
+    "due_date": "2026-04-26",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Sports Sneakers Mixed Sizes (dozen)",
+        "quantity": 62,
+        "unit_price_aed": 1080.0
+      },
+      {
+        "description": "Men's Cotton Polo Shirt (dozen)",
+        "quantity": 63,
+        "unit_price_aed": 480.0
+      },
+      {
+        "description": "Children's School Uniform Set (dozen)",
+        "quantity": 199,
+        "unit_price_aed": 540.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0037",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 280320.0,
+    "currency": "AED",
+    "issued_date": "2026-03-21",
+    "due_date": "2026-05-05",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Men's Cotton Polo Shirt (dozen)",
+        "quantity": 584,
+        "unit_price_aed": 480.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0038",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 483840.0,
+    "currency": "AED",
+    "issued_date": "2026-02-17",
+    "due_date": "2026-04-03",
+    "paid_date": "2026-04-02",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Sports Sneakers Mixed Sizes (dozen)",
+        "quantity": 448,
+        "unit_price_aed": 1080.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0039",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 108000.0,
+    "currency": "AED",
+    "issued_date": "2026-01-08",
+    "due_date": "2026-02-22",
+    "paid_date": "2026-02-25",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Sports Sneakers Mixed Sizes (dozen)",
+        "quantity": 100,
+        "unit_price_aed": 1080.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0040",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 183060.0,
+    "currency": "AED",
+    "issued_date": "2026-02-27",
+    "due_date": "2026-04-13",
+    "paid_date": "2026-04-11",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Sports Sneakers Mixed Sizes (dozen)",
+        "quantity": 97,
+        "unit_price_aed": 1080.0
+      },
+      {
+        "description": "Children's School Uniform Set (dozen)",
+        "quantity": 145,
+        "unit_price_aed": 540.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0041",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 165780.0,
+    "currency": "AED",
+    "issued_date": "2026-04-03",
+    "due_date": "2026-05-18",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Children's School Uniform Set (dozen)",
+        "quantity": 307,
+        "unit_price_aed": 540.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0042",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 246840.0,
+    "currency": "AED",
+    "issued_date": "2025-12-23",
+    "due_date": "2026-02-06",
+    "paid_date": "2026-02-10",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Men's Cotton Polo Shirt (dozen)",
+        "quantity": 197,
+        "unit_price_aed": 480.0
+      },
+      {
+        "description": "Sports Sneakers Mixed Sizes (dozen)",
+        "quantity": 141,
+        "unit_price_aed": 1080.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0043",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 499800.0,
+    "currency": "AED",
+    "issued_date": "2026-02-12",
+    "due_date": "2026-03-29",
+    "paid_date": "2026-03-27",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Women's Abaya Premium Fabric (6-pack)",
+        "quantity": 398,
+        "unit_price_aed": 720.0
+      },
+      {
+        "description": "Children's School Uniform Set (dozen)",
+        "quantity": 218,
+        "unit_price_aed": 540.0
+      },
+      {
+        "description": "Men's Cotton Polo Shirt (dozen)",
+        "quantity": 199,
+        "unit_price_aed": 480.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0044",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 449280.0,
+    "currency": "AED",
+    "issued_date": "2025-12-05",
+    "due_date": "2026-01-19",
+    "paid_date": "2026-01-20",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Leather Belt Assorted (dozen)",
+        "quantity": 1248,
+        "unit_price_aed": 360.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0045",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 430320.0,
+    "currency": "AED",
+    "issued_date": "2026-02-19",
+    "due_date": "2026-04-05",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Sports Sneakers Mixed Sizes (dozen)",
+        "quantity": 186,
+        "unit_price_aed": 1080.0
+      },
+      {
+        "description": "Men's Cotton Polo Shirt (dozen)",
+        "quantity": 478,
+        "unit_price_aed": 480.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0046",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 313200.0,
+    "currency": "AED",
+    "issued_date": "2026-02-11",
+    "due_date": "2026-03-28",
+    "paid_date": "2026-03-27",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Men's Cotton Polo Shirt (dozen)",
+        "quantity": 324,
+        "unit_price_aed": 480.0
+      },
+      {
+        "description": "Sports Sneakers Mixed Sizes (dozen)",
+        "quantity": 146,
+        "unit_price_aed": 1080.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0047",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 145200.0,
+    "currency": "AED",
+    "issued_date": "2026-02-02",
+    "due_date": "2026-03-19",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Women's Abaya Premium Fabric (6-pack)",
+        "quantity": 96,
+        "unit_price_aed": 720.0
+      },
+      {
+        "description": "Children's School Uniform Set (dozen)",
+        "quantity": 76,
+        "unit_price_aed": 540.0
+      },
+      {
+        "description": "Men's Cotton Polo Shirt (dozen)",
+        "quantity": 73,
+        "unit_price_aed": 480.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0048",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 292320.0,
+    "currency": "AED",
+    "issued_date": "2026-01-04",
+    "due_date": "2026-02-18",
+    "paid_date": "2026-02-15",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Leather Belt Assorted (dozen)",
+        "quantity": 812,
+        "unit_price_aed": 360.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0049",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 428220.0,
+    "currency": "AED",
+    "issued_date": "2026-03-12",
+    "due_date": "2026-04-26",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Children's School Uniform Set (dozen)",
+        "quantity": 793,
+        "unit_price_aed": 540.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0050",
+    "customer_id": 4,
+    "customer_code": "dubaifashion",
+    "customer_name": "Dubai Fashion Mart",
+    "amount_aed": 404280.0,
+    "currency": "AED",
+    "issued_date": "2026-01-01",
+    "due_date": "2026-02-15",
+    "paid_date": "2026-02-14",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Leather Belt Assorted (dozen)",
+        "quantity": 229,
+        "unit_price_aed": 360.0
+      },
+      {
+        "description": "Sports Sneakers Mixed Sizes (dozen)",
+        "quantity": 69,
+        "unit_price_aed": 1080.0
+      },
+      {
+        "description": "Children's School Uniform Set (dozen)",
+        "quantity": 458,
+        "unit_price_aed": 540.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0051",
+    "customer_id": 5,
+    "customer_code": "emiratesretail",
+    "customer_name": "Emirates Retail Holdings",
+    "amount_aed": 387000.0,
+    "currency": "AED",
+    "issued_date": "2026-01-09",
+    "due_date": "2026-03-10",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Group Procurement Service Annual",
+        "quantity": 1,
+        "unit_price_aed": 75000.0
+      },
+      {
+        "description": "Corporate IT Services Quarterly",
+        "quantity": 4,
+        "unit_price_aed": 28000.0
+      },
+      {
+        "description": "Management Service Fee Q1 2026",
+        "quantity": 4,
+        "unit_price_aed": 50000.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0052",
+    "customer_id": 5,
+    "customer_code": "emiratesretail",
+    "customer_name": "Emirates Retail Holdings",
+    "amount_aed": 465000.0,
+    "currency": "AED",
+    "issued_date": "2025-11-04",
+    "due_date": "2026-01-03",
+    "paid_date": "2026-01-09",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Group Procurement Service Annual",
+        "quantity": 2,
+        "unit_price_aed": 75000.0
+      },
+      {
+        "description": "Shared Services Allocation Q1 2026",
+        "quantity": 9,
+        "unit_price_aed": 35000.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0053",
+    "customer_id": 5,
+    "customer_code": "emiratesretail",
+    "customer_name": "Emirates Retail Holdings",
+    "amount_aed": 169000.0,
+    "currency": "AED",
+    "issued_date": "2026-02-02",
+    "due_date": "2026-04-03",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Corporate IT Services Quarterly",
+        "quantity": 3,
+        "unit_price_aed": 28000.0
+      },
+      {
+        "description": "Shared Services Allocation Q1 2026",
+        "quantity": 1,
+        "unit_price_aed": 35000.0
+      },
+      {
+        "description": "Management Service Fee Q1 2026",
+        "quantity": 1,
+        "unit_price_aed": 50000.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0054",
+    "customer_id": 5,
+    "customer_code": "emiratesretail",
+    "customer_name": "Emirates Retail Holdings",
+    "amount_aed": 134000.0,
+    "currency": "AED",
+    "issued_date": "2026-04-12",
+    "due_date": "2026-06-11",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Management Service Fee Q1 2026",
+        "quantity": 1,
+        "unit_price_aed": 50000.0
+      },
+      {
+        "description": "Corporate IT Services Quarterly",
+        "quantity": 3,
+        "unit_price_aed": 28000.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0055",
+    "customer_id": 6,
+    "customer_code": "sharjahindustrial",
+    "customer_name": "Sharjah Industrial Supplies",
+    "amount_aed": 95340.0,
+    "currency": "AED",
+    "issued_date": "2026-04-21",
+    "due_date": "2026-06-05",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Hydraulic Pump HP-450-XR",
+        "quantity": 12,
+        "unit_price_aed": 4200.0
+      },
+      {
+        "description": "Safety Helmet ANSI Z89.1 (dozen)",
+        "quantity": 107,
+        "unit_price_aed": 420.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0056",
+    "customer_id": 6,
+    "customer_code": "sharjahindustrial",
+    "customer_name": "Sharjah Industrial Supplies",
+    "amount_aed": 109150.0,
+    "currency": "AED",
+    "issued_date": "2025-12-21",
+    "due_date": "2026-02-04",
+    "paid_date": "2026-02-07",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Steel Pipe Schedule 40 DN50 6m (per 10)",
+        "quantity": 59,
+        "unit_price_aed": 1850.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0057",
+    "customer_id": 6,
+    "customer_code": "sharjahindustrial",
+    "customer_name": "Sharjah Industrial Supplies",
+    "amount_aed": 141960.0,
+    "currency": "AED",
+    "issued_date": "2025-11-27",
+    "due_date": "2026-01-11",
+    "paid_date": "2026-01-16",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Steel Pipe Schedule 40 DN50 6m (per 10)",
+        "quantity": 26,
+        "unit_price_aed": 1850.0
+      },
+      {
+        "description": "Industrial Bearings 6205ZZ (24-pack)",
+        "quantity": 247,
+        "unit_price_aed": 380.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0058",
+    "customer_id": 6,
+    "customer_code": "sharjahindustrial",
+    "customer_name": "Sharjah Industrial Supplies",
+    "amount_aed": 116660.0,
+    "currency": "AED",
+    "issued_date": "2025-12-15",
+    "due_date": "2026-01-29",
+    "paid_date": "2026-01-29",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Industrial Bearings 6205ZZ (24-pack)",
+        "quantity": 307,
+        "unit_price_aed": 380.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0059",
+    "customer_id": 6,
+    "customer_code": "sharjahindustrial",
+    "customer_name": "Sharjah Industrial Supplies",
+    "amount_aed": 60480.0,
+    "currency": "AED",
+    "issued_date": "2026-01-01",
+    "due_date": "2026-02-15",
+    "paid_date": "2026-02-15",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Safety Helmet ANSI Z89.1 (dozen)",
+        "quantity": 144,
+        "unit_price_aed": 420.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0060",
+    "customer_id": 6,
+    "customer_code": "sharjahindustrial",
+    "customer_name": "Sharjah Industrial Supplies",
+    "amount_aed": 104510.0,
+    "currency": "AED",
+    "issued_date": "2025-12-19",
+    "due_date": "2026-02-02",
+    "paid_date": "2026-02-08",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Safety Helmet ANSI Z89.1 (dozen)",
+        "quantity": 138,
+        "unit_price_aed": 420.0
+      },
+      {
+        "description": "Steel Pipe Schedule 40 DN50 6m (per 10)",
+        "quantity": 7,
+        "unit_price_aed": 1850.0
+      },
+      {
+        "description": "Hydraulic Pump HP-450-XR",
+        "quantity": 8,
+        "unit_price_aed": 4200.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0061",
+    "customer_id": 6,
+    "customer_code": "sharjahindustrial",
+    "customer_name": "Sharjah Industrial Supplies",
+    "amount_aed": 37380.0,
+    "currency": "AED",
+    "issued_date": "2026-01-29",
+    "due_date": "2026-03-15",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Safety Helmet ANSI Z89.1 (dozen)",
+        "quantity": 89,
+        "unit_price_aed": 420.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0062",
+    "customer_id": 6,
+    "customer_code": "sharjahindustrial",
+    "customer_name": "Sharjah Industrial Supplies",
+    "amount_aed": 186540.0,
+    "currency": "AED",
+    "issued_date": "2026-02-24",
+    "due_date": "2026-04-10",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Hydraulic Pump HP-450-XR",
+        "quantity": 10,
+        "unit_price_aed": 4200.0
+      },
+      {
+        "description": "Industrial Bearings 6205ZZ (24-pack)",
+        "quantity": 177,
+        "unit_price_aed": 380.0
+      },
+      {
+        "description": "Safety Helmet ANSI Z89.1 (dozen)",
+        "quantity": 184,
+        "unit_price_aed": 420.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0063",
+    "customer_id": 6,
+    "customer_code": "sharjahindustrial",
+    "customer_name": "Sharjah Industrial Supplies",
+    "amount_aed": 86150.0,
+    "currency": "AED",
+    "issued_date": "2026-03-03",
+    "due_date": "2026-04-17",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 45,
+    "line_items": [
+      {
+        "description": "Steel Pipe Schedule 40 DN50 6m (per 10)",
+        "quantity": 15,
+        "unit_price_aed": 1850.0
+      },
+      {
+        "description": "Industrial Bearings 6205ZZ (24-pack)",
+        "quantity": 56,
+        "unit_price_aed": 380.0
+      },
+      {
+        "description": "Welding Rod E7018 5kg (carton of 10)",
+        "quantity": 128,
+        "unit_price_aed": 290.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0064",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 250240.0,
+    "currency": "AED",
+    "issued_date": "2025-11-08",
+    "due_date": "2026-01-07",
+    "paid_date": "2026-01-02",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Commercial Refrigerator 600L Stainless",
+        "quantity": 16,
+        "unit_price_aed": 5800.0
+      },
+      {
+        "description": "Restaurant Olive Oil 5L (case of 4)",
+        "quantity": 492,
+        "unit_price_aed": 320.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0065",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 323320.0,
+    "currency": "AED",
+    "issued_date": "2026-01-07",
+    "due_date": "2026-03-08",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Arabica Coffee Beans Premium 10kg",
+        "quantity": 179,
+        "unit_price_aed": 680.0
+      },
+      {
+        "description": "King Bedsheets 800TC (20-pack)",
+        "quantity": 84,
+        "unit_price_aed": 2400.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0066",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 170570.0,
+    "currency": "AED",
+    "issued_date": "2026-01-12",
+    "due_date": "2026-03-13",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Restaurant Olive Oil 5L (case of 4)",
+        "quantity": 216,
+        "unit_price_aed": 320.0
+      },
+      {
+        "description": "Bath Towels 600gsm White (50-pack)",
+        "quantity": 37,
+        "unit_price_aed": 1250.0
+      },
+      {
+        "description": "King Bedsheets 800TC (20-pack)",
+        "quantity": 23,
+        "unit_price_aed": 2400.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0067",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 220400.0,
+    "currency": "AED",
+    "issued_date": "2025-11-10",
+    "due_date": "2026-01-09",
+    "paid_date": "2026-01-28",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Commercial Refrigerator 600L Stainless",
+        "quantity": 38,
+        "unit_price_aed": 5800.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0068",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 173750.0,
+    "currency": "AED",
+    "issued_date": "2025-12-16",
+    "due_date": "2026-02-14",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_60plus",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Bath Towels 600gsm White (50-pack)",
+        "quantity": 139,
+        "unit_price_aed": 1250.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0069",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 99320.0,
+    "currency": "AED",
+    "issued_date": "2026-03-24",
+    "due_date": "2026-05-23",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Bath Towels 600gsm White (50-pack)",
+        "quantity": 44,
+        "unit_price_aed": 1250.0
+      },
+      {
+        "description": "Arabica Coffee Beans Premium 10kg",
+        "quantity": 28,
+        "unit_price_aed": 680.0
+      },
+      {
+        "description": "Restaurant Olive Oil 5L (case of 4)",
+        "quantity": 79,
+        "unit_price_aed": 320.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0070",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 381480.0,
+    "currency": "AED",
+    "issued_date": "2026-02-14",
+    "due_date": "2026-04-15",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Arabica Coffee Beans Premium 10kg",
+        "quantity": 145,
+        "unit_price_aed": 680.0
+      },
+      {
+        "description": "Restaurant Olive Oil 5L (case of 4)",
+        "quantity": 884,
+        "unit_price_aed": 320.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0071",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 368560.0,
+    "currency": "AED",
+    "issued_date": "2025-10-31",
+    "due_date": "2025-12-30",
+    "paid_date": "2026-01-18",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Arabica Coffee Beans Premium 10kg",
+        "quantity": 542,
+        "unit_price_aed": 680.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0072",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 174680.0,
+    "currency": "AED",
+    "issued_date": "2025-11-12",
+    "due_date": "2026-01-11",
+    "paid_date": "2026-01-28",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Arabica Coffee Beans Premium 10kg",
+        "quantity": 76,
+        "unit_price_aed": 680.0
+      },
+      {
+        "description": "Bath Towels 600gsm White (50-pack)",
+        "quantity": 52,
+        "unit_price_aed": 1250.0
+      },
+      {
+        "description": "Commercial Refrigerator 600L Stainless",
+        "quantity": 10,
+        "unit_price_aed": 5800.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0073",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 274400.0,
+    "currency": "AED",
+    "issued_date": "2026-02-01",
+    "due_date": "2026-04-02",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "King Bedsheets 800TC (20-pack)",
+        "quantity": 66,
+        "unit_price_aed": 2400.0
+      },
+      {
+        "description": "Commercial Refrigerator 600L Stainless",
+        "quantity": 20,
+        "unit_price_aed": 5800.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0074",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 453310.0,
+    "currency": "AED",
+    "issued_date": "2025-12-06",
+    "due_date": "2026-02-04",
+    "paid_date": "2026-02-22",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Arabica Coffee Beans Premium 10kg",
+        "quantity": 332,
+        "unit_price_aed": 680.0
+      },
+      {
+        "description": "King Bedsheets 800TC (20-pack)",
+        "quantity": 37,
+        "unit_price_aed": 2400.0
+      },
+      {
+        "description": "Bath Towels 600gsm White (50-pack)",
+        "quantity": 111,
+        "unit_price_aed": 1250.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0075",
+    "customer_id": 7,
+    "customer_code": "abudhabihospitality",
+    "customer_name": "Abu Dhabi Hospitality Group",
+    "amount_aed": 192320.0,
+    "currency": "AED",
+    "issued_date": "2026-04-08",
+    "due_date": "2026-06-07",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Commercial Refrigerator 600L Stainless",
+        "quantity": 10,
+        "unit_price_aed": 5800.0
+      },
+      {
+        "description": "Arabica Coffee Beans Premium 10kg",
+        "quantity": 74,
+        "unit_price_aed": 680.0
+      },
+      {
+        "description": "King Bedsheets 800TC (20-pack)",
+        "quantity": 35,
+        "unit_price_aed": 2400.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0076",
+    "customer_id": 8,
+    "customer_code": "alnoormedical",
+    "customer_name": "Al Noor Medical Supplies",
+    "amount_aed": 24085.0,
+    "currency": "AED",
+    "issued_date": "2026-03-21",
+    "due_date": "2026-04-20",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Syringes 10ml Sterile (1000-pack)",
+        "quantity": 29,
+        "unit_price_aed": 185.0
+      },
+      {
+        "description": "Saline IV Bags 500ml (50-case)",
+        "quantity": 48,
+        "unit_price_aed": 390.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0077",
+    "customer_id": 8,
+    "customer_code": "alnoormedical",
+    "customer_name": "Al Noor Medical Supplies",
+    "amount_aed": 41685.0,
+    "currency": "AED",
+    "issued_date": "2025-11-06",
+    "due_date": "2025-12-06",
+    "paid_date": "2025-12-25",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Surgical Gloves Latex-Free M (100-box carton)",
+        "quantity": 53,
+        "unit_price_aed": 420.0
+      },
+      {
+        "description": "Syringes 10ml Sterile (1000-pack)",
+        "quantity": 105,
+        "unit_price_aed": 185.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0078",
+    "customer_id": 8,
+    "customer_code": "alnoormedical",
+    "customer_name": "Al Noor Medical Supplies",
+    "amount_aed": 40145.0,
+    "currency": "AED",
+    "issued_date": "2026-04-05",
+    "due_date": "2026-05-05",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Surgical Gloves Latex-Free M (100-box carton)",
+        "quantity": 19,
+        "unit_price_aed": 420.0
+      },
+      {
+        "description": "Cotton Wool Roll 500g (20-carton)",
+        "quantity": 66,
+        "unit_price_aed": 165.0
+      },
+      {
+        "description": "Syringes 10ml Sterile (1000-pack)",
+        "quantity": 115,
+        "unit_price_aed": 185.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0079",
+    "customer_id": 8,
+    "customer_code": "alnoormedical",
+    "customer_name": "Al Noor Medical Supplies",
+    "amount_aed": 64015.0,
+    "currency": "AED",
+    "issued_date": "2026-01-30",
+    "due_date": "2026-03-01",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Saline IV Bags 500ml (50-case)",
+        "quantity": 65,
+        "unit_price_aed": 390.0
+      },
+      {
+        "description": "Syringes 10ml Sterile (1000-pack)",
+        "quantity": 209,
+        "unit_price_aed": 185.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0080",
+    "customer_id": 8,
+    "customer_code": "alnoormedical",
+    "customer_name": "Al Noor Medical Supplies",
+    "amount_aed": 32670.0,
+    "currency": "AED",
+    "issued_date": "2026-03-13",
+    "due_date": "2026-04-12",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Cotton Wool Roll 500g (20-carton)",
+        "quantity": 198,
+        "unit_price_aed": 165.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0081",
+    "customer_id": 8,
+    "customer_code": "alnoormedical",
+    "customer_name": "Al Noor Medical Supplies",
+    "amount_aed": 36680.0,
+    "currency": "AED",
+    "issued_date": "2025-12-11",
+    "due_date": "2026-01-10",
+    "paid_date": "2026-01-20",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Syringes 10ml Sterile (1000-pack)",
+        "quantity": 112,
+        "unit_price_aed": 185.0
+      },
+      {
+        "description": "Surgical Gloves Latex-Free M (100-box carton)",
+        "quantity": 38,
+        "unit_price_aed": 420.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0082",
+    "customer_id": 8,
+    "customer_code": "alnoormedical",
+    "customer_name": "Al Noor Medical Supplies",
+    "amount_aed": 53270.0,
+    "currency": "AED",
+    "issued_date": "2026-03-18",
+    "due_date": "2026-04-17",
+    "paid_date": "2026-04-24",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Cotton Wool Roll 500g (20-carton)",
+        "quantity": 88,
+        "unit_price_aed": 165.0
+      },
+      {
+        "description": "Syringes 10ml Sterile (1000-pack)",
+        "quantity": 64,
+        "unit_price_aed": 185.0
+      },
+      {
+        "description": "Saline IV Bags 500ml (50-case)",
+        "quantity": 69,
+        "unit_price_aed": 390.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0083",
+    "customer_id": 8,
+    "customer_code": "alnoormedical",
+    "customer_name": "Al Noor Medical Supplies",
+    "amount_aed": 36420.0,
+    "currency": "AED",
+    "issued_date": "2026-04-09",
+    "due_date": "2026-05-09",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "3-Ply Surgical Masks (50-box carton)",
+        "quantity": 54,
+        "unit_price_aed": 210.0
+      },
+      {
+        "description": "Cotton Wool Roll 500g (20-carton)",
+        "quantity": 152,
+        "unit_price_aed": 165.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0084",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 140220.0,
+    "currency": "AED",
+    "issued_date": "2026-03-05",
+    "due_date": "2026-05-04",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "OPC Cement 50kg (per pallet of 40 bags)",
+        "quantity": 33,
+        "unit_price_aed": 1200.0
+      },
+      {
+        "description": "Reinforcement Mesh A142 3.6mx2m (per 10 sheets)",
+        "quantity": 14,
+        "unit_price_aed": 1480.0
+      },
+      {
+        "description": "Washed Sand Construction Grade (per 10 cubic metres)",
+        "quantity": 94,
+        "unit_price_aed": 850.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0085",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 55200.0,
+    "currency": "AED",
+    "issued_date": "2026-04-15",
+    "due_date": "2026-06-14",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "OPC Cement 50kg (per pallet of 40 bags)",
+        "quantity": 18,
+        "unit_price_aed": 1200.0
+      },
+      {
+        "description": "Steel Rebar 12mm Grade 60 (per tonne)",
+        "quantity": 12,
+        "unit_price_aed": 2800.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0086",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 74000.0,
+    "currency": "AED",
+    "issued_date": "2026-01-16",
+    "due_date": "2026-03-17",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Reinforcement Mesh A142 3.6mx2m (per 10 sheets)",
+        "quantity": 50,
+        "unit_price_aed": 1480.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0087",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 134700.0,
+    "currency": "AED",
+    "issued_date": "2025-11-11",
+    "due_date": "2026-01-10",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_60plus",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "OPC Cement 50kg (per pallet of 40 bags)",
+        "quantity": 27,
+        "unit_price_aed": 1200.0
+      },
+      {
+        "description": "Steel Rebar 12mm Grade 60 (per tonne)",
+        "quantity": 8,
+        "unit_price_aed": 2800.0
+      },
+      {
+        "description": "Washed Sand Construction Grade (per 10 cubic metres)",
+        "quantity": 94,
+        "unit_price_aed": 850.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0088",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 83100.0,
+    "currency": "AED",
+    "issued_date": "2025-11-15",
+    "due_date": "2026-01-14",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_60plus",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Washed Sand Construction Grade (per 10 cubic metres)",
+        "quantity": 22,
+        "unit_price_aed": 850.0
+      },
+      {
+        "description": "Steel Rebar 12mm Grade 60 (per tonne)",
+        "quantity": 23,
+        "unit_price_aed": 2800.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0089",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 147600.0,
+    "currency": "AED",
+    "issued_date": "2026-02-06",
+    "due_date": "2026-04-07",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "OPC Cement 50kg (per pallet of 40 bags)",
+        "quantity": 123,
+        "unit_price_aed": 1200.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0090",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 147330.0,
+    "currency": "AED",
+    "issued_date": "2026-01-15",
+    "due_date": "2026-03-16",
+    "paid_date": "2026-06-08",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Reinforcement Mesh A142 3.6mx2m (per 10 sheets)",
+        "quantity": 51,
+        "unit_price_aed": 1480.0
+      },
+      {
+        "description": "OPC Cement 50kg (per pallet of 40 bags)",
+        "quantity": 20,
+        "unit_price_aed": 1200.0
+      },
+      {
+        "description": "Concrete Hollow Blocks 200mm (per 1000)",
+        "quantity": 29,
+        "unit_price_aed": 1650.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0091",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 102120.0,
+    "currency": "AED",
+    "issued_date": "2026-01-16",
+    "due_date": "2026-03-17",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Reinforcement Mesh A142 3.6mx2m (per 10 sheets)",
+        "quantity": 69,
+        "unit_price_aed": 1480.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0092",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 140300.0,
+    "currency": "AED",
+    "issued_date": "2026-02-21",
+    "due_date": "2026-04-22",
+    "paid_date": "2026-07-15",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Washed Sand Construction Grade (per 10 cubic metres)",
+        "quantity": 62,
+        "unit_price_aed": 850.0
+      },
+      {
+        "description": "OPC Cement 50kg (per pallet of 40 bags)",
+        "quantity": 73,
+        "unit_price_aed": 1200.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0093",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 92350.0,
+    "currency": "AED",
+    "issued_date": "2026-01-29",
+    "due_date": "2026-03-30",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Steel Rebar 12mm Grade 60 (per tonne)",
+        "quantity": 9,
+        "unit_price_aed": 2800.0
+      },
+      {
+        "description": "Washed Sand Construction Grade (per 10 cubic metres)",
+        "quantity": 79,
+        "unit_price_aed": 850.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0094",
+    "customer_id": 9,
+    "customer_code": "oasisbuilding",
+    "customer_name": "Oasis Building Materials",
+    "amount_aed": 118980.0,
+    "currency": "AED",
+    "issued_date": "2026-01-07",
+    "due_date": "2026-03-08",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 60,
+    "line_items": [
+      {
+        "description": "Reinforcement Mesh A142 3.6mx2m (per 10 sheets)",
+        "quantity": 31,
+        "unit_price_aed": 1480.0
+      },
+      {
+        "description": "Washed Sand Construction Grade (per 10 cubic metres)",
+        "quantity": 86,
+        "unit_price_aed": 850.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0095",
+    "customer_id": 10,
+    "customer_code": "novalogistics",
+    "customer_name": "Nova Logistics FZE",
+    "amount_aed": 69410.0,
+    "currency": "AED",
+    "issued_date": "2026-03-26",
+    "due_date": "2026-04-25",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_1_30",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Bonded Warehousing 30 Days per Pallet",
+        "quantity": 192,
+        "unit_price_aed": 180.0
+      },
+      {
+        "description": "Customs Clearance Import General Cargo",
+        "quantity": 41,
+        "unit_price_aed": 850.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0096",
+    "customer_id": 10,
+    "customer_code": "novalogistics",
+    "customer_name": "Nova Logistics FZE",
+    "amount_aed": 52020.0,
+    "currency": "AED",
+    "issued_date": "2025-12-17",
+    "due_date": "2026-01-16",
+    "paid_date": "2026-01-31",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Bonded Warehousing 30 Days per Pallet",
+        "quantity": 289,
+        "unit_price_aed": 180.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0097",
+    "customer_id": 10,
+    "customer_code": "novalogistics",
+    "customer_name": "Nova Logistics FZE",
+    "amount_aed": 70200.0,
+    "currency": "AED",
+    "issued_date": "2026-02-06",
+    "due_date": "2026-03-08",
+    "paid_date": "2026-03-28",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Inland Trucking Dubai-Sharjah 10T",
+        "quantity": 108,
+        "unit_price_aed": 650.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0098",
+    "customer_id": 10,
+    "customer_code": "novalogistics",
+    "customer_name": "Nova Logistics FZE",
+    "amount_aed": 66950.0,
+    "currency": "AED",
+    "issued_date": "2026-04-13",
+    "due_date": "2026-05-13",
+    "paid_date": null,
+    "status_label": "not_due",
+    "aging_status": "not_due",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Air Freight Charge per 100kg",
+        "quantity": 26,
+        "unit_price_aed": 1100.0
+      },
+      {
+        "description": "Inland Trucking Dubai-Sharjah 10T",
+        "quantity": 59,
+        "unit_price_aed": 650.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0099",
+    "customer_id": 10,
+    "customer_code": "novalogistics",
+    "customer_name": "Nova Logistics FZE",
+    "amount_aed": 48450.0,
+    "currency": "AED",
+    "issued_date": "2026-02-20",
+    "due_date": "2026-03-22",
+    "paid_date": null,
+    "status_label": "open",
+    "aging_status": "overdue_31_60",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Customs Clearance Import General Cargo",
+        "quantity": 57,
+        "unit_price_aed": 850.0
+      }
+    ]
+  },
+  {
+    "invoice_number": "INV-2026-0100",
+    "customer_id": 10,
+    "customer_code": "novalogistics",
+    "customer_name": "Nova Logistics FZE",
+    "amount_aed": 61740.0,
+    "currency": "AED",
+    "issued_date": "2025-11-19",
+    "due_date": "2025-12-19",
+    "paid_date": "2026-01-10",
+    "status_label": "paid",
+    "aging_status": "paid",
+    "payment_terms_days": 30,
+    "line_items": [
+      {
+        "description": "Bonded Warehousing 30 Days per Pallet",
+        "quantity": 343,
+        "unit_price_aed": 180.0
+      }
+    ]
+  }
+]

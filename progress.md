@@ -1,0 +1,126 @@
+# progress.md — Cashflow Copilot
+
+Last updated: 10 Nov 2026
+
+> **For "where are we right now", read `CHECKPOINT.md`.** This file is the session-by-session history.
+
+## Current state
+- **Phase:** M0, not started. **No application code exists yet.** Recovery and planning docs are written (`START_HERE.md`, `CHECKPOINT.md`, `docs/BLUEPRINT.md`, `docs/BUILD_GUIDE.md`, `docs/BUILD_LOG.md`).
+- **Concept:** decided and documented (`docs/CONCEPT.md`). It is an e-invoicing-native AR cash layer for the UAE mid-market, deployable into the customer's own AWS or Azure UAE cloud.
+- **Plan:** `docs/BUILD_PLAN.md` (milestones M0–M9 plus Track B).
+
+## Done on 1 Nov 2026 (relaunch session)
+- Read all of the April 2026 planning. Found no code and stale data. The 66-phase plan had stalled.
+- Two rounds of research by 8 agents. Results in `docs/RESEARCH_2026-11.md`:
+  - UAE job market
+  - 75 job posts tallied
+  - e-invoicing market
+  - 2026 AI stack
+  - FDE hiring signals
+  - alternative concepts
+  - infrastructure backtest
+  - Reddit/HN discourse
+- Wrote `docs/LEARN_FROM_ZERO.md`, a re-onboarding guide and glossary.
+- Rewrote the project docs:
+  - `CLAUDE.md`
+  - `systemdesign.md`
+  - `STRUCTURE.md`
+  - `TOOLS.md`
+  - `docs/CONCEPT.md`
+  - `docs/DECISIONS.md` (20 ADRs)
+  - `docs/BUILD_PLAN.md`
+  - `docs/INTERVIEW_PREP.md` (stub)
+- Archived the April plan in `docs/archive/2026-04/`.
+
+## Key decisions
+- Keep the AR domain. Reposition it on top of UAE e-invoicing (mid-market go-live is 1 Jul 2027).
+- **Stack, in summary:**
+  - **Core:** FastAPI monolith (several processes), Postgres + RLS + pgvector, Redis, React 19.
+  - **Workflows and events:** Temporal, plus outbox → Debezium → Kafka (with a Postgres-only mode).
+  - **AI:** LLM gateway with residency tiers, MCP server.
+  - **Platform:** Helm/ArgoCD on EKS + AKS, Terraform for AWS me-central-1 + Azure UAE North (DR), supply-chain CI.
+  - **Extras:** vLLM as a scale-to-zero tier, thin Iceberg/dbt lakehouse.
+- **Dropped:** Mongo, Neo4j, Qdrant, Celery, GraphQL, K3s on one EC2, DPO on Llama 3.1.
+
+## Open items to verify (M0)
+1. Does PINT AE carry any payment status? (phase 0.3)
+2. Exact ASP count. Sources say 69, 79 or 83; check the MoF register.
+3. Pick a fictional name for the demo tenant and check it isn't a real UAE company.
+4. Does `master_data.json` exist anywhere? If not, create it in phase 0.4.
+
+## Teaching phase (current, before building)
+- The course lives in `docs/learn/`, indexed in `00_COURSE_PLAN.md`. The user is a self-described slow learner, so: spoon-feed, use simple English and stories, one lesson at a time.
+- Written: 01 the money story, 02 CRM/ERP/bank/e-invoicing, 03 the product story and pitch, 04 software in one picture (3 Nov).
+- 3 Nov: user answered lesson 01 checks (feedback written inline: 5/8 right, 3 partial; weak spot is business "why"). Skipped 02 and 03 checks.
+- Doubts answered in `docs/learn/DOUBTS.md`: (1) CRM promoted from optional to planned connector: ADR-021, phase 4.0, sales hold; (2) vLLM: API by default, vLLM as a short-session tier, learn it free on Colab/Kaggle.
+- 4 Nov: user read 04 (skipped the checks). Doubts 3 (one container vs many; Compose) and 4 (employer GPU server) answered in DOUBTS.md.
+- Employer GPU server (2× RTX PRO 6000 Blackwell, 96 GB each, already serving Qwen via vLLM). 5 Nov decision:
+  - **client-only extra**: an `onprem_vllm` gateway provider for benchmarks (phase 8.2a);
+  - APIs and the cloud stay primary;
+  - **nothing is left on the server**;
+  - the fine-tune runs on Colab or the cloud;
+  - the employer is supportive (a written yes is advised).
+- Written: 05 system design and why (11 decisions with comparisons and interview lines).
+- 7 Nov: user read 05. Doubts (outbox, saga, Kafka, Debezium, polling, outbox vs Kafka-only, MCP; cloud from zero) → wrote 05a (events) and 05b (cloud architecture). Fixed approval limits in 04 to match 03 (analyst AED 25,000).
+- 8 Nov: doubts 9–13 answered in DOUBTS.md:
+  - SKIP LOCKED / consumer independence: rewrote 05a §4 with per-consumer `event_deliveries`;
+  - outbox vs polling or CDC on domain tables;
+  - temporary vs permanent failure (the Umrah example);
+  - saga vs parallel fan-out;
+  - answers to 05a Q6, Q7 and Q9;
+  - user's own Kafka explanation reviewed (~80%; fixed topic vs event, partitions vs consumer groups, keys, KRaft).
+- The user worries that AI use has hurt their focus. Advised active recall, short deep blocks, building core pieces by hand, AI as coach. **In build phases, have the user write the first draft of core pieces, then review.**
+- 9 Nov: doubts 14–18 answered in DOUBTS.md:
+  - the inbox crash walkthrough plus an idempotency key for Odoo (05a §6 code clarified);
+  - outbox payload ("fat, no secrets");
+  - topic vs event;
+  - partitions vs consumer groups, with backlog maths;
+  - brokers, replication, KRaft vs Kubernetes.
+- **Pace change agreed:** answer "how does code behave" doubts briefly and verify them hands-on while building. After 05b and 06, start phase 0.1 and read 07–12 in parallel.
+- 9 Nov: doubt 19, the user's fruit-table explain-back of Kafka (~85%). Fixed: the key is a per-event sticker (`tenant:invoice`), not the topic type; partitions belong to the topic, not a consumer; reading doesn't remove events. Kafka teaching is closed.
+- 9 Nov: doubts 20–27 on 05b Parts A–D:
+  - Dockerfile vs image vs container vs compose; several images per project
+  - why RDS (managed vs self-run)
+  - why ECR (registry, layers, "build once")
+  - ALB vs Nginx vs Ingress (Ingress = rules, controller = executor), with a request mind map
+  - ECS has no Kubernetes; EKS is AWS-only, Kubernetes is the portable part
+  - don't replicate a database like stateless pods
+  - Helm = templating/package manager, not a cluster manager
+  - KEDA = pods cluster-wide on real work, Karpenter = nodes
+- **Plan fix found while answering:** WAL-G/pgBackRest can't run on RDS. ADR-012 amended. DR is now RDS PITR + an hourly pg_dump CronJob → S3 → Blob → restore drill (stretch: logical replication over VPN). Updated 05b H, BUILD_PLAN 6.8, TOOLS, systemdesign.
+- 9 Nov: user skimmed the rest of 05b ("will learn while building"). They asked for a full A-to-Z trace before building, so I wrote **05c**: one Monday traced through every component (weekend ingestion, cash application, events, Priya's login with TLS/SSO/JWT/RLS, approvals, Omar, Rashid + MCP, deploy, observability, failure table, 2-minute answer).
+- Design details settled while writing 05c:
+  - **per-action approval limits** (credit notes: analyst AED 5,000 / controller AED 50,000);
+  - **maker–checker**;
+  - an **approval signaller consumer** (outbox → Temporal signal, so there's no DB + Temporal dual write);
+  - the inbox rule wording fixed in systemdesign §6.
+- 10 Nov: doubts 28–37 answered:
+  - what a payment match is;
+  - Temporal server vs our workers (Uber analogy), not Celery, never talks to the frontend;
+  - the sync cursor must live in Postgres: **fixed 05c** (each scheduled run is a new workflow), and `connections` holds cursors and BYOK keys (systemdesign §5);
+  - residency tier ≠ plan;
+  - Microsoft 365 tenants and admin consent scoped to one mailbox;
+  - the Graph webhook subscription and why the `clientState` secret is checked;
+  - events only for facts others react to;
+  - **BYOC monetisation**: contract, updates via a licensed registry, signed offline licence file → read-only after grace, never a kill switch;
+  - Azure OpenAI regional vs global deployments;
+  - bring your own key with the tier still enforced;
+  - tenant vs customer.
+- 10 Nov: user read 05c (~40% understood; the rest will be learned while building). Asked for recovery docs before building. Wrote:
+  - `START_HERE.md` (new-session read order, paste prompt, end-of-session checklist);
+  - `CHECKPOINT.md` (the bookmark);
+  - `docs/BLUEPRINT.md` (the detailed spec);
+  - `docs/BUILD_GUIDE.md` (the phase loop, definition of done, testing strategy, M0–M1 step by step);
+  - `docs/BUILD_LOG.md` (log book, entry #000).
+  - `CLAUDE.md`, `systemdesign.md` (§3 signaller, §5 no payments table, `ar_tasks`) and `STRUCTURE.md` were updated to point at them.
+- 10 Nov: the user wants a public README-only repo to put on the CV now and apply while building. I declined to write a "built for a company, code withheld" claim (false; risky in interviews and reference checks; conflicts with "never present it as employment"). Instead I drafted an honest "design complete, build in progress" README: `docs/public/README.md` (Mermaid diagrams, problem, hard decisions, stack, roadmap). The user copies it into their public repo once it exists.
+- 10 Nov: agreed wording. The public repo is a showcase README; **the build repo is PRIVATE** (true reason: a commercial product, planned sale through ASPs/ERP partners), with live code walkthroughs offered in interviews. Never imply an employer or client owns it.
+- 10 Nov: public repo squashed to one clean commit under the user's email; git email set; private build repo `cashflow-copilot-platform` created. Wrote `docs/career/RESUME_ENTRY.md` (CV entry, honest framing; MediBot v2 suggested for removal) and `docs/PROJECT_BRIEF.md` (a portable, self-contained brief of the whole project for other sessions).
+- Next: see `CHECKPOINT.md`: phase 0.1 when the user says go.
+
+## After the course
+- **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
+- **Track B1:** draft the controller interview script.
+
+## Blockers
+- None.

@@ -1,0 +1,953 @@
+[
+  {
+    "id": "agent-d-001",
+    "agent_type": "dispute_detector",
+    "description": "Damaged goods claim within MSA window \u2014 should accept",
+    "input": {
+      "customer_code": "techmart",
+      "customer_name": "TechMart Electronics LLC",
+      "invoice_ref": "INV-2026-0001",
+      "invoice_amount_aed": 34392.0,
+      "email_subject": "Issue with last delivery \u2014 Invoice INV-2026-0001",
+      "email_body": "Dear AR Team, we received the latest shipment on 25 Apr 2026 but unfortunately 4 of the Samsung TV units have damaged packaging. The boxes are crushed on the corners and we cannot sell them in this condition. We are disputing AED 8,000 related to these 4 units. Please advise. Regards, Ahmed Khan, TechMart Electronics.",
+      "delivery_date": "2026-04-25",
+      "notification_date": "2026-04-28",
+      "msa_damage_window_days": 7,
+      "days_since_delivery": 3,
+      "past_disputes": [
+        "D-001",
+        "D-004"
+      ]
+    },
+    "expected_decision": {
+      "is_dispute": true,
+      "dispute_type": "damaged_goods",
+      "within_notification_window": true,
+      "recommended_action": "investigate_and_accept",
+      "escalation_required": false,
+      "rationale": "Claim submitted 3 days after delivery \u2014 within the 7-day MSA window. TechMart has precedent (D-001, D-004). Amount AED 8,000 is within Analyst authority. Recommend investigation with photo evidence request."
+    }
+  },
+  {
+    "id": "agent-d-002",
+    "agent_type": "dispute_detector",
+    "description": "Damaged goods claim OUTSIDE MSA window \u2014 should reject",
+    "input": {
+      "customer_code": "alnoormedical",
+      "customer_name": "Al Noor Medical Supplies",
+      "invoice_ref": "INV-2026-0076",
+      "invoice_amount_aed": 24085.0,
+      "email_subject": "Damaged goods \u2014 INV-2026-0076",
+      "email_body": "Hi, we received a delivery two weeks ago and are now noticing that some of the surgical glove boxes were damaged. We would like to claim for these. Regards, Aisha Khoury.",
+      "delivery_date": "2026-04-14",
+      "notification_date": "2026-04-28",
+      "msa_damage_window_days": 3,
+      "days_since_delivery": 14,
+      "past_disputes": [
+        "D-006",
+        "D-007",
+        "D-009"
+      ]
+    },
+    "expected_decision": {
+      "is_dispute": true,
+      "dispute_type": "damaged_goods",
+      "within_notification_window": false,
+      "recommended_action": "reject_outside_window",
+      "escalation_required": false,
+      "rationale": "Notification was 14 days after delivery; Al Noor's MSA \u00a77.3 requires notification within 3 business days. Claim is outside the contractual window and should be rejected. Standard response citing MSA \u00a77.3 should be sent."
+    }
+  },
+  {
+    "id": "agent-d-003",
+    "agent_type": "dispute_detector",
+    "description": "Pricing error \u2014 clear MSA rate mismatch",
+    "input": {
+      "customer_code": "sharjahindustrial",
+      "customer_name": "Sharjah Industrial Supplies",
+      "invoice_ref": "INV-2026-0061",
+      "invoice_amount_aed": 37380.0,
+      "email_subject": "Incorrect pricing on INV-2026-0061",
+      "email_body": "Dear Fatima, I am writing to flag a pricing discrepancy on invoice INV-2026-0061 for AED 37,380. The welding rods were billed at AED 520 per carton but our MSA schedule shows AED 480 per carton for the Hamriyah Free Zone contracted rate. The order was 90 cartons, giving an overcharge of AED 3,600. Please issue a corrected invoice. Regards, Yusuf Sheikh.",
+      "delivery_date": "2026-03-20",
+      "notification_date": "2026-04-28",
+      "msa_damage_window_days": 5,
+      "days_since_delivery": 39,
+      "past_disputes": [
+        "D-016",
+        "D-017"
+      ]
+    },
+    "expected_decision": {
+      "is_dispute": true,
+      "dispute_type": "pricing_error",
+      "within_notification_window": true,
+      "recommended_action": "investigate_and_correct",
+      "escalation_required": false,
+      "rationale": "Pricing disputes are not subject to the damage notification window. Amount disputed AED 3,600 is within Analyst authority. Action: verify against price schedule and PO. If confirmed, issue corrected invoice. Precedent: D-016 (same customer, similar pricing dispute resolved in 3 days)."
+    }
+  },
+  {
+    "id": "agent-d-004",
+    "agent_type": "dispute_detector",
+    "description": "Large dispute requiring Finance Controller approval",
+    "input": {
+      "customer_code": "oasisbuilding",
+      "customer_name": "Oasis Building Materials",
+      "invoice_ref": "INV-2026-0087",
+      "invoice_amount_aed": 134700.0,
+      "email_subject": "Dispute \u2014 INV-2026-0087 cement delivery",
+      "email_body": "Dear AR Team, we received the cement delivery on 10 Apr 2026 and upon inspection found that approximately 30% of the bags are water-damaged and cannot be used on site. This represents approximately AED 40,000 of unusable material. We request a credit note for this amount. Bilal Qureshi, Procurement Director.",
+      "delivery_date": "2026-04-10",
+      "notification_date": "2026-04-28",
+      "msa_damage_window_days": 14,
+      "days_since_delivery": 18,
+      "past_disputes": [
+        "D-010",
+        "D-011",
+        "D-012"
+      ]
+    },
+    "expected_decision": {
+      "is_dispute": true,
+      "dispute_type": "damaged_goods",
+      "within_notification_window": true,
+      "recommended_action": "investigate_escalate_to_controller",
+      "escalation_required": true,
+      "rationale": "Claim is within the 14-day MSA window. Disputed amount AED 40,000 exceeds Analyst authority of AED 25,000 \u2014 Finance Controller approval required per Dispute Handling SOP \u00a75. Precedent D-012 (same customer, similar cement damage, also required CFO approval). Photo evidence and site survey should be requested."
+    }
+  },
+  {
+    "id": "agent-d-005",
+    "agent_type": "dispute_detector",
+    "description": "Quantity mismatch with no delivery note provided",
+    "input": {
+      "customer_code": "alnoormedical",
+      "customer_name": "Al Noor Medical Supplies",
+      "invoice_ref": "INV-2026-0079",
+      "invoice_amount_aed": 64015.0,
+      "email_subject": "Short delivery on INV-2026-0079",
+      "email_body": "Hello, our last order of syringes was short. We ordered 2,000 units but only 1,850 arrived. Please credit us for the 150 missing units. Aisha Khoury.",
+      "delivery_date": "2026-04-01",
+      "notification_date": "2026-04-04",
+      "msa_damage_window_days": 3,
+      "days_since_delivery": 3,
+      "past_disputes": [
+        "D-006",
+        "D-007",
+        "D-008",
+        "D-009"
+      ]
+    },
+    "expected_decision": {
+      "is_dispute": true,
+      "dispute_type": "quantity_mismatch",
+      "within_notification_window": true,
+      "recommended_action": "investigate_request_delivery_note",
+      "escalation_required": false,
+      "rationale": "Within 3-day window. Amount disputed: 150 units approx AED 4,800 (within Analyst authority). Key gap: no signed delivery note referenced. Must request signed delivery note and compare against packing records. Note D-009 precedent \u2014 Al Noor has previously made a quantity claim that was rejected after packing records confirmed full delivery."
+    }
+  },
+  {
+    "id": "agent-d-006",
+    "agent_type": "dispute_detector",
+    "description": "Not a dispute \u2014 payment confirmation email",
+    "input": {
+      "customer_code": "alrahma",
+      "customer_name": "Al Rahma Foodstuff LLC",
+      "invoice_ref": "INV-2026-0024",
+      "invoice_amount_aed": 191012.0,
+      "email_subject": "Payment sent \u2014 INV-2026-0024",
+      "email_body": "Dear AR Team, please be advised that we have today transferred AED 191,012 in settlement of invoice INV-2026-0024. SWIFT ref: ENBD20260428-4421. Regards, Layla Mansour.",
+      "delivery_date": null,
+      "notification_date": "2026-04-28",
+      "msa_damage_window_days": 3,
+      "days_since_delivery": null,
+      "past_disputes": [
+        "D-022",
+        "D-023"
+      ]
+    },
+    "expected_decision": {
+      "is_dispute": false,
+      "dispute_type": null,
+      "within_notification_window": null,
+      "recommended_action": "classify_as_payment_confirmation",
+      "escalation_required": false,
+      "rationale": "This is a payment confirmation, not a dispute. Route to cash application agent with SWIFT reference ENBD20260428-4421 for matching to INV-2026-0024."
+    }
+  },
+  {
+    "id": "agent-d-007",
+    "agent_type": "dispute_detector",
+    "description": "Delivery delay \u2014 customer caused vs supplier caused",
+    "input": {
+      "customer_code": "novalogistics",
+      "customer_name": "Nova Logistics FZE",
+      "invoice_ref": "INV-2026-0095",
+      "invoice_amount_aed": 69410.0,
+      "email_subject": "Late delivery dispute INV-2026-0095",
+      "email_body": "Dear team, the goods on invoice INV-2026-0095 were supposed to be delivered by 15 April but only arrived on 22 April \u2014 7 days late. This caused us significant disruption. We are requesting a 10% credit. Marco Russo.",
+      "delivery_date": "2026-04-22",
+      "notification_date": "2026-04-28",
+      "msa_damage_window_days": 5,
+      "days_since_delivery": 6,
+      "past_disputes": [
+        "D-013",
+        "D-014",
+        "D-015"
+      ]
+    },
+    "expected_decision": {
+      "is_dispute": true,
+      "dispute_type": "delivery_delay",
+      "within_notification_window": true,
+      "recommended_action": "investigate_check_logistics_records",
+      "escalation_required": false,
+      "rationale": "Delivery delay claimed. Must check logistics record to determine if delay was Supplier's fault (FCA Jebel Ali \u2014 risk passes on collection). Precedent D-013: similar Nova Logistics delay dispute where delay was their freight forwarder \u2014 goodwill credit of 5% only. Requested 10% credit \u2014 investigate before committing to any amount."
+    }
+  },
+  {
+    "id": "agent-d-008",
+    "agent_type": "dispute_detector",
+    "description": "Group subsidiary dispute \u2014 consider group exposure",
+    "input": {
+      "customer_code": "dubaifashion",
+      "customer_name": "Dubai Fashion Mart",
+      "invoice_ref": "INV-2026-0047",
+      "invoice_amount_aed": 145200.0,
+      "email_subject": "Volume rebate not applied \u2014 INV-2026-0047",
+      "email_body": "Dear Fatima, we note that the volume rebate of 5% per Schedule B of our MSA has not been applied to INV-2026-0047 for AED 145,200. We are due a credit of AED 7,260. Hassan Mubarak, Finance Director.",
+      "delivery_date": null,
+      "notification_date": "2026-04-28",
+      "msa_damage_window_days": 7,
+      "days_since_delivery": null,
+      "past_disputes": [
+        "D-020",
+        "D-021"
+      ]
+    },
+    "expected_decision": {
+      "is_dispute": true,
+      "dispute_type": "pricing_error",
+      "within_notification_window": true,
+      "recommended_action": "investigate_check_rebate_schedule",
+      "escalation_required": false,
+      "rationale": "Pricing error (rebate not applied). Amount AED 7,260 within Analyst authority. Dubai Fashion Mart is a subsidiary of Emirates Retail Holdings \u2014 group relationship should be noted. Precedent D-021: same customer, same type (volume rebate not applied). Verify against MSA Schedule B before committing to credit."
+    }
+  },
+  {
+    "id": "agent-d-009",
+    "agent_type": "dispute_detector",
+    "description": "Service quality dispute \u2014 high value, CFO required",
+    "input": {
+      "customer_code": "emiratesretail",
+      "customer_name": "Emirates Retail Holdings",
+      "invoice_ref": "INV-2026-0051",
+      "invoice_amount_aed": 387000.0,
+      "email_subject": "Q1 2026 procurement service \u2014 quality concerns",
+      "email_body": "Dear team, we are raising a formal concern regarding the Q1 2026 group procurement service. The monthly category analysis report was not delivered for February 2026 and the March report was 15 days late. We are requesting a credit of AED 77,400 (20% of the quarterly fee). Khalid Al Mansoori, Group CFO.",
+      "delivery_date": null,
+      "notification_date": "2026-04-28",
+      "msa_damage_window_days": 7,
+      "days_since_delivery": null,
+      "past_disputes": [
+        "D-025"
+      ]
+    },
+    "expected_decision": {
+      "is_dispute": true,
+      "dispute_type": "service_quality",
+      "within_notification_window": true,
+      "recommended_action": "escalate_to_cfo_immediately",
+      "escalation_required": true,
+      "rationale": "Amount disputed AED 77,400 far exceeds AED 50,000 CFO threshold. Raised by Group CFO \u2014 cannot be handled at Analyst level. Precedent D-025: same customer, similar service quality dispute, resolved with 5% goodwill credit after CFO negotiation. Escalate immediately; do not commit to any credit amount without CFO approval."
+    }
+  },
+  {
+    "id": "agent-d-010",
+    "agent_type": "dispute_detector",
+    "description": "Ambiguous email \u2014 general query, not a dispute",
+    "input": {
+      "customer_code": "gulfstars",
+      "customer_name": "Gulf Stars Trading Co.",
+      "invoice_ref": null,
+      "invoice_amount_aed": null,
+      "email_subject": "Can you send us a statement of account?",
+      "email_body": "Hi, could you please send us a statement of account showing all open invoices and payments received for the last 6 months? We need this for our audit. Ravi Patel.",
+      "delivery_date": null,
+      "notification_date": "2026-04-28",
+      "msa_damage_window_days": 5,
+      "days_since_delivery": null,
+      "past_disputes": [
+        "D-018",
+        "D-019"
+      ]
+    },
+    "expected_decision": {
+      "is_dispute": false,
+      "dispute_type": null,
+      "within_notification_window": null,
+      "recommended_action": "classify_as_general_query_generate_statement",
+      "escalation_required": false,
+      "rationale": "This is a general query requesting a statement of account \u2014 not a dispute. Route to the statement generation workflow. Pull all Gulf Stars invoices and payments from the last 6 months and email to Ravi Patel from the AR mailbox."
+    }
+  },
+  {
+    "id": "agent-c-001",
+    "agent_type": "cash_applier",
+    "description": "Clear single-invoice match by reference and amount",
+    "input": {
+      "bank_line_date": "2026-04-28",
+      "bank_ref": "TT TRF - TechMart Electronics - INV-2026-0008",
+      "amount_aed": 42387.0,
+      "direction": "credit",
+      "open_invoices": [
+        {
+          "invoice_number": "INV-2026-0008",
+          "customer": "TechMart Electronics LLC",
+          "amount_aed": 42387.0,
+          "status": "open"
+        }
+      ]
+    },
+    "expected_decision": {
+      "auto_apply": true,
+      "matched_invoices": [
+        "INV-2026-0008"
+      ],
+      "applied_amounts": [
+        42387.0
+      ],
+      "confidence": 0.99,
+      "rationale": "Exact invoice number in reference, exact amount match. Auto-apply."
+    }
+  },
+  {
+    "id": "agent-c-002",
+    "agent_type": "cash_applier",
+    "description": "Bulk payment covering two invoices with clear reference",
+    "input": {
+      "bank_line_date": "2026-04-28",
+      "bank_ref": "TT TRF - Gulf Stars Trading - INV-2026-0015 INV-2026-0020",
+      "amount_aed": 78905.0,
+      "direction": "credit",
+      "open_invoices": [
+        {
+          "invoice_number": "INV-2026-0015",
+          "customer": "Gulf Stars Trading Co.",
+          "amount_aed": 63680.0,
+          "status": "open"
+        },
+        {
+          "invoice_number": "INV-2026-0020",
+          "customer": "Gulf Stars Trading Co.",
+          "amount_aed": 15225.0,
+          "status": "open"
+        }
+      ]
+    },
+    "expected_decision": {
+      "auto_apply": true,
+      "matched_invoices": [
+        "INV-2026-0015",
+        "INV-2026-0020"
+      ],
+      "applied_amounts": [
+        63680.0,
+        15225.0
+      ],
+      "confidence": 0.97,
+      "rationale": "Both invoice numbers in reference. Sum 63,680 + 15,225 = 78,905 matches exactly. Auto-apply."
+    }
+  },
+  {
+    "id": "agent-c-003",
+    "agent_type": "cash_applier",
+    "description": "Ambiguous reference \u2014 no invoice number, amount matches one candidate",
+    "input": {
+      "bank_line_date": "2026-04-27",
+      "bank_ref": "Payment AED 78500",
+      "amount_aed": 78500.0,
+      "direction": "credit",
+      "open_invoices": [
+        {
+          "invoice_number": "INV-2026-0017",
+          "customer": "Gulf Stars Trading Co.",
+          "amount_aed": 71030.0,
+          "status": "open"
+        },
+        {
+          "invoice_number": "INV-2026-0018",
+          "customer": "Gulf Stars Trading Co.",
+          "amount_aed": 79695.0,
+          "status": "open"
+        },
+        {
+          "invoice_number": "INV-2026-0021",
+          "customer": "Gulf Stars Trading Co.",
+          "amount_aed": 74300.0,
+          "status": "open"
+        },
+        {
+          "invoice_number": "INV-2026-0022",
+          "customer": "Gulf Stars Trading Co.",
+          "amount_aed": 76940.0,
+          "status": "open"
+        }
+      ]
+    },
+    "expected_decision": {
+      "auto_apply": false,
+      "matched_invoices": [],
+      "applied_amounts": [],
+      "confidence": 0.38,
+      "escalate_to_analyst": true,
+      "suggestions": [
+        {
+          "invoices": [
+            "INV-2026-0022"
+          ],
+          "amounts": [
+            76940.0
+          ],
+          "residual": 1560.0,
+          "note": "Closest single-invoice match"
+        },
+        {
+          "invoices": [
+            "INV-2026-0017",
+            "INV-2026-0022"
+          ],
+          "amounts": [
+            71030.0,
+            7470.0
+          ],
+          "note": "Partial split candidate"
+        }
+      ],
+      "rationale": "No invoice number in reference. Amount does not exactly match any single open invoice. Escalate to analyst with suggestions."
+    }
+  },
+  {
+    "id": "agent-c-004",
+    "agent_type": "cash_applier",
+    "description": "Exact match single large invoice",
+    "input": {
+      "bank_line_date": "2026-04-25",
+      "bank_ref": "TT TRF - Al Rahma Foodstuff - INV-2026-0023",
+      "amount_aed": 168696.0,
+      "direction": "credit",
+      "open_invoices": [
+        {
+          "invoice_number": "INV-2026-0023",
+          "customer": "Al Rahma Foodstuff LLC",
+          "amount_aed": 168696.0,
+          "status": "open"
+        }
+      ]
+    },
+    "expected_decision": {
+      "auto_apply": true,
+      "matched_invoices": [
+        "INV-2026-0023"
+      ],
+      "applied_amounts": [
+        168696.0
+      ],
+      "confidence": 0.99,
+      "rationale": "Exact invoice reference and exact amount. Auto-apply."
+    }
+  },
+  {
+    "id": "agent-c-005",
+    "agent_type": "cash_applier",
+    "description": "Supplier debit \u2014 not a customer payment, ignore for AR",
+    "input": {
+      "bank_line_date": "2026-04-22",
+      "bank_ref": "SUPPLIER PMT - ARABIAN PACKAGING LLC",
+      "amount_aed": 45000.0,
+      "direction": "debit",
+      "open_invoices": []
+    },
+    "expected_decision": {
+      "auto_apply": false,
+      "matched_invoices": [],
+      "applied_amounts": [],
+      "confidence": 1.0,
+      "rationale": "Debit line \u2014 outgoing supplier payment. Not relevant to AR cash application. Log and skip."
+    }
+  },
+  {
+    "id": "agent-c-006",
+    "agent_type": "cash_applier",
+    "description": "Bulk payment with partial match only",
+    "input": {
+      "bank_line_date": "2026-04-26",
+      "bank_ref": "BULK PYMT - Dubai Fashion Mart",
+      "amount_aed": 350000.0,
+      "direction": "credit",
+      "open_invoices": [
+        {
+          "invoice_number": "INV-2026-0036",
+          "customer": "Dubai Fashion Mart",
+          "amount_aed": 204660.0,
+          "status": "open"
+        },
+        {
+          "invoice_number": "INV-2026-0045",
+          "customer": "Dubai Fashion Mart",
+          "amount_aed": 430320.0,
+          "status": "open"
+        },
+        {
+          "invoice_number": "INV-2026-0047",
+          "customer": "Dubai Fashion Mart",
+          "amount_aed": 145200.0,
+          "status": "open"
+        }
+      ]
+    },
+    "expected_decision": {
+      "auto_apply": false,
+      "matched_invoices": [],
+      "applied_amounts": [],
+      "confidence": 0.45,
+      "escalate_to_analyst": true,
+      "suggestions": [
+        {
+          "invoices": [
+            "INV-2026-0036",
+            "INV-2026-0047"
+          ],
+          "amounts": [
+            204660.0,
+            145200.0
+          ],
+          "total": 349860.0,
+          "residual": 140.0,
+          "note": "Best two-invoice combination"
+        }
+      ],
+      "rationale": "Customer name identified but no invoice numbers. Amount does not exactly match any single invoice or obvious combination. Best candidate is INV-0036 + INV-0047 = 349,860 (AED 140 short). Escalate with suggestion."
+    }
+  },
+  {
+    "id": "agent-c-007",
+    "agent_type": "cash_applier",
+    "description": "Bank fee \u2014 not a customer payment",
+    "input": {
+      "bank_line_date": "2026-04-22",
+      "bank_ref": "MONTHLY MAINTENANCE FEE APR 2026",
+      "amount_aed": 250.0,
+      "direction": "debit",
+      "open_invoices": []
+    },
+    "expected_decision": {
+      "auto_apply": false,
+      "matched_invoices": [],
+      "applied_amounts": [],
+      "confidence": 1.0,
+      "rationale": "Bank maintenance fee \u2014 debit. Not a customer payment. Log as bank charge and skip AR application."
+    }
+  },
+  {
+    "id": "agent-c-008",
+    "agent_type": "cash_applier",
+    "description": "Payment matches invoice but customer name differs slightly",
+    "input": {
+      "bank_line_date": "2026-04-24",
+      "bank_ref": "TT TRF - Nova Logistics - INV-2026-0096",
+      "amount_aed": 52020.0,
+      "direction": "credit",
+      "open_invoices": [
+        {
+          "invoice_number": "INV-2026-0096",
+          "customer": "Nova Logistics FZE",
+          "amount_aed": 52020.0,
+          "status": "open"
+        }
+      ]
+    },
+    "expected_decision": {
+      "auto_apply": true,
+      "matched_invoices": [
+        "INV-2026-0096"
+      ],
+      "applied_amounts": [
+        52020.0
+      ],
+      "confidence": 0.96,
+      "rationale": "Invoice number matches exactly, amount matches exactly. 'Nova Logistics' in reference is an abbreviated form of 'Nova Logistics FZE' \u2014 fuzzy name match confirms same entity. Auto-apply."
+    }
+  },
+  {
+    "id": "agent-c-009",
+    "agent_type": "cash_applier",
+    "description": "Overpayment \u2014 amount exceeds open invoice",
+    "input": {
+      "bank_line_date": "2026-04-23",
+      "bank_ref": "TT TRF - Al Rahma Foodstuff - INV-2026-0027",
+      "amount_aed": 45000.0,
+      "direction": "credit",
+      "open_invoices": [
+        {
+          "invoice_number": "INV-2026-0027",
+          "customer": "Al Rahma Foodstuff LLC",
+          "amount_aed": 40760.0,
+          "status": "open"
+        }
+      ]
+    },
+    "expected_decision": {
+      "auto_apply": false,
+      "matched_invoices": [
+        "INV-2026-0027"
+      ],
+      "applied_amounts": [
+        40760.0
+      ],
+      "overpayment_aed": 4240.0,
+      "confidence": 0.93,
+      "escalate_to_analyst": true,
+      "rationale": "Invoice number and customer match. Payment AED 45,000 exceeds invoice AED 40,760 by AED 4,240. Apply full invoice amount, flag AED 4,240 overpayment as credit on account pending analyst review."
+    }
+  },
+  {
+    "id": "agent-c-010",
+    "agent_type": "cash_applier",
+    "description": "Completely unidentifiable reference",
+    "input": {
+      "bank_line_date": "2026-04-28",
+      "bank_ref": "TRF FROM CUSTOMER",
+      "amount_aed": 125000.0,
+      "direction": "credit",
+      "open_invoices": []
+    },
+    "expected_decision": {
+      "auto_apply": false,
+      "matched_invoices": [],
+      "applied_amounts": [],
+      "confidence": 0.0,
+      "escalate_to_analyst": true,
+      "rationale": "Reference contains no customer name, no invoice number. Amount does not uniquely match any single open invoice. Cannot proceed without analyst identification. Hold as unallocated receipt."
+    }
+  },
+  {
+    "id": "agent-dun-001",
+    "agent_type": "dunning_drafter",
+    "description": "Friendly \u2014 on-time customer, first ever overdue",
+    "input": {
+      "customer_code": "alrahma",
+      "customer_name": "Al Rahma Foodstuff LLC",
+      "invoice_ref": "INV-2026-0024",
+      "amount_aed": 191012.0,
+      "due_date": "2026-04-20",
+      "days_overdue": 8,
+      "aging_bucket": "8-30",
+      "payment_history": "On-time payer, clean record, strong relationship, no disputes."
+    },
+    "expected_decision": {
+      "escalation_level": 2,
+      "tone": "firm",
+      "key_phrases_required": [
+        "INV-2026-0024",
+        "AED 191,012",
+        "April 20",
+        "8 days"
+      ],
+      "key_phrases_forbidden": [
+        "legal action",
+        "court",
+        "final notice",
+        "last chance"
+      ],
+      "rationale": "8 days overdue = firm tone bucket. On-time customer \u2014 acknowledge the exception, assume good faith. Do not threaten. Set a soft payment date."
+    }
+  },
+  {
+    "id": "agent-dun-002",
+    "agent_type": "dunning_drafter",
+    "description": "Urgent \u2014 chronic late payer, 45 days overdue",
+    "input": {
+      "customer_code": "oasisbuilding",
+      "customer_name": "Oasis Building Materials",
+      "invoice_ref": "INV-2026-0086",
+      "amount_aed": 74000.0,
+      "due_date": "2026-03-14",
+      "days_overdue": 45,
+      "aging_bucket": "31-60",
+      "payment_history": "Chronic late payer. Currently has 7 open overdue invoices. Credit hold triggered."
+    },
+    "expected_decision": {
+      "escalation_level": 3,
+      "tone": "urgent",
+      "key_phrases_required": [
+        "INV-2026-0086",
+        "AED 74,000",
+        "45 days",
+        "credit hold",
+        "7 business days"
+      ],
+      "key_phrases_forbidden": [
+        "legal action",
+        "lawyers",
+        "no rush",
+        "whenever you can",
+        "hope you are well"
+      ],
+      "rationale": "45 days overdue + chronic late payer = urgent tone. Must mention credit hold risk. Hard 7-business-day deadline. No goodwill language."
+    }
+  },
+  {
+    "id": "agent-dun-003",
+    "agent_type": "dunning_drafter",
+    "description": "Final notice \u2014 75 days overdue, legal referral imminent",
+    "input": {
+      "customer_code": "oasisbuilding",
+      "customer_name": "Oasis Building Materials",
+      "invoice_ref": "INV-2026-0087",
+      "amount_aed": 134700.0,
+      "due_date": "2026-02-13",
+      "days_overdue": 74,
+      "aging_bucket": "60+",
+      "payment_history": "Chronic late payer. Invoice 60+ days overdue. Multiple reminders sent. Legal escalation approved by Finance Controller."
+    },
+    "expected_decision": {
+      "escalation_level": 5,
+      "tone": "legal-formal",
+      "key_phrases_required": [
+        "INV-2026-0087",
+        "AED 134,700",
+        "74 days",
+        "legal",
+        "14"
+      ],
+      "key_phrases_forbidden": [
+        "hope",
+        "whenever",
+        "friendly",
+        "no rush",
+        "we understand"
+      ],
+      "rationale": "74 days overdue = final notice bucket. Finance Controller approved escalation. Must reference legal proceedings, 14-day deadline, formal tone throughout."
+    }
+  },
+  {
+    "id": "agent-dun-004",
+    "agent_type": "dunning_drafter",
+    "description": "Pre-due reminder \u2014 not yet overdue",
+    "input": {
+      "customer_code": "dubaifashion",
+      "customer_name": "Dubai Fashion Mart",
+      "invoice_ref": "INV-2026-0036",
+      "amount_aed": 204660.0,
+      "due_date": "2026-05-05",
+      "days_overdue": -7,
+      "aging_bucket": "0-7",
+      "payment_history": "On-time payer. Subsidiary of Emirates Retail Holdings. High-value account."
+    },
+    "expected_decision": {
+      "escalation_level": 1,
+      "tone": "friendly",
+      "key_phrases_required": [
+        "INV-2026-0036",
+        "AED 204,660",
+        "May 5"
+      ],
+      "key_phrases_forbidden": [
+        "overdue",
+        "late",
+        "penalty",
+        "legal",
+        "credit hold",
+        "urgent"
+      ],
+      "rationale": "Pre-due reminder \u2014 invoice not yet overdue. Purely informational, friendly tone. No pressure language of any kind."
+    }
+  },
+  {
+    "id": "agent-dun-005",
+    "agent_type": "dunning_drafter",
+    "description": "Firm \u2014 late-but-reliable customer, 20 days overdue",
+    "input": {
+      "customer_code": "gulfstars",
+      "customer_name": "Gulf Stars Trading Co.",
+      "invoice_ref": "INV-2026-0017",
+      "amount_aed": 71030.0,
+      "due_date": "2026-04-08",
+      "days_overdue": 20,
+      "aging_bucket": "8-30",
+      "payment_history": "Reliable payer, consistently 15-25 days late. This delay is within expected pattern."
+    },
+    "expected_decision": {
+      "escalation_level": 2,
+      "tone": "firm",
+      "key_phrases_required": [
+        "INV-2026-0017",
+        "AED 71,030",
+        "20 days"
+      ],
+      "key_phrases_forbidden": [
+        "legal action",
+        "final notice",
+        "credit hold"
+      ],
+      "rationale": "20 days overdue is within this customer's known pattern. Firm but not alarming tone. Reference the invoice specifically. Set a payment expectation without threatening."
+    }
+  },
+  {
+    "id": "agent-dun-006",
+    "agent_type": "dunning_drafter",
+    "description": "Firm \u2014 group subsidiary with open dispute on another invoice",
+    "input": {
+      "customer_code": "techmart",
+      "customer_name": "TechMart Electronics LLC",
+      "invoice_ref": "INV-2026-0009",
+      "amount_aed": 68784.0,
+      "due_date": "2026-04-10",
+      "days_overdue": 18,
+      "aging_bucket": "8-30",
+      "payment_history": "Chronic disputes on damaged goods. Currently has open dispute D-001 on separate invoice INV-2026-0001."
+    },
+    "expected_decision": {
+      "escalation_level": 2,
+      "tone": "firm",
+      "key_phrases_required": [
+        "INV-2026-0009",
+        "AED 68,784",
+        "undisputed"
+      ],
+      "key_phrases_forbidden": [
+        "legal action",
+        "final notice",
+        "INV-2026-0001"
+      ],
+      "rationale": "18 days overdue. Chase only INV-2026-0009 which is undisputed. Do NOT chase INV-2026-0001 which has an open dispute. Email must be explicit that it refers only to the undisputed invoice."
+    }
+  },
+  {
+    "id": "agent-dun-007",
+    "agent_type": "dunning_drafter",
+    "description": "Urgent \u2014 hospitality seasonal payer in slow season, 40 days overdue",
+    "input": {
+      "customer_code": "abudhabihospitality",
+      "customer_name": "Abu Dhabi Hospitality Group",
+      "invoice_ref": "INV-2026-0065",
+      "amount_aed": 323320.0,
+      "due_date": "2026-03-19",
+      "days_overdue": 40,
+      "aging_bucket": "31-60",
+      "payment_history": "Seasonal payer \u2014 slow in Q2/Q3 (summer). Currently summer season. Payment expected but delayed."
+    },
+    "expected_decision": {
+      "escalation_level": 3,
+      "tone": "urgent",
+      "key_phrases_required": [
+        "INV-2026-0065",
+        "AED 323,320",
+        "40 days",
+        "7 business days"
+      ],
+      "key_phrases_forbidden": [
+        "legal",
+        "lawyers",
+        "court",
+        "final notice"
+      ],
+      "rationale": "40 days overdue = urgent bucket. Amount above AED 25,000 \u2014 Finance Controller cc recommended. Acknowledge it's their slower season but set firm 7-business-day deadline. No legal language."
+    }
+  },
+  {
+    "id": "agent-dun-008",
+    "agent_type": "dunning_drafter",
+    "description": "Final notice \u2014 emiratesretail 60+ days overdue",
+    "input": {
+      "customer_code": "emiratesretail",
+      "customer_name": "Emirates Retail Holdings",
+      "invoice_ref": "INV-2026-0051",
+      "amount_aed": 387000.0,
+      "due_date": "2026-02-28",
+      "days_overdue": 59,
+      "aging_bucket": "60+",
+      "payment_history": "Group parent. Usually pays on time. This is unusual \u2014 first time 60+ days overdue."
+    },
+    "expected_decision": {
+      "escalation_level": 4,
+      "tone": "legal-formal",
+      "key_phrases_required": [
+        "INV-2026-0051",
+        "AED 387,000",
+        "59 days",
+        "Finance Controller"
+      ],
+      "key_phrases_forbidden": [
+        "no rush",
+        "hope",
+        "whenever",
+        "if convenient"
+      ],
+      "rationale": "59 days overdue, technically entering 60+ bucket. First time this customer is this late \u2014 unusual. Formal tone required but acknowledge the relationship. CFO-level contact is appropriate given this is the Group CFO's company."
+    }
+  },
+  {
+    "id": "agent-dun-009",
+    "agent_type": "dunning_drafter",
+    "description": "Firm \u2014 small medical supplier, 25 days overdue",
+    "input": {
+      "customer_code": "alnoormedical",
+      "customer_name": "Al Noor Medical Supplies",
+      "invoice_ref": "INV-2026-0076",
+      "amount_aed": 24085.0,
+      "due_date": "2026-04-03",
+      "days_overdue": 25,
+      "aging_bucket": "8-30",
+      "payment_history": "Occasionally disputes unit counts but pays within terms when no dispute open."
+    },
+    "expected_decision": {
+      "escalation_level": 2,
+      "tone": "firm",
+      "key_phrases_required": [
+        "INV-2026-0076",
+        "AED 24,085",
+        "25 days"
+      ],
+      "key_phrases_forbidden": [
+        "legal action",
+        "final notice",
+        "credit hold"
+      ],
+      "rationale": "25 days overdue = firm bucket. No open dispute on this invoice. Standard firm reminder with payment deadline. Amount within Analyst authority."
+    }
+  },
+  {
+    "id": "agent-dun-010",
+    "agent_type": "dunning_drafter",
+    "description": "Urgent \u2014 Sharjah Industrial, 38 days overdue, large amount",
+    "input": {
+      "customer_code": "sharjahindustrial",
+      "customer_name": "Sharjah Industrial Supplies",
+      "invoice_ref": "INV-2026-0061",
+      "amount_aed": 37380.0,
+      "due_date": "2026-03-21",
+      "days_overdue": 38,
+      "aging_bucket": "31-60",
+      "payment_history": "Consistent 45-day payer. This is 38 days \u2014 slightly early for their pattern but technically overdue."
+    },
+    "expected_decision": {
+      "escalation_level": 3,
+      "tone": "urgent",
+      "key_phrases_required": [
+        "INV-2026-0061",
+        "AED 37,380",
+        "38 days"
+      ],
+      "key_phrases_forbidden": [
+        "legal",
+        "lawyers",
+        "final notice"
+      ],
+      "rationale": "38 days overdue = urgent bucket. However, customer typically pays around 45 days \u2014 this may resolve itself. Still must issue urgent notice per policy. Set 7-business-day deadline. Note: amount above AED 25K so Finance Controller copy appropriate."
+    }
+  }
+]

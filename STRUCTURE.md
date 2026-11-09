@@ -1,0 +1,79 @@
+# STRUCTURE.md — Target repository layout (2027 design)
+
+Project root: `C:\code_projects\CRM_ERP_System\CRM_ERP_Application`
+
+Folders are created phase by phase (see `docs/BUILD_PLAN.md`). This is the end state.
+
+```
+CRM_ERP_Application/
+├── START_HERE.md                ← new session? read this first (read order + end-of-session checklist)
+├── CHECKPOINT.md                ← the bookmark: current phase/step, next step (updated every step)
+├── CLAUDE.md                    ← AI working rules for this repo
+├── progress.md                  ← session-by-session history
+├── systemdesign.md              ← architecture
+├── STRUCTURE.md                 ← this file
+├── TOOLS.md                     ← stack, versions, why
+├── README.md                    ← public face: problem, demo video, diagram, quickstart, results
+├── .gitignore  .env.example  Makefile  .pre-commit-config.yaml
+│
+├── docs/
+│   ├── CONCEPT.md               ← what we build and why (decided)
+│   ├── DECISIONS.md             ← ADRs with removal triggers
+│   ├── BUILD_PLAN.md            ← milestones and phases
+│   ├── BLUEPRINT.md             ← the detailed spec: tables, statuses, rules, workflows, events, endpoints
+│   ├── BUILD_GUIDE.md           ← per-phase loop, definition of done, testing strategy, step-by-step phases
+│   ├── BUILD_LOG.md             ← the log book: what we built, problems, fixes, lessons
+│   ├── LEARN_FROM_ZERO.md       ← re-onboarding guide
+│   ├── RESEARCH_2026-11.md      ← market and hiring evidence
+│   ├── INTERVIEW_PREP.md        ← answers to the hard questions, filled in as we build
+│   ├── discovery/               ← customer interview notes, ASP conversations (Track B)
+│   ├── case-study/              ← FDE-style write-up: discovery → deployment → results
+│   ├── runbooks/                ← failure modes, DR restore, incident notes
+│   └── archive/2026-04/         ← the old April plan (read-only)
+│
+├── backend/                     ← Python (uv), one codebase, many processes
+│   ├── pyproject.toml           ← dependency groups: dev, ml-cpu (never CUDA locally)
+│   ├── src/cashflow/
+│   │   ├── main.py              ← FastAPI app factory
+│   │   ├── config.py            ← pydantic-settings (all env vars)
+│   │   ├── api/                 ← REST routers, SSE, webhooks
+│   │   ├── auth/                ← JWT, refresh tokens, RBAC, approval limits, OIDC SSO
+│   │   ├── tenancy/             ← tenant context, RLS session setup
+│   │   ├── db/                  ← SQLAlchemy models, sessions, Alembic migrations
+│   │   ├── connectors/          ← base interface + odoo/, sap_b1/, dynamics_bc/, salesforce/, gmail/, m365/
+│   │   ├── einvoice/            ← PINT AE (UBL XML) parser, MLS status, mock ASP client
+│   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines
+│   │   ├── cash/                ← matching rules, scoring, allocation
+│   │   ├── disputes/            ← quarantined extractor, dispute agent (LangGraph)
+│   │   ├── collections/         ← tone policy, drafting, bilingual templates
+│   │   ├── retrieval/           ← PageIndex, hybrid search, embeddings
+│   │   ├── llm/                 ← gateway.py (ONLY entry point), providers/, tiers, metering
+│   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints
+│   │   ├── events/              ← outbox writer, envelope schemas, postgres poller, kafka consumers
+│   │   ├── mcp/                 ← MCP server (tools, OAuth)
+│   │   ├── audit/               ← hash-chained audit log
+│   │   └── observability/       ← OTel setup, metrics, logging
+│   └── tests/                   ← unit, integration (testcontainers), RLS isolation tests
+│
+├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind
+│   └── src/ (routes/, components/, api/ generated client, hooks/)
+│
+├── evals/                       ← golden sets + harness: cash/, disputes/, dunning/, retrieval/, redteam/ (promptfoo)
+├── data/                        ← lakehouse: dbt project (dbt-duckdb), Iceberg sink config
+├── training/                    ← bilingual fine-tune notebook + benchmark (GPU only, never laptop)
+├── corpus/                      ← demo data (fixed and extended in M0; never regenerate wholesale)
+│
+├── deploy/
+│   ├── compose/                 ← docker-compose.yml + profiles (laptop)
+│   ├── helm/cashflow/           ← umbrella chart (api, mcp, workers, consumers, web) + values per env
+│   ├── argocd/                  ← app-of-apps
+│   └── k3d/                     ← local cluster config
+│
+├── infra/terraform/
+│   ├── modules/                 ← aws-network, aws-eks, aws-rds, aws-s3, azure-network, azure-aks, azure-pg, github-oidc, budgets
+│   └── envs/                    ← aws-uae-demo/, azure-uae-dr/
+│
+├── observability/               ← otel-collector, prometheus rules, grafana dashboards, loki, tempo
+├── loadtest/                    ← k6 or Locust scenarios
+└── .github/workflows/           ← ci.yml, evals.yml, images.yml (build/scan/SBOM/sign), terraform.yml
+```

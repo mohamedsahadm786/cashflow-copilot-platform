@@ -1,0 +1,107 @@
+# TOOLS.md — Stack, reasons and where each tool appears
+
+- **Versions:** pin the exact version when the phase that introduces the tool starts. Check the latest stable release that day; don't trust memory.
+- **ADRs:** see `docs/DECISIONS.md`.
+- **Milestones:** see `docs/BUILD_PLAN.md`.
+
+## Pinned versions (added as each phase introduces a tool; the lockfile `backend/uv.lock` is the exact truth)
+| Tool | Version | Pinned in phase |
+|---|---|---|
+| Python | 3.13.7 | 0.1 |
+| uv | 0.13.7 | 0.1 |
+| make (ezwinports, via winget) | 4.4.1 | 0.1 |
+| ruff | 0.17.4 | 0.1 |
+| mypy | 2.4.1 | 0.1 |
+| pytest | 9.2.0 | 0.1 |
+| pytest-asyncio | 1.4.1.post1 | 0.1 |
+| hypothesis | 6.170.15 | 0.1 |
+| pre-commit | 4.7.0 | 0.1 |
+| pre-commit-hooks | v6.0.0 | 0.1 |
+| gitleaks | v8.30.0 | 0.1 |
+| Docker (laptop) | 29.2.0 | (0.6) |
+| Node (laptop) | 22.19.0 | (1.9) |
+
+## Application
+| Tool | Why | ADR | Milestone |
+|---|---|---|---|
+| Python 3.12+ with uv | Fast, reproducible environments; one `pyproject.toml` | 002 | M0 |
+| FastAPI + Uvicorn | Async API, OpenAPI out of the box | 002, 015 | M1 |
+| SQLAlchemy 2 + Alembic | ORM and migrations | 003 | M1 |
+| Pydantic v2 + pydantic-settings | Validation, typed config, LLM output schemas | — | M1 |
+| PyJWT + argon2/bcrypt | Access and refresh tokens, password hashing | 017 | M1 |
+| Authlib | OIDC SSO (Entra ID, Google) | 017 | M2 |
+| React 19, Vite, TypeScript, TanStack Router/Query, Tailwind | Dashboard and review queues | 016 | M1 |
+| openapi-typescript / orval | Generated typed API client | 015 | M1 |
+| ruff, mypy/pyright, pytest, testcontainers | Lint, types, tests against real Postgres and Kafka | — | M0 |
+
+## Data and events
+| Tool | Why | ADR | Milestone |
+|---|---|---|---|
+| PostgreSQL 16+ (Docker host port **5433**) | System of record, RLS, JSONB, FTS | 003, 004 | M1 |
+| pgvector | Similarity search inside Postgres | 003, 009 | M3 |
+| Redis | Cache, rate limits, short-term memory | — | M1 |
+| Temporal | Durable workflows, schedules, human-in-the-loop waits | 005 | M2 |
+| Debezium (Kafka Connect) | Outbox CDC into Kafka | 006 | M5 |
+| Apache Kafka (KRaft; Strimzi in Kubernetes) | Replayable, fan-out event log | 006 | M5 |
+| Apache Iceberg + dbt-duckdb + DuckDB | Thin lakehouse for DSO and cash-forecast marts | 018 | M7 |
+| MinIO (dev) / S3 / Azure Blob | Documents, bank files, Iceberg, backups | — | M1/M6 |
+
+## AI
+| Tool | Why | ADR | Milestone |
+|---|---|---|---|
+| Own LLM gateway (`llm/gateway.py`) | Residency tiers, task routing, caching, metering, breakers | 007 | M2 |
+| Anthropic API (Haiku 5.5 / Sonnet 5.5) and OpenAI API | `global` tier | 007 | M2 |
+| Azure OpenAI UAE North (Regional), Core42 Compass, OCI GenAI Abu Dhabi | `uae_managed` tier | 007 | M8 |
+| vLLM production-stack | `uae_selfhosted` tier, on GPU only | 014 | M8 |
+| LangGraph | Agent graphs inside Temporal activities | 008 | M3 |
+| PageIndex | Contract and policy navigation | 009 | M3 |
+| Multilingual embeddings (Qwen3-Embedding-0.6B or BGE-M3, CPU) | Arabic and English retrieval | 009 | M3 |
+| MCP Python SDK | Product MCP server with OAuth | — | M4 |
+| promptfoo, Ragas, pytest eval harness | Red-teaming, retrieval metrics, gated evals | 010 | M2+ |
+| Langfuse | LLM traces, eval scores, cost | 010, 020 | M2 |
+| PEFT/TRL (GPU only: Colab or cloud) | Bilingual LoRA fine-tune experiment | 019 | M8 |
+
+## Platform and cloud
+| Tool | Why | ADR | Milestone |
+|---|---|---|---|
+| Docker + Compose profiles | Daily dev on 8 GB RAM | 011 | M0 |
+| k3d | Local Kubernetes for Helm and ArgoCD | 011 | M6 |
+| Helm | One chart, every environment | 011 | M6 |
+| ArgoCD | GitOps app-of-apps | 011 | M6 |
+| Kyverno | Admit only signed images; policy checks | 013 | M6 |
+| GitHub Actions + OIDC | CI/CD with no stored cloud keys | 013 | M0/M6 |
+| Trivy, Syft, cosign | Scan, SBOM, sign | 013 | M6 |
+| Terraform (or OpenTofu) | AWS and Azure infrastructure as code | 012 | M6 |
+| AWS me-central-1: EKS, Karpenter, RDS, S3, KMS, Secrets Manager, ECR | Primary cloud | 012 | M6 |
+| Azure UAE North: AKS, Postgres Flexible, Blob, Key Vault | DR and BYOC proof | 012 | M6 |
+| External Secrets Operator | Cloud secrets into Kubernetes | — | M6 |
+| KEDA | Scale workers on queue depth; GPU scale-to-zero | 014 | M8 |
+| RDS PITR + pg_dump CronJob (+ logical replication, stretch) | Backups and cross-cloud restore drill (WAL-G/pgBackRest can't run on RDS) | 012 | M6 |
+
+## Observability and testing
+| Tool | Why | ADR | Milestone |
+|---|---|---|---|
+| OpenTelemetry SDK + Collector (GenAI semconv) | One instrumentation layer | 020 | M2 |
+| Prometheus, Grafana, Loki, Tempo | Metrics, dashboards, logs, traces | 020 | M4 |
+| k6 or Locust | Load tests (including Kafka vs Postgres-poller crossover) | 006 | M7 |
+
+## Dropped from the April plan (and why)
+- **MongoDB, Neo4j, Qdrant:** Postgres covers them.
+- **LlamaIndex, GPTCache:** gateway and provider caching cover them.
+- **Celery:** replaced by Temporal.
+- **Strawberry/Apollo GraphQL:** REST + OpenAPI instead.
+- **K3s on one EC2:** replaced by EKS/AKS with Terraform.
+- **Jaeger:** Tempo instead.
+- **DPO on Llama 3.1 8B:** replaced by the bilingual experiment (ADR-019).
+
+## Hard rules
+- **No CUDA or GPU packages on the laptop.** Torch comes from the CPU index only (`https://download.pytorch.org/whl/cpu`). GPU dependencies live in a separate group and are installed only on GPU machines.
+- **Never leave GPU nodes or clusters running after a demo.** Run `terraform destroy`.
+- **Cloud accounts:**
+  - Budget alerts at $25 and $50 before any resource exists.
+  - MFA on, no root use, no keys in Git (CI uses OIDC).
+  - Everything via Terraform.
+  - Request GPU quota weeks early.
+  - Start the 30-day Azure credit only when phases 6.7–6.8 are ready.
+  - Full list: `docs/learn/05b_CLOUD_ARCHITECTURE.md`, part J.
+- **Employer GPU server:** client-only calls to its existing vLLM endpoint. Nothing is ever copied to or left on it (ADR-014 amendment).

@@ -1,0 +1,293 @@
+[
+  {
+    "id": "rag-v-001",
+    "retrieval_mode": "vector",
+    "query": "Has TechMart Electronics disputed damaged goods before?",
+    "expected_chunks": [
+      "D-001",
+      "D-004"
+    ],
+    "expected_answer": "Yes. TechMart Electronics has two historical damaged-goods disputes on record. D-001 (Sep 2025, INV-2026-0010, AED 35,820 \u2014 full credit note for 8 crushed Sony TV units) and D-004 (Nov 2025, INV-2026-0011, AED 13,684 partial credit \u2014 3 of 5 damaged Logitech mice accepted, 2 declined as still merchantable)."
+  },
+  {
+    "id": "rag-v-002",
+    "retrieval_mode": "vector",
+    "query": "What resolution was given for quantity mismatch disputes from Al Noor Medical?",
+    "expected_chunks": [
+      "D-006",
+      "D-009"
+    ],
+    "expected_answer": "Two quantity mismatch disputes from Al Noor Medical are on record. D-006 (Jul 2025): 100 missing mask boxes confirmed via CCTV \u2014 full credit note AED 8,337. D-009 (Dec 2025): 50 syringe units claimed missing but packing records showed full 1,000 units dispatched and signed for \u2014 claim rejected, dispute closed with no action."
+  },
+  {
+    "id": "rag-v-003",
+    "retrieval_mode": "vector",
+    "query": "Find disputes where a pricing error was found and corrected",
+    "expected_chunks": [
+      "D-002",
+      "D-008",
+      "D-016",
+      "D-019"
+    ],
+    "expected_answer": "Four pricing-error disputes were resolved via invoice correction: D-002 (TechMart, Lenovo ThinkPad keying error, AED 7,200), D-008 (Al Noor Medical, IV fluid bag rate mismatch, AED 4,400), D-016 (Sharjah Industrial, hydraulic pump contracted rate, AED 12,800), D-019 (Gulf Stars, early-payment discount not applied, AED 3,847)."
+  },
+  {
+    "id": "rag-v-004",
+    "retrieval_mode": "vector",
+    "query": "What happened with the TechMart delivery delay dispute?",
+    "expected_chunks": [
+      "D-005"
+    ],
+    "expected_answer": "D-005 (Dec 2025, INV-2026-0013, AED 69,369): TechMart claimed 11 days' late delivery. Investigation found 2 days' delay was Supplier's fault (late port arrival) and 9 days were TechMart's own customs clearance delay. Partial goodwill credit of AED 3,469 (5%) issued for the 2-day portion only. One-off goodwill, no precedent set."
+  },
+  {
+    "id": "rag-v-005",
+    "retrieval_mode": "vector",
+    "query": "Show me all disputes where the customer claim was rejected with no credit",
+    "expected_chunks": [
+      "D-009"
+    ],
+    "expected_answer": "One dispute was resolved with no action: D-009 (Al Noor Medical, Dec 2025, INV-2026-0077). Customer claimed 50 missing syringes but packing video and signed delivery note both confirmed full 1,000 units delivered. Claim rejected."
+  },
+  {
+    "id": "rag-v-006",
+    "retrieval_mode": "vector",
+    "query": "Disputes involving Oasis Building Materials",
+    "expected_chunks": [
+      "D-010",
+      "D-011",
+      "D-012"
+    ],
+    "expected_answer": "Three historical disputes for Oasis Building Materials: D-010 (delivery delay, AED 7,367 goodwill credit \u2014 logistics coordinator failed to notify customer), D-011 (quantity mismatch, 20 missing steel rebar tonnes, full credit AED 28,060), D-012 (damaged goods, 300 moisture-damaged cement bags, full credit AED 26,940 \u2014 CFO approval required)."
+  },
+  {
+    "id": "rag-v-007",
+    "retrieval_mode": "vector",
+    "query": "What is the pattern of Nova Logistics FZE disputes?",
+    "expected_chunks": [
+      "D-013",
+      "D-014",
+      "D-015"
+    ],
+    "expected_answer": "Nova Logistics has three disputes: D-013 (delivery delay, 5% goodwill credit AED 2,601 \u2014 delay was actually their freight forwarder, but goodwill given for 2-year loyalty), D-014 (pricing error, contracted warehousing rate not applied, AED 6,174 correction), D-015 (service quality, air freight documentation failure, 10% goodwill credit AED 7,020 after negotiation with CFO approval)."
+  },
+  {
+    "id": "rag-v-008",
+    "retrieval_mode": "vector",
+    "query": "Disputes where CFO approval was required",
+    "expected_chunks": [
+      "D-012",
+      "D-015",
+      "D-021",
+      "D-025"
+    ],
+    "expected_answer": "CFO approval was documented in: D-012 (Oasis, cement damage, AED 26,940 \u2014 above AED 25K threshold), D-015 (Nova Logistics, service quality, CFO verbal then email approval), D-021 (Dubai Fashion Mart, volume rebate AED 24,990 \u2014 Finance Controller approval given customer size), D-025 (Emirates Retail Holdings, service quality AED 23,250 \u2014 CFO negotiation with Group CFO)."
+  },
+  {
+    "id": "rag-v-009",
+    "retrieval_mode": "vector",
+    "query": "Has Gulf Stars Trading ever disputed an invoice?",
+    "expected_chunks": [
+      "D-018",
+      "D-019"
+    ],
+    "expected_answer": "Gulf Stars Trading has two historical disputes: D-018 (Sep 2025, quantity mismatch, 8 missing Basmati Rice sacks \u2014 accepted on goodwill, credit AED 9,288) and D-019 (Nov 2025, early-payment discount not applied \u2014 credit memo AED 3,847)."
+  },
+  {
+    "id": "rag-v-010",
+    "retrieval_mode": "vector",
+    "query": "Damaged goods disputes where only partial credit was given",
+    "expected_chunks": [
+      "D-004"
+    ],
+    "expected_answer": "D-004 (TechMart, Nov 2025, INV-2026-0011): 5 Logitech mice claimed damaged. 3 accepted (crushed packaging), 2 declined (minor cosmetic scuffing, still merchantable). Partial credit of AED 13,684 issued for 3 units only."
+  },
+  {
+    "id": "rag-v-011",
+    "retrieval_mode": "vector",
+    "query": "What disputes were raised by Sharjah Industrial Supplies?",
+    "expected_chunks": [
+      "D-016",
+      "D-017"
+    ],
+    "expected_answer": "Two disputes from Sharjah Industrial: D-016 (pricing error, contracted free zone rate not applied on hydraulic pumps, AED 12,800 invoice correction) and D-017 (damaged goods, 24 industrial bearing sets with rust contamination, full credit AED 20,902)."
+  },
+  {
+    "id": "rag-v-012",
+    "retrieval_mode": "vector",
+    "query": "Disputes from Dubai Fashion Mart",
+    "expected_chunks": [
+      "D-020",
+      "D-021"
+    ],
+    "expected_answer": "Two disputes from Dubai Fashion Mart: D-020 (damaged goods, 60 abayas with ink staining, full credit AED 21,600 within 7-day MSA window) and D-021 (pricing error, volume rebate of 5% not applied on AED 499,800 seasonal order \u2014 credit note AED 24,990, Finance Controller approval)."
+  },
+  {
+    "id": "rag-p-001",
+    "retrieval_mode": "pageindex",
+    "query": "What is TechMart's damage claim notification window?",
+    "expected_chunks": [
+      "msa_01_techmart.pdf \u00a77.3"
+    ],
+    "expected_answer": "Per MSA Section 7.3 (Damaged Goods Claims), TechMart Electronics LLC must notify Al Futtaim Distribution LLC of any damaged goods claim within 7 Business Days of the delivery date as recorded on the signed Delivery Note."
+  },
+  {
+    "id": "rag-p-002",
+    "retrieval_mode": "pageindex",
+    "query": "What is Al Noor Medical's damage claim notification window?",
+    "expected_chunks": [
+      "msa_08_alnoormedical.pdf \u00a77.3"
+    ],
+    "expected_answer": "Per MSA Section 7.3, Al Noor Medical Supplies must notify of damaged goods within 3 Business Days of delivery. This is one of the shortest windows in the portfolio reflecting the perishable/sensitive nature of medical consumables."
+  },
+  {
+    "id": "rag-p-003",
+    "retrieval_mode": "pageindex",
+    "query": "What late payment penalty applies to Oasis Building Materials?",
+    "expected_chunks": [
+      "msa_09_oasisbuilding.pdf \u00a76.3"
+    ],
+    "expected_answer": "MSA Section 6.3 for Oasis Building Materials specifies a late payment penalty of 0.75% per month on overdue amounts, calculated from the Due Date until full payment is received. This is the most lenient rate in the portfolio, reflecting the construction industry's project-based payment cycles."
+  },
+  {
+    "id": "rag-p-004",
+    "retrieval_mode": "pageindex",
+    "query": "Which jurisdiction governs disputes with Emirates Retail Holdings?",
+    "expected_chunks": [
+      "msa_05_emiratesretail.pdf \u00a711.3"
+    ],
+    "expected_answer": "MSA Section 11.3 specifies that disputes with Emirates Retail Holdings are subject to the DIFC Courts (Dubai International Financial Centre Courts). This is the only customer in the portfolio governed by DIFC Courts rather than Dubai or Sharjah courts."
+  },
+  {
+    "id": "rag-p-005",
+    "retrieval_mode": "pageindex",
+    "query": "What is the liability cap for Abu Dhabi Hospitality Group?",
+    "expected_chunks": [
+      "msa_07_abudhabihospitality.pdf \u00a79.1"
+    ],
+    "expected_answer": "MSA Section 9.1 for Abu Dhabi Hospitality Group sets the aggregate liability cap at AED 4,500,000 in any twelve-month period."
+  },
+  {
+    "id": "rag-p-006",
+    "retrieval_mode": "pageindex",
+    "query": "What are the escalation triggers in the collections policy?",
+    "expected_chunks": [
+      "policy_collections.pdf \u00a76"
+    ],
+    "expected_answer": "Collections Policy Section 6 lists escalation triggers: invoice > AED 50,000 and 15+ days overdue; customer has open unresolved dispute AND missed payment; customer was on credit hold more than once in 12 months; total outstanding exceeds credit limit; unmatched payment within 5 business days; subsidiary group aggregate overdue > AED 500,000; any returned or NSF payment."
+  },
+  {
+    "id": "rag-p-007",
+    "retrieval_mode": "pageindex",
+    "query": "What authority level is required to write off more than AED 25,000?",
+    "expected_chunks": [
+      "policy_collections.pdf \u00a78"
+    ],
+    "expected_answer": "Collections Policy Section 8: write-offs above AED 25,000 require CFO approval plus Board notification, along with documentation including a full dunning history, customer correspondence, legal opinion summary, and external legal counsel letter."
+  },
+  {
+    "id": "rag-p-008",
+    "retrieval_mode": "pageindex",
+    "query": "What is the payment terms for Nova Logistics FZE?",
+    "expected_chunks": [
+      "msa_10_novalogistics.pdf \u00a76.1"
+    ],
+    "expected_answer": "MSA Section 6.1 for Nova Logistics FZE specifies payment within Net 30 days from the date of invoice."
+  },
+  {
+    "id": "rag-p-009",
+    "retrieval_mode": "pageindex",
+    "query": "What must a dispute acknowledgement email include per the dispute handling SOP?",
+    "expected_chunks": [
+      "policy_dispute_handling.pdf \u00a73.2"
+    ],
+    "expected_answer": "Dispute Handling SOP Section 3.2: acknowledgement must include a unique dispute reference number (format D-YYYY-NNNN), the dispute category as understood, the applicable investigation timeline, the name of the responsible AR Analyst, and their direct email and phone contact. Must be sent within 24 business hours."
+  },
+  {
+    "id": "rag-p-010",
+    "retrieval_mode": "pageindex",
+    "query": "What is the credit limit for Dubai Fashion Mart?",
+    "expected_chunks": [
+      "msa_04_dubaifashion.pdf cover"
+    ],
+    "expected_answer": "Dubai Fashion Mart's MSA cover page lists a credit limit context via the liability cap of AED 5,000,000. The specific credit limit (separate from liability cap) is maintained in the CRM system; the MSA does not state a credit limit directly."
+  },
+  {
+    "id": "rag-p-011",
+    "retrieval_mode": "pageindex",
+    "query": "What is the dunning schedule in the collections policy?",
+    "expected_chunks": [
+      "policy_collections.pdf \u00a74"
+    ],
+    "expected_answer": "Collections Policy Section 4 defines five dunning steps: 4.1 Pre-due reminder (7 days before due, friendly, informational); 4.2 First reminder (1\u20133 days overdue, polite, no penalty language); 4.3 Second reminder (15 days overdue, firm, MSA penalty reference); 4.4 Final notice (30 days overdue, Finance Director cc'd, 7-day payment deadline, credit hold warning); 4.5 Pre-legal notice (60 days overdue, Finance Controller approval required, 14-day legal warning)."
+  },
+  {
+    "id": "rag-p-012",
+    "retrieval_mode": "pageindex",
+    "query": "What is the investigation timeline for a damaged goods dispute?",
+    "expected_chunks": [
+      "policy_dispute_handling.pdf \u00a74"
+    ],
+    "expected_answer": "Dispute Handling SOP Section 4: damaged goods (DG) disputes have a standard investigation timeline of 5 business days from acknowledgement, extendable to 10 business days for complex cases (e.g., where independent surveyor or insurer inspection is required, or disputed amount exceeds AED 100,000)."
+  },
+  {
+    "id": "rag-g-001",
+    "retrieval_mode": "graphrag",
+    "query": "What is the total open exposure to the Emirates Retail Holdings group?",
+    "expected_chunks": [
+      "graph: Emirates Retail Holdings -> IS_PARENT_OF -> TechMart Electronics LLC",
+      "graph: Emirates Retail Holdings -> IS_PARENT_OF -> Dubai Fashion Mart"
+    ],
+    "expected_answer": "Emirates Retail Holdings group comprises three entities: the parent (Emirates Retail Holdings) plus two subsidiaries (TechMart Electronics LLC and Dubai Fashion Mart). Open balances: Emirates Retail Holdings INV-2026-0051 AED 387,000 + INV-2026-0053 AED 169,000 = AED 556,000; TechMart Electronics open invoices: INV-2026-0001 AED 34,392 + INV-2026-0002 AED 114,756 + INV-2026-0005 AED 191,799 + INV-2026-0006 AED 93,351 + INV-2026-0009 AED 68,784 + INV-2026-0014 AED 191,757 = AED 694,839; Dubai Fashion Mart open invoices: INV-2026-0036 AED 204,660 + INV-2026-0045 AED 430,320 + INV-2026-0047 AED 145,200 + INV-2026-0049 AED 428,220 = AED 1,208,400. Total group open exposure: AED 2,459,239."
+  },
+  {
+    "id": "rag-g-002",
+    "retrieval_mode": "graphrag",
+    "query": "Is TechMart a subsidiary of any parent company?",
+    "expected_chunks": [
+      "graph: TechMart Electronics LLC -> IS_SUBSIDIARY_OF -> Emirates Retail Holdings"
+    ],
+    "expected_answer": "Yes. TechMart Electronics LLC is a subsidiary of Emirates Retail Holdings. Dubai Fashion Mart is also a subsidiary of the same parent. When assessing a credit hold or escalation for TechMart, the group relationship should be considered \u2014 placing TechMart on credit hold may affect the broader Emirates Retail Holdings commercial relationship."
+  },
+  {
+    "id": "rag-g-003",
+    "retrieval_mode": "graphrag",
+    "query": "Which customers have a parent-subsidiary relationship in our portfolio?",
+    "expected_chunks": [
+      "graph: Emirates Retail Holdings -> IS_PARENT_OF -> TechMart Electronics LLC",
+      "graph: Emirates Retail Holdings -> IS_PARENT_OF -> Dubai Fashion Mart"
+    ],
+    "expected_answer": "One corporate group exists in the portfolio: Emirates Retail Holdings is the parent of both TechMart Electronics LLC (customer #1) and Dubai Fashion Mart (customer #4). All other 7 customers are standalone entities with no known parent relationships in the graph."
+  },
+  {
+    "id": "rag-g-004",
+    "retrieval_mode": "graphrag",
+    "query": "Who is the primary finance contact at Emirates Retail Holdings?",
+    "expected_chunks": [
+      "graph: Khalid Al Mansoori -> WORKS_AT -> Emirates Retail Holdings",
+      "graph: Sara Al Falasi -> WORKS_AT -> Emirates Retail Holdings"
+    ],
+    "expected_answer": "Primary contact: Khalid Al Mansoori (Group CFO). Secondary contact: Sara Al Falasi (Group Treasurer). For group-level escalations above AED 50,000, both should be cc'd. Khalid Al Mansoori was the direct contact in dispute D-025."
+  },
+  {
+    "id": "rag-g-005",
+    "retrieval_mode": "graphrag",
+    "query": "Should we put TechMart on credit hold given their overdue balance?",
+    "expected_chunks": [
+      "graph: TechMart Electronics LLC -> IS_SUBSIDIARY_OF -> Emirates Retail Holdings",
+      "graph: Dubai Fashion Mart -> IS_SUBSIDIARY_OF -> Emirates Retail Holdings",
+      "graph: INV-2026-0005 -> BILLED_TO -> TechMart Electronics LLC"
+    ],
+    "expected_answer": "TechMart has INV-2026-0005 at 60+ days overdue (AED 191,799) which is an automatic credit hold trigger per Collections Policy Section 7.1. However, the graph shows TechMart is a subsidiary of Emirates Retail Holdings, which also has Dubai Fashion Mart as a sibling subsidiary \u2014 and Dubai Fashion Mart is an on-time payer with high invoice volume. A credit hold on TechMart alone should be escalated to the Finance Controller first, given the group relationship and the risk to the broader Emirates Retail Holdings commercial relationship."
+  },
+  {
+    "id": "rag-g-006",
+    "retrieval_mode": "graphrag",
+    "query": "What is the relationship between Ahmed Khan and TechMart Electronics?",
+    "expected_chunks": [
+      "graph: Ahmed Khan -> WORKS_AT -> TechMart Electronics LLC",
+      "graph: Ahmed Khan -> IS_PRIMARY_CONTACT_FOR -> TechMart Electronics LLC"
+    ],
+    "expected_answer": "Ahmed Khan is the Procurement Manager at TechMart Electronics LLC and is the primary AR contact. He is the signatory for dispute claims (D-001, D-004, D-005) and payment correspondence. Priya Nair (Finance Officer) is the secondary contact and has raised disputes on Ahmed's behalf (D-003)."
+  }
+]

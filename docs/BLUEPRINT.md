@@ -1,0 +1,839 @@
+# BLUEPRINT.md — Cashflow Copilot, the detailed build spec
+
+> **What this file is:** the A-to-Z spec we build from. It has every table, status, rule, workflow, event, endpoint, key and setting, written down **before** the code.
+>
+> **How it relates to the other docs:**
+> | File | Answers |
+> |---|---|
+> | `systemdesign.md` | The **map**: the big picture in one page per topic |
+> | **`docs/BLUEPRINT.md` (this file)** | The **spec**: exact names, columns, statuses, numbers, rules |
+> | `docs/DECISIONS.md` | The **reasons**: why each big choice was made (ADRs) |
+> | `docs/learn/05c_A_TO_Z_ONE_DAY_TRACE.md` | The **story**: one Monday traced through this spec |
+> | `docs/BUILD_GUIDE.md` | The **how**: step-by-step build and test order |
+>
+> **Rules for this file:**
+> 1. If the code and this file disagree, one of them is wrong. Fix it **in the same PR** and write a line in `docs/BUILD_LOG.md`.
+> 2. Numbers marked **(v1)** are starting values. Evals or load tests may change them. When they change, the change is logged.
+> 3. Versions are **not** pinned here. They are pinned in `TOOLS.md` on the day the phase starts (check the latest stable release that day).
+> 4. Anything still undecided is in **§22 Open questions**, not hidden in the text.
+
+---
+
+## Contents
+1. Names and conventions
+2. Components, processes and ports
+3. Settings (environment variables)
+4. Database: roles, RLS, conventions
+5. Database: every table
+6. Status machines
+7. Approvals: limits, maker–checker, the algorithm
+8. Cash matching: rules, scores, threshold
+9. Workflows (Temporal)
+10. Events (outbox, poller, Kafka, consumers)
+11. API endpoints
+12. Auth: login, tokens, roles, permissions
+13. LLM gateway and AI schemas
+14. Agents and safety
+15. Connectors
+16. File storage keys
+17. Redis keys
+18. Errors, logging, tracing, metrics
+19. Security checklist
+20. Dates, money, languages
+21. BYOC and licensing
+22. Open questions
+
+---
+
+## 1. Names and conventions
+
+| Thing | Convention | Example |
+|---|---|---|
+| Python package | `cashflow` (under `backend/src/cashflow/`) | `cashflow.cash.rules` |
+| Demo tenant | **Rimalcrest Distribution LLC** (slug `rimalcrest`), chosen 10 Nov 2026. A web search found no UAE company by that name, while "Zayan" clashed with real Dubai traders. The corpus still says "Al Futtaim Distribution LLC" and **must be renamed** in phase 0.4. *(The lessons in `docs/learn/` still say "Zayan"; they're internal teaching material and can stay as they are.)* | — |
+| Tenant slug | lowercase, `[a-z0-9-]{3,30}`, **never changes** (it is inside workflow IDs and storage keys) | `rimalcrest` |
+| Primary keys | UUID, generated in Python | `0193…` |
+| Money | `NUMERIC(18,2)` + `currency CHAR(3)`. **Never float.** | `12600.00 AED` |
+| Confidence | `NUMERIC(4,3)` between 0 and 1 | `0.990` |
+| Time | `timestamptz`, stored in UTC, shown in `Asia/Dubai` | — |
+| Table names | plural snake_case | `bank_lines` |
+| Event types | `ar.<thing>.<past_tense_verb>` | `ar.payment.applied` |
+| Workflow IDs | `{tenant_slug}:{kind}:{natural_id}` | `zayan:bankline:7f3a…` |
+| Schedule IDs | `{tenant_slug}:sched:{name}` | `zayan:sched:erp-sync` |
+| API base path | `/api/v1` | `/api/v1/bank-lines` |
+| Branches | `phase/<number>-<short-name>` | `phase/1.3-rls` |
+| Commits | Conventional Commits: `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:` | `feat(cash): rule R1 reference+amount` |
+
+---
+
+## 2. Components, processes and ports
+
+### 2.1 Our processes (one codebase, one Docker image, different start commands)
+| Process | Start command (planned) | Does | Talks to |
+|---|---|---|---|
+| `api` | `uvicorn cashflow.main:app` | REST, SSE, webhooks, auth | Postgres, Redis, Temporal (start workflows only), S3 |
+| `mcp` | `python -m cashflow.mcp` | MCP server for AI assistants | `api` logic in-process (same code), Postgres |
+| `worker-workflows` | `python -m cashflow.workflows.worker --queues wf,io` | Runs workflow code and I/O activities | Temporal, Postgres, S3, connectors |
+| `worker-agents` | `python -m cashflow.workflows.worker --queues llm` | Runs activities that call the LLM gateway | Temporal, Postgres, gateway → providers |
+| `consumer-<name>` | `python -m cashflow.events.consume --consumer <name>` | One event consumer (§10.5) | Kafka **or** Postgres poller, Postgres, Odoo, Temporal |
+| `outbox-poller` | `python -m cashflow.events.poller` | Only when `EVENTS_BACKEND=postgres` | Postgres |
+| `web` | static files (Vite build) | The React app | — (the browser calls `api`) |
+
+### 2.2 Laptop ports (proposed; confirmed in phase 0.6 and written to `.env.example`)
+| Service | Host port | Compose profile | Notes |
+|---|---|---|---|
+| Postgres (ours) | **5433** | `core` | 5432 is taken by native Postgres |
+| Redis | 6379 | `core` | |
+| Temporal dev server | 7233 (gRPC), 8233 (web UI) | `core` | `temporal server start-dev` |
+| MinIO | 9000 (S3 API), 9001 (console) | `core` | S3 stand-in |
+| `api` | 8000 | run from the venv while developing | |
+| `web` (Vite dev) | 5173 | run from `frontend/` | |
+| `mcp` | 8001 | | |
+| Odoo | 8069 | `erp` | Its own Postgres stays inside Compose (no host port) |
+| Kafka (KRaft, 1 broker) | 9092 | `events` | |
+| Kafka Connect + Debezium | 8083 | `events` | |
+| OTel Collector | 4317 (gRPC), 4318 (HTTP) | `obs` | |
+| Prometheus | 9090 | `obs` | |
+| Grafana | 3000 | `obs` | |
+| Loki / Tempo | 3100 / 3200 | `obs` | |
+
+**8 GB RAM rule:** `core` + at most one other profile. Stop the other profile first (`docker compose --profile erp down`).
+
+### 2.3 Fakes we use on the laptop (so nothing real is needed)
+| Real thing | Laptop fake | Where |
+|---|---|---|
+| Bank SFTP | A folder: `var/bank_drop/{tenant_slug}/` | `connectors/bank/folder.py` |
+| Microsoft 365 / Gmail | `FakeMailbox`: reads `corpus/emails/emails.json`, "sends" by writing to `var/sent_mail/` | `connectors/mail/fake.py` |
+| ASP (e-invoicing) | `mock_asp`: a tiny FastAPI app that sends signed MLS webhooks | `backend/src/cashflow/einvoice/mock_asp.py` |
+| LLM providers | Record/replay fixtures (`LLM_MODE=replay`) | `backend/tests/fixtures/llm/` |
+| AWS KMS / Key Vault | `LocalKms`: one master key from `.env` | `security/kms.py` |
+
+`var/` is in `.gitignore`.
+
+---
+
+## 3. Settings (environment variables)
+
+All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on the laptop; `.env.example` (no secrets) is committed. In the cloud, values come from Secrets Manager / Key Vault through External Secrets.
+
+| Variable | Example (laptop) | Used by |
+|---|---|---|
+| `APP_ENV` | `dev` / `test` / `prod` | all |
+| `DATABASE_URL` | `postgresql+asyncpg://cashflow_app:…@localhost:5433/cashflow` | all (app role, **no** BYPASSRLS) |
+| `DATABASE_MIGRATOR_URL` | `postgresql+psycopg://cashflow_migrator:…@localhost:5433/cashflow` | Alembic only |
+| `REDIS_URL` | `redis://localhost:6379/0` | api, workers |
+| `TEMPORAL_ADDRESS` / `TEMPORAL_NAMESPACE` | `localhost:7233` / `default` | api, workers, signaller |
+| `S3_ENDPOINT_URL` / `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `http://localhost:9000` / `cashflow-dev` | api, workers |
+| `EVENTS_BACKEND` | `postgres` or `kafka` | poller, consumers |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | consumers (kafka mode) |
+| `JWT_PRIVATE_KEY_PATH` / `JWT_PUBLIC_KEY_PATH` / `JWT_ISSUER` | `var/keys/jwt.pem` / `…pub` / `https://app.cashflow.local` | api, mcp |
+| `LOCAL_MASTER_KEY` | 32 random bytes, base64 | `LocalKms` (dev only) |
+| `KMS_KEY_ID` | (cloud only) | envelope encryption |
+| `OIDC_ENTRA_CLIENT_ID` / `OIDC_ENTRA_CLIENT_SECRET` | (from our Entra app registration) | api |
+| `OIDC_GOOGLE_CLIENT_ID` / `OIDC_GOOGLE_CLIENT_SECRET` | | api |
+| `LLM_MODE` | `replay` (tests), `record`, `live` | gateway |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | | gateway (`global` tier) |
+| `AZURE_OPENAI_ENDPOINT` / `AZURE_OPENAI_API_KEY` | | gateway (`uae_managed`) |
+| `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST` | | gateway |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://localhost:4317` | all |
+| `CORS_ORIGINS` | `http://localhost:5173` | api |
+| `AS_OF_DATE` | `2026-11-09` | demo data and tests ("today" for the corpus) |
+| `LOG_LEVEL` | `INFO` | all |
+
+Rule: **no setting has a secret default.** A missing secret makes the process fail at start with a clear message.
+
+---
+
+## 4. Database: roles, RLS, conventions
+
+### 4.1 Database roles
+| Role | Can | Used by |
+|---|---|---|
+| `cashflow_migrator` | Owns all tables; runs DDL | Alembic only (CI and deploy job) |
+| `cashflow_app` | SELECT/INSERT/UPDATE/DELETE on business tables; **INSERT + SELECT only** on `audit_log`; **no BYPASSRLS** | api, mcp, workers, consumers, poller |
+| `cashflow_debezium` | REPLICATION; SELECT on `outbox` | Debezium (events profile) |
+
+### 4.2 Row-Level Security (on every table that has `tenant_id`)
+```sql
+ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invoices FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON invoices
+  USING      (tenant_id = current_setting('app.tenant_id', true)::uuid)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+```
+- `current_setting(…, true)` returns **NULL** when nothing is set. `tenant_id = NULL` is never true, so **no tenant set → 0 rows**. This is the phase 1.3 proof.
+- `WITH CHECK` stops writing a row **into** another tenant.
+- Every transaction starts with `SET LOCAL app.tenant_id = '<uuid>'`. `SET LOCAL` ends with the transaction, so a pooled connection can't leak the tenant to the next request. (This also works with PgBouncer in transaction mode.)
+- **Where the tenant comes from:** the JWT (api), the workflow input (workers), the event envelope (consumers). **Never** from the URL, the body or an LLM.
+
+### 4.3 The few lookups that happen *before* we know the tenant
+Some requests arrive without a tenant: a login, an SSO callback, a Graph webhook (only a `subscriptionId`), an ASP webhook. RLS would hide everything. We do **not** give the app role BYPASSRLS. Instead, a few narrow `SECURITY DEFINER` functions (owned by the migrator) return only what is needed:
+
+| Function | Input | Returns |
+|---|---|---|
+| `auth_find_sso_identity(issuer, subject)` | OIDC issuer + subject | `user_id, tenant_id, role, is_active` |
+| `auth_find_local_user(email)` | email | `user_id, tenant_id, password_hash, is_active` |
+| `auth_find_refresh_token(token_hash)` | hash | `token_id, user_id, tenant_id, family_id, state` |
+| `hook_find_subscription(provider, external_id)` | e.g. Graph `subscriptionId` | `tenant_id, connection_id, client_state_hash` |
+| `hook_find_asp_tenant(asp_account_id)` | the ASP's account ID for this tenant | `tenant_id, connection_id` |
+| `platform_list_active_tenants()` | — | `tenant_id, slug` (for creating schedules) |
+
+Each one is unit-tested, and the test checks it returns **only** those columns.
+
+### 4.4 Table conventions
+- Every business table: `id uuid PK`, `tenant_id uuid NOT NULL REFERENCES tenants(id)`, `created_at timestamptz NOT NULL DEFAULT now()`, `updated_at timestamptz` where rows change.
+- Every foreign key to another tenant table is a **composite** `(tenant_id, x_id)` where practical, so a row can't point at another tenant's row.
+- Index every foreign key, and `(tenant_id, status)` on every queue-like table.
+- Migrations: Alembic, one revision per phase step, **always with a working `downgrade()`**. CI runs `upgrade head → downgrade base → upgrade head`.
+
+---
+
+## 5. Database: every table
+
+Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on every table unless noted.
+
+### 5.1 Tenants, users, access
+| Table | Key columns | Constraints / notes |
+|---|---|---|
+| `tenants` | `slug`, `name`, `status` (`active`/`suspended`/`read_only`), `residency_tier` (`global`/`uae_managed`/`uae_selfhosted`), `auto_apply_threshold` (default **0.980**), `daily_email_cap` (default 200), `daily_llm_budget_usd` (default 20), `timezone` (`Asia/Dubai`), `invoice_number_pattern` (regex, default `INV-\d{4}-\d{4}`), `fee_tolerance` (default 0.00) | `UNIQUE(slug)`. RLS: a row is visible when `id = app.tenant_id` |
+| `tenant_sso_config` | `provider` (`entra`/`google`), `issuer`, `allowed_email_domains[]` | Maps an Entra directory (`tid`) to our tenant |
+| `users` | `email`, `display_name`, `role`, `password_hash` (NULL for SSO-only), `is_active`, `last_login_at` | `UNIQUE(tenant_id, email)`. One role per user (v1) |
+| `sso_identities` | `user_id`, `provider`, `issuer`, `subject` | `UNIQUE(issuer, subject)` |
+| `refresh_tokens` | `user_id`, `token_hash`, `family_id`, `expires_at`, `used_at`, `revoked_at`, `replaced_by` | `UNIQUE(token_hash)`. Only the **hash** is stored |
+| `approval_limits` | `role`, `action_type` (`payment_allocation`/`credit_note`/`outbound_message`), `max_amount` (NULL = no amount, e.g. emails) | `PK(tenant_id, role, action_type)`. **No row = the role can't approve that action** |
+| `platform_users` | `email`, `role` (`platform_admin`/`platform_support`) | **No `tenant_id`, no tenant data.** Our staff |
+| `support_grants` | `platform_user_id`, `reason`, `granted_by` (a `tenant_admin`), `expires_at` | Staff can see a tenant's data only with an unexpired grant; every use is audited |
+| `idempotency_keys` | `user_id`, `key`, `request_hash`, `response_status`, `response_body`, `expires_at` (24 h) | `PK(tenant_id, user_id, key)` (§11.3) |
+
+**Default approval limits (v1, each tenant can change them):**
+| Role | Payment allocation | Credit note | Outbound message |
+|---|---|---|---|
+| `analyst` | 25,000 | 5,000 | ✅ (no amount) |
+| `controller` | 250,000 | 50,000 | ✅ |
+| `tenant_admin` | — (no row) | — | — |
+| `viewer` | — | — | — |
+
+`tenant_admin` manages users, connections and limits. It does **not** approve money (separation of duties). A tenant can add rows for it if they want to.
+
+### 5.2 Connections and webhooks
+| Table | Key columns | Notes |
+|---|---|---|
+| `connections` | `kind` (`odoo`/`salesforce`/`gmail`/`m365`/`bank_sftp`/`bank_folder`/`asp`/`llm_byok`), `display_name`, `config jsonb` (non-secret: URL, DB name, mailbox address, SFTP path), `secret_ciphertext bytea`, `wrapped_data_key bytea`, `kms_key_id`, `status` (`active`/`error`/`disabled`), `last_synced_at`, `cursor jsonb`, `last_error`, `last_error_at` | `UNIQUE(tenant_id, kind, display_name)`. **The sync cursor lives here** (each scheduled run is a new workflow) |
+| `webhook_subscriptions` | `connection_id`, `provider` (`m365`/`gmail`), `external_id` (Graph `subscriptionId`), `client_state_hash`, `expires_at` | `UNIQUE(provider, external_id)`. Renewed by a daily schedule before expiry |
+| `webhook_receipts` | `provider`, `notification_id`, `received_at` | `PK(provider, notification_id)`. A duplicate notification → ignore |
+
+**Envelope encryption (secrets in `connections`):** make a random data key → encrypt the secret with it (AES-256-GCM) → ask KMS to encrypt ("wrap") the data key → store both ciphertexts. To read: KMS unwraps the data key → decrypt in memory → never log, never store plain. On the laptop, `LocalKms` plays KMS.
+
+### 5.3 Customers and invoices (copied from the ERP/CRM)
+| Table | Key columns | Constraints / notes |
+|---|---|---|
+| `customers` | `erp_id`, `name`, `name_normalised`, `aliases text[]`, `trn` (UAE tax number), `parent_customer_id`, `payment_terms_days`, `preferred_language` (`en`/`ar`) | `UNIQUE(tenant_id, erp_id)`. `parent_customer_id` → group exposure by recursive CTE |
+| `contacts` | `customer_id`, `name`, `email`, `role` (`billing`/`ap`/`owner`/`other`), `preferred_language`, `source` (`erp`/`crm`/`manual`), `is_allowlisted` (default true for `erp`) | `UNIQUE(tenant_id, customer_id, email)`. **The email allowlist is this table** |
+| `customer_relationship` | `customer_id` (PK with tenant), `account_owner`, `crm_tier`, `open_opportunity_amount`, `sales_hold`, `synced_at` | From the CRM (phase 4.0). Empty when no CRM |
+| `invoices` | `customer_id`, `erp_id`, `number`, `issue_date`, `due_date`, `currency`, `total_amount`, `open_amount`, `status`, `erp_updated_at` | `UNIQUE(tenant_id, erp_id)`, `UNIQUE(tenant_id, number)`, `CHECK (open_amount BETWEEN 0 AND total_amount)` |
+| `invoice_lines` | `invoice_id`, `description`, `quantity`, `unit_price`, `vat_rate`, `line_total` | |
+| `e_invoice_status` | `invoice_id` or `credit_note_id`, `pint_ae_id`, `status` (`submitted`/`accepted`/`rejected`), `reason_code`, `reason_text`, `received_at`, `raw_object_key` | **Append-only history.** The latest row per document is the current status |
+| `ar_tasks` | `kind` (`einvoice_rejected`/`manual_action`/`unmatched_cash`/`sales_hold`), `invoice_id`, `title`, `details`, `status` (`open`/`done`), `assignee_role` | The to-do list on Priya's screen |
+
+### 5.4 Bank files and cash application
+| Table | Key columns | Constraints / notes |
+|---|---|---|
+| `bank_statements` | `connection_id`, `file_name`, `file_sha256`, `object_key`, `format` (`mt940`/`camt053`/`csv`), `account_iban`, `statement_date`, `opening_balance`, `closing_balance`, `line_count` | **`UNIQUE(tenant_id, file_sha256)`**: one file is processed once |
+| `bank_lines` | `statement_id`, `line_no`, `value_date`, `amount`, `currency`, `direction` (`credit`/`debit`), `payer_name`, `payer_account`, `reference_text`, `bank_ref`, `status`, `unapplied_amount` | `UNIQUE(statement_id, line_no)`. **A received credit line is "the payment"**; there is no separate `payments` table. Only `credit` lines go to matching |
+| `payment_allocations` | `bank_line_id`, `invoice_id`, `proposal_id`, `amount`, `confidence`, `method`, `reason`, `citations jsonb`, `status`, `approved_by`, `applied_at` | All allocations of one suggestion share a `proposal_id` (e.g. Al Noor's 2 invoices). The whole proposal is approved or rejected together |
+
+**Money invariants (checked in the transaction that applies, with `SELECT … FOR UPDATE` on the bank line and the invoices):**
+1. Sum of applied allocations for a bank line ≤ the line amount. The rest stays as `unapplied_amount` (an `unmatched_cash` task).
+2. An allocation never takes an invoice's `open_amount` below 0.
+3. Applying is idempotent: applying an already `applied` proposal does nothing.
+
+### 5.5 Credit notes, disputes, collections, messages
+| Table | Key columns | Notes |
+|---|---|---|
+| `credit_notes` | `invoice_id`, `dispute_id`, `amount`, `reason`, `status`, `erp_id`, `erp_ref` (= dispute ID, the idempotency key in Odoo) | Odoo creates the legal document; the ASP issues it as PINT AE |
+| `disputes` | `customer_id`, `invoice_id`, `source_email_id`, `claim_type` (`damaged_goods`/`short_delivery`/`pricing`/`duplicate_billing`/`service_quality`/`other`), `claimed_amount`, `status`, `recommendation jsonb`, `recommended_amount`, `workflow_id` | |
+| `dispute_evidence` | `dispute_id`, `kind` (`clause`/`similar_case`/`invoice_fact`/`einvoice_status`), `ref_id`, `excerpt`, `score` | Every claim in a recommendation cites one of these IDs |
+| `collection_cases` | `invoice_id`, `status`, `stage`, `next_action_at`, `workflow_id` | Partial unique index: one **active** case per invoice |
+| `outbound_messages` | `collection_case_id` or `dispute_id`, `to_contact_id`, `to_email`, `subject`, `body`, `language`, `tone`, `status`, `approved_by`, `sent_at`, `provider_message_id`, `blocked_reason` | Nothing is sent from `draft` |
+
+### 5.6 Emails, documents, retrieval
+| Table | Key columns | Notes |
+|---|---|---|
+| `email_messages` | `connection_id`, `provider_message_id`, `from_email`, `subject`, `received_at`, `object_key` (raw `.eml` in S3), `body_text`, `language`, `classification` (`dispute`/`remittance`/`promise_to_pay`/`query`/`other`/`spam`), `status` (`fetched`/`extracted`/`needs_review`/`processed`), `tsv tsvector` | `UNIQUE(tenant_id, provider_message_id)`. `body_text` exists for search and the extractor **only** |
+| `extracted_email_facts` | `email_id` (unique), `schema_version`, `facts jsonb`, `is_valid`, `validation_errors`, `extractor_model` | The **only** form in which email content reaches privileged agents |
+| `documents` | `kind` (`msa`/`policy`), `customer_id`, `title`, `object_key`, `sha256` | |
+| `document_nodes` | `document_id`, `parent_id`, `section_no` (`7.3`), `title`, `summary`, `text`, `page_start`, `page_end`, `depth` | The PageIndex tree |
+| `embeddings` | `source_kind` (`email`/`dispute`), `source_id`, `content_sha256`, `model`, `embedding vector(1024)` | `UNIQUE(tenant_id, source_kind, source_id, model)`. Dimension fixed in phase 3.4 by the chosen model |
+
+### 5.7 Approvals, audit, events, AI usage
+| Table | Key columns | Notes |
+|---|---|---|
+| `approvals` | `subject_type` (`payment_proposal`/`credit_note`/`outbound_message`), `subject_id`, `action_type`, `amount`, `user_id`, `role`, `decision` (`approved`/`rejected`), `step` (1 or 2), `is_final`, `comment` | `UNIQUE(tenant_id, subject_type, subject_id, user_id)`: one decision per person per item |
+| `audit_log` | `seq bigserial`, `occurred_at`, `actor_type` (`user`/`system`/`agent`/`platform`), `actor_id`, `action`, `subject_type`, `subject_id`, `details jsonb`, `prev_hash`, `hash` | App role: INSERT + SELECT only, plus a trigger that blocks UPDATE/DELETE. Hash chain **per tenant** (§19) |
+| `outbox` | `id` (= `event_id`), `event_type`, `aggregate_type`, `aggregate_id`, `partition_key`, `payload jsonb`, `schema_version`, `occurred_at`, `dispatched_at` | Written in the same transaction as the change |
+| `event_deliveries` | `consumer`, `event_id`, `status` (`pending`/`done`/`dead`), `attempts`, `next_attempt_at`, `last_error` | **Postgres mode only**: one row per consumer per event (lesson 05a §4) |
+| `inbox` | `consumer`, `event_id`, `processed_at` | `PK(consumer, event_id)`: a duplicate → skip |
+| `llm_usage` | `task`, `provider`, `model`, `tier`, `input_tokens`, `output_tokens`, `cached_tokens`, `cost_usd NUMERIC(12,6)`, `latency_ms`, `status`, `workflow_id`, `trace_id` | One row per LLM call |
+
+---
+
+## 6. Status machines
+
+A status only moves along an arrow. Code that tries another move raises an error, and a unit test covers every arrow.
+
+**`invoices.status`**
+```
+open ──partial payment──▶ partially_paid ──rest paid──▶ paid
+open / partially_paid ──full credit note──▶ credited
+any (from ERP) ──▶ cancelled
+```
+
+**`bank_lines.status`**
+```
+new ─▶ matching ─┬─▶ auto_applied                       (score ≥ threshold)
+                 ├─▶ review ─▶ approved ─▶ applied      (a human approved)
+                 │      └────▶ rejected ─▶ review       (a human picks another match)
+                 └─▶ unmatched ─▶ (a human matches manually) ─▶ applied
+debit lines: new ─▶ ignored
+```
+
+**`payment_allocations.status`** (all rows of one `proposal_id` move together)
+```
+proposed ─┬─▶ applied                                  (auto-apply)
+          └─▶ pending_review ─┬─▶ approved ─▶ applied
+                              ├─▶ awaiting_controller ─▶ approved ─▶ applied
+                              │          └─────────▶ rejected
+                              └─▶ rejected / superseded (a human chose another match)
+```
+
+**`disputes.status`**
+```
+open ─▶ investigating ─▶ recommended ─┬─▶ approved ─▶ resolved
+                                      ├─▶ awaiting_controller ─▶ approved / rejected
+                                      ├─▶ rejected ─▶ closed_no_action
+                                      └─▶ needs_manual_action  (saga failed for good)
+```
+
+**`collection_cases.status`**
+```
+active ⇄ paused_dispute     (a dispute opens / closes)
+active ⇄ paused_sales_hold  (CRM sales hold on / off)
+active ─▶ escalated         (90+ days overdue → controller decides; no automatic email)
+active ─▶ closed_paid | closed_manual
+```
+
+**`outbound_messages.status`**
+```
+draft ─▶ approved ─▶ sending ─┬─▶ sent
+  │                            ├─▶ blocked   (not on the allowlist, or the daily cap is reached)
+  │                            └─▶ failed    (provider error after retries)
+  └─▶ discarded
+```
+
+**`credit_notes.status`**
+```
+requested ─▶ created_in_erp ─▶ e_invoice_submitted ─▶ accepted
+                                                   └─▶ rejected ─▶ (AR task)
+```
+
+---
+
+## 7. Approvals: limits, maker–checker, the algorithm
+
+**Rules:**
+1. Limits are **per tenant, per role, per action type** (§5.1).
+2. **Maker–checker:** when two signatures are needed, the final approver must be a different person from the first. The AI/system is the "maker" for its own suggestions, so a single human approval under the limit is a valid check.
+3. Above the highest limit (e.g. a payment over AED 250,000), nobody approves in our app. The item becomes an `ar_tasks` row of kind `manual_action` (handled in Odoo by their own process).
+4. Rules are enforced **in the API**. The UI hiding a button is only a convenience.
+
+**The algorithm (`auth/approvals.py`, one transaction):**
+```
+approve(user, subject, idempotency_key):
+    if a stored response exists for (user, idempotency_key): return it
+    lock the subject row (SELECT … FOR UPDATE)
+    if subject.status not in {pending_review, awaiting_controller}: 409 Conflict
+    limit = approval_limits[tenant, user.role, subject.action_type]
+    if no limit row: 403
+    if user already decided on this subject: 409
+    if subject.status == awaiting_controller and user == first approver: 403 (maker–checker)
+
+    if subject.amount ≤ limit.max_amount (or the action has no amount):
+        insert approvals(step = 1 or 2, is_final = true)
+        subject.status = approved
+    elif subject.status == pending_review:
+        insert approvals(step = 1, is_final = false)
+        subject.status = awaiting_controller
+    else:
+        403 (over this user's limit too)
+
+    insert audit_log
+    insert outbox ar.approval.recorded {subject, decision, is_final, needs_role}
+    store the response under the idempotency key
+    commit
+```
+**After commit:** the signaller consumer (§10.5) turns `ar.approval.recorded` with `is_final = true` into a Temporal signal. `is_final = false` makes the notifications consumer tell the controllers.
+
+---
+
+## 8. Cash matching: rules, scores, threshold
+
+All values are **(v1)**. The eval suite `evals/cash/` decides the final numbers.
+
+### 8.1 Cleaning the inputs
+- **Reference text:** uppercase; find invoice numbers with the tenant's `invoice_number_pattern`, and also catch broken forms (`INV 2026 0042`, `INV20260042`, `2026-0042`).
+- **Payer name:** lowercase; remove punctuation and legal suffixes (`llc`, `l.l.c`, `fze`, `fzco`, `est`, `trading`, `co`); compare with `customers.name_normalised` and `aliases`. A fuzzy (trigram) similarity of 0.6 or more makes a customer a **candidate only**, never a confident match.
+- Only `credit` lines in the tenant's currency (v1: AED). Other currencies → `review`.
+
+### 8.2 The rules (in order; the first that fires wins)
+| Rule | When | Confidence | Method |
+|---|---|---|---|
+| R1 | Invoice number in reference **and** amount = its open amount **and** payer matches that invoice's customer | **0.99** | `rule:reference+amount+payer` |
+| R2 | Invoice number **and** exact amount; payer unknown | 0.95 | `rule:reference+amount` |
+| R3 | Several invoice numbers in the reference **and** their open amounts sum exactly to the line | 0.97 | `rule:multi_reference` |
+| R4 | Invoice number found but the amount is lower (partial payment) | 0.85 | `rule:reference_partial` |
+| R5 | No number; payer → exactly one customer; **exactly one** open invoice with that amount | 0.93 | `rule:payer+amount` |
+| R6 | No number; payer → one customer; **exactly one** combination of 2–5 open invoices sums to the amount | 0.90 | `rule:payer+subset_sum` |
+| — | Nothing fired, but candidates exist | → AI step (§8.3) | — |
+| — | No candidates at all | `unmatched` → task | — |
+
+**Subset-sum limits:** search only that customer's open invoices, oldest 30 at most, combinations of up to 5. Two or more exact combinations → don't guess, send them all as candidates to the AI step.
+
+**Overpayment:** the amount is higher than the matched invoice(s) → allocate the invoice amounts; the rest is `unapplied_amount` → task. **Bank fees:** a shortfall up to the tenant's `fee_tolerance` (default 0, so off) may close the invoice; any tolerance use is recorded in `reason`.
+
+### 8.3 The AI step (only for ambiguous lines)
+- **Input:** the bank line fields, the candidate invoices (number, amount, date, customer) and the **validated** `extracted_email_facts` of recent remittance emails from that customer. **Never** raw email text.
+- **Output schema:** `MatchVerdict` (§13.4).
+- **Validation after the model answers:** every invoice it names must be in the candidate list, and the allocated amounts must sum to ≤ the line amount. If not → `review` with "AI answer rejected".
+- **Until phase 2.4 proves calibration,** AI suggestions **always go to review**, whatever confidence the model claims. After phase 2.4, a calibrated score is used against the same threshold.
+
+### 8.4 The threshold
+- `tenants.auto_apply_threshold`, default **0.98**.
+- **How we pick it:** on the labelled eval set, the lowest threshold where auto-apply **precision ≥ 0.99**. A tenant can raise it. Lowering it below the eval-proven value needs the platform's sign-off.
+- **Every human correction** (reject / reassign) is saved as a labelled example for the next `evals/cash/` run.
+
+---
+
+## 9. Workflows (Temporal)
+
+### 9.1 Task queues and workers
+| Queue | Who polls it | What runs there |
+|---|---|---|
+| `wf` | `worker-workflows` | Workflow code (deterministic: no I/O, no clocks, no random) |
+| `io` | `worker-workflows` | Activities that touch Postgres, S3, Odoo, mail, SFTP |
+| `llm` | `worker-agents` | Activities that call the gateway (slow, rate-limited) |
+
+### 9.2 Default retry and timeouts
+| Activity kind | Start-to-close timeout | Retry |
+|---|---|---|
+| DB / S3 (`io`) | 30 s | 1 s first wait, ×2 each time, max 60 s, 6 attempts |
+| Connector call (Odoo, Graph, SFTP) | 60 s | 2 s first, ×2, max 5 min, 10 attempts |
+| LLM call (`llm`) | 120 s | 3 attempts (the gateway already retries inside) |
+
+**Non-retryable errors** (fail at once, no retries): `ValidationError`, `PermanentConnectorError` (wrong password, 404, 422), `TenantSuspended`.
+**Every activity is idempotent**: running it twice gives the same result (upserts, unique keys, `ref = …` in Odoo).
+
+### 9.3 Schedules (created per tenant when the tenant is activated)
+| Schedule ID | Every | Starts |
+|---|---|---|
+| `{t}:sched:erp-sync` | 15 min | `ErpSync` |
+| `{t}:sched:bank-poll` | 10 min | `BankStatementPoll` |
+| `{t}:sched:overdue-scan` | daily 02:30 Asia/Dubai | `OverdueScan` |
+| `{t}:sched:mail-subscription-renew` | daily | `MailSubscriptionRenew` |
+| `platform:sched:outbox-cleanup` | hourly | deletes `outbox` rows dispatched more than 7 days ago |
+
+Overlap policy: **skip** (if the last run is still going, don't start another).
+
+### 9.4 Every workflow
+| Workflow | ID | Started by | Steps (activities in order) | Waits for |
+|---|---|---|---|---|
+| `ErpSync` | `{t}:erp-sync:{run time}` | schedule; Odoo webhook | `load_cursor` → `fetch_customers(since)` → `upsert_customers` → `fetch_invoices(since)` → `upsert_invoices` (each upsert + outbox `ar.invoice.synced` in one transaction) → `save_cursor` | — |
+| `BankStatementPoll` | `{t}:bank-poll:{run time}` | schedule | `list_new_files` → for each: `store_file` (S3 + SHA-256 + insert `bank_statements`; duplicate → skip) → start `BankStatementIngest` | — |
+| `BankStatementIngest` | `{t}:bank:{sha256}` | poll; manual upload API | `parse_statement` (rows + outbox `ar.bank_line.received`) → start one child `CashApplication` per credit line (at most 20 at a time) | children finish |
+| `CashApplication` | `{t}:bankline:{line id}` | parent | `rule_match` → if no rule: `find_candidates` → `ai_score` (llm queue) → `decide` → auto: `apply_payment`; else `create_proposal` (status `pending_review`) | signal `approval` (no timeout; a daily reminder to the queue after 3 days) |
+| `EmailIngest` | `{t}:email:{provider message id}` | M365/Gmail webhook; poll fallback | `fetch_email` (S3 + row) → `classify` (llm) → `extract_facts` (llm, quarantined) → route: dispute → child `DisputeTriage`; payment reply → signal that invoice's `CollectionCase`; remittance → stored for matching | — |
+| `DisputeTriage` | `{t}:dispute:{dispute id}` | `EmailIngest` | `open_dispute` (row + outbox `ar.dispute.opened`) → `fetch_invoice_facts` → `find_clause` (PageIndex) → `find_similar_cases` (hybrid) → `recommend` (llm) → `validate_recommendation` → `request_approval` → wait → `CreditNoteSaga` (if approved) | signal `approval` |
+| `CreditNoteSaga` | `{t}:creditnote:{dispute id}` | `DisputeTriage` | (1) `create_credit_note_in_erp` (ref = dispute ID) → (2) wait for the MLS status → (3) `resolve_dispute` (outbox `ar.credit_note.issued`, `ar.dispute.resolved`) → (4) `draft_reply` → (5) wait for approval → `send_email` (**last**) | signals `einvoice_status`, `approval` |
+| `OverdueScan` | `{t}:overdue-scan:{date}` | schedule | find invoices overdue since yesterday → start or signal one `CollectionCase` each | — |
+| `CollectionCase` | `{t}:collection:{invoice id}` | `OverdueScan`; `EInvoiceStatus` | loop: `choose_tone` → `draft_message` (llm) → wait for approval → `send_email` → `sleep(stage gap)` or until a signal → next stage | signals `approval`, `payment_received`, `dispute_opened`, `dispute_closed`, `sales_hold`, `customer_replied` |
+| `EInvoiceStatus` | `{t}:einvoice:{pint_ae_id}:{status}` | ASP webhook | accepted → nothing more; rejected → `open_task` (kind `einvoice_rejected`); if it is a credit note → signal its `CreditNoteSaga` | — |
+| `MailSubscriptionRenew` | `{t}:mail-renew:{date}` | schedule | renew every Graph/Gmail subscription that expires within 48 h | — |
+
+**`CollectionCase` stages (v1):**
+| Days overdue | Tone | Next check |
+|---|---|---|
+| 1–15 | friendly reminder | 7 days |
+| 16–30 | polite but firm | 7 days |
+| 31–60 | firm, mentions the terms | 7 days |
+| 61–90 | final notice | 7 days |
+| 90+ | **no email**: `escalated`, a task for the controller | — |
+
+**Signals carry an ID** (e.g. `approval_id`). The workflow keeps a set of IDs it has seen and ignores duplicates.
+**Workflow code changes:** use Temporal's versioning (patching) so old running workflows keep their old path. Every change to workflow code gets a replay test against a saved history (`tests/workflows/histories/`).
+
+---
+
+## 10. Events (outbox, poller, Kafka, consumers)
+
+### 10.1 The envelope (every event)
+```json
+{
+  "event_id": "0193f1c2-…",
+  "event_type": "ar.payment.applied",
+  "schema_version": 1,
+  "tenant_id": "…uuid…",
+  "occurred_at": "2026-11-09T22:00:05Z",
+  "producer": "worker-workflows",
+  "partition_key": "zayan:INV-2026-0042",
+  "trace_id": "4bf9…",
+  "payload": { }
+}
+```
+Payloads are **"fat"** (they carry what consumers need, so consumers rarely query back) but **never secrets** and never raw email text.
+
+### 10.2 Topics, keys and payloads
+| Event / topic | Key | Payload (main fields) | Produced when |
+|---|---|---|---|
+| `ar.invoice.synced` | `{t}:{invoice no}` | invoice id, number, customer, amounts, status, due date | Upsert changed something |
+| `ar.einvoice.status_changed` | `{t}:{invoice no}` | document, pint_ae_id, status, reason | MLS received |
+| `ar.bank_line.received` | `{t}:{statement id}` | line id, amount, value date, payer | Statement parsed |
+| `ar.payment.applied` | `{t}:{invoice no}` | proposal id, bank line, invoice(s), amounts, method, approved_by | Allocation applied |
+| `ar.credit_note.issued` | `{t}:{invoice no}` | credit note id, amount, erp id | Credit note created in the ERP |
+| `ar.dispute.opened` | `{t}:{invoice no}` | dispute id, claim type, amount | Dispute opened |
+| `ar.dispute.resolved` | `{t}:{invoice no}` | dispute id, outcome, amount | Dispute closed |
+| `ar.message.sent` | `{t}:{invoice no}` | message id, case id, language, tone | Email sent |
+| `ar.approval.recorded` | `{t}:{subject id}` | approval id, subject, decision, is_final, needs_role, user | Any approval |
+| `audit.event` | `{t}` | the audit row | Every audit write |
+
+- **Kafka settings (cloud):** 6 partitions per topic (room to grow), replication factor 3, `min.insync.replicas=2`, retention 7 days. **Laptop:** 1 broker, factor 1.
+- **DLQ:** `<topic>.dlq`, keeping the original event plus the error and attempt count.
+- **Schema changes:** add fields only (backward compatible). A breaking change = a new `schema_version` and a compatibility test (phase 5.4).
+
+### 10.3 Postgres mode (`EVENTS_BACKEND=postgres`, the default on the laptop)
+- `outbox-poller`, every 500 ms: take up to 100 rows with `dispatched_at IS NULL … FOR UPDATE SKIP LOCKED` → one `event_deliveries` row per consumer → set `dispatched_at`.
+- Each consumer takes its own `pending` rows with `SKIP LOCKED`. 3 failed attempts → `dead` (the Postgres version of a DLQ).
+
+### 10.4 Kafka mode (`EVENTS_BACKEND=kafka`)
+- Debezium Postgres connector + the **outbox event router**: route by `event_type` → topic, key = `partition_key`, value = envelope.
+- Uses a logical replication slot. **Watch it:** if Debezium is down for long, the slot keeps WAL and the disk fills. Alert on slot lag.
+
+### 10.5 Consumers (the same handler code runs in both modes)
+| Consumer | Listens to | Does | External idempotency |
+|---|---|---|---|
+| `erp-writer` | `ar.payment.applied` | Registers the payment in Odoo | Odoo payment `ref = event_id`: check first, then create |
+| `signaller` | `ar.approval.recorded` (final), `ar.payment.applied`, `ar.dispute.opened`, `ar.dispute.resolved` | Sends Temporal signals: `approval` to the waiting workflow; `payment_received`, `dispute_opened`, `dispute_closed` to the invoice's `CollectionCase` | The signal carries the `event_id`; the workflow ignores repeats |
+| `notifications` | `ar.approval.recorded` (not final), daily summary | Emails/Teams to the next approver | `inbox` |
+| `audit` | `audit.event` | Copies to the long-term audit store (S3) | object key = event_id |
+| `analytics` | all `ar.*` | Appends to Iceberg (milestone 7) | Iceberg upsert on event_id |
+
+**Every consumer's handler:**
+```
+begin transaction
+  SET LOCAL app.tenant_id = envelope.tenant_id
+  insert into inbox(consumer, event_id)      -- duplicate key → rollback, skip, ack
+  do the action (with the external idempotency key)
+commit, then ack (Kafka: commit offset / Postgres: mark done)
+on error: retry 3× with backoff → DLQ / dead
+```
+
+---
+
+## 11. API endpoints
+
+### 11.1 Rules for every endpoint
+- Base path `/api/v1`. JSON. OpenAPI 3.1 from FastAPI → the generated TypeScript client.
+- Every request: trace ID → authenticate (JWT) → rate limit → permission check → `SET LOCAL app.tenant_id` → work → respond.
+- **Lists:** cursor pagination (`?cursor=…&limit=50`, max 200).
+- **Errors:** RFC 9457 `application/problem+json` (§18.1).
+- **Every POST that changes money or sends something needs an `Idempotency-Key` header.**
+
+### 11.2 Endpoints
+| Method and path | Role(s) | Notes |
+|---|---|---|
+| `GET /auth/sso/{provider}/start` | public | Redirect to Microsoft/Google with `state` + PKCE |
+| `GET /auth/sso/callback` | public | Code → ID token → our tokens |
+| `POST /auth/login` | public | Email + password (local/demo users). Rate-limited |
+| `POST /auth/refresh` | refresh cookie | Rotation + reuse detection |
+| `POST /auth/logout` | any | Revoke the token family |
+| `GET /me` | any | User, tenant, role, limits |
+| `GET/POST /tenants` | `platform_admin` | Create a tenant (creates its schedules) |
+| `GET/POST/PATCH /users` | `tenant_admin` | Invite, change role, deactivate |
+| `GET/PUT /approval-limits` | `tenant_admin` (write), `controller` (read) | Audited |
+| `GET/POST/PATCH /connections`, `POST /connections/{id}/test` | `tenant_admin` | Secrets are write-only (never returned) |
+| `GET /customers`, `GET /customers/{id}` | all tenant roles | Includes group exposure |
+| `GET /invoices`, `GET /invoices/{id}` | all tenant roles | Filters: status, customer, overdue bucket |
+| `POST /bank-statements` (upload) | `analyst`+ | Multipart; same path as the SFTP poll |
+| `GET /bank-lines?status=review` | all tenant roles | The review queue |
+| `GET /bank-lines/{id}` | all tenant roles | Suggestion, candidates, reason, citations |
+| `POST /proposals/{id}/approve` · `/reject` | `analyst`, `controller` | §7 algorithm. Idempotency-Key |
+| `POST /bank-lines/{id}/match` | `analyst`, `controller` | A manual match → a new proposal → approval rules |
+| `GET /disputes`, `GET /disputes/{id}` | all tenant roles | Evidence + clause text |
+| `POST /disputes/{id}/approve` · `/reject` | `analyst`, `controller` | Credit-note limits |
+| `GET /messages?status=draft`, `PATCH /messages/{id}` | `analyst`+ | Edit a draft (the edit is saved for evals) |
+| `POST /messages/{id}/approve` · `/discard` | `analyst`, `controller` | |
+| `GET /tasks`, `POST /tasks/{id}/done` | `analyst`+ | |
+| `GET /analytics/aging`, `/analytics/dso`, `/analytics/cash-today` | all tenant roles | SQL views in M1; marts in M7 |
+| `GET /audit` | `controller`, `tenant_admin` | With hash-chain verification status |
+| `GET /stream/queues` | all tenant roles | SSE; fed by Redis pub/sub `t:{tenant}:queues` |
+| `POST /webhooks/m365`, `/webhooks/gmail` | provider | `clientState` / token check, `webhook_receipts`, start `EmailIngest`, answer **202** fast |
+| `POST /webhooks/asp` | ASP | **HMAC-SHA256** over the raw body + timestamp (reject if older than 5 min) |
+| `POST /webhooks/odoo` | Odoo | Shared-secret HMAC; starts `ErpSync` early |
+| `GET /healthz` | public | Process alive |
+| `GET /readyz` | public | Postgres, Redis, Temporal (and Kafka when enabled) reachable |
+
+### 11.3 Idempotency-Key, step by step
+1. The app creates a random key per user action (one click = one key; a retry reuses it).
+2. The API looks up `(tenant, user, key)` in `idempotency_keys`:
+   - found with the same request hash → return the stored response;
+   - found with a different request hash → `422`;
+   - not found → do the work and store the response **in the same transaction**.
+3. Keys expire after 24 hours (the hourly cleanup deletes them).
+
+---
+
+## 12. Auth: login, tokens, roles, permissions
+
+### 12.1 Tokens
+| | Access token | Refresh token |
+|---|---|---|
+| Form | JWT, signed **ES256**, `kid` header (key rotation) | 32 random bytes; we store `sha256(token)` |
+| Lives | **15 minutes** | 7 days; every use replaces it (rotation) |
+| Where | In memory in the React app (never localStorage) | Cookie `__Secure-refresh`: `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` |
+| Claims | `iss`, `aud` (`cashflow-api`), `sub` (user id), `tid` (tenant id), `role`, `iat`, `exp`, `jti` | — |
+| Checked by | Signature + expiry, **no DB lookup** | DB lookup by hash |
+| Theft defence | Short life | **Reuse detection:** an already-used token comes back → revoke the whole family → log the user out everywhere → audit |
+
+The public keys are published at `/.well-known/jwks.json`, so `mcp` and other processes verify tokens without the private key.
+
+### 12.2 SSO (OIDC, Authorization Code + PKCE)
+1. `start`: make `state` (CSRF) + `code_verifier` (PKCE), keep them in a short-lived signed cookie → redirect to the provider.
+2. `callback`: check `state` → exchange the code **server to server** with the verifier → validate the ID token (signature from the provider's JWKS, `iss`, `aud`, `exp`, `nonce`).
+3. Find the user with `auth_find_sso_identity(iss, sub)`. **First login:** match by email **only** if the email domain is in `tenant_sso_config.allowed_email_domains` **and** a `tenant_admin` invited that email. Otherwise refuse (no self-sign-up into a tenant).
+4. Issue our tokens. Audit `login`.
+
+### 12.3 Local login (demo and development only)
+Argon2id password hashes. Rate limit: 5 tries per minute per (IP, email), then a 15-minute lock. In `prod`, a tenant can switch local login off.
+
+### 12.4 Permissions (checked in the API on every request)
+| Action | viewer | analyst | controller | tenant_admin | platform_admin |
+|---|---|---|---|---|---|
+| Read invoices, queues, dashboards | ✅ | ✅ | ✅ | ✅ | only with a support grant |
+| Approve payments / credit notes / messages | ❌ | ✅ (limits) | ✅ (limits) | ❌ (unless given a limit) | ❌ |
+| Upload a bank file, manual match | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Users, connections, limits | ❌ | ❌ | read limits | ✅ | create tenants only |
+| Read the audit log | ❌ | ❌ | ✅ | ✅ | with a grant |
+
+`platform_support` = `platform_admin` minus creating tenants. Platform users are **never** in `users` and have no tenant role.
+
+---
+
+## 13. LLM gateway and AI schemas
+
+### 13.1 The one entry point
+```python
+# backend/src/cashflow/llm/gateway.py  (the ONLY place that imports a provider SDK)
+async def complete(
+    *, task: TaskClass,            # "extract" | "classify" | "reason" | "draft"
+    tenant_id: UUID,
+    prompt: PromptRef,             # prompt name + version, e.g. ("email_extract", 3)
+    variables: dict[str, Any],
+    schema: type[T],               # Pydantic model the answer must fit
+    ctx: CallContext,              # workflow_id, trace_id, quarantined: bool
+) -> GatewayResult[T]:             # .value, .provider, .model, .usage, .cost_usd
+```
+
+### 13.2 What it does, in order
+1. Load the tenant's `residency_tier` (cached 60 s).
+2. Map `task` → model class (`small` for extract/classify, `mid` for reason/draft).
+3. List the providers **allowed in that tier** and pick the first healthy one (circuit breaker closed). **Never** a provider from another tier.
+4. Budget check: Redis `t:{t}:llm:spend:{date}` + the estimated cost ≤ `daily_llm_budget_usd`, else `BudgetExceeded` (the workflow waits and alerts; it doesn't silently skip).
+5. Build the prompt from `llm/prompts/{name}/v{n}.md` (prompts are versioned files, not strings in code).
+6. Call (`LLM_MODE=live`), or read the fixture (`replay`), or call and save (`record`). Fixture key = sha256 of (prompt name, version, variables, schema version, model class).
+7. Parse into `schema`. On failure: **one repair attempt** (send the validation error back). Still invalid → `SchemaError` (non-retryable → human review).
+8. Write `llm_usage`, add to the Redis spend counter, emit an OTel GenAI span and a Langfuse trace (tenant as metadata, no raw email text in the trace for quarantined calls).
+
+### 13.3 Providers per tier (model names live in config, not in code)
+| Tier | Providers, in fallback order |
+|---|---|
+| `global` | Anthropic (Haiku-class small, Sonnet-class mid) → OpenAI |
+| `uae_managed` | Azure OpenAI UAE North (**Regional** deployment, not Global) → Core42 Compass |
+| `uae_selfhosted` | vLLM in the tenant's or our UAE cluster → `onprem_vllm` (benchmarks only, synthetic data) |
+| BYOK | The tenant's own key from `connections` (kind `llm_byok`), **only if** that provider is allowed in the tenant's tier |
+
+**Circuit breaker (per provider, v1):** opens after 5 failures in a row or more than 50% errors over 30 s; after 60 s, one trial call (half-open); success closes it. State is kept in the pod's memory (simple; each pod learns on its own).
+
+### 13.4 AI output schemas (Pydantic, `schema_version` on each)
+| Schema | Fields |
+|---|---|
+| `EmailClassification` | `label` (`dispute`/`remittance`/`promise_to_pay`/`query`/`other`/`spam`), `confidence`, `language` |
+| `EmailFacts` (quarantined) | `type`, `invoice_refs[]` (must fit the invoice pattern), `amounts[]` (Decimal), `claim_type`, `quantity`, `asks_for` (`credit_note`/`replacement`/`info`/`none`), `promised_pay_date`, `language`, `quoted_text` (≤ 300 chars, **stored for humans only, never shown to privileged agents**) |
+| `MatchVerdict` | `invoice_ids[]`, `amounts[]`, `confidence`, `reason` (≤ 400 chars), `evidence_ids[]` |
+| `DisputeRecommendation` | `action` (`reject_claim`/`full_credit`/`partial_credit`/`request_evidence`/`escalate`), `amount`, `rationale`, `claims[]` each with `text` + `evidence_id` |
+| `DunningDraft` | `subject`, `body`, `language`, `tone`, `mentions_invoice_ids[]` |
+
+**Checks after validation (code, not AI):** amounts ≤ the invoice open amount; every `evidence_id` exists in `dispute_evidence` for this dispute; every invoice ID belongs to this tenant and customer; the draft mentions only that customer's invoices.
+
+---
+
+## 14. Agents and safety (ADR-008)
+
+| Layer | Rule |
+|---|---|
+| 1. Quarantine | Raw email text goes **only** to `extract_facts` / `classify`. These calls have **no tools** and see **no other tenant data** (`ctx.quarantined = true`; the gateway refuses tool definitions on quarantined calls) |
+| 2. Validation | The output must fit `EmailFacts`. Invalid → `needs_review`, never a best guess |
+| 3. Privileged agent | The dispute agent (LangGraph inside a Temporal activity) sees **validated fields only**. Its tools are **read-only**: `get_invoice`, `get_einvoice_status`, `find_clause`, `find_similar_cases`, `get_group_exposure` |
+| 4. Search results are data too | `find_similar_cases` returns past disputes' **structured fields** (claim type, outcome, amount, date) and their IDs, **not** old email text, so an old malicious email can't inject through search |
+| 5. Approval gate | Only a human approval (§7) causes an action. Agents can't approve |
+| 6. Allowlist + cap | `send_email` checks `contacts.is_allowlisted` for that customer and the daily cap. Blocked → `blocked` + audit |
+| 7. Audit | Every tool call, recommendation and approval → `audit_log` |
+| 8. Red team | `evals/redteam/` (promptfoo) runs in CI; any successful attack fails the build |
+
+**Agent limits:** at most 8 tool calls per run, 60 s total, then stop with `escalate`.
+
+---
+
+## 15. Connectors
+
+```python
+class ErpConnector(Protocol):           # odoo/ (M1), sap_b1/ and dynamics_bc/ later
+    async def check(self) -> ConnectionCheck
+    def fetch_customers(self, since: datetime | None) -> AsyncIterator[CustomerDTO]
+    def fetch_invoices(self, since: datetime | None) -> AsyncIterator[InvoiceDTO]
+    async def register_payment(self, p: PaymentDTO, ref: str) -> ErpRef        # ref = event_id
+    async def create_credit_note(self, c: CreditNoteDTO, ref: str) -> ErpRef    # ref = dispute id
+
+class CrmConnector(Protocol):           # salesforce/ (phase 4.0)
+    def fetch_relationships(self, since) -> AsyncIterator[RelationshipDTO]
+
+class MailboxConnector(Protocol):       # fake/ (M3), gmail/ (M3), m365/ (designed, then built)
+    async def subscribe(self, webhook_url: str, client_state: str) -> Subscription
+    async def renew(self, sub: Subscription) -> Subscription
+    def list_new(self, since) -> AsyncIterator[MessageRef]        # the poll fallback
+    async def fetch(self, ref: MessageRef) -> RawEmail
+    async def send(self, msg: OutboundEmail) -> str               # provider message id
+
+class BankSource(Protocol):             # folder/ (M1), sftp/ (M6)
+    def list_files(self) -> AsyncIterator[RemoteFile]
+    async def download(self, f: RemoteFile) -> bytes
+```
+- **Errors:** every connector raises only `TransientConnectorError` (timeouts, 5xx, 429 → retried) or `PermanentConnectorError` (401/403/404/422 → not retried; connection status → `error`; task for the `tenant_admin`).
+- **Mapping:** connectors return our DTOs. No Odoo/Graph field names leak past `connectors/`.
+- **Tests:** a contract test suite that every connector must pass (a fake and the real one in an integration test).
+
+---
+
+## 16. File storage keys (S3 / MinIO / Blob)
+
+| What | Key |
+|---|---|
+| Bank file | `tenants/{t}/bank/{yyyy-mm-dd}/{sha256}.{ext}` |
+| Raw email | `tenants/{t}/emails/{provider_message_id}.eml` |
+| Contract / policy PDF | `tenants/{t}/documents/{document_id}.pdf` |
+| E-invoice XML (from the ASP) | `tenants/{t}/einvoice/{pint_ae_id}.xml` |
+| Audit archive | `tenants/{t}/audit/{yyyy}/{mm}/{event_id}.json` |
+| Database backups (DR) | `backups/pg/{yyyy}/{mm}/{dd}/{hh}.dump` (separate bucket, versioned, encrypted) |
+
+Buckets: block public access, server-side encryption (KMS), versioning on backups. The app never builds a key from user input without the `tenants/{t}/` prefix it got from the token.
+
+---
+
+## 17. Redis keys
+
+| Key | Type | Life | Use |
+|---|---|---|---|
+| `t:{t}:rl:user:{user}:{minute}` | counter | 60 s | API rate limit (v1: 300/min per user) |
+| `rl:login:{ip}:{sha256(email)}` | counter | 15 min | Login brute-force limit (no tenant is known yet) |
+| `t:{t}:email:{yyyy-mm-dd}` | counter | 48 h | Daily outbound email cap |
+| `t:{t}:llm:spend:{yyyy-mm-dd}` | float counter | 48 h | Fast budget check (truth = `llm_usage`) |
+| `t:{t}:queues` | pub/sub channel | — | SSE fan-out across api pods |
+| `t:{t}:cache:tier` | string | 60 s | Tenant tier cache for the gateway |
+
+**Redis is never the truth.** If Redis is empty after a restart, everything still works (counters rebuild from Postgres where it matters).
+
+---
+
+## 18. Errors, logging, tracing, metrics
+
+### 18.1 Error responses (RFC 9457)
+```json
+{"type": "https://cashflow.ae/errors/approval-limit",
+ "title": "Amount above your approval limit",
+ "status": 403, "detail": "78,500.00 AED > 25,000.00 AED for analyst",
+ "trace_id": "4bf9…"}
+```
+Never leak SQL, stack traces or other tenants' data in an error.
+
+### 18.2 Logs (JSON lines, one per event)
+Fields: `ts`, `level`, `msg`, `service`, `trace_id`, `span_id`, `tenant_id`, `user_id`, `workflow_id`, `event_id`.
+**Never logged:** passwords, tokens, secrets, email bodies, full bank account numbers (mask all but the last 4).
+
+### 18.3 Traces
+OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic conventions). The `trace_id` goes into the event envelope, so one trace follows a payment from the bank file to Odoo.
+
+### 18.4 Metrics (Prometheus names, prefix `cashflow_`)
+| Metric | Labels | Alert |
+|---|---|---|
+| `http_request_duration_seconds` | route, status | p95 > 300 ms |
+| `cash_lines_total` | tenant, outcome (`auto`/`review`/`unmatched`) | auto-apply rate drops by half in a day |
+| `review_queue_oldest_seconds` | tenant | > 2 business days |
+| `llm_cost_usd_total` | tenant, task, provider | over the tenant budget |
+| `llm_breaker_open` | provider | open > 5 min |
+| `outbox_undispatched` | — | > 1,000 or the oldest > 60 s (Postgres mode) |
+| `consumer_lag` | consumer | growing for 10 min |
+| `dlq_messages` | topic | > 0 |
+| `workflow_failed_total` | workflow | any `CashApplication` failure |
+
+---
+
+## 19. Security checklist (each line has a test or a phase that proves it)
+
+- [ ] RLS on every tenant table; app role without BYPASSRLS; "no tenant → 0 rows" test (1.3)
+- [ ] Tenant only from the token / workflow input / envelope (code review rule + tests)
+- [ ] Short JWT, rotating refresh token, reuse detection (1.4)
+- [ ] Approval limits + maker–checker enforced in the API, with tests for every role (1.4, 3.7)
+- [ ] **Hash-chained audit log:** `hash = sha256(prev_hash + canonical_json(row))`. One chain per tenant, inserts serialised with `pg_advisory_xact_lock(tenant)`. A verify job recomputes the chain; an edited row breaks it (1.5)
+- [ ] Webhooks: HMAC / `clientState`, timestamp window, dedupe table (3.1, 4.3)
+- [ ] Secrets envelope-encrypted; never returned by the API; never logged
+- [ ] Quarantined extractor; read-only agent tools; red-team suite in CI (3.3, 3.8)
+- [ ] Email allowlist + daily cap (4.1)
+- [ ] CSP, HSTS, CORS allowlist, SameSite=Strict refresh cookie
+- [ ] Dependency + image scanning, SBOM, signed images, Kyverno (6.4)
+- [ ] No secrets in Git: pre-commit secret scan (0.1)
+
+---
+
+## 20. Dates, money, languages
+
+- **"Today"** for a tenant = the date in its timezone (`Asia/Dubai`). Demo data and tests use `AS_OF_DATE`, so results don't change with the real calendar.
+- **Overdue** = `due_date < today` and `open_amount > 0`.
+- **Aging buckets (reports):** current, 1–30, 31–60, 61–90, 90+ days overdue.
+- **DSO (v1):** (open receivables ÷ credit sales of the last 90 days) × 90.
+- **Weekend:** Saturday–Sunday. Collection emails are sent only Monday–Friday, 09:00–17:00 Dubai time (v1).
+- **Money:** Python `Decimal` everywhere; round half-up to 2 decimals only at the edges; the API sends amounts as **strings** (`"12600.00"`) so JavaScript never turns them into floats.
+- **Languages:** `en` and `ar`. Arabic drafts are right-to-left in the UI. Full-text search uses the `simple` configuration for Arabic unless phase 3.4 shows a better choice.
+
+---
+
+## 21. BYOC and licensing (from doubt 34)
+
+- **Same Helm chart, same image**, installed into the customer's cloud. `values-byoc.yaml` turns off what they don't need (for example Kafka → `EVENTS_BACKEND=postgres`).
+- **Licence file:** JSON with `customer`, `max_tenants`, `features`, `expires_at`, signed with our **Ed25519** private key. The app checks the signature with the public key built into the image, at start and daily.
+- **Expiry:** warning banner from 30 days before → 30-day grace period after → `read_only` mode (they can read and export their data; no new processing). **Never a hidden kill switch, never deleting data.**
+- **Updates:** images come from our licensed private registry; an expired licence can't pull new versions.
+- **Telemetry:** an optional heartbeat (version, licence ID, counts only, no business data), off unless the contract says on.
+
+---
+
+## 22. Open questions (decide in the phase shown, then move the answer into the right section above)
+
+| # | Question | Decide in |
+|---|---|---|
+| 1 | ~~Demo tenant name~~ **Decided: Rimalcrest Distribution LLC.** Recheck the UAE trade-licence registers before publishing anything | 0.4 |
+| 2 | Does PINT AE carry any payment status, or only invoice acceptance (MLS)? | 0.3 |
+| 3 | Odoo version and API (XML-RPC vs JSON-RPC vs the newer JSON API) for the `erp` profile | 1.6 |
+| 4 | Embedding model (Qwen3-Embedding-0.6B vs BGE-M3) → fixes the vector dimension | 3.4 |
+| 5 | Which mailbox goes first in real life: Gmail (free to test) or M365 (what UAE companies use)? | 3.1 |
+| 6 | Arabic full-text search configuration | 3.4 |
+| 7 | Final auto-apply threshold and whether calibrated AI scores may auto-apply | 2.4 |
+| 8 | Is `uuid7` available in our Python version, or use a library / uuid4? | 1.2 |
+| 9 | ~~Repositories~~ **Decided:** public showcase `cashflow-copilot` (README only) + private build `cashflow-copilot-platform` | 0.1 / 0.2 |
+| 10 | The exact DSO formula our design partners expect | M4 (Track B) |
