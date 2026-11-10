@@ -17,6 +17,14 @@ def test_iso_dates() -> None:
     assert shift_text('"due_date": "2026-04-25"', SHIFT) == '"due_date": "2026-11-07"'
 
 
+def test_iso_timestamps() -> None:
+    # Regression (BUILD_LOG #005): "T" after the day is a word character, so a plain \b
+    # rule skipped every e-mail timestamp.
+    assert shift_text('"date": "2026-04-07T11:00:00+04:00"', SHIFT) == (
+        '"date": "2026-10-20T11:00:00+04:00"'
+    )
+
+
 def test_day_month_year_keeps_style() -> None:
     assert shift_text("Value Date: 28 April 2026", SHIFT) == "Value Date: 10 November 2026"
     assert shift_text("on 14 Sep 2025", SHIFT) == "on 29 Mar 2026"

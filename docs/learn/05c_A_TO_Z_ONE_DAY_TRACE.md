@@ -211,7 +211,7 @@ Continuing TechMart's email from Scene 2. The workflow's activities:
 ### Scene 6: Monday 02:30: reminders are drafted (`CollectionCase`)
 
 1. A daily schedule finds invoices that **became overdue** overnight → starts (or wakes up) one `CollectionCase` workflow per invoice.
-2. For each one: pick the **tone** from the aging bucket (1–15 days overdue = friendly, 31–60 = firm…) and the relationship; pick the **language** from the contact's preference (3 contacts prefer Arabic).
+2. For each one: pick the **tone** from the aging bucket (≤ 7 days overdue = friendly, 8–30 = firm, 31–60 = urgent, 61+ = legal-formal final notice signed by the controller) and the relationship; pick the **language** from the contact's preference (3 contacts prefer Arabic).
 3. **Draft** with `gateway.complete(task="draft")` → saved in `outbound_messages` as `draft`. **Nothing is sent.** The workflow waits for `approval`.
 
 **By 07:00 Monday, before any human is awake:** 31 payments applied and posted to Odoo, 9 payment matches waiting, 1 dispute investigated, 14 reminder drafts ready, 1 e-invoice rejection flagged. Total AI cost so far: a few dirhams, all visible in `llm_usage`.

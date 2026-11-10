@@ -171,7 +171,8 @@ def build() -> dict[str, Any]:
 
 def main() -> None:
     data = build()
-    OUT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    OUT.write_text(text, encoding="utf-8", newline="\n")  # LF on Windows too
     print(
         f"wrote {OUT.relative_to(CORPUS.parent)}: {len(data['customers'])} customers, "
         f"{len(data['contacts'])} contacts, as of {data['as_of_date']}"

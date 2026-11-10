@@ -150,10 +150,10 @@ Story cast used throughout the design. The demo tenant is a fictional company, *
 
 | Days overdue | Tone |
 |---|---|
-| 1–15 | Friendly |
-| 16–30 | Polite but firm |
-| 31–60 | Firm |
-| 61–90 | Final notice |
+| ≤ 7 | Friendly |
+| 8–30 | Firm / professional |
+| 31–60 | Urgent (hard deadline, no legal language) |
+| 61–90 | Legal-formal final notice, signed by the Finance Controller |
 | 90+ | Escalate to the controller (no automatic email) |
 
 - **Language:** from the contact's preference (English/Arabic).

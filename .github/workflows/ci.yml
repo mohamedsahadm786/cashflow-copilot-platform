@@ -40,7 +40,7 @@ jobs:
       - name: Tests
         run: make test
 
-      - name: Corpus tools (mypy strict + tests)
+      - name: Demo data + corpus tools (validate, mypy strict, tests)
         run: make corpus-check
 
   secrets:

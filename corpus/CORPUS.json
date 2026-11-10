@@ -1,5 +1,6 @@
 {
   "as_of_date": "2026-11-10",
   "seller": "Rimalcrest Distribution LLC",
-  "tenant_slug": "rimalcrest"
+  "tenant_slug": "rimalcrest",
+  "timestamps_shifted": true
 }

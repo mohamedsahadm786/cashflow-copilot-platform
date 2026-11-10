@@ -13,9 +13,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M0: Foundation and data repair |
-| **Current phase** | 0.5 Data repair part 2: **not started** (0.1–0.4 ✅) |
-| **Last finished step** | Phase 0.4 data repair part 1: rename, re-date to 10 Nov 2026, master_data.json (BUILD_LOG #004) |
-| **Next step** | Phase 0.5: `corpus/tools/validate.py` (cross-file consistency vs master_data.json, eval numbers vs invoices, the 59-day "60+" label), then add 20 Arabic/bilingual emails, 3 camt.053, 3 CSV bank exports, 10 PINT AE XMLs + MLS samples. Also the 0.4 findings in BUILD_LOG #004 |
+| **Current phase** | 0.5b New demo data: **not started** (0.5a validator + fixes ✅) |
+| **Last finished step** | Phase 0.5a: corpus validator (2,560 checks, 0 errors) + consistency fixes (BUILD_LOG #005) |
+| **Next step** | Phase 0.5b: 20 Arabic/bilingual emails, 3 camt.053 + 3 CSV bank files, 10 PINT AE XMLs + MLS samples, all consistent with master_data.json; extend validate.py to cover them |
 | **Waiting on** | Nothing: continue with 0.2 |
 | **Last updated** | 10 Nov 2026 |
 
