@@ -252,3 +252,43 @@
 **Blueprint/plan changes:** `AS_OF_DATE=2026-11-10` (BLUEPRINT §3, `.env.example`); CLAUDE.md demo-data section; STRUCTURE.md corpus layout; BUILD_GUIDE 0.4 note.
 
 **Interview line:** "When I anonymised the demo data, the visible text was clean but the PDFs still contained the old name in orphaned objects. I made the check decode every object in the file, proved it catches the leak on the original, and only then called it done."
+
+## #005 · Phase 0.5a · Corpus validator + consistency fixes · 10 Nov 2026
+
+**Goal:** prove that every demo file agrees with every other file, and fix what doesn't. Phase 0.5 is split: **0.5a** (this entry) = validator + fixes; **0.5b** = new data (Arabic emails, camt.053/CSV bank files, PINT AE XMLs).
+
+**What we built:**
+- `corpus/tools/validate.py`: about **2,560 checks** across invoices (JSON vs CSV, terms, due = issued + terms, line sums, aging labels), MT940 (opening + lines = closing, dates, invoice refs), emails, disputes (JSON vs SQL, amounts), the eval sets (amounts, buckets, tones, date phrases) and the 300 training pairs. Exit code 1 on any error. Runs in `make check` and CI.
+- `corpus/tools/fix_consistency.py`: six documented, idempotent fixes (below), now part of `make corpus-repair`.
+- A regression test for the timestamp bug; redate's ISO rule fixed.
+
+**What the validator found (86 errors → 0):**
+1. **50 email timestamps never re-dated** (still April 2026). Cause: redate's ISO rule ended with `\b`, and in `2026-04-07T11:00` the `T` is a word character, so no boundary. The 11 tests had no timestamp case. Fixed the rule + test, shifted the 50 timestamps once (guarded by `CORPUS.json → timestamps_shifted`).
+2. **This week's bank payments pointed at invoices already "paid" in the ERP**, 4 of them paid *after* today. Cash application would have had nothing to do. Fixed: 35 invoices whose payment arrives this week (or that the cash evals list as open) are **open** again. Paid 44 → 9; 60+ days overdue 4 → 28 (old invoices being cleared late, which is common in the UAE).
+3. **The 10 dunning eval cases used their own due dates**, different from the invoices they name. Their hand-written reasoning depends on those day counts, while the invoice dates are used nowhere else, so the **invoices** moved to match.
+4. **The 59-day case was labelled "60+ / legal-formal"** (the known bug). The rubric forbids legal language below 60 days, so it became a boundary test: 31-60 / urgent / level 3 / legal words forbidden.
+5. **Two date phrases** the AI must write ("April 20", "May 5") weren't shifted, because redate had no "Month D" rule. Now "November 2" / "November 17", and the validator checks date phrases against due dates.
+6. **23 training prompts** said 8–11 days overdue with bucket 0-7 and a friendly tone. The emails were friendly and don't mention the day count, so the prompts now say 7.
+7. Validator false alarm: a "send me a statement" query has no invoice, so null invoice is now allowed for non-disputes.
+
+**Decisions made (and why):**
+- **Fix the side that doesn't carry intent.** Eval reasoning and training emails encode intent; incidental dates don't. So the dates moved, not the reasoning.
+- **Reminder tone rules now follow the rubric** (≤7 friendly, 8–30 firm, 31–60 urgent, 61+ legal-formal by the Finance Controller), because 300 training pairs and the dunning evals are built on it. Kept our own safety rule: 90+ = no automatic email. Updated BLUEPRINT §9, PROJECT_BRIEF and lesson 05c.
+- Weekend statements (Sat 7 / Sun 8 Nov) stay as **warnings**, a realistic edge case for the matcher.
+- Writers now force LF line endings (`newline="\n"`), so re-running the tools on Windows doesn't create CRLF-only diffs.
+
+**Problems → cause → fix:** (the data bugs are listed above)
+- The Windows console couldn't print `≠` (`UnicodeEncodeError: 'charmap' codec`). Fix: `sys.stdout.reconfigure(encoding="utf-8")`.
+- `json.dumps(..., ensure_ascii=False)` would have rewritten every `\u2014` in the eval file. Fix: detected each file's own JSON style first and matched it, so the diff shows only real changes.
+- Shell heredocs mangled regex backslashes again, so edits to regex lines are now done with the Edit tool only.
+
+**Findings / lessons:**
+- **A test suite only proves what it covers.** Redate had 11 green tests and still missed 50 timestamps. The validator caught it because it checks the *result* ("emails are recent"), not the code.
+- An end-to-end question ("would the demo have anything to do?") found the biggest data bug, one no per-file check would see.
+- Still open: historical disputes that ended in a full credit note sit on invoices that are now open for their full amount. That's to be handled when credit notes get built (phase 3.7).
+
+**Proof:** `uv run --no-project corpus/tools/validate.py` → `2560 checks: 0 errors, 2 warnings`. `make corpus-repair` twice → no changes. `make check` green (12 corpus tests, mypy strict on 6 files).
+
+**Blueprint/plan changes:** BLUEPRINT §9 `CollectionCase` stages; PROJECT_BRIEF tone table; lesson 05c Scene 6.
+
+**Interview line:** "My date tool had green tests and still missed every email timestamp. I found it with a validator that checks the data's invariants, not the code. Since then, every data tool ends with an invariant check, and CI runs it."

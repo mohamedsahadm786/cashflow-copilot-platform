@@ -459,14 +459,16 @@ Overlap policy: **skip** (if the last run is still going, don't start another).
 | `EInvoiceStatus` | `{t}:einvoice:{pint_ae_id}:{status}` | ASP webhook | accepted → nothing more; rejected → `open_task` (kind `einvoice_rejected`); if it is a credit note → signal its `CreditNoteSaga` | — |
 | `MailSubscriptionRenew` | `{t}:mail-renew:{date}` | schedule | renew every Graph/Gmail subscription that expires within 48 h | — |
 
-**`CollectionCase` stages (v1):**
-| Days overdue | Tone | Next check |
-|---|---|---|
-| 1–15 | friendly reminder | 7 days |
-| 16–30 | polite but firm | 7 days |
-| 31–60 | firm, mentions the terms | 7 days |
-| 61–90 | final notice | 7 days |
-| 90+ | **no email**: `escalated`, a task for the controller | — |
+**`CollectionCase` stages.** These follow the dunning rubric (`corpus/dpo_data/dpo_rubric.md`), which the 300 training pairs and the dunning evals are built on. Aligned in phase 0.5.
+| Days overdue | Bucket | Tone | Signed by | Next check |
+|---|---|---|---|---|
+| ≤ 7 (including a pre-due courtesy reminder) | `0-7` | friendly: no pressure | AR analyst | 7 days |
+| 8–30 | `8-30` | firm / professional: due date, days overdue, MSA terms, soft deadline | AR analyst | 7 days |
+| 31–60 | `31-60` | urgent: 7-business-day deadline, credit-hold risk, **no legal language** | AR analyst, controller copied | 7 days |
+| 61–90 | `60+` | legal-formal final notice: 14-day deadline, may mention legal steps | **Finance Controller** (needs the `controller` role to approve) | 14 days |
+| 90+ | — | **no email**: `escalated`, a task for the controller (our safety rule on top of the rubric) | — | — |
+
+Legal words and "final notice" below 61 days are a hard fail in the rubric and in `evals/dunning`; `agent-dun-008` (59 days) is the boundary test.
 
 **Signals carry an ID** (e.g. `approval_id`). The workflow keeps a set of IDs it has seen and ignores duplicates.
 **Workflow code changes:** use Temporal's versioning (patching) so old running workflows keep their old path. Every change to workflow code gets a replay test against a saved history (`tests/workflows/histories/`).

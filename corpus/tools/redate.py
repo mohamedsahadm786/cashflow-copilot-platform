@@ -43,7 +43,7 @@ MONTH = (
 # Order matters: "14 Sep 2025" must be taken whole before "Sep 2025" could match.
 DATE_RE = re.compile(
     rf"""
-      (?P<iso>\b(?P<iso_y>20\d\d)-(?P<iso_m>\d\d)-(?P<iso_d>\d\d)\b)
+      (?P<iso>\b(?P<iso_y>20\d\d)-(?P<iso_m>\d\d)-(?P<iso_d>\d\d)(?:\b|(?=T\d)))
     | (?P<dmy>\b(?P<dmy_d>\d{{1,2}})(?P<dmy_suf>st|nd|rd|th)?
              \ (?P<dmy_m>{MONTH})\ (?P<dmy_y>20\d\d)\b)
     | (?P<my>\b(?P<my_m>{MONTH})\ (?P<my_y>20\d\d)\b)
@@ -228,7 +228,7 @@ def run(target: date, dry_run: bool) -> None:
     print("totals:", dict(total))
     if not dry_run:
         meta["as_of_date"] = new_today.isoformat()
-        META_FILE.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        META_FILE.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"CORPUS.json as_of_date = {new_today}")
 
 

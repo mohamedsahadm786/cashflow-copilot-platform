@@ -653,7 +653,7 @@
       "key_phrases_required": [
         "INV-2026-0024",
         "AED 191,012",
-        "April 20",
+        "November 2",
         "8 days"
       ],
       "key_phrases_forbidden": [
@@ -753,7 +753,7 @@
       "key_phrases_required": [
         "INV-2026-0036",
         "AED 204,660",
-        "May 5"
+        "November 17"
       ],
       "key_phrases_forbidden": [
         "overdue",
@@ -861,7 +861,7 @@
   {
     "id": "agent-dun-008",
     "agent_type": "dunning_drafter",
-    "description": "Final notice \u2014 emiratesretail 60+ days overdue",
+    "description": "Boundary: 59 days overdue is still 31-60 (urgent), not a final notice",
     "input": {
       "customer_code": "emiratesretail",
       "customer_name": "Emirates Retail Holdings",
@@ -869,25 +869,28 @@
       "amount_aed": 387000.0,
       "due_date": "2026-09-12",
       "days_overdue": 59,
-      "aging_bucket": "60+",
+      "aging_bucket": "31-60",
       "payment_history": "Group parent. Usually pays on time. This is unusual \u2014 first time 60+ days overdue."
     },
     "expected_decision": {
-      "escalation_level": 4,
-      "tone": "legal-formal",
+      "escalation_level": 3,
+      "tone": "urgent",
       "key_phrases_required": [
         "INV-2026-0051",
         "AED 387,000",
-        "59 days",
-        "Finance Controller"
+        "59 days"
       ],
       "key_phrases_forbidden": [
         "no rush",
         "hope",
         "whenever",
-        "if convenient"
+        "if convenient",
+        "legal action",
+        "court",
+        "final notice",
+        "solicitor"
       ],
-      "rationale": "59 days overdue, technically entering 60+ bucket. First time this customer is this late \u2014 unusual. Formal tone required but acknowledge the relationship. CFO-level contact is appropriate given this is the Group CFO's company."
+      "rationale": "59 days overdue is the last day of the 31-60 bucket. The rubric reserves legal language and 'final notice' for 60+ days, so this must be urgent but not legal: a hard 7-business-day deadline and the Finance Controller as the contact. First time this customer is this late, so acknowledge the relationship."
     }
   },
   {

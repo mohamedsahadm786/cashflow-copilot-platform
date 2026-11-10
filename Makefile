@@ -16,7 +16,7 @@ help:  ## List the available commands
 	@echo "format     Auto-fix lint issues and format the code"
 	@echo "typecheck  mypy (strict)"
 	@echo "test       Unit tests"
-	@echo "corpus-check  mypy + tests for the corpus repair tools"
+	@echo "corpus-check  validate the demo data + mypy + tests for the corpus tools"
 	@echo "corpus-repair Rename + re-date the demo corpus and rebuild master_data.json"
 	@echo "check      lint + typecheck + test + corpus-check (what CI runs)"
 
@@ -45,6 +45,7 @@ test:
 	cd backend && uv run pytest
 
 corpus-check:
+	uv run --no-project corpus/tools/validate.py
 	$(CORPUS_RUN) mypy --strict corpus/tools
 	$(CORPUS_RUN) pytest -q -p no:cacheprovider --rootdir corpus/tools -o pythonpath=corpus/tools corpus/tools/tests
 
@@ -53,6 +54,8 @@ AS_OF ?= $(shell python -c "import json;print(json.load(open('corpus/CORPUS.json
 corpus-repair:
 	uv run corpus/tools/rename_tenant.py
 	uv run --no-project corpus/tools/redate.py --to $(AS_OF)
+	uv run --no-project corpus/tools/fix_consistency.py
 	uv run --no-project corpus/tools/build_master_data.py
+	uv run --no-project corpus/tools/validate.py
 
 check: lint typecheck test corpus-check
