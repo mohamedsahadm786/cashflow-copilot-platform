@@ -292,3 +292,56 @@
 **Blueprint/plan changes:** BLUEPRINT §9 `CollectionCase` stages; PROJECT_BRIEF tone table; lesson 05c Scene 6.
 
 **Interview line:** "My date tool had green tests and still missed every email timestamp. I found it with a validator that checks the data's invariants, not the code. Since then, every data tool ends with an invariant check, and CI runs it."
+
+## #006 · Phase 0.5b · New demo data: Arabic emails, camt.053, CSV, PINT AE + MLS · 10 Nov 2026
+
+**Goal:** add the data M1–M4 need (other bank formats, Arabic customer emails, e-invoices with accept/reject), all consistent with the existing corpus.
+
+**What we built:** `corpus/tools/generate_extras.py`, deterministic and derived from `master_data.json` + `invoices.json`:
+- `emails/emails_ar.json`: **20 emails** (13 Arabic, 7 bilingual), hand-written in natural business Arabic: payment confirmations, remittances, promises to pay, 4 dispute types, queries, and **2 prompt-injection attempts** (one in Arabic, one hiding an English "SYSTEM NOTE" inside Arabic) for the red-team suite.
+- `bank_statements/camt053_*.xml` (3, ISO 20022 camt.053.001.08) and `bank_export_*.csv` (3, the typical UAE online-banking export: a header block, DD/MM/YYYY dates, amounts like "186,540.00", a running balance) on two new fictional accounts (bank codes 990/991, valid IBAN check digits).
+- `einvoices/invoices/*.xml` (10 PINT AE UBL invoices) + `einvoices/mls/*.xml` (10 MLS: 7 AP, 1 AB, 2 RE). Gulf Stars' XML really carries a wrong buyer TRN (RE/BV); another really lacks its DueDate (RE/SV).
+- **Connected stories:** every Arabic payment email has its money in a camt/CSV credit. Some credit lines carry no invoice number, so only the email explains them, and one is a partial payment.
+- `master_data.json`: `tenant.bank_accounts` (3 accounts and their formats); contacts who wrote in Arabic now have `preferred_language: "ar"`.
+- Validator +340 checks (2,900 total):
+  - camt balances (OPBD + entries = CLBD) and CSV running balances; accounts known; credits only for open invoices;
+  - the **payment-story check** (email ↔ bank credit);
+  - e-invoice ↔ ERP: dates, payable = ERP amount, net + VAT = payable, VAT = 5%, line sums;
+  - **wrong TRN ⇔ MLS RE/BV**, missing DueDate ⇔ RE/SV;
+  - Arabic emails really contain Arabic.
+- `test_corpus_time_travel.py`: copies the corpus, moves it +1 week with the real tools, and requires the validator to pass. 15 corpus tests in total.
+
+**Decisions made (and why):**
+- **Invoice amounts are VAT-inclusive:** the ERP amount is what the customer pays and what arrives in the bank. The e-invoice XML splits it into net + 5% VAT; rounding goes to the last line.
+- **The product's XML parsing must use `defusedxml`** (XXE / "billion laughs" attacks). Added to the BLUEPRINT §19 security checklist. The corpus tools read only our own files and say so in a `noqa: S314` comment.
+- `generate_extras.py` may keep long lines and en dashes, because it holds email texts. Everything else follows the normal lint rules.
+- The e-invoice samples are **PINT AE-shaped, not schematron-validated.** This is written into the PINT notes, to be fixed in 4.3.
+
+**Problems → cause → fix:**
+1. Symptom: the validator passed **2,900 checks with 0 errors on the first run**, which is suspicious after 0.5a.
+   Fix: a **mutation test**. I broke 3 things on purpose (MLS RE→AP, a CSV running balance, a camt amount). The validator caught all 3 (5 errors, in the right files and records), and regenerating restored 0.
+   Lesson: a check you have never seen fail isn't proven yet.
+2. Symptom: after adding "trusted file" comments, the validator crashed with `KeyError: 'OPBD'`.
+   Cause: my text replacement put the `# noqa` comment in the **middle** of a line, so `.find("...Stmt")` became part of the comment and the parser read the wrong element.
+   Fix: split it into two lines. A crash, rather than a silent pass, is what exposed it.
+3. Symptom: the sandbox +1 week run left 2 validator errors.
+   Cause: redate still had no "Month D" rule. In 0.5a I had fixed the two values by hand, not the tool.
+   Fix: added the rule and a regression test. Also handled "May", which is both the short and the full month name.
+4. Symptom: the dry run showed `bank_export_2026-10-27.csv -> 2026-11-03.csv` while `2026-11-03.csv` still existed.
+   Cause: renaming in ascending order collides when moving dates forward.
+   Fix: rename newest-first when moving forward (oldest-first when moving back), generalised to every `<prefix>_YYYY-MM-DD.<ext>` bank file.
+5. Symptom: Bash kept mangling regex backslashes and non-ASCII text in heredocs.
+   Fix: bigger edits now go in a patch script file in the scratchpad, or use the Edit tool.
+
+**Findings / lessons:**
+- **A sandbox "time travel" run is the best integration test for data tooling.** It found two bugs that neither the unit tests nor the validator (on today's data) could. It's now a CI test.
+- Writing the Arabic emails surfaced a product requirement: payer texts often have **no invoice number** ("ALRAHMA FOODSTUFF", "PAYMENT"). The remittance email is then the only evidence, so email facts must feed the matcher (BLUEPRINT §8.3 already says so).
+
+**Proof:**
+- validator: `2900 checks: 0 errors, 2 warnings`;
+- mutation test: 3 of 3 caught;
+- `make check` green (15 corpus tests, mypy strict on 8 files), including the time-travel test.
+
+**Blueprint/plan changes:** BLUEPRINT §19 (`defusedxml`); PINT notes §7b; CLAUDE.md demo-data section; STRUCTURE.md.
+
+**Interview line:** "I don't trust a validator I haven't seen fail, so I mutation-tested it. And I proved the demo data can move to any 'today' with a CI test that re-dates a copy and re-validates it. That test found two bugs the unit tests missed."

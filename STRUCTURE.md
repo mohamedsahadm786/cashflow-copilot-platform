@@ -64,7 +64,8 @@ CRM_ERP_Application/
 ├── corpus/                      ← demo data (fixed and extended in M0; never regenerate wholesale)
 │   ├── CORPUS.json              ← "today" in the data + tenant name
 │   ├── master_data.json         ← customers + contacts: the single source of truth
-│   └── tools/                   ← rename_tenant.py, redate.py, build_master_data.py (+ tests); `make corpus-repair`
+│   ├── einvoices/               ← invoices/ (PINT AE XML) + mls/ (accept/reject messages)
+│   └── tools/                   ← rename_tenant, redate, fix_consistency, build_master_data, generate_extras, validate (+ tests)
 │
 ├── deploy/
 │   ├── compose/                 ← docker-compose.yml + profiles (laptop)

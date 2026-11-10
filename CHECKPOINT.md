@@ -13,9 +13,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M0: Foundation and data repair |
-| **Current phase** | 0.5b New demo data: **not started** (0.5a validator + fixes ✅) |
-| **Last finished step** | Phase 0.5a: corpus validator (2,560 checks, 0 errors) + consistency fixes (BUILD_LOG #005) |
-| **Next step** | Phase 0.5b: 20 Arabic/bilingual emails, 3 camt.053 + 3 CSV bank files, 10 PINT AE XMLs + MLS samples, all consistent with master_data.json; extend validate.py to cover them |
+| **Current phase** | 0.6 Compose `core` profile: **not started** (0.1–0.5 ✅) |
+| **Last finished step** | Phase 0.5b: Arabic emails, camt.053/CSV bank files, PINT AE + MLS; validator 2,900 checks (BUILD_LOG #006) |
+| **Next step** | Phase 0.6: `deploy/compose/docker-compose.yml` core profile (Postgres+pgvector on 5433, Redis, Temporal dev, MinIO) with healthchecks + DB roles init; `make up`/`make down`; measure RAM |
 | **Waiting on** | Nothing: continue with 0.2 |
 | **Last updated** | 10 Nov 2026 |
 
@@ -39,7 +39,7 @@
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
-| M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ⬜ · 0.6 ⬜ |
+| M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ⬜ |
 |---|---|
 | **M1** | 1.1 ⬜ · 1.2 ⬜ · 1.3 ⬜ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |

@@ -27,7 +27,7 @@ from pathlib import Path
 
 CORPUS = Path(__file__).resolve().parents[1]
 META_FILE = CORPUS / "CORPUS.json"
-TEXT_SUFFIXES = {".json", ".jsonl", ".csv", ".sql"}
+TEXT_SUFFIXES = {".json", ".jsonl", ".csv", ".sql", ".xml"}
 
 ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 FULL = [
@@ -44,9 +44,11 @@ MONTH = (
 DATE_RE = re.compile(
     rf"""
       (?P<iso>\b(?P<iso_y>20\d\d)-(?P<iso_m>\d\d)-(?P<iso_d>\d\d)(?:\b|(?=T\d)))
+    | (?P<slash>\b(?P<sl_d>[0-3]\d)/(?P<sl_m>[01]\d)/(?P<sl_y>20\d\d)\b)
     | (?P<dmy>\b(?P<dmy_d>\d{{1,2}})(?P<dmy_suf>st|nd|rd|th)?
              \ (?P<dmy_m>{MONTH})\ (?P<dmy_y>20\d\d)\b)
     | (?P<my>\b(?P<my_m>{MONTH})\ (?P<my_y>20\d\d)\b)
+    | (?P<md>\b(?P<md_m>{MONTH})\ (?P<md_d>\d{{1,2}})\b(?!,?\ 20\d\d))
     | (?P<dm>\b(?P<dm_d>\d{{1,2}})(?P<dm_suf>st|nd|rd|th)?\ (?P<dm_m>{MONTH})\b)
     | (?P<q>\bQ(?P<q_n>[1-4])\ (?P<q_y>20\d\d)\b)
     | (?P<ref>(?<=[A-Z]{{4}})(?P<ref_d>2\d[01]\d[0-3]\d)(?P<ref_seq>\d{{4}})\b)
@@ -72,7 +74,9 @@ def month_index(token: str) -> int:
 
 def format_month(index: int, like: str) -> str:
     """Write month `index` in the same style as the original token (Sep / September / SEP)."""
-    name = ABBR[index] if len(like) <= 4 else FULL[index]  # "Sept" counts as short
+    # "Sept" counts as short. "May" is both forms; treat it as the full name.
+    short = len(like) <= 4 and like.lower() != "may"
+    name = ABBR[index] if short else FULL[index]
     if like.isupper():
         return name.upper()
     return name
@@ -95,6 +99,11 @@ def _shift_match(m: re.Match[str], shift: Shift, counts: Counter[str]) -> str:
         old = date(int(m["iso_y"]), int(m["iso_m"]), int(m["iso_d"]))
         counts["iso"] += 1
         return shift.move(old).isoformat()
+    if kind == "slash":
+        # UAE bank exports write DD/MM/YYYY (never the US MM/DD order).
+        old = date(int(m["sl_y"]), int(m["sl_m"]), int(m["sl_d"]))
+        counts["dd/mm/yyyy"] += 1
+        return shift.move(old).strftime("%d/%m/%Y")
     if kind == "dmy":
         old = date(int(m["dmy_y"]), month_index(m["dmy_m"]) + 1, int(m["dmy_d"]))
         new = shift.move(old)
@@ -106,6 +115,12 @@ def _shift_match(m: re.Match[str], shift: Shift, counts: Counter[str]) -> str:
         new = shift.move(date(int(m["my_y"]), month_index(m["my_m"]) + 1, 15))
         counts["month year"] += 1
         return f"{format_month(new.month - 1, m['my_m'])} {new.year}"
+    if kind == "md":
+        # "November 2" (month first, no year), as in the dunning eval key phrases.
+        old = infer_year(int(m["md_d"]), month_index(m["md_m"]) + 1, shift.old_today)
+        new = shift.move(old)
+        counts["month day (no year)"] += 1
+        return f"{format_month(new.month - 1, m['md_m'])} {new.day}"
     if kind == "dm":
         old = infer_year(int(m["dm_d"]), month_index(m["dm_m"]) + 1, shift.old_today)
         new = shift.move(old)
@@ -179,6 +194,12 @@ def shift_mt940(text: str, shift: Shift, counts: Counter[str] | None = None) -> 
 
 
 # --------------------------------------------------------------------------- the run
+def _file_day(path: Path) -> str:
+    """The YYYY-MM-DD in a file name, for ordering renames ("" when there is none)."""
+    found = re.search(r"\d{4}-\d{2}-\d{2}", path.name)
+    return found[0] if found else ""
+
+
 def snap_to_weeks(old_today: date, target: date) -> int:
     """Days to shift: the whole number of weeks that lands closest to `target`."""
     return round((target - old_today).days / 7) * 7
@@ -217,10 +238,15 @@ def run(target: date, dry_run: bool) -> None:
             with path.open("w", encoding="utf-8", newline="") as f:
                 f.write(after)
 
-    # Bank statement files carry their date in the name.
-    for path in sorted((CORPUS / "bank_statements").glob("statement_*.mt940")):
-        old_day = date.fromisoformat(path.stem.removeprefix("statement_"))
-        new_name = f"statement_{shift.move(old_day).isoformat()}.mt940"
+    # Bank files carry their date in the name: statement_…mt940, camt053_…xml, bank_export_…csv.
+    # Moving forward, rename the newest file first (and the oldest first when moving back), so
+    # a new name never collides with a file that hasn't been renamed yet.
+    for path in sorted((CORPUS / "bank_statements").iterdir(), key=_file_day, reverse=days > 0):
+        named = re.fullmatch(r"(?P<prefix>.+_)(?P<day>\d{4}-\d{2}-\d{2})", path.stem)
+        if not named:
+            continue
+        old_day = date.fromisoformat(named["day"])
+        new_name = f"{named['prefix']}{shift.move(old_day).isoformat()}{path.suffix}"
         print(f"  rename {path.name} -> {new_name}")
         if not dry_run:
             path.rename(path.with_name(new_name))

@@ -1,0 +1,9 @@
+Account Name,Rimalcrest Distribution LLC
+Account Number,AE399910000000000000003
+Currency,AED
+Statement Date,27/10/2026
+
+Transaction Date,Value Date,Description,Reference,Debit,Credit,Balance
+27/10/2026,27/10/2026,OPENING BALANCE,,,,"546,104.20"
+27/10/2026,27/10/2026,TRF SHARJAH IND SUP,FT26300B1,,"186,540.00","732,644.20"
+27/10/2026,27/10/2026,ADHG PART PMT INV 2026 0073,FT26300B2,,"200,000.00","932,644.20"

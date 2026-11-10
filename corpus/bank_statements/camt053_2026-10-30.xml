@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>CAMT053-0002-2026-10-30</MsgId>
+      <CreDtTm>2026-10-30T23:30:00+04:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>STMT-2026-10-30</Id>
+      <CreDtTm>2026-10-30T23:30:00+04:00</CreDtTm>
+      <Acct>
+        <Id>
+          <IBAN>AE919900000000000000002</IBAN>
+        </Id>
+        <Ccy>AED</Ccy>
+        <Ownr>
+          <Nm>Rimalcrest Distribution LLC</Nm>
+        </Ownr>
+      </Acct>
+      <Bal>
+        <Tp>
+          <CdOrPrtry>
+            <Cd>OPBD</Cd>
+          </CdOrPrtry>
+        </Tp>
+        <Amt Ccy="AED">1211365.55</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt>
+          <Dt>2026-10-30</Dt>
+        </Dt>
+      </Bal>
+      <Bal>
+        <Tp>
+          <CdOrPrtry>
+            <Cd>CLBD</Cd>
+          </CdOrPrtry>
+        </Tp>
+        <Amt Ccy="AED">1722685.55</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt>
+          <Dt>2026-10-30</Dt>
+        </Dt>
+      </Bal>
+      <Ntry>
+        <NtryRef>CT2610300001</NtryRef>
+        <Amt Ccy="AED">428220.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>
+          <Cd>BOOK</Cd>
+        </Sts>
+        <BookgDt>
+          <Dt>2026-10-30</Dt>
+        </BookgDt>
+        <ValDt>
+          <Dt>2026-10-30</Dt>
+        </ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>CT2610300001</EndToEndId>
+            </Refs>
+            <RmtInf>
+              <Ustrd>TT DUBAI FASHION MART INV-2026-0049</Ustrd>
+            </RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>CT2610300002</NtryRef>
+        <Amt Ccy="AED">83100.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>
+          <Cd>BOOK</Cd>
+        </Sts>
+        <BookgDt>
+          <Dt>2026-10-30</Dt>
+        </BookgDt>
+        <ValDt>
+          <Dt>2026-10-30</Dt>
+        </ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>CT2610300002</EndToEndId>
+            </Refs>
+            <RmtInf>
+              <Ustrd>PAYMENT</Ustrd>
+            </RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

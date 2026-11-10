@@ -143,9 +143,33 @@ def tenant_iban() -> str:
     return ibans.pop()
 
 
+def bank_accounts() -> list[dict[str, str]]:
+    """Every tenant account that appears in a statement, with the format its bank sends."""
+    accounts = {tenant_iban(): "mt940"}
+    for path in (CORPUS / "bank_statements").glob("camt053_*.xml"):
+        found = re.search(r"<IBAN>([A-Z0-9]+)</IBAN>", path.read_text(encoding="utf-8"))
+        if found:
+            accounts.setdefault(found[1], "camt.053")
+    for path in (CORPUS / "bank_statements").glob("bank_export_*.csv"):
+        for row in csv.reader(path.read_text(encoding="utf-8").splitlines()[:4]):
+            if row and row[0] == "Account Number":
+                accounts.setdefault(row[1], "csv")
+    return [{"iban": k, "statement_format": v} for k, v in accounts.items()]
+
+
+def arabic_speakers() -> set[str]:
+    """Contacts who wrote to us in Arabic (emails_ar.json, language 'ar')."""
+    path = CORPUS / "emails/emails_ar.json"
+    if not path.exists():
+        return set()
+    mails = json.loads(path.read_text(encoding="utf-8"))
+    return {m["from"] for m in mails if m.get("language") == "ar"}
+
+
 def build() -> dict[str, Any]:
     meta = json.loads((CORPUS / "CORPUS.json").read_text(encoding="utf-8"))
     customers = load_customers()
+    speakers = arabic_speakers()
     add_crm(customers)
     for n, c in enumerate(sorted(customers.values(), key=lambda c: c["erp_id"]), start=1):
         c["trn"] = f"1000000000000{n:02d}"
@@ -161,11 +185,15 @@ def build() -> dict[str, Any]:
             "currency": "AED",
             "timezone": "Asia/Dubai",
             "bank_account_iban": tenant_iban(),
+            "bank_accounts": bank_accounts(),
             "invoice_number_pattern": r"INV-\d{4}-\d{4}",
             "ar_mailbox": f"ar@{meta['tenant_slug']}-distribution.example.com",
         },
         "customers": sorted(customers.values(), key=lambda c: c["erp_id"]),
-        "contacts": load_contacts(customers),
+        "contacts": [
+            {**c, "preferred_language": "ar" if c["email"] in speakers else "en"}
+            for c in load_contacts(customers)
+        ],
     }
 
 

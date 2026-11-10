@@ -46,6 +46,7 @@ select = [
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]   # assert is how pytest works
 "**/corpus/tools/*.py" = ["T201"]   # command-line tools: printing is their output
+"**/corpus/tools/generate_extras.py" = ["T201", "E501", "RUF001"]   # holds email texts: long lines, en dashes
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]

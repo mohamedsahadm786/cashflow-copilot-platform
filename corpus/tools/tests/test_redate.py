@@ -90,3 +90,15 @@ def test_mt940_statement() -> None:
 def test_shift_by_zero_changes_nothing() -> None:
     text = "28 April 2026, 2026-04-25, Q1 2026, ENBD2604280047"
     assert shift_text(text, Shift(days=0, old_today=OLD_TODAY)) == text
+
+
+def test_uae_bank_csv_dates_are_day_first() -> None:
+    assert shift_text("27/10/2026,Payment", SHIFT) == "11/05/2027,Payment"
+
+
+def test_month_day_without_year() -> None:
+    # Regression (BUILD_LOG #006): "April 20" in the dunning key phrases was never shifted.
+    assert shift_text('"key_phrases_required": ["April 20"]', SHIFT) == (
+        '"key_phrases_required": ["November 2"]'
+    )
+    assert shift_text("Sep 2025 and May 5", SHIFT) == "Mar 2026 and November 17"

@@ -77,6 +77,9 @@ MLS: C3 → C2 (→ C1);  FTA → C2 and C3 (tax data document status)
 - `BLUEPRINT.md` §22 question 2 is answered: **no reliable payment status; bank matching stays the truth.**
 - **Product idea, ADR-worthy later:** `UQ` / commercial `RE` → auto-open a dispute; `PD` → matching evidence.
 
+## 7b. Sample files (phase 0.5b)
+`corpus/einvoices/` holds 10 PINT AE **invoice-shaped** UBL XMLs and their MLS replies: 7 AP, 1 AB, and 2 RE (a wrong buyer TRN → `BV`; a missing DueDate → `SV`). They follow the structure above but were **not validated against the official PINT AE schematron**; do that in phase 4.3 before trusting them as test fixtures. Invoice amounts in the corpus are **VAT-inclusive**, so the XMLs split them into net + 5% VAT.
+
 ## 8. Still open (check in phase 4.3)
 - Does the UAE require buyers to send Invoice Responses, and do ASPs forward them to C1?
 - The exact UNCL1001 invoice-type codes and the meaning of each AE-TransType flag position.
