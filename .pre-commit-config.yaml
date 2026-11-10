@@ -23,13 +23,13 @@ repos:
     hooks:
       - id: ruff-check
         name: ruff check
-        entry: uv run --project backend ruff check --fix backend
+        entry: bash -c "uv run --project backend ruff check --fix backend && uv run --project backend ruff check --fix --config backend/pyproject.toml corpus/tools"
         language: system
         types: [python]
         pass_filenames: false
       - id: ruff-format
         name: ruff format
-        entry: uv run --project backend ruff format backend
+        entry: bash -c "uv run --project backend ruff format backend && uv run --project backend ruff format --config backend/pyproject.toml corpus/tools"
         language: system
         types: [python]
         pass_filenames: false

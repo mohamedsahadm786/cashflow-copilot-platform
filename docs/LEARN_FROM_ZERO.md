@@ -113,7 +113,7 @@ Penalties are small:
 
 ## 4. The life of one invoice
 
-Follow invoice `INV-2026-0045` from Al Futtaim Distribution (the demo seller) to TechMart Electronics. Al Futtaim is a real company, so the demo seller must be renamed.
+Follow invoice `INV-2026-0045` from Rimalcrest Distribution (the fictional demo seller) to TechMart Electronics. The generated data first used a real company's name; phase 0.4 renamed it everywhere, including inside the PDFs.
 
 | When | What happens | Which part of the product acts |
 |---|---|---|

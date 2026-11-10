@@ -78,7 +78,8 @@ The old April 2026 plan is in `docs/archive/2026-04/`. It is reference only and 
 ## Demo data (`corpus/`)
 - Pre-generated demo data: 10 MSAs, 3 policies, 100 invoices, 50 emails, 25 past disputes, 7 MT940 files, eval sets, DPO pairs.
 - **Fix and extend it** (phases 0.4–0.5). Don't regenerate it wholesale.
-- The demo seller is still named "Al Futtaim Distribution LLC" (a real group). It **must be renamed** to a fictional company before anything is published.
+- The demo seller is **Rimalcrest Distribution LLC** (renamed from a real group in phase 0.4; `corpus/tools/rename_tenant.py` checks every PDF object). "Today" in the data is `corpus/CORPUS.json` → `as_of_date`; change it only with `make corpus-repair AS_OF=YYYY-MM-DD` (whole weeks).
+- `corpus/master_data.json` is the single source of truth for customers and contacts (the contacts list is the e-mail allowlist).
 
 ## Roles
 `platform_admin`, `platform_support`, `tenant_admin`, `controller`, `analyst`, `viewer`. There are amount-based approval limits per role, configured per tenant.

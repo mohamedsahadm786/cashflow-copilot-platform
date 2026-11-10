@@ -196,3 +196,59 @@
 **Blueprint/plan changes:** BLUEPRINT §5.3 (`e_invoice_status.mls_code`, new `invoice_responses`), §22 Q2 answered.
 
 **Interview line:** "I checked the Peppol specs before building. The UAE's mandated status is message-level only, AB/AP/RE. Payment, if it comes at all, is an optional buyer response meaning 'initiated'. So bank reconciliation stays the source of truth, and e-invoice signals feed it as evidence."
+
+## #004 · Phase 0.4 · Data repair, part 1 (rename, re-date, master data) · 10 Nov 2026
+
+**Goal:** remove the real company name from the demo data, make "today" in the data match the real calendar, and create one master file of customers.
+
+**What we built** (all in `corpus/tools/`, run together with `make corpus-repair`):
+- `rename_tenant.py`: "Al Futtaim Distribution LLC" → **Rimalcrest Distribution LLC** in 18 files (text and 13 PDFs). The contracts' signatory "Mohammed Al Futtaim" → "Karim Haddad". Email domains → `rimalcrest-distribution.example.com`. Ends with a self-check that scans **every object** inside every PDF.
+- `redate.py`: moves every date by **+196 days = 28 whole weeks**: "today" 28 Apr 2026 (Tue) → **10 Nov 2026 (Tue)**. It handles ISO dates, "14 Sep 2025", "Sep 2025", "28 Nov" (no year), "Q3 2025", MT940 fields (`:20:`, `:60F:`, `:61:`, `:62F:`, `//refs`) and refs like `ENBD2604280047`. 1,251 ISO dates, 123 day-month-year, 53 MT940 lines and more. Bank files renamed to 4–10 Nov.
+- `build_master_data.py`: `corpus/master_data.json` = the tenant (synthetic TRN, IBAN from the MT940 files, AR mailbox) + 10 customers (ERP id, terms, CRM details, synthetic TRNs, aliases) + 25 contacts (CRM + email senders; roles `ap`/`other`).
+- `corpus/CORPUS.json`: records the data's current "today" and tenant, which makes the tools safe to re-run.
+- 11 unit tests for the date rules; corpus tools added to `make lint`, `make check` (mypy strict + tests) and the pre-commit ruff hooks.
+
+**Decisions made (and why):**
+- **Whole-week shift:** every date keeps its weekday, so nothing moves onto or off the UAE weekend by accident and "Monday" in an email stays true.
+- **Found the data's original "today" by evidence:** 28 Apr 2026 is the only date where all 56 aging labels match (and the last bank file is from that day).
+- **Idempotent tools:** rename = replace what's left; redate = shift from `CORPUS.json`'s date to the target (0 days → nothing to do).
+- **Not shifted:** contract effective dates (old contracts are normal) and IDs like `INV-2026-0001`.
+- **Aliases:** only short legal names. Bank abbreviations ("DFM", "ADHG") are left out on purpose, because the matcher must earn those, or the evals would be too easy.
+- **Automated senders** (`outofoffice@…`) are never contacts, since contacts are the outbound email allowlist.
+- Corpus tools are PEP 723 scripts (`uv run` reads their dependencies from the file header), so the backend venv doesn't get PDF libraries.
+- The tools were written by Claude (tooling, not product logic) and explained to the user; the user drafts core logic from phase 1.3.
+
+**Problems → cause → fix:**
+1. Symptom: after renaming, the self-check still found the old name in `policy_credit.pdf`.
+   Cause: the name wrapped across two lines, `(…extended by Al) Tj T* … (Futtaim Distribution…`, so plain find-replace never saw "Al Futtaim".
+   Fix: a byte-regex for the split case (drop "Al" at the line end, write "Rimalcrest" at the next line start).
+2. Symptom: renamed PDFs grew ~3× and later ~1.7×.
+   Cause: (a) the new page streams were saved uncompressed; (b) **the old page streams and metadata stayed in the file as unreferenced objects, with the old name inside**. A viewer doesn't show them, but anyone reading the raw file could.
+   Fix: compress the new streams + `compress_identical_objects(remove_orphans=True)`. The self-check now decodes every object in the file, not just the visible text. Proven: it finds **12** hidden mentions in the original `policy_credit.pdf` and **0** in ours. Files are now *smaller* than the originals.
+   **Lesson:** "the text looks right" is not "the data is gone". Verify at the storage level.
+3. Symptom: a heredoc turned `\b` in a regex into a backspace character, so the pattern never matched.
+   Fix: edited the file directly; checked the bytes with `od -c`.
+4. Symptom (caught by the dry run): bank files weren't renamed, and the tool shifted its own `CORPUS.json`.
+   Cause: `\b` doesn't fire between `_` and a digit (`statement_2026-…`); the meta file was inside the scanned folder.
+   Fix: parse the date from the file name explicitly; skip `CORPUS.json`.
+5. Symptom: 2 of 11 new tests failed.
+   Cause: **my expectations** were wrong (28 Apr + 196 days = 10 Nov, not 9 Nov; a month-only "APR 2026" anchored at the 15th becomes "OCT").
+   Fix: corrected the tests and documented the mid-month rule.
+6. Symptom: `make check` flagged 30 lint issues in the new tools.
+   Cause: the "assert is fine in tests" and "print is fine" exceptions only covered the backend.
+   Fix: `**/tests/**` → S101 allowed; `**/corpus/tools/*.py` → T201 allowed.
+
+**Findings / lessons (to handle in 0.5 or later):**
+- MT940 `:61:` lines carry a 6-digit entry date (`YYMMDD`); the standard is 4 digits (`MMDD`). The parser in 1.7 must accept both, or 0.5 fixes the files.
+- Two statements fall on the UAE weekend (Sat 7 / Sun 8 Nov; they were Sat/Sun in the original too). Review in 0.5 whether to keep them as an edge case.
+- **Customer names** (e.g. "Emirates Retail Holdings", "Al Noor Medical Supplies") may match real UAE companies; check before anything is published.
+- **Name clash:** the corpus has "Priya Nair" as a *TechMart* finance officer, while the lessons use "Priya" as *our tenant's* analyst. Fine in private lessons; rename one before public material.
+
+**Proof:**
+- `make corpus-repair` run twice: "verified: 0 mentions of the old name in 35 files", "nothing to do", identical `master_data.json`.
+- Aging check: 0 of 56 labels wrong at 10 Nov 2026.
+- `make check` green (backend 2 tests, corpus 11 tests, mypy strict on 4 corpus files).
+
+**Blueprint/plan changes:** `AS_OF_DATE=2026-11-10` (BLUEPRINT §3, `.env.example`); CLAUDE.md demo-data section; STRUCTURE.md corpus layout; BUILD_GUIDE 0.4 note.
+
+**Interview line:** "When I anonymised the demo data, the visible text was clean but the PDFs still contained the old name in orphaned objects. I made the check decode every object in the file, proved it catches the leak on the original, and only then called it done."

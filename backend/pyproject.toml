@@ -44,7 +44,8 @@ select = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]   # assert is how pytest works
+"**/tests/**" = ["S101"]   # assert is how pytest works
+"**/corpus/tools/*.py" = ["T201"]   # command-line tools: printing is their output
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]

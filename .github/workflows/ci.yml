@@ -40,6 +40,9 @@ jobs:
       - name: Tests
         run: make test
 
+      - name: Corpus tools (mypy strict + tests)
+        run: make corpus-check
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest

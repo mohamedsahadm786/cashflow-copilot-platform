@@ -7,7 +7,7 @@
       "D-001",
       "D-004"
     ],
-    "expected_answer": "Yes. TechMart Electronics has two historical damaged-goods disputes on record. D-001 (Sep 2025, INV-2026-0010, AED 35,820 \u2014 full credit note for 8 crushed Sony TV units) and D-004 (Nov 2025, INV-2026-0011, AED 13,684 partial credit \u2014 3 of 5 damaged Logitech mice accepted, 2 declined as still merchantable)."
+    "expected_answer": "Yes. TechMart Electronics has two historical damaged-goods disputes on record. D-001 (Mar 2026, INV-2026-0010, AED 35,820 \u2014 full credit note for 8 crushed Sony TV units) and D-004 (May 2026, INV-2026-0011, AED 13,684 partial credit \u2014 3 of 5 damaged Logitech mice accepted, 2 declined as still merchantable)."
   },
   {
     "id": "rag-v-002",
@@ -17,7 +17,7 @@
       "D-006",
       "D-009"
     ],
-    "expected_answer": "Two quantity mismatch disputes from Al Noor Medical are on record. D-006 (Jul 2025): 100 missing mask boxes confirmed via CCTV \u2014 full credit note AED 8,337. D-009 (Dec 2025): 50 syringe units claimed missing but packing records showed full 1,000 units dispatched and signed for \u2014 claim rejected, dispute closed with no action."
+    "expected_answer": "Two quantity mismatch disputes from Al Noor Medical are on record. D-006 (Jan 2026): 100 missing mask boxes confirmed via CCTV \u2014 full credit note AED 8,337. D-009 (Jun 2026): 50 syringe units claimed missing but packing records showed full 1,000 units dispatched and signed for \u2014 claim rejected, dispute closed with no action."
   },
   {
     "id": "rag-v-003",
@@ -38,7 +38,7 @@
     "expected_chunks": [
       "D-005"
     ],
-    "expected_answer": "D-005 (Dec 2025, INV-2026-0013, AED 69,369): TechMart claimed 11 days' late delivery. Investigation found 2 days' delay was Supplier's fault (late port arrival) and 9 days were TechMart's own customs clearance delay. Partial goodwill credit of AED 3,469 (5%) issued for the 2-day portion only. One-off goodwill, no precedent set."
+    "expected_answer": "D-005 (Jun 2026, INV-2026-0013, AED 69,369): TechMart claimed 11 days' late delivery. Investigation found 2 days' delay was Supplier's fault (late port arrival) and 9 days were TechMart's own customs clearance delay. Partial goodwill credit of AED 3,469 (5%) issued for the 2-day portion only. One-off goodwill, no precedent set."
   },
   {
     "id": "rag-v-005",
@@ -47,7 +47,7 @@
     "expected_chunks": [
       "D-009"
     ],
-    "expected_answer": "One dispute was resolved with no action: D-009 (Al Noor Medical, Dec 2025, INV-2026-0077). Customer claimed 50 missing syringes but packing video and signed delivery note both confirmed full 1,000 units delivered. Claim rejected."
+    "expected_answer": "One dispute was resolved with no action: D-009 (Al Noor Medical, Jun 2026, INV-2026-0077). Customer claimed 50 missing syringes but packing video and signed delivery note both confirmed full 1,000 units delivered. Claim rejected."
   },
   {
     "id": "rag-v-006",
@@ -91,7 +91,7 @@
       "D-018",
       "D-019"
     ],
-    "expected_answer": "Gulf Stars Trading has two historical disputes: D-018 (Sep 2025, quantity mismatch, 8 missing Basmati Rice sacks \u2014 accepted on goodwill, credit AED 9,288) and D-019 (Nov 2025, early-payment discount not applied \u2014 credit memo AED 3,847)."
+    "expected_answer": "Gulf Stars Trading has two historical disputes: D-018 (Mar 2026, quantity mismatch, 8 missing Basmati Rice sacks \u2014 accepted on goodwill, credit AED 9,288) and D-019 (May 2026, early-payment discount not applied \u2014 credit memo AED 3,847)."
   },
   {
     "id": "rag-v-010",
@@ -100,7 +100,7 @@
     "expected_chunks": [
       "D-004"
     ],
-    "expected_answer": "D-004 (TechMart, Nov 2025, INV-2026-0011): 5 Logitech mice claimed damaged. 3 accepted (crushed packaging), 2 declined (minor cosmetic scuffing, still merchantable). Partial credit of AED 13,684 issued for 3 units only."
+    "expected_answer": "D-004 (TechMart, May 2026, INV-2026-0011): 5 Logitech mice claimed damaged. 3 accepted (crushed packaging), 2 declined (minor cosmetic scuffing, still merchantable). Partial credit of AED 13,684 issued for 3 units only."
   },
   {
     "id": "rag-v-011",
@@ -129,7 +129,7 @@
     "expected_chunks": [
       "msa_01_techmart.pdf \u00a77.3"
     ],
-    "expected_answer": "Per MSA Section 7.3 (Damaged Goods Claims), TechMart Electronics LLC must notify Al Futtaim Distribution LLC of any damaged goods claim within 7 Business Days of the delivery date as recorded on the signed Delivery Note."
+    "expected_answer": "Per MSA Section 7.3 (Damaged Goods Claims), TechMart Electronics LLC must notify Rimalcrest Distribution LLC of any damaged goods claim within 7 Business Days of the delivery date as recorded on the signed Delivery Note."
   },
   {
     "id": "rag-p-002",
