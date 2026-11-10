@@ -16,6 +16,7 @@ import csv
 import json
 import re
 import sys
+import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -26,6 +27,14 @@ from typing import Any
 CORPUS = Path(__file__).resolve().parents[1]
 INVOICE_REF = re.compile(r"INV-\d{4}-\d{4}")
 NOISE_CATEGORIES = {"noise"}
+PAYMENT_CATEGORIES = {"payment_confirmation", "remittance_advice"}
+ARABIC = re.compile("[\u0600-\u06ff]")
+PARTIAL_AR = "\u062c\u0632\u0626\u064a\u0629"  # "partial" in Arabic
+NS = {
+    "camt": "urn:iso:std:iso:20022:tech:xsd:camt.053.001.08",
+    "cac": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
+    "cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
+}
 
 
 # --------------------------------------------------------------- rules shared with the product
@@ -198,8 +207,15 @@ def check_emails(
     contacts = {c["email"] for c in master["contacts"]}
     customers = {c["code"] for c in master["customers"]}
     mailbox = master["tenant"]["ar_mailbox"]
-    for e in load_json("emails/emails.json"):
-        where = f"emails.json #{e['id']}"
+    all_mail = [("emails.json", e) for e in load_json("emails/emails.json")]
+    all_mail += [("emails_ar.json", e) for e in load_json("emails/emails_ar.json")]
+    ids = [e["id"] for _, e in all_mail]
+    r.check(len(ids) == len(set(ids)), "emails", "duplicate email ids across files")
+    for file, e in all_mail:
+        where = f"{file} #{e['id']}"
+        if file == "emails_ar.json":
+            r.check(e.get("language") in {"ar", "mixed"}, where, "language must be ar or mixed")
+            r.check(bool(ARABIC.search(e["body"])), where, "no Arabic text")
         r.check(e["to"] == mailbox, where, f"sent to {e['to']}, not the AR mailbox")
         sent = date.fromisoformat(e["date"][:10])
         recent = today - timedelta(days=400) <= sent <= today
@@ -303,6 +319,143 @@ def check_evals(
                 r.check(chunk in dispute_ids, f"rag_eval_set {q['id']}", f"unknown dispute {chunk}")
 
 
+@dataclass
+class Credit:
+    file: str
+    day: date
+    amount: Decimal
+    text: str
+
+
+def check_other_bank_files(
+    r: Report, today: date, master: dict[str, Any], invoices: dict[str, dict[str, Any]]
+) -> list[Credit]:
+    """camt.053 XML and CSV exports: account, balances, dates, invoice refs."""
+    accounts = {a["iban"] for a in master["tenant"]["bank_accounts"]}
+    credits: list[Credit] = []
+
+    def credit_ref_checks(file: str, text: str) -> None:
+        for ref in INVOICE_REF.findall(text):
+            r.check(ref in invoices, file, f"unknown invoice {ref}")
+            if ref in invoices:
+                r.check(invoices[ref]["status_label"] != "paid", file, f"{ref} already paid")
+
+    for path in sorted((CORPUS / "bank_statements").glob("camt053_*.xml")):
+        day = date.fromisoformat(path.stem.removeprefix("camt053_"))
+        root = ET.parse(path).getroot()  # noqa: S314  (our own corpus files)
+        stmt = root.find("camt:BkToCstmrStmt/camt:Stmt", NS)
+        r.check(stmt is not None, path.name, "no Stmt element")
+        if stmt is None:
+            continue
+        acct = stmt.findtext("camt:Acct/camt:Id/camt:IBAN", "", NS)
+        r.check(acct in accounts, path.name, f"account {acct} not in master_data")
+        bal: dict[str, Decimal] = {}
+        for b in stmt.findall("camt:Bal", NS):
+            sign = 1 if b.findtext("camt:CdtDbtInd", "", NS) == "CRDT" else -1
+            code = b.findtext("camt:Tp/camt:CdOrPrtry/camt:Cd", "", NS)
+            bal[code] = sign * Decimal(b.findtext("camt:Amt", "0", NS))
+        movement = Decimal(0)
+        for n in stmt.findall("camt:Ntry", NS):
+            amt = Decimal(n.findtext("camt:Amt", "0", NS))
+            is_credit = n.findtext("camt:CdtDbtInd", "", NS) == "CRDT"
+            movement += amt if is_credit else -amt
+            booked = date.fromisoformat(n.findtext("camt:BookgDt/camt:Dt", "", NS))
+            r.check(booked == day, path.name, f"entry booked {booked}, file {day}")
+            text = n.findtext("camt:NtryDtls/camt:TxDtls/camt:RmtInf/camt:Ustrd", "", NS)
+            if is_credit:
+                credit_ref_checks(path.name, text)
+                credits.append(Credit(path.name, day, amt, text))
+        r.check(bal["OPBD"] + movement == bal["CLBD"], path.name, "OPBD + entries != CLBD")
+        r.check(day <= today, path.name, "statement in the future")
+
+    for path in sorted((CORPUS / "bank_statements").glob("bank_export_*.csv")):
+        day = date.fromisoformat(path.stem.removeprefix("bank_export_"))
+        rows = list(csv.reader(path.read_text(encoding="utf-8").splitlines()))
+        header = {row[0]: row[1] for row in rows[:4]}
+        r.check(header.get("Account Number") in accounts, path.name, "account not in master")
+        table = rows[rows.index([]) + 2 :]  # after the blank line and the column titles
+        balance = _num(table[0][6])
+        for tx_date, _value, text, _ref, debit, credit, running in table[1:]:
+            balance += _num(credit) - _num(debit)
+            r.check(balance == _num(running), path.name, f"running balance wrong at {text!r}")
+            r.check(tx_date == day.strftime("%d/%m/%Y"), path.name, f"row dated {tx_date}")
+            if credit:
+                credit_ref_checks(path.name, text)
+                credits.append(Credit(path.name, day, _num(credit), text))
+    return credits
+
+
+def _num(text: str) -> Decimal:
+    return Decimal(text.replace(",", "")) if text else Decimal(0)
+
+
+def check_payment_stories(
+    r: Report, invoices: dict[str, dict[str, Any]], credits: list[Credit]
+) -> None:
+    """Every Arabic payment email must have its money in one of the bank files."""
+    amounts = {c.amount for c in credits}
+    for e in load_json("emails/emails_ar.json"):
+        if e["category"] not in PAYMENT_CATEGORIES:
+            continue
+        each = [money(invoices[ref]["amount_aed"]) for ref in e["references_invoices"]]
+        partial = PARTIAL_AR in e["body"]  # a partial payment: the bank shows less
+        found = sum(each) in amounts or any(x in amounts for x in each) or partial
+        r.check(found, f"emails_ar.json #{e['id']}", "no bank credit matches this payment")
+
+
+def check_einvoices(r: Report, master: dict[str, Any], invoices: dict[str, dict[str, Any]]) -> None:
+    trn = {c["code"]: c["trn"] for c in master["customers"]}
+    for path in sorted((CORPUS / "einvoices/invoices").glob("*.xml")):
+        where = f"einvoices/{path.name}"
+        doc = ET.parse(path).getroot()  # noqa: S314  (our own corpus files)
+        number = doc.findtext("cbc:ID", "", NS)
+        inv = invoices.get(number)
+        r.check(inv is not None, where, f"unknown invoice {number}")
+        mls_path = CORPUS / "einvoices/mls" / f"MLS-{number}.xml"
+        r.check(mls_path.exists(), where, "no MLS for this e-invoice")
+        if inv is None or not mls_path.exists():
+            continue
+        mls = ET.parse(mls_path).getroot()  # noqa: S314  (our own corpus files)
+        resp = "cac:DocumentResponse/cac:Response/"
+        code = mls.findtext(resp + "cbc:ResponseCode", "", NS)
+        reason = mls.findtext(resp + "cac:Status/cbc:StatusReasonCode", "", NS)
+        ref = mls.findtext("cac:DocumentResponse/cac:DocumentReference/cbc:ID", "", NS)
+        r.check(code in {"AB", "AP", "RE"}, where, f"MLS code {code!r}")
+        r.check(ref == number, where, "MLS points at another document")
+        r.check((code == "RE") == bool(reason), where, "RE needs a reason code (and only RE)")
+        r.check(
+            doc.findtext("cbc:CustomizationID", "", NS) == "urn:peppol:pint:billing-1@ae-1",
+            where,
+            "not a PINT AE document",
+        )
+        r.check(doc.findtext("cbc:IssueDate", "", NS) == inv["issued_date"], where, "IssueDate")
+        due = doc.findtext("cbc:DueDate", None, NS)
+        if due is None:
+            r.check(code == "RE" and reason == "SV", where, "DueDate missing but not rejected")
+        else:
+            r.check(due == inv["due_date"], where, "DueDate differs from the ERP")
+        totals = "cac:LegalMonetaryTotal/cbc:"
+        payable = Decimal(doc.findtext(totals + "PayableAmount", "0", NS))
+        net = Decimal(doc.findtext(totals + "TaxExclusiveAmount", "0", NS))
+        vat = Decimal(doc.findtext("cac:TaxTotal/cbc:TaxAmount", "0", NS))
+        r.check(payable == money(inv["amount_aed"]), where, "PayableAmount != ERP amount")
+        r.check(net + vat == payable, where, "net + VAT != payable")
+        r.check(abs(net * Decimal("0.05") - vat) <= Decimal("0.01"), where, "VAT is not 5%")
+        lines = sum(
+            (
+                Decimal(x.text or "0")
+                for x in doc.findall("cac:InvoiceLine/cbc:LineExtensionAmount", NS)
+            ),
+            Decimal(0),
+        )
+        r.check(lines == net, where, "line totals != net amount")
+        buyer = doc.findtext(
+            "cac:AccountingCustomerParty/cac:Party/cac:PartyTaxScheme/cbc:CompanyID", "", NS
+        )
+        wrong_trn = buyer != trn[inv["customer_code"]]
+        r.check(wrong_trn == (code == "RE" and reason == "BV"), where, "TRN vs MLS mismatch")
+
+
 def check_dpo(r: Report) -> None:
     path = CORPUS / "dpo_data/preference_pairs.jsonl"
     with path.open(encoding="utf-8") as f:
@@ -327,6 +480,9 @@ def main() -> None:
     check_invoices(r, today, master, invoices)
     check_bank(r, today, invoices)
     check_emails(r, today, master, invoices)
+    credits = check_other_bank_files(r, today, master, invoices)
+    check_payment_stories(r, invoices, credits)
+    check_einvoices(r, master, invoices)
     check_disputes(r, today, invoices)
     check_evals(r, today, invoices, dispute_ids)
     check_dpo(r)

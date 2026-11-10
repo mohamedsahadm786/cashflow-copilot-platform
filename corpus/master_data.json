@@ -7,6 +7,20 @@
     "currency": "AED",
     "timezone": "Asia/Dubai",
     "bank_account_iban": "AE070330000110123456001",
+    "bank_accounts": [
+      {
+        "iban": "AE070330000110123456001",
+        "statement_format": "mt940"
+      },
+      {
+        "iban": "AE919900000000000000002",
+        "statement_format": "camt.053"
+      },
+      {
+        "iban": "AE399910000000000000003",
+        "statement_format": "csv"
+      }
+    ],
     "invoice_number_pattern": "INV-\\d{4}-\\d{4}",
     "ar_mailbox": "ar@rimalcrest-distribution.example.com"
   },
@@ -212,7 +226,7 @@
       "phone": "+971 50 238 1103",
       "title": "AP Clerk",
       "role": "ap",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -232,7 +246,7 @@
       "phone": "+971 50 916 8801",
       "title": "Group Procurement Head",
       "role": "other",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -242,7 +256,7 @@
       "phone": "+971 50 451 3302",
       "title": "Operations Manager",
       "role": "other",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -252,7 +266,7 @@
       "phone": "+971 55 349 2201",
       "title": "Medical Director",
       "role": "other",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -262,7 +276,7 @@
       "phone": "+971 55 914 6602",
       "title": "Accounts Payable",
       "role": "ap",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -272,7 +286,7 @@
       "phone": "+971 50 823 5501",
       "title": "Procurement Lead",
       "role": "other",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -292,7 +306,7 @@
       "phone": "+971 55 236 1102",
       "title": "Finance Director",
       "role": "ap",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -302,7 +316,7 @@
       "phone": "+971 50 345 2203",
       "title": "Junior Buyer",
       "role": "other",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -312,7 +326,7 @@
       "phone": "+971 50 451 3301",
       "title": "Group CFO",
       "role": "ap",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -322,7 +336,7 @@
       "phone": "+971 50 673 5503",
       "title": "Treasury Analyst",
       "role": "ap",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -392,7 +406,7 @@
       "phone": "+971 55 784 6603",
       "title": "AP Clerk",
       "role": "ap",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {
@@ -422,7 +436,7 @@
       "phone": "+971 50 895 7702",
       "title": "Accounts Manager",
       "role": "ap",
-      "preferred_language": "en",
+      "preferred_language": "ar",
       "source": "crm"
     },
     {

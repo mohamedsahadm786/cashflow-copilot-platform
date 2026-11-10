@@ -76,8 +76,9 @@ The old April 2026 plan is in `docs/archive/2026-04/`. It is reference only and 
 - **Every heavy component has an ADR with a removal trigger.** The Compose `core` profile must keep working without Kafka, Kubernetes or vLLM.
 
 ## Demo data (`corpus/`)
-- Pre-generated demo data: 10 MSAs, 3 policies, 100 invoices, 50 emails, 25 past disputes, 7 MT940 files, eval sets, DPO pairs.
-- **Fix and extend it** (phases 0.4–0.5). Don't regenerate it wholesale.
+- Demo data: 10 MSAs, 3 policies, 100 invoices, 70 emails (20 Arabic/bilingual, 2 prompt-injection), 25 past disputes, 13 bank files (7 MT940, 3 camt.053, 3 CSV), 10 PINT AE e-invoices + MLS, eval sets, DPO pairs.
+- **`make check` runs `corpus/tools/validate.py` (2,900 cross-file checks).** Any change to `corpus/` must keep it at 0 errors.
+- Repaired and extended in phases 0.4–0.5 with the tools in `corpus/tools/`. Don't regenerate it wholesale; extend it with generators that derive from `master_data.json` (like `generate_extras.py`).
 - The demo seller is **Rimalcrest Distribution LLC** (renamed from a real group in phase 0.4; `corpus/tools/rename_tenant.py` checks every PDF object). "Today" in the data is `corpus/CORPUS.json` → `as_of_date`; change it only with `make corpus-repair AS_OF=YYYY-MM-DD` (whole weeks).
 - `corpus/master_data.json` is the single source of truth for customers and contacts (the contacts list is the e-mail allowlist).
 

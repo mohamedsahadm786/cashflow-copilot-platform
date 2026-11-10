@@ -801,6 +801,7 @@ OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic c
 - [ ] CSP, HSTS, CORS allowlist, SameSite=Strict refresh cookie
 - [ ] Dependency + image scanning, SBOM, signed images, Kyverno (6.4)
 - [ ] No secrets in Git: pre-commit secret scan (0.1)
+- [ ] **XML from outside (camt.053, PINT AE, MLS) is parsed with `defusedxml`**, never the plain standard-library parser, to block XXE and "billion laughs" attacks (1.7, 4.3). Ruff rule S314 flags any plain `ET.parse`
 
 ---
 

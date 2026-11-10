@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>CAMT053-0002-2026-10-28</MsgId>
+      <CreDtTm>2026-10-28T23:30:00+04:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>STMT-2026-10-28</Id>
+      <CreDtTm>2026-10-28T23:30:00+04:00</CreDtTm>
+      <Acct>
+        <Id>
+          <IBAN>AE919900000000000000002</IBAN>
+        </Id>
+        <Ccy>AED</Ccy>
+        <Ownr>
+          <Nm>Rimalcrest Distribution LLC</Nm>
+        </Ownr>
+      </Acct>
+      <Bal>
+        <Tp>
+          <CdOrPrtry>
+            <Cd>OPBD</Cd>
+          </CdOrPrtry>
+        </Tp>
+        <Amt Ccy="AED">842310.55</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt>
+          <Dt>2026-10-28</Dt>
+        </Dt>
+      </Bal>
+      <Bal>
+        <Tp>
+          <CdOrPrtry>
+            <Cd>CLBD</Cd>
+          </CdOrPrtry>
+        </Tp>
+        <Amt Ccy="AED">974380.55</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt>
+          <Dt>2026-10-28</Dt>
+        </Dt>
+      </Bal>
+      <Ntry>
+        <NtryRef>CT2610280001</NtryRef>
+        <Amt Ccy="AED">170570.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>
+          <Cd>BOOK</Cd>
+        </Sts>
+        <BookgDt>
+          <Dt>2026-10-28</Dt>
+        </BookgDt>
+        <ValDt>
+          <Dt>2026-10-28</Dt>
+        </ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>CT2610280001</EndToEndId>
+            </Refs>
+            <RmtInf>
+              <Ustrd>INV-2026-0066 ADHG</Ustrd>
+            </RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>CT2610280002</NtryRef>
+        <Amt Ccy="AED">38500.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>
+          <Cd>BOOK</Cd>
+        </Sts>
+        <BookgDt>
+          <Dt>2026-10-28</Dt>
+        </BookgDt>
+        <ValDt>
+          <Dt>2026-10-28</Dt>
+        </ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs>
+              <EndToEndId>CT2610280002</EndToEndId>
+            </Refs>
+            <RmtInf>
+              <Ustrd>SUPPLIER PMT GULF PRINT AND PACK</Ustrd>
+            </RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>
