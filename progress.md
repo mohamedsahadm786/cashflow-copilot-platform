@@ -116,7 +116,8 @@ Last updated: 10 Nov 2026
 - 10 Nov: the user wants a public README-only repo to put on the CV now and apply while building. I declined to write a "built for a company, code withheld" claim (false; risky in interviews and reference checks; conflicts with "never present it as employment"). Instead I drafted an honest "design complete, build in progress" README: `docs/public/README.md` (Mermaid diagrams, problem, hard decisions, stack, roadmap). The user copies it into their public repo once it exists.
 - 10 Nov: agreed wording. The public repo is a showcase README; **the build repo is PRIVATE** (true reason: a commercial product, planned sale through ASPs/ERP partners), with live code walkthroughs offered in interviews. Never imply an employer or client owns it.
 - 10 Nov: public repo squashed to one clean commit under the user's email; git email set; private build repo `cashflow-copilot-platform` created. Wrote `docs/career/RESUME_ENTRY.md` (CV entry, honest framing; MediBot v2 suggested for removal) and `docs/PROJECT_BRIEF.md` (a portable, self-contained brief of the whole project for other sessions).
-- Next: see `CHECKPOINT.md`: phase 0.1 when the user says go.
+- 10 Nov (build day 1): phases 0.1-0.5 done and merged (PRs #1-#5, CI green). Repo + uv backend + ruff/mypy/pytest + pre-commit (gitleaks) + Makefile; GitHub Actions CI (SHA-pinned actions; branch protection impossible on a free private repo, so the house rule is PR + green CI); PINT AE research (MLS = technical only, bank matching stays the truth); demo data renamed to Rimalcrest (deep PDF check), re-dated to 10 Nov 2026, master_data.json, validator (2,900 checks), consistency fixes, Arabic emails, camt.053/CSV, PINT AE + MLS. Details: docs/BUILD_LOG.md #001-#006.
+- Next: phase 0.6 (Compose core profile). See CHECKPOINT.md.
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
