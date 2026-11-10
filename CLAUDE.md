@@ -38,6 +38,7 @@ The old April 2026 plan is in `docs/archive/2026-04/`. It is reference only and 
 - **Search the web** for current versions and APIs instead of guessing. Pin exact versions when a tool is introduced.
 - **Write code that runs.** No placeholders or TODO stubs.
 - **Everything stays local in this repo as `.md`.** Never publish claude.ai artifacts or cloud docs for this project.
+- **Keep the lessons true.** When building or research shows something new, or shows that something in `docs/learn/*.md`, `docs/CONCEPT.md` or `docs/LEARN_FROM_ZERO.md` is wrong, fix those docs in the same PR. The user reuses them for interview prep and the pitch deck, so they must match reality.
 - **Keep the recovery files current** (the user switches chats when the context fills):
   - after every step: update `CHECKPOINT.md`;
   - after every phase or solved problem: add a `docs/BUILD_LOG.md` entry (problem → cause → fix → lesson);

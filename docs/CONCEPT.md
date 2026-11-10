@@ -94,7 +94,7 @@ Each heavy component gets an ADR in `docs/DECISIONS.md` with the alternative and
 
 ## 8. Risks we accept, and how we watch them
 
-1. **PINT AE may carry payment status after all.** Phase 0.3 reads the official spec. If it does, our wedge moves to matching messy bank cash and to disputes. The product survives.
+1. ~~**PINT AE may carry payment status after all.**~~ **Checked in phase 0.3 (10 Nov 2026):** it doesn't, reliably. The mandated MLS is technical only (AB/AP/RE). The optional Peppol Invoice Response has `PD` = payment *initiated*. Bank matching stays the truth; `PD`/`UQ` become extra signals (`docs/discovery/pint-ae-notes.md`). Remaining risk: if buyers start sending `PD` widely, it becomes stronger matching evidence. That makes the product better, not obsolete.
 2. **Platforms bundle AR features.** Stay narrow and UAE-specific, and sell through partners.
 3. **Scope stall** (it happened once already).
    - Every milestone ends in something demoable.

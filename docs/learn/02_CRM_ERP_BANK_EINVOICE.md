@@ -182,7 +182,7 @@ flowchart LR
 
 ### Why this matters for us (the opportunity)
 E-invoicing tells Zayan: *"your invoice was delivered and accepted."*
-It does **not** tell Zayan: *"you got paid."* (We still have to confirm this from the official spec. That is phase 0.3 of the plan.)
+It does **not** tell Zayan: *"you got paid."* (**Checked in phase 0.3:** the mandatory UAE status message, called **MLS**, only says the invoice *file* was accepted or rejected. Peppol also has an optional "buyer response" with a "paid" code, but it only means *payment started*, and buyers don't have to send it. So the bank statement stays the proof of payment. Details: `docs/discovery/pint-ae-notes.md`.)
 
 So after 2027, every UAE company will have:
 - **clean, structured invoice data**, and

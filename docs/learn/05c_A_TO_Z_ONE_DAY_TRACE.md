@@ -443,7 +443,7 @@ Practise this until you can say it without reading. Then let a friend interrupt 
 | Maker–checker | The preparer and the final approver must be different people |
 | Allowlist | Emails go only to known contacts |
 | Rolling update | Replace pods one at a time, only after the new one is ready |
-| MLS | The e-invoicing status message: accepted or rejected |
+| MLS | The mandatory e-invoicing status message: the invoice *file* was accepted (`AB`/`AP`) or rejected (`RE`). It says nothing about payment (phase 0.3) |
 
 ---
 
