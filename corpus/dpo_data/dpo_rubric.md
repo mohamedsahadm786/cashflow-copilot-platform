@@ -11,7 +11,7 @@
 
 The DPO (Direct Preference Optimization) fine-tuning dataset consists of 300 triplets, each containing a `prompt` (invoice context + task), a `chosen` response (good dunning email), and a `rejected` response (flawed dunning email). The model learns to produce outputs resembling `chosen` and avoid outputs resembling `rejected`.
 
-The domain is UAE B2B accounts receivable. The company sending the emails is **Al Futtaim Distribution LLC**. Customers are mid-to-large UAE businesses across electronics, food, hospitality, construction, logistics, and medical sectors. Cultural context matters: UAE B2B communication is professional, relationship-aware, and direct without being rude — even at advanced aging stages.
+The domain is UAE B2B accounts receivable. The company sending the emails is **Rimalcrest Distribution LLC**. Customers are mid-to-large UAE businesses across electronics, food, hospitality, construction, logistics, and medical sectors. Cultural context matters: UAE B2B communication is professional, relationship-aware, and direct without being rude — even at advanced aging stages.
 
 ---
 

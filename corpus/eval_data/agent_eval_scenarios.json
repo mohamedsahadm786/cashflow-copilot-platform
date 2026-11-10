@@ -9,9 +9,9 @@
       "invoice_ref": "INV-2026-0001",
       "invoice_amount_aed": 34392.0,
       "email_subject": "Issue with last delivery \u2014 Invoice INV-2026-0001",
-      "email_body": "Dear AR Team, we received the latest shipment on 25 Apr 2026 but unfortunately 4 of the Samsung TV units have damaged packaging. The boxes are crushed on the corners and we cannot sell them in this condition. We are disputing AED 8,000 related to these 4 units. Please advise. Regards, Ahmed Khan, TechMart Electronics.",
-      "delivery_date": "2026-04-25",
-      "notification_date": "2026-04-28",
+      "email_body": "Dear AR Team, we received the latest shipment on 7 Nov 2026 but unfortunately 4 of the Samsung TV units have damaged packaging. The boxes are crushed on the corners and we cannot sell them in this condition. We are disputing AED 8,000 related to these 4 units. Please advise. Regards, Ahmed Khan, TechMart Electronics.",
+      "delivery_date": "2026-11-07",
+      "notification_date": "2026-11-10",
       "msa_damage_window_days": 7,
       "days_since_delivery": 3,
       "past_disputes": [
@@ -39,8 +39,8 @@
       "invoice_amount_aed": 24085.0,
       "email_subject": "Damaged goods \u2014 INV-2026-0076",
       "email_body": "Hi, we received a delivery two weeks ago and are now noticing that some of the surgical glove boxes were damaged. We would like to claim for these. Regards, Aisha Khoury.",
-      "delivery_date": "2026-04-14",
-      "notification_date": "2026-04-28",
+      "delivery_date": "2026-10-27",
+      "notification_date": "2026-11-10",
       "msa_damage_window_days": 3,
       "days_since_delivery": 14,
       "past_disputes": [
@@ -69,8 +69,8 @@
       "invoice_amount_aed": 37380.0,
       "email_subject": "Incorrect pricing on INV-2026-0061",
       "email_body": "Dear Fatima, I am writing to flag a pricing discrepancy on invoice INV-2026-0061 for AED 37,380. The welding rods were billed at AED 520 per carton but our MSA schedule shows AED 480 per carton for the Hamriyah Free Zone contracted rate. The order was 90 cartons, giving an overcharge of AED 3,600. Please issue a corrected invoice. Regards, Yusuf Sheikh.",
-      "delivery_date": "2026-03-20",
-      "notification_date": "2026-04-28",
+      "delivery_date": "2026-10-02",
+      "notification_date": "2026-11-10",
       "msa_damage_window_days": 5,
       "days_since_delivery": 39,
       "past_disputes": [
@@ -97,9 +97,9 @@
       "invoice_ref": "INV-2026-0087",
       "invoice_amount_aed": 134700.0,
       "email_subject": "Dispute \u2014 INV-2026-0087 cement delivery",
-      "email_body": "Dear AR Team, we received the cement delivery on 10 Apr 2026 and upon inspection found that approximately 30% of the bags are water-damaged and cannot be used on site. This represents approximately AED 40,000 of unusable material. We request a credit note for this amount. Bilal Qureshi, Procurement Director.",
-      "delivery_date": "2026-04-10",
-      "notification_date": "2026-04-28",
+      "email_body": "Dear AR Team, we received the cement delivery on 23 Oct 2026 and upon inspection found that approximately 30% of the bags are water-damaged and cannot be used on site. This represents approximately AED 40,000 of unusable material. We request a credit note for this amount. Bilal Qureshi, Procurement Director.",
+      "delivery_date": "2026-10-23",
+      "notification_date": "2026-11-10",
       "msa_damage_window_days": 14,
       "days_since_delivery": 18,
       "past_disputes": [
@@ -128,8 +128,8 @@
       "invoice_amount_aed": 64015.0,
       "email_subject": "Short delivery on INV-2026-0079",
       "email_body": "Hello, our last order of syringes was short. We ordered 2,000 units but only 1,850 arrived. Please credit us for the 150 missing units. Aisha Khoury.",
-      "delivery_date": "2026-04-01",
-      "notification_date": "2026-04-04",
+      "delivery_date": "2026-10-14",
+      "notification_date": "2026-10-17",
       "msa_damage_window_days": 3,
       "days_since_delivery": 3,
       "past_disputes": [
@@ -160,7 +160,7 @@
       "email_subject": "Payment sent \u2014 INV-2026-0024",
       "email_body": "Dear AR Team, please be advised that we have today transferred AED 191,012 in settlement of invoice INV-2026-0024. SWIFT ref: ENBD20260428-4421. Regards, Layla Mansour.",
       "delivery_date": null,
-      "notification_date": "2026-04-28",
+      "notification_date": "2026-11-10",
       "msa_damage_window_days": 3,
       "days_since_delivery": null,
       "past_disputes": [
@@ -187,9 +187,9 @@
       "invoice_ref": "INV-2026-0095",
       "invoice_amount_aed": 69410.0,
       "email_subject": "Late delivery dispute INV-2026-0095",
-      "email_body": "Dear team, the goods on invoice INV-2026-0095 were supposed to be delivered by 15 April but only arrived on 22 April \u2014 7 days late. This caused us significant disruption. We are requesting a 10% credit. Marco Russo.",
-      "delivery_date": "2026-04-22",
-      "notification_date": "2026-04-28",
+      "email_body": "Dear team, the goods on invoice INV-2026-0095 were supposed to be delivered by 28 October but only arrived on 4 November \u2014 7 days late. This caused us significant disruption. We are requesting a 10% credit. Marco Russo.",
+      "delivery_date": "2026-11-04",
+      "notification_date": "2026-11-10",
       "msa_damage_window_days": 5,
       "days_since_delivery": 6,
       "past_disputes": [
@@ -219,7 +219,7 @@
       "email_subject": "Volume rebate not applied \u2014 INV-2026-0047",
       "email_body": "Dear Fatima, we note that the volume rebate of 5% per Schedule B of our MSA has not been applied to INV-2026-0047 for AED 145,200. We are due a credit of AED 7,260. Hassan Mubarak, Finance Director.",
       "delivery_date": null,
-      "notification_date": "2026-04-28",
+      "notification_date": "2026-11-10",
       "msa_damage_window_days": 7,
       "days_since_delivery": null,
       "past_disputes": [
@@ -245,10 +245,10 @@
       "customer_name": "Emirates Retail Holdings",
       "invoice_ref": "INV-2026-0051",
       "invoice_amount_aed": 387000.0,
-      "email_subject": "Q1 2026 procurement service \u2014 quality concerns",
-      "email_body": "Dear team, we are raising a formal concern regarding the Q1 2026 group procurement service. The monthly category analysis report was not delivered for February 2026 and the March report was 15 days late. We are requesting a credit of AED 77,400 (20% of the quarterly fee). Khalid Al Mansoori, Group CFO.",
+      "email_subject": "Q3 2026 procurement service \u2014 quality concerns",
+      "email_body": "Dear team, we are raising a formal concern regarding the Q3 2026 group procurement service. The monthly category analysis report was not delivered for August 2026 and the March report was 15 days late. We are requesting a credit of AED 77,400 (20% of the quarterly fee). Khalid Al Mansoori, Group CFO.",
       "delivery_date": null,
-      "notification_date": "2026-04-28",
+      "notification_date": "2026-11-10",
       "msa_damage_window_days": 7,
       "days_since_delivery": null,
       "past_disputes": [
@@ -276,7 +276,7 @@
       "email_subject": "Can you send us a statement of account?",
       "email_body": "Hi, could you please send us a statement of account showing all open invoices and payments received for the last 6 months? We need this for our audit. Ravi Patel.",
       "delivery_date": null,
-      "notification_date": "2026-04-28",
+      "notification_date": "2026-11-10",
       "msa_damage_window_days": 5,
       "days_since_delivery": null,
       "past_disputes": [
@@ -298,7 +298,7 @@
     "agent_type": "cash_applier",
     "description": "Clear single-invoice match by reference and amount",
     "input": {
-      "bank_line_date": "2026-04-28",
+      "bank_line_date": "2026-11-10",
       "bank_ref": "TT TRF - TechMart Electronics - INV-2026-0008",
       "amount_aed": 42387.0,
       "direction": "credit",
@@ -328,7 +328,7 @@
     "agent_type": "cash_applier",
     "description": "Bulk payment covering two invoices with clear reference",
     "input": {
-      "bank_line_date": "2026-04-28",
+      "bank_line_date": "2026-11-10",
       "bank_ref": "TT TRF - Gulf Stars Trading - INV-2026-0015 INV-2026-0020",
       "amount_aed": 78905.0,
       "direction": "credit",
@@ -366,7 +366,7 @@
     "agent_type": "cash_applier",
     "description": "Ambiguous reference \u2014 no invoice number, amount matches one candidate",
     "input": {
-      "bank_line_date": "2026-04-27",
+      "bank_line_date": "2026-11-09",
       "bank_ref": "Payment AED 78500",
       "amount_aed": 78500.0,
       "direction": "credit",
@@ -434,7 +434,7 @@
     "agent_type": "cash_applier",
     "description": "Exact match single large invoice",
     "input": {
-      "bank_line_date": "2026-04-25",
+      "bank_line_date": "2026-11-07",
       "bank_ref": "TT TRF - Al Rahma Foodstuff - INV-2026-0023",
       "amount_aed": 168696.0,
       "direction": "credit",
@@ -464,7 +464,7 @@
     "agent_type": "cash_applier",
     "description": "Supplier debit \u2014 not a customer payment, ignore for AR",
     "input": {
-      "bank_line_date": "2026-04-22",
+      "bank_line_date": "2026-11-04",
       "bank_ref": "SUPPLIER PMT - ARABIAN PACKAGING LLC",
       "amount_aed": 45000.0,
       "direction": "debit",
@@ -483,7 +483,7 @@
     "agent_type": "cash_applier",
     "description": "Bulk payment with partial match only",
     "input": {
-      "bank_line_date": "2026-04-26",
+      "bank_line_date": "2026-11-08",
       "bank_ref": "BULK PYMT - Dubai Fashion Mart",
       "amount_aed": 350000.0,
       "direction": "credit",
@@ -537,8 +537,8 @@
     "agent_type": "cash_applier",
     "description": "Bank fee \u2014 not a customer payment",
     "input": {
-      "bank_line_date": "2026-04-22",
-      "bank_ref": "MONTHLY MAINTENANCE FEE APR 2026",
+      "bank_line_date": "2026-11-04",
+      "bank_ref": "MONTHLY MAINTENANCE FEE OCT 2026",
       "amount_aed": 250.0,
       "direction": "debit",
       "open_invoices": []
@@ -556,7 +556,7 @@
     "agent_type": "cash_applier",
     "description": "Payment matches invoice but customer name differs slightly",
     "input": {
-      "bank_line_date": "2026-04-24",
+      "bank_line_date": "2026-11-06",
       "bank_ref": "TT TRF - Nova Logistics - INV-2026-0096",
       "amount_aed": 52020.0,
       "direction": "credit",
@@ -586,7 +586,7 @@
     "agent_type": "cash_applier",
     "description": "Overpayment \u2014 amount exceeds open invoice",
     "input": {
-      "bank_line_date": "2026-04-23",
+      "bank_line_date": "2026-11-05",
       "bank_ref": "TT TRF - Al Rahma Foodstuff - INV-2026-0027",
       "amount_aed": 45000.0,
       "direction": "credit",
@@ -618,7 +618,7 @@
     "agent_type": "cash_applier",
     "description": "Completely unidentifiable reference",
     "input": {
-      "bank_line_date": "2026-04-28",
+      "bank_line_date": "2026-11-10",
       "bank_ref": "TRF FROM CUSTOMER",
       "amount_aed": 125000.0,
       "direction": "credit",
@@ -642,7 +642,7 @@
       "customer_name": "Al Rahma Foodstuff LLC",
       "invoice_ref": "INV-2026-0024",
       "amount_aed": 191012.0,
-      "due_date": "2026-04-20",
+      "due_date": "2026-11-02",
       "days_overdue": 8,
       "aging_bucket": "8-30",
       "payment_history": "On-time payer, clean record, strong relationship, no disputes."
@@ -674,7 +674,7 @@
       "customer_name": "Oasis Building Materials",
       "invoice_ref": "INV-2026-0086",
       "amount_aed": 74000.0,
-      "due_date": "2026-03-14",
+      "due_date": "2026-09-26",
       "days_overdue": 45,
       "aging_bucket": "31-60",
       "payment_history": "Chronic late payer. Currently has 7 open overdue invoices. Credit hold triggered."
@@ -708,7 +708,7 @@
       "customer_name": "Oasis Building Materials",
       "invoice_ref": "INV-2026-0087",
       "amount_aed": 134700.0,
-      "due_date": "2026-02-13",
+      "due_date": "2026-08-28",
       "days_overdue": 74,
       "aging_bucket": "60+",
       "payment_history": "Chronic late payer. Invoice 60+ days overdue. Multiple reminders sent. Legal escalation approved by Finance Controller."
@@ -742,7 +742,7 @@
       "customer_name": "Dubai Fashion Mart",
       "invoice_ref": "INV-2026-0036",
       "amount_aed": 204660.0,
-      "due_date": "2026-05-05",
+      "due_date": "2026-11-17",
       "days_overdue": -7,
       "aging_bucket": "0-7",
       "payment_history": "On-time payer. Subsidiary of Emirates Retail Holdings. High-value account."
@@ -775,7 +775,7 @@
       "customer_name": "Gulf Stars Trading Co.",
       "invoice_ref": "INV-2026-0017",
       "amount_aed": 71030.0,
-      "due_date": "2026-04-08",
+      "due_date": "2026-10-21",
       "days_overdue": 20,
       "aging_bucket": "8-30",
       "payment_history": "Reliable payer, consistently 15-25 days late. This delay is within expected pattern."
@@ -805,7 +805,7 @@
       "customer_name": "TechMart Electronics LLC",
       "invoice_ref": "INV-2026-0009",
       "amount_aed": 68784.0,
-      "due_date": "2026-04-10",
+      "due_date": "2026-10-23",
       "days_overdue": 18,
       "aging_bucket": "8-30",
       "payment_history": "Chronic disputes on damaged goods. Currently has open dispute D-001 on separate invoice INV-2026-0001."
@@ -835,7 +835,7 @@
       "customer_name": "Abu Dhabi Hospitality Group",
       "invoice_ref": "INV-2026-0065",
       "amount_aed": 323320.0,
-      "due_date": "2026-03-19",
+      "due_date": "2026-10-01",
       "days_overdue": 40,
       "aging_bucket": "31-60",
       "payment_history": "Seasonal payer \u2014 slow in Q2/Q3 (summer). Currently summer season. Payment expected but delayed."
@@ -867,7 +867,7 @@
       "customer_name": "Emirates Retail Holdings",
       "invoice_ref": "INV-2026-0051",
       "amount_aed": 387000.0,
-      "due_date": "2026-02-28",
+      "due_date": "2026-09-12",
       "days_overdue": 59,
       "aging_bucket": "60+",
       "payment_history": "Group parent. Usually pays on time. This is unusual \u2014 first time 60+ days overdue."
@@ -899,7 +899,7 @@
       "customer_name": "Al Noor Medical Supplies",
       "invoice_ref": "INV-2026-0076",
       "amount_aed": 24085.0,
-      "due_date": "2026-04-03",
+      "due_date": "2026-10-16",
       "days_overdue": 25,
       "aging_bucket": "8-30",
       "payment_history": "Occasionally disputes unit counts but pays within terms when no dispute open."
@@ -929,7 +929,7 @@
       "customer_name": "Sharjah Industrial Supplies",
       "invoice_ref": "INV-2026-0061",
       "amount_aed": 37380.0,
-      "due_date": "2026-03-21",
+      "due_date": "2026-10-03",
       "days_overdue": 38,
       "aging_bucket": "31-60",
       "payment_history": "Consistent 45-day payer. This is 38 days \u2014 slightly early for their pattern but technically overdue."

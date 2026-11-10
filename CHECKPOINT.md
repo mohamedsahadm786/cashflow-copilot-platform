@@ -13,9 +13,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M0: Foundation and data repair |
-| **Current phase** | 0.4 Data repair part 1: **not started** (0.1–0.3 ✅) |
-| **Last finished step** | Phase 0.3 PINT AE research (BUILD_LOG #003, `docs/discovery/pint-ae-notes.md`) |
-| **Next step** | Phase 0.4: recheck the name Rimalcrest → rename the seller in the corpus → re-date everything to AS_OF_DATE → `corpus/master_data.json` |
+| **Current phase** | 0.5 Data repair part 2: **not started** (0.1–0.4 ✅) |
+| **Last finished step** | Phase 0.4 data repair part 1: rename, re-date to 10 Nov 2026, master_data.json (BUILD_LOG #004) |
+| **Next step** | Phase 0.5: `corpus/tools/validate.py` (cross-file consistency vs master_data.json, eval numbers vs invoices, the 59-day "60+" label), then add 20 Arabic/bilingual emails, 3 camt.053, 3 CSV bank exports, 10 PINT AE XMLs + MLS samples. Also the 0.4 findings in BUILD_LOG #004 |
 | **Waiting on** | Nothing: continue with 0.2 |
 | **Last updated** | 10 Nov 2026 |
 
@@ -39,7 +39,7 @@
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
-| M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ⬜ · 0.5 ⬜ · 0.6 ⬜ |
+| M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ⬜ · 0.6 ⬜ |
 |---|---|
 | **M1** | 1.1 ⬜ · 1.2 ⬜ · 1.3 ⬜ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |

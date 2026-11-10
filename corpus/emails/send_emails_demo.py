@@ -9,12 +9,12 @@ sends 5-30 seconds apart to simulate natural inbox flow.
 Configuration via environment variables:
   GMAIL_CREDENTIALS_JSON   Path to OAuth2 credentials JSON (from Google Cloud Console)
   GMAIL_TOKEN_JSON         Path to token JSON (auto-created on first run)
-  DEMO_AR_MAILBOX          Target mailbox, e.g. ar@alfuttaim-distribution.example.com
+  DEMO_AR_MAILBOX          Target mailbox, e.g. ar@rimalcrest-distribution.example.com
 
 Usage:
   pip install google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client
   GMAIL_CREDENTIALS_JSON=credentials.json GMAIL_TOKEN_JSON=token.json \
-    DEMO_AR_MAILBOX=ar@alfuttaim-distribution.example.com \
+    DEMO_AR_MAILBOX=ar@rimalcrest-distribution.example.com \
     python send_emails_demo.py [--skip-already-sent]
 
 Flags:
@@ -55,7 +55,7 @@ STATE_FILE  = SCRIPT_DIR / ".sent_state.json"
 
 CREDENTIALS_PATH = os.environ.get("GMAIL_CREDENTIALS_JSON", "credentials.json")
 TOKEN_PATH        = os.environ.get("GMAIL_TOKEN_JSON",       "token.json")
-DEMO_AR_MAILBOX   = os.environ.get("DEMO_AR_MAILBOX",        "ar@alfuttaim-distribution.example.com")
+DEMO_AR_MAILBOX   = os.environ.get("DEMO_AR_MAILBOX",        "ar@rimalcrest-distribution.example.com")
 
 MIN_DELAY_SECONDS = 5
 MAX_DELAY_SECONDS = 30

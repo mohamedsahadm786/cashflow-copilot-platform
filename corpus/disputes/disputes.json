@@ -7,11 +7,11 @@
     "amount_aed": 179082.0,
     "dispute_type": "damaged_goods",
     "amount_disputed_aed": 35820.0,
-    "detected_at": "2025-09-14",
-    "resolved_at": "2025-09-22",
+    "detected_at": "2026-03-29",
+    "resolved_at": "2026-04-06",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 35820.0,
-    "resolution_notes": "Dispute raised by Ahmed Khan on 14 Sep 2025 citing damaged packaging on a pallet of Sony 65\" OLED TVs. Customer submitted photographs showing crushed corners on 8 units. Delivery date per signed delivery note was 7 Sep 2025; notification was within the 7-business-day window specified in MSA Section 7.3. Our warehouse confirmed the pallet was stacked incorrectly during the Jebel Ali CIF handover. Recommended full credit note for 8 units at AED 4,477.50 each = AED 35,820. Finance Controller approved. Credit note CN-2025-0118 issued 22 Sep 2025. Invoice balance reduced accordingly. Customer acknowledged receipt. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Dispute raised by Ahmed Khan on 29 Mar 2026 citing damaged packaging on a pallet of Sony 65\" OLED TVs. Customer submitted photographs showing crushed corners on 8 units. Delivery date per signed delivery note was 22 Mar 2026; notification was within the 7-business-day window specified in MSA Section 7.3. Our warehouse confirmed the pallet was stacked incorrectly during the Jebel Ali CIF handover. Recommended full credit note for 8 units at AED 4,477.50 each = AED 35,820. Finance Controller approved. Credit note CN-2025-0118 issued 6 Apr 2026. Invoice balance reduced accordingly. Customer acknowledged receipt. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-002",
@@ -21,11 +21,11 @@
     "amount_aed": 42387.0,
     "dispute_type": "pricing_error",
     "amount_disputed_aed": 7200.0,
-    "detected_at": "2025-08-05",
-    "resolved_at": "2025-08-08",
+    "detected_at": "2026-02-17",
+    "resolved_at": "2026-02-20",
     "resolution_type": "invoice_correction",
     "resolution_amount_aed": 7200.0,
-    "resolution_notes": "Ahmed Khan emailed on 5 Aug 2025 noting that INV-2026-0008 priced Lenovo ThinkPad T14 Gen3 units at AED 5,700 each, whereas the agreed price per the Q3 2025 price list was AED 5,400 per unit. Shipment was 24 units. Overcharge = AED 300 x 24 = AED 7,200. Cross-checked against PO-TM-2025-0341 and confirmed the pricing discrepancy was a keying error by our accounts team. Raised corrected invoice REV-2025-0042 deducting AED 7,200. Resolved within 3 business days. No credit note required. Customer confirmed acceptance by email 8 Aug 2025. Analyst: Omar Al Rashidi."
+    "resolution_notes": "Ahmed Khan emailed on 17 Feb 2026 noting that INV-2026-0008 priced Lenovo ThinkPad T14 Gen3 units at AED 5,700 each, whereas the agreed price per the Q1 2026 price list was AED 5,400 per unit. Shipment was 24 units. Overcharge = AED 300 x 24 = AED 7,200. Cross-checked against PO-TM-2025-0341 and confirmed the pricing discrepancy was a keying error by our accounts team. Raised corrected invoice REV-2025-0042 deducting AED 7,200. Resolved within 3 business days. No credit note required. Customer confirmed acceptance by email 20 Feb 2026. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-003",
@@ -35,11 +35,11 @@
     "amount_aed": 108243.0,
     "dispute_type": "quantity_mismatch",
     "amount_disputed_aed": 17199.0,
-    "detected_at": "2025-10-20",
-    "resolved_at": "2025-10-28",
+    "detected_at": "2026-05-04",
+    "resolved_at": "2026-05-12",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 17199.0,
-    "resolution_notes": "Priya Nair (Finance Officer) raised quantity mismatch on 20 Oct 2025: invoice stated 39 HP LaserJet Pro MFP units but delivery note was signed for 39 units. However, TechMart's goods-received note showed only 36 units unboxed and functioning. 3 units were missing from one carton, confirmed by our dispatcher's packing record which showed a picking error at the warehouse. Amount disputed: 3 x AED 5,733 = AED 17,199. Issued credit note CN-2025-0167 on 28 Oct 2025 for AED 17,199. Root cause logged with warehouse team for process improvement. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Priya Nair (Finance Officer) raised quantity mismatch on 4 May 2026: invoice stated 39 HP LaserJet Pro MFP units but delivery note was signed for 39 units. However, TechMart's goods-received note showed only 36 units unboxed and functioning. 3 units were missing from one carton, confirmed by our dispatcher's packing record which showed a picking error at the warehouse. Amount disputed: 3 x AED 5,733 = AED 17,199. Issued credit note CN-2025-0167 on 12 May 2026 for AED 17,199. Root cause logged with warehouse team for process improvement. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-004",
@@ -49,11 +49,11 @@
     "amount_aed": 91226.0,
     "dispute_type": "damaged_goods",
     "amount_disputed_aed": 18245.0,
-    "detected_at": "2025-11-03",
-    "resolved_at": "2025-11-14",
+    "detected_at": "2026-05-18",
+    "resolved_at": "2026-05-29",
     "resolution_type": "partial_credit",
     "resolution_amount_aed": 13684.0,
-    "resolution_notes": "TechMart claimed 5 units of Logitech MX Master 3S Mouse were received with damaged retail packaging, submitted on 3 Nov 2025, within the 7-day MSA window. Photos reviewed showed 3 boxes with visible crushing, 2 boxes with minor scuffing that would not prevent retail sale. We accepted full damage on 3 units at AED 4,561 each = AED 13,684 partial credit. The 2 units with minor cosmetic damage were declined as they remained merchantable per our assessment. Customer initially pushed back but accepted partial credit CN-2025-0189 after review. Finance Controller approval obtained. Analyst: Omar Al Rashidi."
+    "resolution_notes": "TechMart claimed 5 units of Logitech MX Master 3S Mouse were received with damaged retail packaging, submitted on 18 May 2026, within the 7-day MSA window. Photos reviewed showed 3 boxes with visible crushing, 2 boxes with minor scuffing that would not prevent retail sale. We accepted full damage on 3 units at AED 4,561 each = AED 13,684 partial credit. The 2 units with minor cosmetic damage were declined as they remained merchantable per our assessment. Customer initially pushed back but accepted partial credit CN-2025-0189 after review. Finance Controller approval obtained. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-005",
@@ -63,11 +63,11 @@
     "amount_aed": 69369.0,
     "dispute_type": "delivery_delay",
     "amount_disputed_aed": 6937.0,
-    "detected_at": "2025-12-09",
-    "resolved_at": "2025-12-18",
+    "detected_at": "2026-06-23",
+    "resolved_at": "2026-07-02",
     "resolution_type": "partial_credit",
     "resolution_amount_aed": 3469.0,
-    "resolution_notes": "Ahmed Khan disputed on 9 Dec 2025 citing delivery was 11 days late for a Samsung TV shipment promised for 28 Nov per PO-TM-2025-0502. Actual delivery date was 9 Dec. MSA Section 7.1 uses CIF Jebel Ali Incoterms \u2014 port-to-customer delivery is buyer's responsibility once goods clear port. Confirmed goods arrived at Jebel Ali on 30 Nov (2 days late from manufacturer), remaining 9 days delay was in TechMart's customs clearance. We accepted partial liability for the 2-day late arrival at port. Goodwill credit of AED 3,469 (5% of invoice) issued as CN-2025-0204. No precedent set \u2014 one-off goodwill only. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Ahmed Khan disputed on 23 Jun 2026 citing delivery was 11 days late for a Samsung TV shipment promised for 12 Jun per PO-TM-2025-0502. Actual delivery date was 23 Jun. MSA Section 7.1 uses CIF Jebel Ali Incoterms \u2014 port-to-customer delivery is buyer's responsibility once goods clear port. Confirmed goods arrived at Jebel Ali on 14 Jun (2 days late from manufacturer), remaining 9 days delay was in TechMart's customs clearance. We accepted partial liability for the 2-day late arrival at port. Goodwill credit of AED 3,469 (5% of invoice) issued as CN-2025-0204. No precedent set \u2014 one-off goodwill only. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-006",
@@ -77,11 +77,11 @@
     "amount_aed": 41685.0,
     "dispute_type": "quantity_mismatch",
     "amount_disputed_aed": 8337.0,
-    "detected_at": "2025-07-22",
-    "resolved_at": "2025-07-25",
+    "detected_at": "2026-02-03",
+    "resolved_at": "2026-02-06",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 8337.0,
-    "resolution_notes": "Dr. Riyad Sabbagh disputed on 22 Jul 2025 that invoice stated 1,000 boxes of 3-ply surgical masks but only 900 boxes were received. Delivery note signed for 1,000 boxes; however, our driver noted one carton was left behind at the warehouse. Warehouse CCTV confirmed 10 cartons of 100 boxes each were loaded but 9 arrived. We issued credit note CN-2025-0088 for 100 boxes x AED 83.37 = AED 8,337. Resolved within 3 business days per standard QM timeline. Analyst: Omar Al Rashidi."
+    "resolution_notes": "Dr. Riyad Sabbagh disputed on 3 Feb 2026 that invoice stated 1,000 boxes of 3-ply surgical masks but only 900 boxes were received. Delivery note signed for 1,000 boxes; however, our driver noted one carton was left behind at the warehouse. Warehouse CCTV confirmed 10 cartons of 100 boxes each were loaded but 9 arrived. We issued credit note CN-2025-0088 for 100 boxes x AED 83.37 = AED 8,337. Resolved within 3 business days per standard QM timeline. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-007",
@@ -91,11 +91,11 @@
     "amount_aed": 53270.0,
     "dispute_type": "damaged_goods",
     "amount_disputed_aed": 10654.0,
-    "detected_at": "2025-09-01",
-    "resolved_at": "2025-09-04",
+    "detected_at": "2026-03-16",
+    "resolved_at": "2026-03-19",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 10654.0,
-    "resolution_notes": "Aisha Khoury raised damaged goods claim 1 Sep 2025 for surgical gloves: 2 cartons of 50 boxes each arrived with water damage, rendering all 100 boxes unsaleable per medical supply standards. Notified within the 3-business-day MSA window. Supplier inspection confirmed water ingress during transport. Full credit for 100 boxes x AED 106.54 = AED 10,654. Credit note CN-2025-0131 issued 4 Sep 2025. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Aisha Khoury raised damaged goods claim 16 Mar 2026 for surgical gloves: 2 cartons of 50 boxes each arrived with water damage, rendering all 100 boxes unsaleable per medical supply standards. Notified within the 3-business-day MSA window. Supplier inspection confirmed water ingress during transport. Full credit for 100 boxes x AED 106.54 = AED 10,654. Credit note CN-2025-0131 issued 19 Mar 2026. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-008",
@@ -105,11 +105,11 @@
     "amount_aed": 36680.0,
     "dispute_type": "pricing_error",
     "amount_disputed_aed": 4400.0,
-    "detected_at": "2025-10-14",
-    "resolved_at": "2025-10-17",
+    "detected_at": "2026-04-28",
+    "resolved_at": "2026-05-01",
     "resolution_type": "invoice_correction",
     "resolution_amount_aed": 4400.0,
-    "resolution_notes": "Dr. Sabbagh flagged on 14 Oct 2025 that IV Fluid Bags were invoiced at AED 183.40 per case vs the agreed price of AED 161.40 per case in the H2 2025 price list. Quantity: 200 cases. Overcharge = AED 22 x 200 = AED 4,400. Confirmed: the pricing team had not updated the ERP following the quarterly review. Raised corrected invoice. Resolution in 3 days. Analyst: Omar Al Rashidi."
+    "resolution_notes": "Dr. Sabbagh flagged on 28 Apr 2026 that IV Fluid Bags were invoiced at AED 183.40 per case vs the agreed price of AED 161.40 per case in the H2 2025 price list. Quantity: 200 cases. Overcharge = AED 22 x 200 = AED 4,400. Confirmed: the pricing team had not updated the ERP following the quarterly review. Raised corrected invoice. Resolution in 3 days. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-009",
@@ -119,11 +119,11 @@
     "amount_aed": 41685.0,
     "dispute_type": "quantity_mismatch",
     "amount_disputed_aed": 4169.0,
-    "detected_at": "2025-12-03",
-    "resolved_at": "2025-12-11",
+    "detected_at": "2026-06-17",
+    "resolved_at": "2026-06-25",
     "resolution_type": "no_action",
     "resolution_amount_aed": 0.0,
-    "resolution_notes": "Aisha Khoury claimed 50 units of 10ml syringes were missing from a 1,000-unit order on 3 Dec 2025. We pulled packing records and independent counter records both showed 1,000 units packed and sealed. Our driver obtained a signed delivery note for the full 1,000 units. Customer's claim could not be substantiated. After sharing packing records and delivery note with Dr. Sabbagh, customer accepted no shortfall on 11 Dec 2025. No credit note issued. Dispute closed no-action. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Aisha Khoury claimed 50 units of 10ml syringes were missing from a 1,000-unit order on 17 Jun 2026. We pulled packing records and independent counter records both showed 1,000 units packed and sealed. Our driver obtained a signed delivery note for the full 1,000 units. Customer's claim could not be substantiated. After sharing packing records and delivery note with Dr. Sabbagh, customer accepted no shortfall on 25 Jun 2026. No credit note issued. Dispute closed no-action. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-010",
@@ -133,11 +133,11 @@
     "amount_aed": 147330.0,
     "dispute_type": "delivery_delay",
     "amount_disputed_aed": 14733.0,
-    "detected_at": "2025-06-18",
-    "resolved_at": "2025-06-30",
+    "detected_at": "2025-12-31",
+    "resolved_at": "2026-01-12",
     "resolution_type": "partial_credit",
     "resolution_amount_aed": 7367.0,
-    "resolution_notes": "Bilal Qureshi disputed on 18 Jun 2025 that cement delivery was 18 days late, causing project schedule delays on a site in Al Quoz. MSA Section 7.1 is FOB Dubai Port \u2014 once goods pass the port rail, risk passes to buyer. Port departure was on time; delay was at the Ras Al Khor yard, within buyer's custody. However, our logistics coordinator failed to notify Oasis of the delay within the required 48 hours, which is an internal SLA breach. Goodwill credit of 5% = AED 7,367 issued as CN-2025-0072. Finance Controller approval obtained. Analyst: Omar Al Rashidi."
+    "resolution_notes": "Bilal Qureshi disputed on 31 Dec 2025 that cement delivery was 18 days late, causing project schedule delays on a site in Al Quoz. MSA Section 7.1 is FOB Dubai Port \u2014 once goods pass the port rail, risk passes to buyer. Port departure was on time; delay was at the Ras Al Khor yard, within buyer's custody. However, our logistics coordinator failed to notify Oasis of the delay within the required 48 hours, which is an internal SLA breach. Goodwill credit of 5% = AED 7,367 issued as CN-2025-0072. Finance Controller approval obtained. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-011",
@@ -147,11 +147,11 @@
     "amount_aed": 140300.0,
     "dispute_type": "quantity_mismatch",
     "amount_disputed_aed": 28060.0,
-    "detected_at": "2025-08-25",
-    "resolved_at": "2025-09-04",
+    "detected_at": "2026-03-09",
+    "resolved_at": "2026-03-19",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 28060.0,
-    "resolution_notes": "Imran Hassan reported on 25 Aug 2025 that only 180 tonnes of steel rebar 12mm were delivered vs the 200 tonnes invoiced. Independent surveyor engaged at site confirmed 180 tonnes present. Our dispatch records showed a last-minute load reduction by the haulier. Credit note for 20 tonnes x AED 1,403 = AED 28,060 issued as CN-2025-0128. Finance Controller signed off. Haulier notified and warned against repeat. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Imran Hassan reported on 9 Mar 2026 that only 180 tonnes of steel rebar 12mm were delivered vs the 200 tonnes invoiced. Independent surveyor engaged at site confirmed 180 tonnes present. Our dispatch records showed a last-minute load reduction by the haulier. Credit note for 20 tonnes x AED 1,403 = AED 28,060 issued as CN-2025-0128. Finance Controller signed off. Haulier notified and warned against repeat. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-012",
@@ -161,11 +161,11 @@
     "amount_aed": 134700.0,
     "dispute_type": "damaged_goods",
     "amount_disputed_aed": 26940.0,
-    "detected_at": "2026-02-11",
-    "resolved_at": "2026-02-24",
+    "detected_at": "2026-08-26",
+    "resolved_at": "2026-09-08",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 26940.0,
-    "resolution_notes": "Bilal Qureshi raised DG claim 11 Feb 2026 for 300 bags of OPC cement with moisture damage, rendering them unworkable. Delivery date 28 Jan 2026 \u2014 claim submitted within the 14-business-day MSA window. Site surveyor confirmed moisture ingress from torn packaging. 300 bags x AED 89.80 = AED 26,940. Full credit note CN-2026-0031 issued 24 Feb 2026, CFO approval obtained given amount above AED 25,000 threshold. Analyst: Omar Al Rashidi."
+    "resolution_notes": "Bilal Qureshi raised DG claim 26 Aug 2026 for 300 bags of OPC cement with moisture damage, rendering them unworkable. Delivery date 12 Aug 2026 \u2014 claim submitted within the 14-business-day MSA window. Site surveyor confirmed moisture ingress from torn packaging. 300 bags x AED 89.80 = AED 26,940. Full credit note CN-2026-0031 issued 8 Sep 2026, CFO approval obtained given amount above AED 25,000 threshold. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-013",
@@ -175,11 +175,11 @@
     "amount_aed": 52020.0,
     "dispute_type": "delivery_delay",
     "amount_disputed_aed": 5202.0,
-    "detected_at": "2025-07-08",
-    "resolved_at": "2025-07-14",
+    "detected_at": "2026-01-20",
+    "resolved_at": "2026-01-26",
     "resolution_type": "partial_credit",
     "resolution_amount_aed": 2601.0,
-    "resolution_notes": "Vivek Sharma disputed on 8 Jul 2025 that logistics pallets were delivered 6 days late, affecting their freight schedule. MSA Section 7.1 is FCA Jebel Ali \u2014 risk passed on collection. Our freight partner's handover record confirmed collection on time; the delay was with Nova's freight forwarder sub-contractor. Nevertheless, as a goodwill gesture for a loyal 2-year customer, we issued a 5% goodwill credit = AED 2,601 as CN-2025-0081. Finance Controller approved. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Vivek Sharma disputed on 20 Jan 2026 that logistics pallets were delivered 6 days late, affecting their freight schedule. MSA Section 7.1 is FCA Jebel Ali \u2014 risk passed on collection. Our freight partner's handover record confirmed collection on time; the delay was with Nova's freight forwarder sub-contractor. Nevertheless, as a goodwill gesture for a loyal 2-year customer, we issued a 5% goodwill credit = AED 2,601 as CN-2025-0081. Finance Controller approved. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-014",
@@ -189,11 +189,11 @@
     "amount_aed": 61740.0,
     "dispute_type": "pricing_error",
     "amount_disputed_aed": 6174.0,
-    "detected_at": "2025-09-22",
-    "resolved_at": "2025-09-25",
+    "detected_at": "2026-04-06",
+    "resolved_at": "2026-04-09",
     "resolution_type": "invoice_correction",
     "resolution_amount_aed": 6174.0,
-    "resolution_notes": "Marco Russo identified on 22 Sep 2025 that bonded warehousing charge on INV-2026-0100 was at AED 1,500/month rate, but their MSA schedule showed AED 1,400/month for contracted storage above 500 cubic metres. Shipment was 620 cubic metres qualifying for the contracted rate. Overcharge: AED 100/month x 2 months x 30.87 billing units = AED 6,174. Corrected invoice raised same day. Analyst: Omar Al Rashidi."
+    "resolution_notes": "Marco Russo identified on 6 Apr 2026 that bonded warehousing charge on INV-2026-0100 was at AED 1,500/month rate, but their MSA schedule showed AED 1,400/month for contracted storage above 500 cubic metres. Shipment was 620 cubic metres qualifying for the contracted rate. Overcharge: AED 100/month x 2 months x 30.87 billing units = AED 6,174. Corrected invoice raised same day. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-015",
@@ -203,11 +203,11 @@
     "amount_aed": 70200.0,
     "dispute_type": "service_quality",
     "amount_disputed_aed": 14040.0,
-    "detected_at": "2025-11-17",
-    "resolved_at": "2025-12-01",
+    "detected_at": "2026-06-01",
+    "resolved_at": "2026-06-15",
     "resolution_type": "partial_credit",
     "resolution_amount_aed": 7020.0,
-    "resolution_notes": "Vivek Sharma raised service quality dispute on 17 Nov 2025 regarding air freight handling \u2014 cargo arrived with improper temperature documentation, causing a 12-hour customs hold and additional cold-chain re-certification cost to Nova. We investigated with our air freight sub-agent. Documentation failure was confirmed on our sub-agent's part. However, re-certification costs were Nova's to bear under the FCA terms. We offered a 10% goodwill credit = AED 7,020 as CN-2025-0201 after negotiation, accepted by customer on 1 Dec 2025. CFO verbal approval (followed by email); formal sign-off obtained 2 Dec. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Vivek Sharma raised service quality dispute on 1 Jun 2026 regarding air freight handling \u2014 cargo arrived with improper temperature documentation, causing a 12-hour customs hold and additional cold-chain re-certification cost to Nova. We investigated with our air freight sub-agent. Documentation failure was confirmed on our sub-agent's part. However, re-certification costs were Nova's to bear under the FCA terms. We offered a 10% goodwill credit = AED 7,020 as CN-2025-0201 after negotiation, accepted by customer on 15 Jun 2026. CFO verbal approval (followed by email); formal sign-off obtained 16 Jun. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-016",
@@ -217,11 +217,11 @@
     "amount_aed": 109150.0,
     "dispute_type": "pricing_error",
     "amount_disputed_aed": 12800.0,
-    "detected_at": "2025-08-14",
-    "resolved_at": "2025-08-17",
+    "detected_at": "2026-02-26",
+    "resolved_at": "2026-03-01",
     "resolution_type": "invoice_correction",
     "resolution_amount_aed": 12800.0,
-    "resolution_notes": "Yusuf Sheikh flagged on 14 Aug 2025 that hydraulic pump HP-450-XR was billed at AED 4,800 each vs the agreed AED 4,160 per the Sharjah Free Zone pricing schedule. Quantity: 20 units. Overcharge = AED 640 x 20 = AED 12,800. Confirmed our sales team had applied the standard retail rate rather than the contracted free zone rate. Corrected invoice raised within 3 business days. Analyst: Omar Al Rashidi."
+    "resolution_notes": "Yusuf Sheikh flagged on 26 Feb 2026 that hydraulic pump HP-450-XR was billed at AED 4,800 each vs the agreed AED 4,160 per the Sharjah Free Zone pricing schedule. Quantity: 20 units. Overcharge = AED 640 x 20 = AED 12,800. Confirmed our sales team had applied the standard retail rate rather than the contracted free zone rate. Corrected invoice raised within 3 business days. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-017",
@@ -231,11 +231,11 @@
     "amount_aed": 104510.0,
     "dispute_type": "damaged_goods",
     "amount_disputed_aed": 20902.0,
-    "detected_at": "2025-10-30",
-    "resolved_at": "2025-11-08",
+    "detected_at": "2026-05-14",
+    "resolved_at": "2026-05-23",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 20902.0,
-    "resolution_notes": "Tariq Bin Saeed reported on 30 Oct 2025 that a batch of 24 industrial bearing sets arrived with packaging crush damage; bearings themselves showed rust contamination. Delivery 24 Oct 2025; claim within 5-business-day window. Photos and independent inspection confirmed product contamination. Full credit for 24 sets x AED 870.92 = AED 20,902. CN-2025-0181 issued 8 Nov 2025. Finance Controller approval obtained. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Tariq Bin Saeed reported on 14 May 2026 that a batch of 24 industrial bearing sets arrived with packaging crush damage; bearings themselves showed rust contamination. Delivery 8 May 2026; claim within 5-business-day window. Photos and independent inspection confirmed product contamination. Full credit for 24 sets x AED 870.92 = AED 20,902. CN-2025-0181 issued 23 May 2026. Finance Controller approval obtained. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-018",
@@ -245,11 +245,11 @@
     "amount_aed": 74300.0,
     "dispute_type": "quantity_mismatch",
     "amount_disputed_aed": 9288.0,
-    "detected_at": "2025-09-05",
-    "resolved_at": "2025-09-10",
+    "detected_at": "2026-03-20",
+    "resolved_at": "2026-03-25",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 9288.0,
-    "resolution_notes": "Ravi Patel reported on 5 Sep 2025 that 8 units of Basmati Rice 25kg sack were short on a 200-unit order. Signed delivery note showed 200 units. Driver log confirmed load was 200 units, but warehouse unload count at Gulf Stars showed 192. Camera footage inconclusive. Given the modest amount and strong relationship, we accepted the claim and issued CN-2025-0134 for 8 x AED 1,161 = AED 9,288. Finance Controller approved. Analyst: Omar Al Rashidi."
+    "resolution_notes": "Ravi Patel reported on 20 Mar 2026 that 8 units of Basmati Rice 25kg sack were short on a 200-unit order. Signed delivery note showed 200 units. Driver log confirmed load was 200 units, but warehouse unload count at Gulf Stars showed 192. Camera footage inconclusive. Given the modest amount and strong relationship, we accepted the claim and issued CN-2025-0134 for 8 x AED 1,161 = AED 9,288. Finance Controller approved. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-019",
@@ -259,11 +259,11 @@
     "amount_aed": 76940.0,
     "dispute_type": "pricing_error",
     "amount_disputed_aed": 3847.0,
-    "detected_at": "2025-11-20",
-    "resolved_at": "2025-11-22",
+    "detected_at": "2026-06-04",
+    "resolved_at": "2026-06-06",
     "resolution_type": "invoice_correction",
     "resolution_amount_aed": 3847.0,
-    "resolution_notes": "Sanjay Mehta contacted on 20 Nov 2025 noting a 5% early-payment discount had been agreed for settlement within 15 days but was not reflected on INV-2026-0022. Payment had been made within 14 days. Sales Director confirmed the discount was verbally agreed on 10 Nov 2025. Credit memo CM-2025-0198 issued for AED 3,847 (5% of invoice). Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Sanjay Mehta contacted on 4 Jun 2026 noting a 5% early-payment discount had been agreed for settlement within 15 days but was not reflected on INV-2026-0022. Payment had been made within 14 days. Sales Director confirmed the discount was verbally agreed on 25 May 2026. Credit memo CM-2025-0198 issued for AED 3,847 (5% of invoice). Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-020",
@@ -273,11 +273,11 @@
     "amount_aed": 108000.0,
     "dispute_type": "damaged_goods",
     "amount_disputed_aed": 21600.0,
-    "detected_at": "2025-08-02",
-    "resolved_at": "2025-08-09",
+    "detected_at": "2026-02-14",
+    "resolved_at": "2026-02-21",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 21600.0,
-    "resolution_notes": "Fatima Al Suwaidi raised DG claim 2 Aug 2025 for 60 women's abayas with ink staining from adjacent packaging. Delivery 27 Jul 2025; claim within 7-day MSA window. Photographs confirmed staining across 60 garments. Full credit: 60 x AED 360 = AED 21,600. CN-2025-0097 issued 9 Aug 2025. Analyst: Omar Al Rashidi."
+    "resolution_notes": "Fatima Al Suwaidi raised DG claim 14 Feb 2026 for 60 women's abayas with ink staining from adjacent packaging. Delivery 8 Feb 2026; claim within 7-day MSA window. Photographs confirmed staining across 60 garments. Full credit: 60 x AED 360 = AED 21,600. CN-2025-0097 issued 21 Feb 2026. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-021",
@@ -287,11 +287,11 @@
     "amount_aed": 499800.0,
     "dispute_type": "pricing_error",
     "amount_disputed_aed": 24990.0,
-    "detected_at": "2025-10-07",
-    "resolved_at": "2025-10-11",
+    "detected_at": "2026-04-21",
+    "resolved_at": "2026-04-25",
     "resolution_type": "invoice_correction",
     "resolution_amount_aed": 24990.0,
-    "resolution_notes": "Hassan Mubarak flagged on 7 Oct 2025 that the Q4 2025 seasonal collection was invoiced at standard rate; the volume-based 5% rebate for orders above AED 450,000 in a quarter had not been applied, per Schedule B of their MSA. Rebate = 5% x AED 499,800 = AED 24,990. Confirmed with Sales Director \u2014 rebate was earned and not applied. Credit note CN-2025-0162 issued 11 Oct 2025. Given the amount Finance Controller approval obtained. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Hassan Mubarak flagged on 21 Apr 2026 that the Q2 2026 seasonal collection was invoiced at standard rate; the volume-based 5% rebate for orders above AED 450,000 in a quarter had not been applied, per Schedule B of their MSA. Rebate = 5% x AED 499,800 = AED 24,990. Confirmed with Sales Director \u2014 rebate was earned and not applied. Credit note CN-2025-0162 issued 25 Apr 2026. Given the amount Finance Controller approval obtained. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-022",
@@ -301,11 +301,11 @@
     "amount_aed": 137315.0,
     "dispute_type": "quantity_mismatch",
     "amount_disputed_aed": 6866.0,
-    "detected_at": "2025-07-15",
-    "resolved_at": "2025-07-18",
+    "detected_at": "2026-01-27",
+    "resolved_at": "2026-01-30",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 6866.0,
-    "resolution_notes": "Layla Mansour reported on 15 Jul 2025 that 5 cartons of 12 x 1L extra-virgin olive oil were missing from an 80-carton order. Delivery note was signed for 80 cartons; however, warehouse count showed 75. Packing video confirmed 80 cartons loaded. Items appear lost in transit by third-party haulier. Credit note for 5 cartons x AED 1,373.20 = AED 6,866. CN-2025-0083 issued. Haulier advised to investigate. Analyst: Omar Al Rashidi."
+    "resolution_notes": "Layla Mansour reported on 27 Jan 2026 that 5 cartons of 12 x 1L extra-virgin olive oil were missing from an 80-carton order. Delivery note was signed for 80 cartons; however, warehouse count showed 75. Packing video confirmed 80 cartons loaded. Items appear lost in transit by third-party haulier. Credit note for 5 cartons x AED 1,373.20 = AED 6,866. CN-2025-0083 issued. Haulier advised to investigate. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-023",
@@ -315,11 +315,11 @@
     "amount_aed": 142076.0,
     "dispute_type": "damaged_goods",
     "amount_disputed_aed": 8525.0,
-    "detected_at": "2025-09-29",
-    "resolved_at": "2025-10-02",
+    "detected_at": "2026-04-13",
+    "resolved_at": "2026-04-16",
     "resolution_type": "credit_note",
     "resolution_amount_aed": 8525.0,
-    "resolution_notes": "Mohammed Al Hashimi raised DG claim 29 Sep 2025 for 25 cases of frozen chicken that arrived partially thawed, temperature log showing 6 hours outside the cold chain. Delivery 26 Sep 2025; claim within 3-business-day MSA window. Temperature excursion confirmed by our reefer truck log \u2014 compressor fault. Full credit: 25 cases x AED 341 = AED 8,525. CN-2025-0153 issued 2 Oct. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Mohammed Al Hashimi raised DG claim 13 Apr 2026 for 25 cases of frozen chicken that arrived partially thawed, temperature log showing 6 hours outside the cold chain. Delivery 10 Apr 2026; claim within 3-business-day MSA window. Temperature excursion confirmed by our reefer truck log \u2014 compressor fault. Full credit: 25 cases x AED 341 = AED 8,525. CN-2025-0153 issued 16 Apr. Analyst: Fatima Al Mansouri."
   },
   {
     "id": "D-024",
@@ -329,11 +329,11 @@
     "amount_aed": 368560.0,
     "dispute_type": "pricing_error",
     "amount_disputed_aed": 18428.0,
-    "detected_at": "2025-10-22",
-    "resolved_at": "2025-10-28",
+    "detected_at": "2026-05-06",
+    "resolved_at": "2026-05-12",
     "resolution_type": "invoice_correction",
     "resolution_amount_aed": 18428.0,
-    "resolution_notes": "James Walsh raised on 22 Oct 2025 that the group's contracted rate for premium bath towels (AED 56.20/unit) had been invoiced at AED 59.40/unit \u2014 the standard non-contract rate. Quantity: 5,760 units. Overcharge: AED 3.20 x 5,760 = AED 18,432 (slight rounding in invoice: AED 18,428 confirmed via itemised reconciliation). Our pricing team confirmed the contracted rate was not properly loaded into ERP for the Abu Dhabi Hospitality account. Corrected invoice issued 28 Oct 2025. Finance Controller notified \u2014 below AED 25K Analyst authority but flagged due to customer size and relationship importance. Analyst: Omar Al Rashidi."
+    "resolution_notes": "James Walsh raised on 6 May 2026 that the group's contracted rate for premium bath towels (AED 56.20/unit) had been invoiced at AED 59.40/unit \u2014 the standard non-contract rate. Quantity: 5,760 units. Overcharge: AED 3.20 x 5,760 = AED 18,432 (slight rounding in invoice: AED 18,428 confirmed via itemised reconciliation). Our pricing team confirmed the contracted rate was not properly loaded into ERP for the Abu Dhabi Hospitality account. Corrected invoice issued 12 May 2026. Finance Controller notified \u2014 below AED 25K Analyst authority but flagged due to customer size and relationship importance. Analyst: Omar Al Rashidi."
   },
   {
     "id": "D-025",
@@ -343,10 +343,10 @@
     "amount_aed": 465000.0,
     "dispute_type": "service_quality",
     "amount_disputed_aed": 46500.0,
-    "detected_at": "2025-11-10",
-    "resolved_at": "2025-11-25",
+    "detected_at": "2026-05-25",
+    "resolved_at": "2026-06-09",
     "resolution_type": "partial_credit",
     "resolution_amount_aed": 23250.0,
-    "resolution_notes": "Khalid Al Mansoori (Group CFO) raised a service quality dispute on 10 Nov 2025 regarding the Q3 group procurement service: the agreed monthly category analysis report was not delivered for August and September 2025, yet the quarterly fee of AED 465,000 was invoiced in full. He requested a 20% credit for the two missed months (2/3 x 30% service component = 20% of invoice). After internal review, our commercial team confirmed the August report was delivered late (12 days) and the September report was not delivered due to an analyst oversight. We negotiated a 5% goodwill credit = AED 23,250 rather than the 20% requested, reflecting that August was late but not absent. Sara Al Falasi (Group Treasurer) accepted after escalation to our CFO. CN-2025-0197 issued 25 Nov 2025. CFO approval obtained. Analyst: Fatima Al Mansouri."
+    "resolution_notes": "Khalid Al Mansoori (Group CFO) raised a service quality dispute on 25 May 2026 regarding the Q3 group procurement service: the agreed monthly category analysis report was not delivered for August and March 2026, yet the quarterly fee of AED 465,000 was invoiced in full. He requested a 20% credit for the two missed months (2/3 x 30% service component = 20% of invoice). After internal review, our commercial team confirmed the August report was delivered late (12 days) and the September report was not delivered due to an analyst oversight. We negotiated a 5% goodwill credit = AED 23,250 rather than the 20% requested, reflecting that August was late but not absent. Sara Al Falasi (Group Treasurer) accepted after escalation to our CFO. CN-2025-0197 issued 9 Jun 2026. CFO approval obtained. Analyst: Fatima Al Mansouri."
   }
 ]

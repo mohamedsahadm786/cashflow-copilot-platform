@@ -165,7 +165,7 @@ Legend: ✍️ = you write the first draft · 🧪 = test(s) · 📌 = proof · 
 #### 0.4 Data repair, part 1
 1. Recheck that "Rimalcrest Distribution LLC" is still not a real company (UAE registers + the web).
 2. ✍️ Write `corpus/tools/rename_tenant.py`: replace the seller name everywhere (CSV, JSON, SQL, Python seed scripts; the PDFs need regenerating or a note).
-3. ✍️ Re-date everything relative to `AS_OF_DATE` (keep the gaps between dates; shift the dates).
+3. Re-date everything relative to `AS_OF_DATE` (keep the gaps between dates; shift the dates by **whole weeks** so weekdays stay true). *Done in 0.4 by `corpus/tools/redate.py`; written by Claude as tooling, explained to the user.*
 4. Create `corpus/master_data.json`: tenant, customers (with aliases, TRNs, parents), contacts, payment terms. **The single source** the other corpus files must agree with.
 5. Write a diff report (what changed, counts).
 6. 📌 The script + the report in `docs/BUILD_LOG.md`.

@@ -62,6 +62,9 @@ CRM_ERP_Application/
 ├── data/                        ← lakehouse: dbt project (dbt-duckdb), Iceberg sink config
 ├── training/                    ← bilingual fine-tune notebook + benchmark (GPU only, never laptop)
 ├── corpus/                      ← demo data (fixed and extended in M0; never regenerate wholesale)
+│   ├── CORPUS.json              ← "today" in the data + tenant name
+│   ├── master_data.json         ← customers + contacts: the single source of truth
+│   └── tools/                   ← rename_tenant.py, redate.py, build_master_data.py (+ tests); `make corpus-repair`
 │
 ├── deploy/
 │   ├── compose/                 ← docker-compose.yml + profiles (laptop)

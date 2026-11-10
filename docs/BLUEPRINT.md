@@ -50,7 +50,7 @@
 | Thing | Convention | Example |
 |---|---|---|
 | Python package | `cashflow` (under `backend/src/cashflow/`) | `cashflow.cash.rules` |
-| Demo tenant | **Rimalcrest Distribution LLC** (slug `rimalcrest`), chosen 10 Nov 2026. A web search found no UAE company by that name, while "Zayan" clashed with real Dubai traders. The corpus still says "Al Futtaim Distribution LLC" and **must be renamed** in phase 0.4. *(The lessons in `docs/learn/` still say "Zayan"; they're internal teaching material and can stay as they are.)* | — |
+| Demo tenant | **Rimalcrest Distribution LLC** (slug `rimalcrest`), chosen 10 Nov 2026. A web search found no UAE company by that name, while "Zayan" clashed with real Dubai traders. The corpus was renamed from a real group's name in phase 0.4 (`corpus/tools/rename_tenant.py`). *(The lessons in `docs/learn/` still say "Zayan"; they're internal teaching material and can stay as they are.)* | — |
 | Tenant slug | lowercase, `[a-z0-9-]{3,30}`, **never changes** (it is inside workflow IDs and storage keys) | `rimalcrest` |
 | Primary keys | UUID, generated in Python | `0193…` |
 | Money | `NUMERIC(18,2)` + `currency CHAR(3)`. **Never float.** | `12600.00 AED` |
@@ -137,7 +137,7 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST` | | gateway |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://localhost:4317` | all |
 | `CORS_ORIGINS` | `http://localhost:5173` | api |
-| `AS_OF_DATE` | `2026-11-09` | demo data and tests ("today" for the corpus) |
+| `AS_OF_DATE` | `2026-11-10` | demo data and tests ("today" for the corpus; must equal `corpus/CORPUS.json`) |
 | `LOG_LEVEL` | `INFO` | all |
 
 Rule: **no setting has a secret default.** A missing secret makes the process fail at start with a clear message.
