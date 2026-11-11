@@ -70,7 +70,7 @@
 Note: `make` is at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ezwinports.make_…\bin`; it's on the user PATH for **new** terminals.
 
 ## Open threads (things half-done or promised)
-- **Create AI Agents Championship (Dubai)**: **user already registered**; entering Cashflow Copilot in **Best Business AI Agent**; M3 = the competition prototype. Waiting on the user for the official guidelines (deadline, deck/video rules). Check IP terms + employment contract first. Notes: docs/discovery/create-ai-agents-championship.md
+- **Create AI Agents Championship (Dubai)**: **user already registered**; entering Cashflow Copilot in **Best Business AI Agent**; M3 = the competition prototype. Waiting on the user for the official guidelines (deadline, deck/video rules). Check IP terms + employment contract first. Notes: docs/competition/
 - The user reads lessons 06–12 in parallel with building (optional; can be folded into each phase).
 - Before the employer GPU server is used (phase 8.2a): get a written "yes" from the employer.
 - Track B1 (controller interview script) hasn't started.

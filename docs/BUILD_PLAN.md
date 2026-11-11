@@ -146,7 +146,7 @@ These run alongside the build. Research H: Gulf hiring runs on networks, and ext
 | B5 | Attend AI Tinkerers Dubai / AI Salon (DIFC) / 24six9. Demo once M3 is done | Ongoing | Network, referrals |
 | B6 | One article per milestone (M1, M3, M4, M5, M6, M8) on LinkedIn and a blog | Ongoing | Visibility |
 | B7 | Optional certification: Azure AI-102/AI-103 (the most-named certs in UAE AI posts) | After M4 | Certificate |
-| B9 | **Create AI Agents Championship (Dubai)**: Best Business AI Agent category. Prototype (M2+M3), pitch deck, demo video. Check IP terms + employment contract first | Register by ~Dec 2026; final May 2027 | docs/discovery/create-ai-agents-championship.md |
+| B9 | **Create AI Agents Championship (Dubai)**: Best Business AI Agent category. Prototype (M2+M3), pitch deck, demo video. Check IP terms + employment contract first | Register by ~Dec 2026; final May 2027 | docs/competition/ |
 | B8 | Applications: CV top line "Dubai-based, available immediately"; target free-zone firms, AI startups, consultancy FDE units, G42 ecosystem; check non-tech companies' careers pages | From M3 | Interviews |
 
 **Never present this project as employment.** Present it as an independent product build with design-partner validation.

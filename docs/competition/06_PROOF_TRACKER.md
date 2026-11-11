@@ -1,0 +1,21 @@
+# Proof tracker: every claim → the evidence behind it
+
+A claim may appear in the deck, video or Q&A **only** when its row says ✅. Updated after every phase.
+
+| Claim | Proof | Status | Phase / source |
+|---|---|---|---|
+| Built on the UAE e-invoicing standard (PINT AE / Peppol) | Spec research + 10 PINT AE sample invoices with MLS replies | ✅ | 0.3, 0.5b (`docs/discovery/pint-ae-notes.md`, `corpus/einvoices/`) |
+| E-invoicing doesn't confirm payment; bank matching is needed | The two Peppol status layers, documented with sources | ✅ | 0.3 |
+| Handles real UAE bank formats | MT940, camt.053 and UAE CSV exports in the demo data | ✅ data / ⬜ parser | 0.5b / 1.7 |
+| Arabic and English | 20 Arabic/bilingual emails in the demo data | ✅ data / ⬜ agent | 0.5b / 3.x |
+| Realistic, consistent demo data | 2,900 automated cross-file checks, 0 errors, in CI | ✅ | 0.5 |
+| Engineering quality | CI on every change, strict types, secret scanning, build log | ✅ | 0.1–0.2 |
+| Tenant data isolation enforced by the database | RLS isolation test | ⬜ | 1.3 |
+| Approval limits + maker–checker | Role-boundary tests | ⬜ | 1.4 |
+| Tamper-evident audit trail | Tamper test | ⬜ | 1.5 |
+| Auto-applies only at ≥ 99% precision | `evals/cash` report | ⬜ | 1.8 / 2.4 |
+| AI matching recall improvement | Eval before/after | ⬜ | 2.4 |
+| Prompt-injection resistant | promptfoo red-team suite: 0 successful attacks (English + Arabic) | ⬜ | 3.8 |
+| Dispute agent cites contract clauses | `evals/disputes` + demo | ⬜ | 3.6 |
+| UAE data residency | Gateway routing tests ("never leaves its tier") | ⬜ | 2.1 / 8.1 |
+| Time saved for an AR team | **Only** from a design partner or a timed demo; otherwise "target" | ⬜ | Track B |
