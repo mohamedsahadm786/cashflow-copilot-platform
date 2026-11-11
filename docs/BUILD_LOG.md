@@ -458,6 +458,10 @@ Other checks:
 4. **A mutant survived** (see the proof). Removing the ContextVar reset broke no test. The concurrent-requests test can't see it, because each asyncio task copies the context. The real risk is a worker handling many jobs in **one** task, where job 2 would log job 1's tenant_id.
    Fix: `test_log_context.py` (sequential jobs in one task, nesting, reset on exception, read-only fields). The same mutant now fails 4 tests.
 5. Uvicorn adds a `color_message` field (terminal colour codes) to its records. Excluded from the JSON.
+6. Symptom: the pre-commit **gitleaks** hook blocked the commit: `generic-api-key` in `tests/conftest.py`.
+   Cause: the fake `LOCAL_MASTER_KEY` in the test fixtures was random-looking base64 (entropy 4.6), which is exactly what a real key looks like.
+   Fix: made the value obviously fake (`base64(bytes(32))`, 32 zero bytes) instead of adding an allowlist entry, which would weaken the scanner for everyone.
+   Lesson: test secrets should *look* fake, not just *be* fake.
 
 **Proof** (`make api` against the `core` stack, 11 Nov 2026):
 ```
