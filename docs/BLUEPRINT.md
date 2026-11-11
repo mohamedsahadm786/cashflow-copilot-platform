@@ -71,7 +71,7 @@
 ### 2.1 Our processes (one codebase, one Docker image, different start commands)
 | Process | Start command (planned) | Does | Talks to |
 |---|---|---|---|
-| `api` | `uvicorn cashflow.main:app` | REST, SSE, webhooks, auth | Postgres, Redis, Temporal (start workflows only), S3 |
+| `api` | `uvicorn --factory cashflow.main:create_app` (laptop: `make api`) | REST, SSE, webhooks, auth | Postgres, Redis, Temporal (start workflows only), S3 |
 | `mcp` | `python -m cashflow.mcp` | MCP server for AI assistants | `api` logic in-process (same code), Postgres |
 | `worker-workflows` | `python -m cashflow.workflows.worker --queues wf,io` | Runs workflow code and I/O activities | Temporal, Postgres, S3, connectors |
 | `worker-agents` | `python -m cashflow.workflows.worker --queues llm` | Runs activities that call the LLM gateway | Temporal, Postgres, gateway → providers |
@@ -581,7 +581,7 @@ on error: retry 3× with backoff → DLQ / dead
 | `POST /webhooks/asp` | ASP | **HMAC-SHA256** over the raw body + timestamp (reject if older than 5 min) |
 | `POST /webhooks/odoo` | Odoo | Shared-secret HMAC; starts `ErpSync` early |
 | `GET /healthz` | public | Process alive |
-| `GET /readyz` | public | Postgres, Redis, Temporal (and Kafka when enabled) reachable |
+| `GET /readyz` | public | Postgres and Redis reachable (2 s timeout each; 503 problem+json names the failing check). Temporal joins in 2.3 and Kafka in 7.x, when the API starts using them |
 
 ### 11.3 Idempotency-Key, step by step
 1. The app creates a random key per user action (one click = one key; a retry reuses it).
@@ -763,10 +763,11 @@ Buckets: block public access, server-side encryption (KMS), versioning on backup
  "status": 403, "detail": "78,500.00 AED > 25,000.00 AED for analyst",
  "trace_id": "4bf9…"}
 ```
-Never leak SQL, stack traces or other tenants' data in an error.
+Never leak SQL, stack traces or other tenants' data in an error. Plain HTTP errors use `"type": "about:blank"`; a 422 lists `errors[]` with `loc`, `msg`, `type` only (never the rejected input). An unhandled exception becomes a bare 500 with only `trace_id`; the stack trace goes to the log.
 
 ### 18.2 Logs (JSON lines, one per event)
-Fields: `ts`, `level`, `msg`, `service`, `trace_id`, `span_id`, `tenant_id`, `user_id`, `workflow_id`, `event_id`.
+Fields: `ts`, `level`, `msg`, `service`, `logger`, `trace_id`, `span_id`, `request_id`, `tenant_id`, `user_id`, `workflow_id`, `event_id`, plus the event's own fields. The access line (`msg: "request"`) has `method`, `path` (never the query string), `status`, `duration_ms`.
+`trace_id` continues a valid incoming W3C `traceparent`; `X-Request-ID` is accepted only if it matches `[A-Za-z0-9._-]{1,128}` (log injection) and is echoed on every response.
 **Never logged:** passwords, tokens, secrets, email bodies, full bank account numbers (mask all but the last 4).
 
 ### 18.3 Traces

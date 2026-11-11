@@ -1,0 +1,147 @@
+"""All settings, read from the environment (docs/BLUEPRINT.md section 3).
+
+Rules:
+- No setting has a secret default. A missing secret stops the process at start with one clear
+  message that lists every problem (see `load_settings`).
+- Secrets are `SecretStr`, so they never show up in logs, reprs or tracebacks.
+- Provider and SSO keys are optional: empty means "that integration is off". The code that
+  uses one (LLM gateway, OIDC login) refuses to run without its key.
+- On the laptop the values come from the repo-root `.env`; in the cloud from Secrets Manager /
+  Key Vault through External Secrets (plain environment variables, no file).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import sys
+from enum import StrEnum
+from pathlib import Path
+from typing import Annotated, Self
+
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sqlalchemy.engine import make_url
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+# Roles that must never be used by the running application (BLUEPRINT §4.1).
+FORBIDDEN_APP_DB_USERS = frozenset({"postgres", "cashflow_migrator", "cashflow_debezium"})
+
+
+class AppEnv(StrEnum):
+    DEV = "dev"
+    TEST = "test"
+    PROD = "prod"
+
+
+class EventsBackend(StrEnum):
+    POSTGRES = "postgres"
+    KAFKA = "kafka"
+
+
+class LlmMode(StrEnum):
+    REPLAY = "replay"
+    RECORD = "record"
+    LIVE = "live"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=REPO_ROOT / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",  # .env also holds Compose-only values (POSTGRES_PASSWORD, ...)
+        env_ignore_empty=True,  # `KEY=` in .env means "not set", not "the empty string"
+        frozen=True,
+    )
+
+    app_env: AppEnv = AppEnv.DEV
+    log_level: str = "INFO"
+    service_name: str = "api"
+    as_of_date: dt.date | None = None
+
+    # --- data stores (required: the API can't do anything without them)
+    database_url: SecretStr
+    database_migrator_url: SecretStr | None = None  # Alembic only; the API never uses it
+    redis_url: SecretStr
+    temporal_address: str = "localhost:7233"
+    temporal_namespace: str = "default"
+    s3_endpoint_url: str | None = None  # None = real AWS S3
+    s3_bucket: str
+    s3_access_key: SecretStr
+    s3_secret_key: SecretStr
+
+    # --- events
+    events_backend: EventsBackend = EventsBackend.POSTGRES
+    kafka_bootstrap_servers: str = "localhost:9092"
+
+    # --- auth (the key files themselves are created in phase 1.4)
+    jwt_private_key_path: Path = Path("var/keys/jwt.pem")
+    jwt_public_key_path: Path = Path("var/keys/jwt.pub")
+    jwt_issuer: str = "https://app.cashflow.local"
+    local_master_key: SecretStr | None = None  # LocalKms, dev/test only
+    kms_key_id: str | None = None  # cloud only
+    oidc_entra_client_id: str | None = None
+    oidc_entra_client_secret: SecretStr | None = None
+    oidc_google_client_id: str | None = None
+    oidc_google_client_secret: SecretStr | None = None
+
+    # --- LLM gateway
+    llm_mode: LlmMode = LlmMode.REPLAY
+    anthropic_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
+    azure_openai_endpoint: str | None = None
+    azure_openai_api_key: SecretStr | None = None
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_host: str | None = None
+
+    # --- observability and web
+    otel_exporter_otlp_endpoint: str | None = None
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_cors(cls, value: object) -> object:
+        """CORS_ORIGINS is a comma-separated list in the environment."""
+        if isinstance(value, str):
+            return [o.strip() for o in value.split(",") if o.strip()]
+        return value
+
+    @model_validator(mode="after")
+    def _check_rules(self) -> Self:
+        problems: list[str] = []
+        url = make_url(self.database_url.get_secret_value())
+        if url.username in FORBIDDEN_APP_DB_USERS:
+            problems.append(
+                f"DATABASE_URL uses the role '{url.username}'. The app must use cashflow_app "
+                "(no BYPASSRLS), or row-level security would not protect tenants"
+            )
+        if not url.password:
+            problems.append("DATABASE_URL has no password")
+        if self.app_env is AppEnv.PROD:
+            if self.local_master_key is not None:
+                problems.append("LOCAL_MASTER_KEY must not be set in prod (use KMS_KEY_ID)")
+            if self.kms_key_id is None:
+                problems.append("KMS_KEY_ID is required in prod")
+            if self.llm_mode is not LlmMode.LIVE:
+                problems.append("LLM_MODE must be 'live' in prod")
+        elif self.local_master_key is None:
+            problems.append("LOCAL_MASTER_KEY is required outside prod (run `make env`)")
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+
+def load_settings() -> Settings:
+    """Read the settings, or stop the process with a readable list of what's wrong.
+
+    Only names and reasons are printed, never values, so a secret can't leak into a log.
+    """
+    try:
+        return Settings()  # type: ignore[call-arg]  # required fields come from the environment
+    except ValidationError as exc:
+        lines = []
+        for err in exc.errors(include_input=False, include_url=False):
+            name = ".".join(str(p) for p in err["loc"]).upper() or "SETTINGS"
+            lines.append(f"  - {name}: {err['msg']}")
+        sys.exit("cashflow: invalid configuration, refusing to start:\n" + "\n".join(lines))

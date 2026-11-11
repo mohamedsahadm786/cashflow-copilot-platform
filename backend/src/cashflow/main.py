@@ -1,0 +1,100 @@
+"""The API process: an app factory, so tests can build an app with their own settings.
+
+Run it (repo root, `make up` first):
+    make api
+which is `uvicorn --factory cashflow.main:create_app --port 8000 --no-access-log`.
+
+A factory instead of a module-level `app = FastAPI()`: importing this module has no side
+effects, and nothing reads the environment until the app is really built.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from redis.asyncio import Redis
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+
+from cashflow import __version__
+from cashflow.api import health
+from cashflow.api.health import ReadinessCheck
+from cashflow.api.middleware import RequestContextMiddleware
+from cashflow.api.problems import install_problem_handlers
+from cashflow.config import AppEnv, Settings, load_settings
+from cashflow.observability.logs import configure_logging
+
+log = logging.getLogger(__name__)
+
+
+def default_readiness_checks(engine: AsyncEngine, redis: Redis) -> dict[str, ReadinessCheck]:
+    async def postgres() -> None:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+
+    async def redis_ping() -> None:
+        await redis.ping()
+
+    return {"postgres": postgres, "redis": redis_ping}
+
+
+def create_app(
+    settings: Settings | None = None,
+    readiness_checks: Mapping[str, ReadinessCheck] | None = None,
+) -> FastAPI:
+    """Build the API. Tests pass `settings` and fake `readiness_checks`."""
+    settings = settings or load_settings()
+    configure_logging(settings.log_level, settings.service_name)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # Clients are created here, not at import time, and closed on shutdown.
+        engine = create_async_engine(
+            settings.database_url.get_secret_value(),
+            pool_size=5,
+            max_overflow=5,
+            pool_pre_ping=True,
+            connect_args={"timeout": 5},
+        )
+        redis = Redis.from_url(
+            settings.redis_url.get_secret_value(), socket_connect_timeout=2, socket_timeout=2
+        )
+        app.state.engine, app.state.redis = engine, redis
+        app.state.readiness_checks = readiness_checks or default_readiness_checks(engine, redis)
+        log.info("api started", extra={"version": __version__, "env": settings.app_env.value})
+        try:
+            yield
+        finally:
+            await redis.aclose()
+            await engine.dispose()
+            log.info("api stopped")
+
+    app = FastAPI(
+        title="Cashflow Copilot API",
+        version=__version__,
+        lifespan=lifespan,
+        # The interactive docs are a dev convenience; prod serves only the OpenAPI JSON.
+        docs_url=None if settings.app_env is AppEnv.PROD else "/docs",
+        redoc_url=None,
+    )
+    app.state.settings = settings
+    install_problem_handlers(app)
+    app.include_router(health.router)
+
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
+            expose_headers=["X-Request-ID"],
+        )
+    # Added last = outermost: it wraps CORS and the routes, so every response and every
+    # log line (even a CORS rejection or a crash) carries the trace_id and request ID.
+    app.add_middleware(RequestContextMiddleware)
+    return app

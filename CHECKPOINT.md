@@ -18,12 +18,12 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | M0: Foundation and data repair: **✅ done** (next: M1 Core slice) |
-| **Current phase** | 0.6 Compose `core` profile: **✅ done** (run, proven, PR merged on green CI) |
-| **Last finished step** | Phase 0.6: `make up` → 4 services healthy (~123 MB idle), DB role negative tests on 5433, S3 round trip (BUILD_LOG #007) |
-| **Next step** | Phase **1.1 FastAPI skeleton** (BUILD_GUIDE 1.1; all boilerplate, so Claude writes it and explains): `git switch -c phase/1.1-fastapi` → pin FastAPI/uvicorn/pydantic-settings/asyncpg/redis (search current versions) → `config.py` (fail fast) → app factory, JSON logs + trace_id, request-ID middleware, problem+json → `/healthz`, `/readyz` (Postgres + Redis) → tests → `curl localhost:8000/readyz` proof. Needs `make up` first. |
+| **Current milestone** | M1: Core slice (M0 ✅) |
+| **Current phase** | 1.1 FastAPI skeleton: **✅ done** (PR merged on green CI) |
+| **Last finished step** | Phase 1.1: config (fail fast), JSON logs + trace_id, problem+json, `/healthz` + `/readyz`; 35 + 2 tests; mutation-tested (BUILD_LOG #008) |
+| **Next step** | Phase **1.2 Schema v1 (Alembic)**. ✍️ **The user drafts the SQLAlchemy models** (BLUEPRINT §5: tenants, users, approval_limits, refresh_tokens, customers, contacts, invoices, invoice_lines, bank_statements, bank_lines, payment_allocations, approvals, audit_log, outbox, inbox, idempotency_keys, ar_tasks); Claude first sets up Alembic + psycopg + the `db/` package and explains NUMERIC money and composite FKs, then reviews the draft. Also add Postgres as a CI service, so the migration up→down→up test runs in CI. `make up` first. |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 11 Nov 2026 (evening) |
+| **Last updated** | 11 Nov 2026 (night) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -47,7 +47,7 @@
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ⬜ · 1.2 ⬜ · 1.3 ⬜ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 ⬜ · 1.3 ⬜ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -59,13 +59,13 @@
 
 ## Inside the current phase
 ```
-0.6 step 1 ✅ docker-compose.yml core profile (Postgres 18 + pgvector 0.8.7 :5433, Redis 8.10.3, Temporal 1.10.0 dev, RustFS 1.0.5); healthchecks + mem_limit on all 4
-0.6 step 2 ✅ init script: cashflow DB, migrator + app roles (NOBYPASSRLS), vector + pg_trgm, default privileges
-0.6 step 3 ✅ make up → all healthy; fixed Temporal volume owner (root vs uid 1000) and the missing RustFS healthcheck
-0.6 step 4 ✅ proof: ps + docker stats (~123 MB idle), role negative tests, S3 round trip (BUILD_LOG #007)
-0.6 step 5 ✅ interview answer: healthchecks + profiles, DB roles (INTERVIEW_PREP)
+1.1 step 1 ✅ config.py: all §3 settings, SecretStr, fail fast with a full list, refuses privileged DB roles, prod rules
+1.1 step 2 ✅ app factory + lifespan; JSON logs (ContextVars) with trace_id/request_id; pure-ASGI request middleware; problem+json
+1.1 step 3 ✅ /healthz (nothing external) and /readyz (Postgres + Redis, 2 s timeouts, 503 names the check)
+1.1 step 4 ✅ 35 unit/API tests + 2 integration (make test-int); mutation test 5/5 caught
+1.1 step 5 ✅ proof: curl /readyz 200 → stop Redis → 503 in 10 ms → 200 (BUILD_LOG #008)
 ```
-**M0 DONE** (0.1–0.6). Phase 1.1 not started.
+Phase 1.2 not started. Run the API with `make api` (http://localhost:8000/docs).
 Note: `make` is at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ezwinports.make_…\bin`; it's on the user PATH for **new** terminals.
 
 ## Open threads (things half-done or promised)

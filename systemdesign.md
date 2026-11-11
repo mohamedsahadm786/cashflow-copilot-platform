@@ -223,7 +223,7 @@ Every suite reports cost per task and p50/p95 latency.
 - **REST** (OpenAPI 3.1): `/auth/*`, `/tenants/*`, `/connections/*`, `/invoices`, `/bank-lines`, `/allocations/{id}/approve`, `/disputes/{id}/approve`, `/messages/{id}/approve`, `/analytics/*`.
 - **SSE:** `/stream/queues` for live review queues and agent progress.
 - **Webhooks** (HMAC-verified, idempotent): `/webhooks/odoo`, `/webhooks/asp`, `/webhooks/gmail`, `/webhooks/m365`.
-- **Health:** `/healthz` (liveness), `/readyz` (Postgres, Redis, Temporal, Kafka when enabled).
+- **Health:** `/healthz` (liveness: checks nothing outside the process), `/readyz` (Postgres, Redis; Temporal from 2.3, Kafka when enabled).
 
 ## 10. Security
 - TLS everywhere.
