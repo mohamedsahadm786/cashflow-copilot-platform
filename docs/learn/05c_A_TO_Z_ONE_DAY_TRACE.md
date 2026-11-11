@@ -29,7 +29,7 @@
 | **`api` pods (FastAPI)** | Checks who you are, checks what you may do, reads and writes the DB, signals workflows | 1 process | 3+ pods |
 | **Postgres** | **The single source of truth.** All invoices, payments, approvals, outbox, inbox, audit | Docker, port 5433 | RDS (Multi-AZ) |
 | **Redis** | Fast scratchpad: rate-limit counters, live-update fan-out, short caches. **Never the truth** | Docker | ElastiCache or a pod |
-| **S3 / MinIO** | Files: bank statements, email bodies, contract PDFs | MinIO | S3 |
+| **S3** | Files: bank statements, email bodies, contract PDFs | RustFS, an S3-compatible store (MinIO stopped publishing images in 2025; ADR-022) | S3 |
 | **Temporal server** | Durable "to-do list with memory": remembers every workflow's progress, timers and retries | `temporal` dev server | Temporal on EKS (Helm) |
 | **`worker-workflows` / `worker-agents`** | Our code that does the steps Temporal hands out (parse files, match, call the AI, call Odoo) | 1 process | Pods scaled by KEDA |
 | **LLM gateway** (inside the workers) | The **only** door to AI models; picks the model by the tenant's residency tier | Same code | Same code |

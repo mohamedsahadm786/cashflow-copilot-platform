@@ -265,3 +265,20 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
 - **Must prove:** the core profile runs with the CRM switched off; a sales-hold case appears in the queue.
 - **Alternatives:** HubSpot free CRM (smaller UAE footprint), Odoo's built-in CRM module (same system as the ERP, so it proves nothing about a second connector), Dynamics 365 Sales (no free builder tier).
 - **Removal trigger:** if discovery (Track B) shows no target customer uses a CRM for AR-relevant data, keep the connector interface and drop the Salesforce implementation.
+
+## ADR-022: Laptop S3 storage is RustFS, not MinIO
+- **Status:** Accepted (11 Nov 2026, phase 0.6). Replaces "MinIO (dev)" in TOOLS.md and BLUEPRINT §2.2.
+- **Context:**
+  - MinIO stopped publishing community Docker images in October 2025 and moved the community edition to source-only.
+  - Its repository was later archived, and at least one reported CVE was left unpatched.
+  - Building our own MinIO image from an unmaintained source is the wrong default for a security-conscious product.
+- **Decision:**
+  - Run **RustFS** (`rustfs/rustfs`, Apache 2.0, 1.0.x) as the S3-compatible store in the Compose `core` profile, on the same ports as before (9000 API, 9001 console).
+  - The application talks **only the S3 API** (no vendor SDK features), so the laptop store, AWS S3 and Azure Blob (through its S3-compatible path or an adapter) are swappable.
+  - Production is unchanged: S3 in AWS me-central-1, Blob in Azure UAE North.
+- **Alternatives:**
+  - The Chainguard MinIO image: patched, but upstream is archived.
+  - SeaweedFS: mature, but needs an extra auth config for S3 keys.
+  - Garage: light, but needs a cluster-layout step on first start.
+  - LocalStack S3: heavier, and it emulates far more than we need.
+- **Removal trigger:** RustFS breaks an S3 call our code needs, or the project stops publishing images. Then switch to SeaweedFS; only the Compose service changes.

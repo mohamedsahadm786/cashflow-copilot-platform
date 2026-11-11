@@ -89,7 +89,7 @@ flowchart LR
 - **Silo model (BYOC).** The same Helm chart installs into a dedicated cluster and database in the customer's account.
 - **Every other store is tenant-scoped too:**
   - Redis keys: `t:{tenant}:…`
-  - S3/MinIO prefixes: `tenants/{tenant}/…`
+  - S3 (RustFS on the laptop) prefixes: `tenants/{tenant}/…`
   - Kafka: `tenant_id` in the event envelope and headers
   - Temporal: workflow IDs prefixed with the tenant, and search attributes
   - Langfuse: tenant as metadata
