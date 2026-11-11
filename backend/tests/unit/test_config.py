@@ -1,0 +1,88 @@
+"""The settings fail fast, explain themselves, and never print a secret."""
+
+from __future__ import annotations
+
+import pytest
+
+from cashflow.config import Settings, load_settings
+from tests.conftest import VALID_ENV, make_settings
+
+
+@pytest.fixture
+def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+    """A clean environment holding VALID_ENV, with the repo .env file switched off."""
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+    for name in [*VALID_ENV, "DATABASE_MIGRATOR_URL", "KMS_KEY_ID", "LLM_MODE", "CORS_ORIGINS"]:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in VALID_ENV.items():
+        monkeypatch.setenv(name, value)
+    return monkeypatch
+
+
+def _start_error() -> str:
+    with pytest.raises(SystemExit) as exc:
+        load_settings()
+    message = str(exc.value.code)
+    assert "refusing to start" in message
+    return message
+
+
+def test_valid_environment_loads(env: pytest.MonkeyPatch) -> None:
+    s = load_settings()
+    assert s.s3_bucket == "cashflow-test"
+    assert s.database_url.get_secret_value().startswith("postgresql+asyncpg://cashflow_app:")
+
+
+def test_secrets_never_appear_in_repr(env: pytest.MonkeyPatch) -> None:
+    text = repr(load_settings())
+    assert "app-secret-123" not in text
+    assert "s3-secret-456" not in text
+
+
+def test_missing_secrets_stop_the_start_and_name_every_one(
+    env: pytest.MonkeyPatch,
+) -> None:
+    env.delenv("DATABASE_URL")
+    env.delenv("S3_SECRET_KEY")
+    message = _start_error()
+    assert "DATABASE_URL" in message
+    assert "S3_SECRET_KEY" in message
+
+
+def test_empty_value_counts_as_missing(
+    env: pytest.MonkeyPatch,
+) -> None:
+    env.setenv("S3_ACCESS_KEY", "")  # what `S3_ACCESS_KEY=` in .env produces
+    assert "S3_ACCESS_KEY" in _start_error()
+
+
+def test_error_message_never_contains_a_secret_value(
+    env: pytest.MonkeyPatch,
+) -> None:
+    env.setenv("DATABASE_URL", "postgresql+asyncpg://postgres:super-secret-789@localhost/cashflow")
+    message = _start_error()
+    assert "super-secret-789" not in message
+    assert "cashflow_app" in message  # it says what to use instead
+
+
+@pytest.mark.parametrize("role", ["postgres", "cashflow_migrator"])
+def test_app_refuses_privileged_database_roles(role: str) -> None:
+    with pytest.raises(ValueError, match="row-level security"):
+        make_settings(database_url=f"postgresql+asyncpg://{role}:pw@localhost:5433/cashflow")
+
+
+def test_prod_needs_kms_and_rejects_the_local_key() -> None:
+    with pytest.raises(ValueError) as exc:
+        make_settings(app_env="prod", llm_mode="live")
+    assert "LOCAL_MASTER_KEY must not be set in prod" in str(exc.value)
+    assert "KMS_KEY_ID is required in prod" in str(exc.value)
+
+
+def test_prod_with_kms_is_valid() -> None:
+    s = make_settings(app_env="prod", llm_mode="live", local_master_key=None, kms_key_id="k-1")
+    assert s.kms_key_id == "k-1"
+
+
+def test_cors_origins_come_from_a_comma_list(env: pytest.MonkeyPatch) -> None:
+    env.setenv("CORS_ORIGINS", "http://localhost:5173, https://app.example.com")
+    assert load_settings().cors_origins == ["http://localhost:5173", "https://app.example.com"]

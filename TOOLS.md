@@ -22,6 +22,14 @@
 | actions/checkout | v7.0.1 (SHA-pinned) | 0.2 |
 | astral-sh/setup-uv | v10.3.3 (SHA-pinned) | 0.2 |
 | Docker (laptop) | 29.2.0 | (0.6) |
+| FastAPI | 0.162.4 | 1.1 |
+| Starlette (via FastAPI) | 1.10.0 | 1.1 |
+| Uvicorn (`[standard]`) | 0.54.0 | 1.1 |
+| Pydantic / pydantic-settings | 2.14.3 / 2.16.2 | 1.1 |
+| SQLAlchemy (`[asyncio]`) | 2.1.8 | 1.1 |
+| asyncpg | 0.32.0 | 1.1 |
+| redis (redis-py) | 8.1.0 | 1.1 |
+| httpx2 (tests; Starlette's TestClient deprecated plain httpx) | 2.16.0 | 1.1 |
 | Node (laptop) | 22.19.0 | (1.9) |
 
 ## Application

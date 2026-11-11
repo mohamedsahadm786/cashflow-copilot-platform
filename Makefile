@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: help install hooks lint format typecheck test corpus-check corpus-repair check env up down ps logs reset
+.PHONY: help install hooks lint format typecheck test test-int api corpus-check corpus-repair check env up down ps logs reset
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -19,6 +19,8 @@ help:  ## List the available commands
 	@echo "corpus-check  validate the demo data + mypy + tests for the corpus tools"
 	@echo "corpus-repair Rename + re-date the demo corpus and rebuild master_data.json"
 	@echo "check      lint + typecheck + test + corpus-check (what CI runs)"
+	@echo "test-int   Integration tests against the Docker stack (make up first)"
+	@echo "api        Run the API on http://localhost:8000 (make up first)"
 	@echo "env        Create .env with random local secrets (once)"
 	@echo "up / down  Start / stop the core Docker profile (Postgres, Redis, Temporal, S3)"
 	@echo "ps / logs  Container status / follow logs"
@@ -45,8 +47,14 @@ format:
 typecheck:
 	cd backend && uv run mypy
 
-test:
-	cd backend && uv run pytest
+test:  ## Unit + API tests (no Docker needed)
+	cd backend && uv run pytest -m "not integration"
+
+test-int:  ## Tests against the real Compose stack (make up first)
+	cd backend && uv run pytest -m integration
+
+api:  ## Run the API on :8000 with auto-reload (make up first)
+	cd backend && uv run uvicorn --factory cashflow.main:create_app --port 8000 --no-access-log --reload
 
 corpus-check:
 	uv run --no-project corpus/tools/validate.py

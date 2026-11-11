@@ -416,3 +416,76 @@ Other checks:
 **Blueprint/plan changes:** BLUEPRINT §2.2 (RustFS console path), ADR-022 (Azure Blob wording), TOOLS.md, BUILD_GUIDE 0.6/1.7, lessons (MinIO → RustFS).
 
 **Interview line:** "My stack said 'healthy' while one service had no healthcheck at all. `--wait` counts a running container as ready. So now every service has a real readiness probe, and I proved the roles with negative tests: the app role can't create tables and can't bypass row-level security."
+
+## #008 · Phase 1.1 · FastAPI skeleton · 11 Nov 2026
+
+**Goal:** the API process with the plumbing every later phase relies on: settings that fail fast, JSON logs with a trace_id, one error format, and health endpoints that a load balancer and Kubernetes can trust.
+
+**What we built** (`backend/src/cashflow/`; all boilerplate, written by Claude and explained):
+- `config.py`: every BLUEPRINT §3 setting in one pydantic-settings class.
+  - Secrets are `SecretStr`. `KEY=` in `.env` counts as missing (`env_ignore_empty`).
+  - `load_settings()` stops the process with **one message listing every problem**: names and reasons, never values.
+  - Rules: the app refuses to connect as `postgres` or `cashflow_migrator`, because RLS wouldn't protect tenants then. Prod needs `KMS_KEY_ID` and `LLM_MODE=live` and rejects `LOCAL_MASTER_KEY`.
+- `observability/context.py` + `logs.py`: ContextVar-bound fields (trace_id, span_id, request_id; tenant_id and user_id later) and a JSON-lines formatter. Uvicorn's own logs go through it too.
+- `api/middleware.py`, a pure ASGI middleware (not `BaseHTTPMiddleware`, which buffers streams and hides ContextVars):
+  - continues a valid W3C `traceparent`, or starts a new trace;
+  - accepts only a safe `X-Request-ID`, and echoes it on every response;
+  - writes one access line per request, without the query string;
+  - turns an unhandled exception into a bare 500 and logs the stack trace.
+- `api/problems.py`: RFC 9457 problem+json for 404/405/422/domain errors (`ProblemError`). A 422 never echoes the input.
+- `api/health.py`: `/healthz` checks nothing outside the process. `/readyz` runs Postgres `SELECT 1` and Redis `PING` concurrently, with a 2 s timeout each, and returns 503 + `Retry-After` naming the failing check.
+- `main.py`: `create_app(settings, readiness_checks)` factory with a `lifespan` that creates and closes the engine and Redis pool. CORS from `CORS_ORIGINS`.
+- Makefile: `make api`, `make test` (no Docker), `make test-int` (real stack).
+- Tests: **35 unit/API + 2 integration**.
+
+**Decisions made (and why):**
+- **App factory + `--factory`:** importing `cashflow.main` reads no environment, so tests build apps with their own settings and CI needs no `.env`.
+- **Readiness checks only what the API uses today.** Temporal joins in 2.3, when the API starts workflows. Checking a dependency you don't use makes a pod "unready" for nothing, and a shared dependency in readiness can take the whole fleet out at once.
+- **Liveness checks nothing external:** a database blip must not make Kubernetes restart every pod.
+- **The 500 is produced in our middleware**, not by a FastAPI `Exception` handler. Starlette runs that handler in its outermost layer, after our middleware has already exited, so the response would lose the request ID and the log line would lose the trace_id.
+- **Temporal is not in `/readyz` yet**, so BLUEPRINT §11.2 and systemdesign were updated to say when it joins.
+
+**Problems → cause → fix:**
+1. Symptom: after `uv add`, `test_main_shows_version` failed: `'module' object is not callable`.
+   Cause: `uv init` had put a placeholder `main()` in `cashflow/__init__.py`. Once the real `cashflow/main.py` module was imported, the module replaced the function on the package.
+   Fix: removed the placeholder and its test (nothing used it).
+2. Symptom: a `StarletteDeprecationWarning`: "Using httpx with starlette.testclient is deprecated; install httpx2".
+   Cause: Starlette 1.10 moved to `httpx2`, the Pydantic team's successor to httpx.
+   Fix: checked the Starlette source and PyPI, then switched the dev dependency to `httpx2` 2.16.0. Tests now pass with `-W error::DeprecationWarning`.
+3. Symptom: the integration "outage" test crashed with `'str' object has no attribute 'get_secret_value'`.
+   Cause: **my test**. `model_copy(update=...)` skips validation, so a plain string replaced a `SecretStr`.
+   Fix: pass `SecretStr(...)`, with a comment.
+4. **A mutant survived** (see the proof). Removing the ContextVar reset broke no test. The concurrent-requests test can't see it, because each asyncio task copies the context. The real risk is a worker handling many jobs in **one** task, where job 2 would log job 1's tenant_id.
+   Fix: `test_log_context.py` (sequential jobs in one task, nesting, reset on exception, read-only fields). The same mutant now fails 4 tests.
+5. Uvicorn adds a `color_message` field (terminal colour codes) to its records. Excluded from the JSON.
+6. Symptom: the pre-commit **gitleaks** hook blocked the commit: `generic-api-key` in `tests/conftest.py`.
+   Cause: the fake `LOCAL_MASTER_KEY` in the test fixtures was random-looking base64 (entropy 4.6), which is exactly what a real key looks like.
+   Fix: made the value obviously fake (`base64(bytes(32))`, 32 zero bytes) instead of adding an allowlist entry, which would weaken the scanner for everyone.
+   Lesson: test secrets should *look* fake, not just *be* fake.
+
+**Proof** (`make api` against the `core` stack, 11 Nov 2026):
+```
+$ curl -i localhost:8000/readyz -H 'x-request-id: proof-1'
+HTTP/1.1 200 OK
+x-request-id: proof-1
+{"status":"ready","checks":{"postgres":"ok","redis":"ok"}}
+
+$ curl localhost:8000/invoices -H 'traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'
+{"type":"about:blank","title":"Not Found","status":404,"trace_id":"4bf92f3577b34da6a3ce929d0e0e4736"}
+
+$ docker stop cashflow-redis-1; curl localhost:8000/readyz
+{"type":"about:blank","title":"Not ready","status":503,"detail":"A dependency is unavailable",
+ "checks":{"postgres":"ok","redis":"fail"},"trace_id":"f396dd70..."}   [HTTP 503 in 0.01 s]
+$ docker start cashflow-redis-1; curl localhost:8000/readyz        → 200 ready again
+
+log: {"level":"WARNING","msg":"readiness check failed","trace_id":"f396dd70...","check":"redis",
+      "error_type":"ConnectionError",...}  then the access line with the same trace_id, status 503
+```
+More proof:
+- `make test`: 35 passed (incl. 100 concurrent requests, each seeing only its own trace_id).
+- `make test-int`: 2 passed (real ready + real outage).
+- Mutation test: 5 mutants (leaky readiness body, 422 echoing a password, re-raised crash, missing context reset ×2). All caught after the fix in problem 4.
+
+**Blueprint/plan changes:** BLUEPRINT §2.1 (start command), §11.2 (`/readyz` scope), §18.1 (error rules), §18.2 (log fields, traceparent, X-Request-ID); systemdesign health line; TOOLS.md versions.
+
+**Interview line:** "My readiness probe has a 2-second timeout per dependency, so a hung Redis gives a 503 in milliseconds instead of a hung probe. Liveness checks nothing outside the process, so a database blip can't make Kubernetes restart the whole fleet. And I mutation-tested the logging context: a missing reset passed every test until I wrote one for a worker that handles many jobs in one task."

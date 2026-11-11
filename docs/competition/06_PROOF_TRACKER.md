@@ -12,6 +12,7 @@ A claim may appear in the deck, video or Q&A **only** when its row says ✅. Upd
 | Engineering quality | CI on every change, strict types, secret scanning, build log | ✅ | 0.1–0.2 |
 | One-command local stack (Postgres + pgvector, Redis, Temporal, S3), all healthchecked, ~123 MB idle | `make up` + `docker compose ps` + `docker stats` (BUILD_LOG #007) | ✅ | 0.6 |
 | Least-privilege database roles (app role can't bypass RLS or change the schema) | Negative role tests over port 5433 (BUILD_LOG #007) | ✅ | 0.6 |
+| Errors never leak internals; every request is traceable | problem+json tests (no SQL, stack trace or rejected input), trace_id on every error and log line, `/readyz` outage demo (BUILD_LOG #008) | ✅ | 1.1 |
 | Tenant data isolation enforced by the database | RLS isolation test | ⬜ | 1.3 |
 | Approval limits + maker–checker | Role-boundary tests | ⬜ | 1.4 |
 | Tamper-evident audit trail | Tamper test | ⬜ | 1.5 |
