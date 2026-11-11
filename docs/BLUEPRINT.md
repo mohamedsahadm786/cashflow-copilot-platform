@@ -85,7 +85,7 @@
 | Postgres (ours) | **5433** | `core` | 5432 is taken by native Postgres |
 | Redis | 6379 | `core` | |
 | Temporal dev server | 7233 (gRPC), 8233 (web UI) | `core` | `temporal server start-dev` |
-| RustFS (S3-compatible; ADR-022) | 9000 (S3 API), 9001 (console) | `core` | S3 stand-in (MinIO stopped publishing images) |
+| RustFS (S3-compatible; ADR-022) | 9000 (S3 API), 9001 (console at `/rustfs/console/`; the bare `/` returns 403) | `core` | S3 stand-in (MinIO stopped publishing images) |
 | `api` | 8000 | run from the venv while developing | |
 | `web` (Vite dev) | 5173 | run from `frontend/` | |
 | `mcp` | 8001 | | |

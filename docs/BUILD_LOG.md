@@ -345,3 +345,74 @@
 **Blueprint/plan changes:** BLUEPRINT §19 (`defusedxml`); PINT notes §7b; CLAUDE.md demo-data section; STRUCTURE.md.
 
 **Interview line:** "I don't trust a validator I haven't seen fail, so I mutation-tested it. And I proved the demo data can move to any 'today' with a CI test that re-dates a copy and re-validates it. That test found two bugs the unit tests missed."
+
+## #007 · Phase 0.6 · Compose `core` profile · 11 Nov 2026
+
+**Goal:** one command (`make up`) starts the laptop stack the backend needs from phase 1.1 on: Postgres + pgvector, Redis, Temporal and S3 storage. Every service is healthy, and the database roles follow least privilege.
+
+**What we built** (branch `phase/0.6-compose`):
+- `deploy/compose/docker-compose.yml`, profile `core`:
+  - Postgres 18 + pgvector 0.8.7 on host port **5433**;
+  - Redis 8.10.3 (no persistence; it's a cache);
+  - the Temporal 1.10.0 CLI dev server (SQLite file on a volume, UI on 8233);
+  - RustFS 1.0.5 as the S3 stand-in (ADR-022).
+  - Each service has a healthcheck and a `mem_limit`.
+- `deploy/compose/postgres/init/01-roles.sh` creates the `cashflow` database, `cashflow_migrator` (owns everything) and `cashflow_app` (NOSUPERUSER, **NOBYPASSRLS**, no DDL). It also creates the `vector` and `pg_trgm` extensions and the default privileges, so the app gets row rights on every table the migrator creates later.
+- `scripts/make_env.py` (`make env`) writes `.env` with random local secrets, once. Makefile targets: `up` (`--wait` for healthchecks), `down`, `ps`, `logs`, `reset`.
+- **ADR-022: MinIO → RustFS**, because MinIO stopped publishing community images in Oct 2025.
+
+**Problems → cause → fix:**
+1. Symptom: `make up` failed with "container cashflow-temporal-1 is unhealthy". The log said `unable to create SQLite admin DB: unable to open database file (14)`.
+   Cause: the Temporal image runs as uid 1000 (`temporal`). The volume was mounted on `/data`, which doesn't exist in the image, so Docker created it **owned by root**. Docker copies a folder's owner into a new named volume only when that folder already exists in the image.
+   Fix: mount the volume on `/home/temporal`, which exists and belongs to `temporal`, and point `--db-filename` there. Deleted the old root-owned volume.
+   Lesson: "permission denied" inside a container is nearly always *uid of the process vs owner of the mount*. Check `id` and `ls -ld` first.
+2. Symptom: the `s3` service showed as "Healthy" in `--wait` output, but `docker compose ps` showed no health state.
+   Cause: it had **no healthcheck**. `--wait` treats a container without one as ready as soon as it runs, so the stack would have looked fine even with storage still booting.
+   Fix: checked that the image has `curl` and that `/health/ready` returns 200, then added the healthcheck.
+3. Symptom: the RustFS console at `http://localhost:9001/` returned **403 AccessDenied** (an S3 XML error).
+   Cause: in RustFS 1.0 the console is served at **`/rustfs/console/`**. The bare path is handled like an S3 request without credentials.
+   Fix: documented the real URL (BLUEPRINT §2.2, compose comment).
+4. Wrong claim found in review: ADR-022 said Azure Blob is reachable "through its S3-compatible path". Azure Blob has **no native S3 API**. Corrected: the Azure deployment needs a storage adapter behind the same interface, or an S3 proxy.
+
+**Decisions made (and why):**
+- **The Temporal CLI dev server, not the full cluster:** one process, about 54 MB. The full server (with its own Postgres, Elasticsearch and UI) is for the cloud phases.
+- **Redis without persistence:** it only holds caches, rate limits and locks, all safe to lose. That saves RAM and disk.
+- **`mem_limit` on every service:** an 8 GB laptop must fail one container, not freeze Windows.
+- **Extensions created by the superuser at init**, so migrations never need superuser rights.
+
+**Proof** (11 Nov 2026, Docker Desktop 29.2.0, 6.2 GB / 2 CPUs given to Docker):
+```
+NAME                  STATUS                    PORTS
+cashflow-postgres-1   Up 58 seconds (healthy)   0.0.0.0:5433->5432/tcp
+cashflow-redis-1      Up 58 seconds (healthy)   0.0.0.0:6379->6379/tcp
+cashflow-s3-1         Up 7 seconds (healthy)    0.0.0.0:9000-9001->9000-9001/tcp
+cashflow-temporal-1   Up 7 seconds (healthy)    0.0.0.0:7233->7233/tcp, 0.0.0.0:8233->8233/tcp
+
+NAME                  MEM USAGE / LIMIT
+cashflow-s3-1         21.91MiB / 384MiB
+cashflow-temporal-1   53.83MiB / 512MiB
+cashflow-redis-1      5.316MiB / 192MiB
+cashflow-postgres-1   41.79MiB / 512MiB      (total ≈ 123 MiB idle)
+```
+Database roles, tested from the laptop over port 5433 as each role:
+
+| Test | Result |
+|---|---|
+| Server on 5433 | Docker Postgres 18.6, not the native one |
+| `cashflow_app` flags | not superuser, **no BYPASSRLS**, no CREATEDB / CREATEROLE |
+| Owners | DB and `public` schema owned by `cashflow_migrator` |
+| Extensions | `vector` 0.8.7, `pg_trgm` 1.6 |
+| App runs `CREATE TABLE` | `permission denied for schema public` ✅ |
+| Migrator creates a table → app inserts/selects | works (default privileges) ✅; app `DROP TABLE` → `must be owner` ✅ |
+| Wrong password | `password authentication failed` ✅ |
+
+Other checks:
+- Redis `PONG`.
+- Temporal UI :8233 → 200. A namespace created before `restart temporal` was still there after it, so the volume really persists.
+- RustFS console `/rustfs/console/` → 200.
+- S3 API with the `.env` keys: create bucket → put → get (SHA-256 equal) → delete. Wrong keys → `InvalidAccessKeyId`.
+- `make check` green.
+
+**Blueprint/plan changes:** BLUEPRINT §2.2 (RustFS console path), ADR-022 (Azure Blob wording), TOOLS.md, BUILD_GUIDE 0.6/1.7, lessons (MinIO → RustFS).
+
+**Interview line:** "My stack said 'healthy' while one service had no healthcheck at all. `--wait` counts a running container as ready. So now every service has a real readiness probe, and I proved the roles with negative tests: the app role can't create tables and can't bypass row-level security."

@@ -274,7 +274,7 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
   - Building our own MinIO image from an unmaintained source is the wrong default for a security-conscious product.
 - **Decision:**
   - Run **RustFS** (`rustfs/rustfs`, Apache 2.0, 1.0.x) as the S3-compatible store in the Compose `core` profile, on the same ports as before (9000 API, 9001 console).
-  - The application talks **only the S3 API** (no vendor SDK features), so the laptop store, AWS S3 and Azure Blob (through its S3-compatible path or an adapter) are swappable.
+  - The application talks **only the S3 API** (no vendor SDK features), so the laptop store and AWS S3 are swappable. Azure Blob has **no native S3 API**, so the Azure deployment needs a small storage adapter behind the same interface (or an S3 proxy such as s3proxy); that is decided in the Azure phase.
   - Production is unchanged: S3 in AWS me-central-1, Blob in Azure UAE North.
 - **Alternatives:**
   - The Chainguard MinIO image: patched, but upstream is archived.

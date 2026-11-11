@@ -48,17 +48,19 @@ services:
     profiles: [core]
     image: temporalio/temporal:1.10.0
     # The CLI's single-binary dev server. --db-filename keeps workflows across restarts.
+    # The image runs as uid 1000 (temporal). The volume is mounted on its home folder because
+    # Docker copies a folder's owner into a new volume only if the folder exists in the image.
     command:
       - server
       - start-dev
       - --ip=0.0.0.0
-      - --db-filename=/data/temporal.db
+      - --db-filename=/home/temporal/temporal.db
       - --namespace=default
     ports:
       - "7233:7233" # gRPC (workers, api)
       - "8233:8233" # web UI
     volumes:
-      - temporaldata:/data
+      - temporaldata:/home/temporal
     healthcheck:
       test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "localhost:7233"]
       interval: 5s
@@ -78,9 +80,14 @@ services:
       RUSTFS_CONSOLE_ENABLE: "true"
     ports:
       - "9000:9000" # S3 API
-      - "9001:9001" # web console
+      - "9001:9001" # web console: http://localhost:9001/rustfs/console/ (bare / returns 403)
     volumes:
       - s3data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     mem_limit: 384m
     restart: unless-stopped
 
