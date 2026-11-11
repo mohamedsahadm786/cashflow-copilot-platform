@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: help install hooks lint format typecheck test test-int api corpus-check corpus-repair check env up down ps logs reset
+.PHONY: help install hooks lint format typecheck test test-int api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up down ps logs reset
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -21,6 +21,9 @@ help:  ## List the available commands
 	@echo "check      lint + typecheck + test + corpus-check (what CI runs)"
 	@echo "test-int   Integration tests against the Docker stack (make up first)"
 	@echo "api        Run the API on http://localhost:8000 (make up first)"
+	@echo "db-upgrade / db-downgrade   Apply / undo all migrations on the dev DB"
+	@echo "db-revision m=\"...\" id=0002   Generate a migration from the models"
+	@echo "db-sql     Print the SQL that db-upgrade would run (for review)"
 	@echo "env        Create .env with random local secrets (once)"
 	@echo "up / down  Start / stop the core Docker profile (Postgres, Redis, Temporal, S3)"
 	@echo "ps / logs  Container status / follow logs"
@@ -72,11 +75,27 @@ corpus-repair:
 
 check: lint typecheck test corpus-check
 
+# ------------------------------------------------------------------ database migrations
+ALEMBIC := cd backend && uv run alembic
+
+db-upgrade:
+	$(ALEMBIC) upgrade head
+
+db-downgrade:
+	$(ALEMBIC) downgrade base
+
+db-revision:
+	@test -n "$(m)" -a -n "$(id)" || (echo 'usage: make db-revision m="schema v1" id=0001' && exit 1)
+	$(ALEMBIC) revision --autogenerate --rev-id $(id) -m "$(m)"
+
+db-sql:
+	$(ALEMBIC) upgrade head --sql
+
 # ------------------------------------------------------------------ local Docker stack
 COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core
 
 env:
-	python scripts/make_env.py
+	uv run --no-project python scripts/make_env.py
 
 up: env
 	$(COMPOSE) up -d --wait

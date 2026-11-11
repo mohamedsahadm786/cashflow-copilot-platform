@@ -55,6 +55,8 @@ CRM_ERP_Application/
 │   │   └── observability/       ← OTel setup, metrics, logging
 │   └── tests/                   ← unit, integration (testcontainers), RLS isolation tests
 │
+│   (docs/learn/build/ holds the per-phase drafting guides for the ✍️ steps, e.g. 1.2_SCHEMA_V1.md)
+│
 ├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind
 │   └── src/ (routes/, components/, api/ generated client, hooks/)
 │

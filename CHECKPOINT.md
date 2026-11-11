@@ -19,9 +19,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.1 FastAPI skeleton: **✅ done** (PR merged on green CI) |
-| **Last finished step** | Phase 1.1: config (fail fast), JSON logs + trace_id, problem+json, `/healthz` + `/readyz`; 35 + 2 tests; mutation-tested (BUILD_LOG #008) |
-| **Next step** | Phase **1.2 Schema v1 (Alembic)**. ✍️ **The user drafts the SQLAlchemy models** (BLUEPRINT §5: tenants, users, approval_limits, refresh_tokens, customers, contacts, invoices, invoice_lines, bank_statements, bank_lines, payment_allocations, approvals, audit_log, outbox, inbox, idempotency_keys, ar_tasks); Claude first sets up Alembic + psycopg + the `db/` package and explains NUMERIC money and composite FKs, then reviews the draft. Also add Postgres as a CI service, so the migration up→down→up test runs in CI. `make up` first. |
+| **Current phase** | 1.2 Schema v1 (Alembic): **🔄 in progress** on branch `phase/1.2-schema` (setup done and pushed; **waiting on the user's draft**) |
+| **Last finished step** | 1.2 setup: Alembic + psycopg, `db/base.py` conventions, worked examples `Tenant` + `Customer`, convention tests, migration tests, `cashflow_test` DB, CI integration job; drafting guide `docs/learn/build/1.2_SCHEMA_V1.md` |
+| **Next step** | ✍️ **The user drafts batch A** (users, approval_limits, refresh_tokens, idempotency_keys) following `docs/learn/build/1.2_SCHEMA_V1.md`, runs `make test`, says "batch A ready" → Claude reviews → batch B → batch C → generate `0001_schema_v1` → `make test-int` → the `open_amount` constraint test → BUILD_LOG #009 → PR |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 11 Nov 2026 (night) |
 
@@ -47,7 +47,7 @@
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ⬜ · 1.3 ⬜ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 🔄 · 1.3 ⬜ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -59,14 +59,19 @@
 
 ## Inside the current phase
 ```
-1.1 step 1 ✅ config.py: all §3 settings, SecretStr, fail fast with a full list, refuses privileged DB roles, prod rules
-1.1 step 2 ✅ app factory + lifespan; JSON logs (ContextVars) with trace_id/request_id; pure-ASGI request middleware; problem+json
-1.1 step 3 ✅ /healthz (nothing external) and /readyz (Postgres + Redis, 2 s timeouts, 503 names the check)
-1.1 step 4 ✅ 35 unit/API tests + 2 integration (make test-int); mutation test 5/5 caught
-1.1 step 5 ✅ proof: curl /readyz 200 → stop Redis → 503 in 10 ms → 200 (BUILD_LOG #008)
+1.2 step 1 ✅ Alembic 1.20.1 + psycopg 3.3.8; alembic.ini (no URL in it), env.py runs as cashflow_migrator (-x db=test)
+1.2 step 1 ✅ db/base.py: naming convention, Money/Score/UsdCost, db_enum (CHECK not ENUM), uuidv7 PK, TenantFk
+1.2 step 1 ✅ worked examples: Tenant, Customer (composite self-FK, trigram index)
+1.2 step 1 ✅ tests: schema conventions (no DB) + migrations up/down/up + drift; mutation-tested 5/5
+1.2 step 1 ✅ cashflow_test DB (create-db.sh; fresh-volume init verified); CI integration job (compose postgres+redis)
+1.2 step 2 ⬜ ✍️ user drafts batch A → review    (guide: docs/learn/build/1.2_SCHEMA_V1.md)
+1.2 step 2 ⬜ ✍️ batch B → review
+1.2 step 2 ⬜ ✍️ batch C → review
+1.2 step 3 ⬜ make db-revision m="schema v1" id=0001 ; make test-int
+1.2 step 4 ⬜ constraint test: open_amount can't go negative / above total ; proof ; BUILD_LOG #009 ; PR
 ```
-Phase 1.2 not started. Run the API with `make api` (http://localhost:8000/docs).
-Note: `make` is at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ezwinports.make_…\bin`; it's on the user PATH for **new** terminals.
+Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
+Note: `make` is at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ezwinports.make_…in`; it's on the user PATH for **new** terminals.
 
 ## Open threads (things half-done or promised)
 - **Create AI Agents Championship (Dubai)**: **user already registered**; entering Cashflow Copilot in **Best Business AI Agent**; M3 = the competition prototype. Waiting on the user for the official guidelines (deadline, deck/video rules). Check IP terms + employment contract first. Notes: docs/competition/

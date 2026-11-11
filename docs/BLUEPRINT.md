@@ -181,10 +181,13 @@ Some requests arrive without a tenant: a login, an SSO callback, a Graph webhook
 Each one is unit-tested, and the test checks it returns **only** those columns.
 
 ### 4.4 Table conventions
-- Every business table: `id uuid PK`, `tenant_id uuid NOT NULL REFERENCES tenants(id)`, `created_at timestamptz NOT NULL DEFAULT now()`, `updated_at timestamptz` where rows change.
+- Every business table: `id uuid PK DEFAULT uuidv7()` (Postgres 18; time-ordered, so inserts go to the end of the index), `tenant_id uuid NOT NULL REFERENCES tenants(id)`, `created_at timestamptz NOT NULL DEFAULT now()`, `updated_at timestamptz` where rows change. Tables with a natural key (`approval_limits`, `idempotency_keys`, `inbox`, `audit_log.seq`) have no `id`.
+- Every tenant table with an `id` also has `UNIQUE (tenant_id, id)`: the target of composite foreign keys.
+- Money `NUMERIC(18,2)`, scores `NUMERIC(4,3)`, LLM cost `NUMERIC(12,6)`; never float. Statuses and kinds: text + a named CHECK (`db_enum()`), not Postgres ENUM types (values can't be removed from those).
+- Constraint and index names follow `cashflow/db/base.py` `NAMING_CONVENTION` (`pk_`, `fk_`, `uq_`, `ix_`, `ck_<table>_<name>`). `tests/unit/test_schema_conventions.py` enforces this section.
 - Every foreign key to another tenant table is a **composite** `(tenant_id, x_id)` where practical, so a row can't point at another tenant's row.
 - Index every foreign key, and `(tenant_id, status)` on every queue-like table.
-- Migrations: Alembic, one revision per phase step, **always with a working `downgrade()`**. CI runs `upgrade head → downgrade base → upgrade head`.
+- Migrations: Alembic, one revision per phase step (`--rev-id 0001, 0002, ...`), **always with a working `downgrade()`**. CI runs `upgrade head → downgrade base → upgrade head` and checks that the database matches the models, in the separate `cashflow_test` database.
 
 ---
 

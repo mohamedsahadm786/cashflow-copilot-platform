@@ -43,6 +43,32 @@ jobs:
       - name: Demo data + corpus tools (validate, mypy strict, tests)
         run: make corpus-check
 
+  integration:
+    name: integration (Postgres + Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install (exactly what uv.lock says)
+        run: make install
+
+      # The same compose file and init scripts as the laptop: CI tests what we run.
+      # Throwaway random secrets, generated fresh for this run.
+      - name: Start Postgres + Redis
+        run: |
+          make env
+          docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core             up -d --wait postgres redis
+
+      - name: Integration tests (migrations up/down/up, schema drift, /readyz)
+        run: make test-int
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest
