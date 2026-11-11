@@ -28,7 +28,7 @@ Found 11 Nov 2026. Sources: public announcements (the official portal needs a lo
 - [ ] **The official IP / terms**: no transfer of ownership or exclusivity of a product we plan to sell.
 - [ ] **The user's employment contract**: side-project, IP and competition clauses. (The project is personal; never described as built for the employer.)
 - [ ] The exact submission deadline and pitch-deck / video requirements → then set milestone dates in CHECKPOINT/BUILD_PLAN.
-- [ ] Register interest: https://www.dubaichamberdigital.com/en/create-ai-agents-register-your-interest
+- [x] **Registered** on the official competition portal (the user, early Nov 2026). The Dubai Chamber "register your interest" page is only a news sign-up, so it isn't needed.
 
 ## Sources
 - https://www.businesswire.com/news/home/20261008883373/en/Dubai-Launches-Global-Create-AI-Agents-Championship-with-Prize-Pool-Exceeding-AED-2.5-Million
