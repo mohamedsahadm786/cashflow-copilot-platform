@@ -7,17 +7,23 @@
 
 ---
 
+> ## 📌 PINNED: waiting on the user (don't forget)
+> 1. **Start Docker Desktop**, then tell Claude "docker is on" → finishes phase 0.6.
+> 2. **Send the official competition guidelines** from the Create AI Agents portal (submission deadline, pitch-deck and video rules, scoring) → Claude sets the real dates in `docs/competition/07_TIMELINE_AND_CHECKLIST.md`.
+> 3. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
+> 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
+
 ## Now
 
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M0: Foundation and data repair |
-| **Current phase** | 0.6 Compose `core` profile: **🔄 in progress**: files written, waiting for Docker Desktop to be started |
+| **Current phase** | 0.6 Compose `core` profile: **🔄 in progress**. All files are written and pushed on branch **`phase/0.6-compose`** (NOT merged, not yet run) |
 | **Last finished step** | Phase 0.5b: Arabic emails, camt.053/CSV bank files, PINT AE + MLS; validator 2,900 checks (BUILD_LOG #006) |
-| **Next step** | Phase 0.6: `deploy/compose/docker-compose.yml` core profile (Postgres+pgvector on 5433, Redis, Temporal dev, MinIO) with healthchecks + DB roles init; `make up`/`make down`; measure RAM |
-| **Waiting on** | The user to start Docker Desktop; then `make up`, verify health, measure RAM (`docker stats`), BUILD_LOG #007, PR |
-| **Last updated** | 10 Nov 2026 |
+| **Next step** | `git switch phase/0.6-compose` → user starts Docker Desktop → `make up` (uses `.env`, already generated) → check all 4 services healthy (`make ps`), test the DB roles (app role has NOBYPASSRLS; connect on **5433**), open Temporal UI :8233 and RustFS console :9001 → measure RAM (`docker stats --no-stream`) → BUILD_LOG #007 → PR → merge → update docs/competition/06_PROOF_TRACKER.md |
+| **Waiting on** | The user: see the 📌 PINNED list above |
+| **Last updated** | 11 Nov 2026 |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
