@@ -23,7 +23,7 @@
 | **Last finished step** | 1.2 setup: Alembic + psycopg, `db/base.py` conventions, worked examples `Tenant` + `Customer`, convention tests, migration tests, `cashflow_test` DB, CI integration job; drafting guide `docs/learn/build/1.2_SCHEMA_V1.md` |
 | **Next step** | ✍️ **The user drafts batch A** (users, approval_limits, refresh_tokens, idempotency_keys) following `docs/learn/build/1.2_SCHEMA_V1.md`, runs `make test`, says "batch A ready" → Claude reviews → batch B → batch C → generate `0001_schema_v1` → `make test-int` → the `open_amount` constraint test → BUILD_LOG #009 → PR |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 11 Nov 2026 (night) |
+| **Last updated** | 12 Nov 2026 (session end) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -41,7 +41,7 @@
 | `backend/` / `.venv` | ✅ created (Python 3.13.7) |
 | Docker Compose stack | ✅ `core` profile (`make up` / `make down`); volumes `cashflow_pgdata`, `cashflow_temporaldata`, `cashflow_s3data`. Temporal UI http://localhost:8233, RustFS console http://localhost:9001/rustfs/console/ |
 | Tools | make 4.4.1, gh 2.103.3 (logged in as mohamedsahadm786; full path `C:\Program Files\GitHub CLI\gh.exe` until a new terminal is opened) |
-| Running containers for this project | the 4 `core` containers (stop with `make down` when not building; `make reset` also deletes the data) |
+| Running containers for this project | none (`make down` done 12 Nov 2026; data kept in the volumes; `make up` to start again) |
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
