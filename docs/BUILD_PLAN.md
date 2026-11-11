@@ -24,7 +24,7 @@ Phases are units of work, not weeks. Progress is tracked in `progress.md`.
 | 0.3 | **Verify the PINT AE spec:** does a payment status exist? Note the fields and MLS codes we will use | `docs/discovery/pint-ae-notes.md` | Peppol, UBL, the 5-corner model |
 | 0.4 | Data repair, part 1: rename the demo tenant to a fictional company; re-date everything relative to an `AS_OF_DATE`; create `master_data.json` | Script plus a diff report | Synthetic data hygiene |
 | 0.5 | Data repair, part 2: check eval numbers against `invoices.csv`; fix the 59-day "60+" label; add 20 Arabic/bilingual emails, 3 camt.053 files, 3 CSV bank exports, 10 PINT AE invoice XMLs with MLS accept/reject samples | Validation script passes | Data contracts |
-| 0.6 | Compose `core` profile: Postgres 5433, Redis, Temporal dev server, MinIO | `docker compose --profile core up` is healthy | Compose profiles, healthchecks |
+| 0.6 | Compose `core` profile: Postgres 5433, Redis, Temporal dev server, RustFS (S3; ADR-022) | `docker compose --profile core up` is healthy | Compose profiles, healthchecks |
 
 ### M1 Core slice: tenants, invoices, bank files, cash matching, review queue
 | # | Phase | Proof | Learn |
@@ -105,7 +105,7 @@ Phases are units of work, not weeks. Progress is tracked in `progress.md`.
 ### M7 Data and scale
 | # | Phase | Proof | Learn |
 |---|---|---|---|
-| 7.1 | Iceberg sink (Kafka → Iceberg on MinIO/S3) | Tables queryable from DuckDB | Lakehouse formats |
+| 7.1 | Iceberg sink (Kafka → Iceberg on S3 / RustFS) | Tables queryable from DuckDB | Lakehouse formats |
 | 7.2 | dbt-duckdb models: aging, DSO, cash-in forecast; tests + docs | `dbt build` green | dbt, data tests |
 | 7.3 | Forecast shown in the app with a backtest of its accuracy | Error metric reported | Simple forecasting |
 | 7.4 | Load test (k6/Locust): 500 users, realistic mix | Report with p50/p95 and bottlenecks | Load testing |
@@ -146,6 +146,7 @@ These run alongside the build. Research H: Gulf hiring runs on networks, and ext
 | B5 | Attend AI Tinkerers Dubai / AI Salon (DIFC) / 24six9. Demo once M3 is done | Ongoing | Network, referrals |
 | B6 | One article per milestone (M1, M3, M4, M5, M6, M8) on LinkedIn and a blog | Ongoing | Visibility |
 | B7 | Optional certification: Azure AI-102/AI-103 (the most-named certs in UAE AI posts) | After M4 | Certificate |
+| B9 | **Create AI Agents Championship (Dubai)**: Best Business AI Agent category. Prototype (M2+M3), pitch deck, demo video. Check IP terms + employment contract first | Register by ~Dec 2026; final May 2027 | docs/discovery/create-ai-agents-championship.md |
 | B8 | Applications: CV top line "Dubai-based, available immediately"; target free-zone firms, AI startups, consultancy FDE units, G42 ecosystem; check non-tech companies' careers pages | From M3 | Interviews |
 
 **Never present this project as employment.** Present it as an independent product build with design-partner validation.

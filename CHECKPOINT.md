@@ -13,10 +13,10 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M0: Foundation and data repair |
-| **Current phase** | 0.6 Compose `core` profile: **not started** (0.1–0.5 ✅) |
+| **Current phase** | 0.6 Compose `core` profile: **🔄 in progress**: files written, waiting for Docker Desktop to be started |
 | **Last finished step** | Phase 0.5b: Arabic emails, camt.053/CSV bank files, PINT AE + MLS; validator 2,900 checks (BUILD_LOG #006) |
 | **Next step** | Phase 0.6: `deploy/compose/docker-compose.yml` core profile (Postgres+pgvector on 5433, Redis, Temporal dev, MinIO) with healthchecks + DB roles init; `make up`/`make down`; measure RAM |
-| **Waiting on** | Nothing: continue with 0.2 |
+| **Waiting on** | The user to start Docker Desktop; then `make up`, verify health, measure RAM (`docker stats`), BUILD_LOG #007, PR |
 | **Last updated** | 10 Nov 2026 |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
@@ -70,6 +70,7 @@
 Note: `make` is at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ezwinports.make_…\bin`; it's on the user PATH for **new** terminals.
 
 ## Open threads (things half-done or promised)
+- **Create AI Agents Championship (Dubai)**: enter Cashflow Copilot in **Best Business AI Agent**; M3 = the competition prototype. Waiting on the user for the official guidelines (deadline, deck/video rules). Check IP terms + employment contract first. Notes: docs/discovery/create-ai-agents-championship.md
 - The user reads lessons 06–12 in parallel with building (optional; can be folded into each phase).
 - Before the employer GPU server is used (phase 8.2a): get a written "yes" from the employer.
 - Track B1 (controller interview script) hasn't started.
