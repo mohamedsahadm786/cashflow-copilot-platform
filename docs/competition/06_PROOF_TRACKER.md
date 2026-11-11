@@ -10,6 +10,8 @@ A claim may appear in the deck, video or Q&A **only** when its row says ✅. Upd
 | Arabic and English | 20 Arabic/bilingual emails in the demo data | ✅ data / ⬜ agent | 0.5b / 3.x |
 | Realistic, consistent demo data | 2,900 automated cross-file checks, 0 errors, in CI | ✅ | 0.5 |
 | Engineering quality | CI on every change, strict types, secret scanning, build log | ✅ | 0.1–0.2 |
+| One-command local stack (Postgres + pgvector, Redis, Temporal, S3), all healthchecked, ~123 MB idle | `make up` + `docker compose ps` + `docker stats` (BUILD_LOG #007) | ✅ | 0.6 |
+| Least-privilege database roles (app role can't bypass RLS or change the schema) | Negative role tests over port 5433 (BUILD_LOG #007) | ✅ | 0.6 |
 | Tenant data isolation enforced by the database | RLS isolation test | ⬜ | 1.3 |
 | Approval limits + maker–checker | Role-boundary tests | ⬜ | 1.4 |
 | Tamper-evident audit trail | Tamper test | ⬜ | 1.5 |

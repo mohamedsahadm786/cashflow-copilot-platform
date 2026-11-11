@@ -391,7 +391,7 @@ approvals, audit_log (hash-chained), outbox, event_deliveries, inbox, llm_usage
 
 | Environment | What |
 |---|---|
-| Laptop | Docker Compose profiles: `core` (Postgres on host port 5433, Redis, Temporal dev server, MinIO), `erp` (Odoo), `events` (Kafka KRaft + Debezium), `obs` (OTel, Prometheus, Grafana, Loki, Tempo). One extra profile at a time (8 GB RAM) |
+| Laptop | Docker Compose profiles: `core` (Postgres on host port 5433, Redis, Temporal dev server, RustFS as S3), `erp` (Odoo), `events` (Kafka KRaft + Debezium), `obs` (OTel, Prometheus, Grafana, Loki, Tempo). One extra profile at a time (8 GB RAM) |
 | Local Kubernetes | k3d for Helm and ArgoCD work |
 | Primary cloud | AWS me-central-1: EKS + Karpenter, RDS Postgres (Multi-AZ, PITR), S3, KMS, Secrets Manager, ECR |
 | DR + BYOC proof | Azure UAE North: AKS, Postgres Flexible Server, Blob, Key Vault, deployed from the same Helm chart |
@@ -415,7 +415,7 @@ approvals, audit_log (hash-chained), outbox, event_deliveries, inbox, llm_usage
 |---|---|
 | Language and tooling | Python 3.12+, uv, ruff, mypy, pytest, Hypothesis, testcontainers, pre-commit, Make |
 | Backend | FastAPI, Uvicorn, SQLAlchemy 2, Alembic, Pydantic v2, pydantic-settings, PyJWT, Argon2, Authlib (OIDC) |
-| Data | PostgreSQL 16+ (RLS, JSONB, full-text search), pgvector, pg_trgm, Redis, MinIO / S3 / Azure Blob |
+| Data | PostgreSQL 16+ (RLS, JSONB, full-text search), pgvector, pg_trgm, Redis, RustFS (laptop S3) / S3 / Azure Blob |
 | Workflows and events | Temporal, transactional outbox, Debezium (Kafka Connect), Apache Kafka (KRaft; Strimzi on Kubernetes) |
 | AI | Own LLM gateway; Anthropic API (Haiku/Sonnet-class), OpenAI API, Azure OpenAI UAE North, Core42 Compass, vLLM; LangGraph; PageIndex; multilingual CPU embeddings (Qwen3-Embedding-0.6B or BGE-M3); MCP Python SDK; Langfuse; promptfoo; Ragas; PEFT/TRL (GPU machines only) |
 | Frontend | React 19, TypeScript, Vite, TanStack Router + Query, Tailwind, generated OpenAPI client |

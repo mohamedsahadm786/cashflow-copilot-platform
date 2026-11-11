@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: help install hooks lint format typecheck test corpus-check corpus-repair check
+.PHONY: help install hooks lint format typecheck test corpus-check corpus-repair check env up down ps logs reset
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -19,6 +19,10 @@ help:  ## List the available commands
 	@echo "corpus-check  validate the demo data + mypy + tests for the corpus tools"
 	@echo "corpus-repair Rename + re-date the demo corpus and rebuild master_data.json"
 	@echo "check      lint + typecheck + test + corpus-check (what CI runs)"
+	@echo "env        Create .env with random local secrets (once)"
+	@echo "up / down  Start / stop the core Docker profile (Postgres, Redis, Temporal, S3)"
+	@echo "ps / logs  Container status / follow logs"
+	@echo "reset      Stop and DELETE the local Docker data volumes"
 
 install:  ## Create the virtual environment from the lockfile
 	uv sync --project backend --frozen
@@ -59,3 +63,24 @@ corpus-repair:
 	uv run --no-project corpus/tools/validate.py
 
 check: lint typecheck test corpus-check
+
+# ------------------------------------------------------------------ local Docker stack
+COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core
+
+env:
+	python scripts/make_env.py
+
+up: env
+	$(COMPOSE) up -d --wait
+
+down:
+	$(COMPOSE) down
+
+ps:
+	$(COMPOSE) ps
+
+logs:
+	$(COMPOSE) logs -f --tail=100
+
+reset:
+	$(COMPOSE) down -v

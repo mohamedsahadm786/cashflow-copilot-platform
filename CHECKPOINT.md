@@ -8,9 +8,9 @@
 ---
 
 > ## 📌 PINNED: waiting on the user (don't forget)
-> 1. **Start Docker Desktop**, then tell Claude "docker is on" → finishes phase 0.6.
-> 2. **Send the official competition guidelines** from the Create AI Agents portal (submission deadline, pitch-deck and video rules, scoring) → Claude sets the real dates in `docs/competition/07_TIMELINE_AND_CHECKLIST.md`.
-> 3. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
+> 1. **Send the official competition guidelines** from the Create AI Agents portal (submission deadline, pitch-deck and video rules, scoring) → Claude sets the real dates in `docs/competition/07_TIMELINE_AND_CHECKLIST.md`.
+> 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
+> 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
 
 ## Now
@@ -18,12 +18,12 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | M0: Foundation and data repair |
-| **Current phase** | 0.6 Compose `core` profile: **🔄 in progress**. All files are written and pushed on branch **`phase/0.6-compose`** (NOT merged, not yet run) |
-| **Last finished step** | Phase 0.5b: Arabic emails, camt.053/CSV bank files, PINT AE + MLS; validator 2,900 checks (BUILD_LOG #006) |
-| **Next step** | `git switch phase/0.6-compose` → user starts Docker Desktop → `make up` (uses `.env`, already generated) → check all 4 services healthy (`make ps`), test the DB roles (app role has NOBYPASSRLS; connect on **5433**), open Temporal UI :8233 and RustFS console :9001 → measure RAM (`docker stats --no-stream`) → BUILD_LOG #007 → PR → merge → update docs/competition/06_PROOF_TRACKER.md |
+| **Current milestone** | M0: Foundation and data repair: **✅ done** (next: M1 Core slice) |
+| **Current phase** | 0.6 Compose `core` profile: **✅ done** (run, proven, PR merged on green CI) |
+| **Last finished step** | Phase 0.6: `make up` → 4 services healthy (~123 MB idle), DB role negative tests on 5433, S3 round trip (BUILD_LOG #007) |
+| **Next step** | Phase **1.1 FastAPI skeleton** (BUILD_GUIDE 1.1; all boilerplate, so Claude writes it and explains): `git switch -c phase/1.1-fastapi` → pin FastAPI/uvicorn/pydantic-settings/asyncpg/redis (search current versions) → `config.py` (fail fast) → app factory, JSON logs + trace_id, request-ID middleware, problem+json → `/healthz`, `/readyz` (Postgres + Redis) → tests → `curl localhost:8000/readyz` proof. Needs `make up` first. |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 11 Nov 2026 |
+| **Last updated** | 11 Nov 2026 (evening) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -39,13 +39,13 @@
 |---|---|
 | Git repository | ✅ `main`, remote = private `cashflow-copilot-platform` |
 | `backend/` / `.venv` | ✅ created (Python 3.13.7) |
-| Docker Compose stack | ❌ none yet (phase 0.6) |
+| Docker Compose stack | ✅ `core` profile (`make up` / `make down`); volumes `cashflow_pgdata`, `cashflow_temporaldata`, `cashflow_s3data`. Temporal UI http://localhost:8233, RustFS console http://localhost:9001/rustfs/console/ |
 | Tools | make 4.4.1, gh 2.103.3 (logged in as mohamedsahadm786; full path `C:\Program Files\GitHub CLI\gh.exe` until a new terminal is opened) |
-| Running containers for this project | none |
+| Running containers for this project | the 4 `core` containers (stop with `make down` when not building; `make reset` also deletes the data) |
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
-| M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ⬜ |
+| M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
 | **M1** | 1.1 ⬜ · 1.2 ⬜ · 1.3 ⬜ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
@@ -59,20 +59,13 @@
 
 ## Inside the current phase
 ```
-0.1 step 1 ✅ tools: git 2.39, Python 3.13.7, Docker 29.2, Node 22, make 4.4.1 (installed via winget), uv 0.8.2→0.13.7
-0.1 step 2 ✅ git init (branch main) + remote = private repo; .gitignore, .gitattributes (LF). No commit yet
-0.1 step 3 ✅ uv init --package --name cashflow backend (Python 3.13)
-0.1 step 4 ✅ dev deps: ruff 0.17.4, mypy 2.4.1, pytest 9.2.0, pytest-asyncio 1.4.1.post1, hypothesis 6.170.15, pre-commit 4.7.0
-0.1 step 5 ✅ ruff/mypy(strict)/pytest config in backend/pyproject.toml
-0.1 step 6 ✅ __version__ + 2 tests (written by Claude: boilerplate; the user drafts core logic only)
-0.1 step 7 ✅ .pre-commit-config.yaml (file checks, gitleaks v8.30.0, ruff + mypy local); hooks installed
-0.1 step 8 ✅ Makefile (install, hooks, lint, format, typecheck, test, check)
-0.1 step 9 ✅ .env.example
-0.1 step 10 ✅ make check green; BUILD_LOG #001; first commit + push
+0.6 step 1 ✅ docker-compose.yml core profile (Postgres 18 + pgvector 0.8.7 :5433, Redis 8.10.3, Temporal 1.10.0 dev, RustFS 1.0.5); healthchecks + mem_limit on all 4
+0.6 step 2 ✅ init script: cashflow DB, migrator + app roles (NOBYPASSRLS), vector + pg_trgm, default privileges
+0.6 step 3 ✅ make up → all healthy; fixed Temporal volume owner (root vs uid 1000) and the missing RustFS healthcheck
+0.6 step 4 ✅ proof: ps + docker stats (~123 MB idle), role negative tests, S3 round trip (BUILD_LOG #007)
+0.6 step 5 ✅ interview answer: healthchecks + profiles, DB roles (INTERVIEW_PREP)
 ```
-**Phase 0.1 DONE. Phase 0.2 DONE** (CI green; branch protection impossible on a free private repo → house rule: code via PR, merge only on green CI).
-```
-```
+**M0 DONE** (0.1–0.6). Phase 1.1 not started.
 Note: `make` is at `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ezwinports.make_…\bin`; it's on the user PATH for **new** terminals.
 
 ## Open threads (things half-done or promised)

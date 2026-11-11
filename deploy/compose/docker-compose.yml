@@ -1,0 +1,97 @@
+# Cashflow Copilot: laptop stack (8 GB RAM). Run from the repo root:
+#   make up      (core profile)      make down
+# Profiles: core now; erp (Odoo), events (Kafka + Debezium) and obs (Grafana stack) come in
+# later phases. Run core + at most ONE other profile at a time (systemdesign.md §13).
+# Secrets come from the repo-root .env (never committed). See .env.example.
+
+name: cashflow
+
+services:
+  postgres:
+    profiles: [core]
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      # Read by postgres/init/01-roles.sh on the FIRST start (empty data volume) only.
+      CASHFLOW_MIGRATOR_PASSWORD: ${CASHFLOW_MIGRATOR_PASSWORD:?set it in .env}
+      CASHFLOW_APP_PASSWORD: ${CASHFLOW_APP_PASSWORD:?set it in .env}
+    ports:
+      - "5433:5432" # 5432 on this laptop is the native Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cashflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+    restart: unless-stopped
+
+  redis:
+    profiles: [core]
+    image: redis:8.10.3-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 192m
+    restart: unless-stopped
+
+  temporal:
+    profiles: [core]
+    image: temporalio/temporal:1.10.0
+    # The CLI's single-binary dev server. --db-filename keeps workflows across restarts.
+    # The image runs as uid 1000 (temporal). The volume is mounted on its home folder because
+    # Docker copies a folder's owner into a new volume only if the folder exists in the image.
+    command:
+      - server
+      - start-dev
+      - --ip=0.0.0.0
+      - --db-filename=/home/temporal/temporal.db
+      - --namespace=default
+    ports:
+      - "7233:7233" # gRPC (workers, api)
+      - "8233:8233" # web UI
+    volumes:
+      - temporaldata:/home/temporal
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "localhost:7233"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 512m
+    restart: unless-stopped
+
+  s3:
+    profiles: [core]
+    # S3-compatible storage on the laptop. MinIO stopped publishing community images in
+    # Oct 2025 (ADR-022), so we use RustFS. The app only speaks the S3 API.
+    image: rustfs/rustfs:1.0.5
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # web console: http://localhost:9001/rustfs/console/ (bare / returns 403)
+    volumes:
+      - s3data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 384m
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  temporaldata:
+  s3data:

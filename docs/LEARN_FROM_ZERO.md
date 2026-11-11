@@ -205,7 +205,7 @@ The April plan listed about 30 tools. The last column is the draft direction fro
 | Redis | Very fast in-memory key-value store | Caches, rate-limit counters, short-term memory | Keep |
 | MongoDB | Document database for flexible JSON | Agent traces | Drop: Postgres JSON columns cover it |
 | Neo4j | Graph database for networks of relationships | Parent and subsidiary company links | Drop: SQL handles it |
-| MinIO / S3 | File storage in "buckets" | Contract PDFs, bank files | Keep |
+| S3 (RustFS on the laptop) | File storage in "buckets" | Contract PDFs, bank files | Keep (MinIO replaced by RustFS: ADR-022) |
 
 ### Moving work around
 

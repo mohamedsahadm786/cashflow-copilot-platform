@@ -178,7 +178,7 @@ Legend: ✍️ = you write the first draft · 🧪 = test(s) · 📌 = proof · 
 5. 🧠 "How did you make your synthetic data trustworthy?"
 
 #### 0.6 Compose `core` profile
-1. `deploy/compose/docker-compose.yml` with the `core` profile: Postgres (pgvector image, host port **5433**), Redis, Temporal dev server, MinIO. Every service has a healthcheck.
+1. `deploy/compose/docker-compose.yml` with the `core` profile: Postgres (pgvector image, host port **5433**), Redis, Temporal dev server, RustFS (S3; ADR-022). Every service has a healthcheck.
 2. An init SQL script creates the roles from BLUEPRINT §4.1 and the database.
 3. `make up`, then `docker compose ps` → all healthy. Note the RAM use (`docker stats`).
 4. 📌 A screenshot or paste of the healthy services + RAM numbers.
@@ -240,7 +240,7 @@ Legend: ✍️ = you write the first draft · 🧪 = test(s) · 📌 = proof · 
 #### 1.7 Bank file parsers
 1. ✍️ Write the MT940 parser (fields :20:, :25:, :28C:, :60F:, :61:, :86:, :62F:) → `BankLineDTO`.
 2. camt.053 (XML) and CSV parsers → the same DTO.
-3. Store the file (MinIO + SHA-256 + `bank_statements`), then the lines, plus outbox rows.
+3. Store the file (S3 via RustFS + SHA-256 + `bank_statements`), then the lines, plus outbox rows.
 4. 🧪 Every corpus file parses; the opening balance + lines = the closing balance; a Hypothesis test (random valid statements always balance); the same file twice → one statement.
 5. 📌 Test output + the number of lines parsed.
 

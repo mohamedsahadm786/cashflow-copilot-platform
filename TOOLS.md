@@ -47,7 +47,7 @@
 | Debezium (Kafka Connect) | Outbox CDC into Kafka | 006 | M5 |
 | Apache Kafka (KRaft; Strimzi in Kubernetes) | Replayable, fan-out event log | 006 | M5 |
 | Apache Iceberg + dbt-duckdb + DuckDB | Thin lakehouse for DSO and cash-forecast marts | 018 | M7 |
-| MinIO (dev) / S3 / Azure Blob | Documents, bank files, Iceberg, backups | — | M1/M6 |
+| RustFS (dev, S3-compatible) / S3 / Azure Blob | Documents, bank files, Iceberg, backups. MinIO dropped (no community images since Oct 2025) | 022 | M0/M6 |
 
 ## AI
 | Tool | Why | ADR | Milestone |
