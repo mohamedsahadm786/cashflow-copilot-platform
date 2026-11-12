@@ -1,0 +1,17 @@
+# Exams: the core logic, rebuilt by you (closed book)
+
+**Why this exists:** Claude builds every piece so the project never waits (the user's choice, 12 Nov 2026). For each ✍️ core piece, you later rebuild it **without opening the real file**. Claude grades your answer against the real code. In interviews you can then say, truthfully: *"Claude wrote the first version; I rebuilt it myself and can explain every choice."*
+
+**How:** open the exam file → follow its closed-book rules → write your answer in `attempts/` → say "grade exam X.Y".
+
+| Exam | Topic | Real code (don't open before) | Status | Grade |
+|---|---|---|---|---|
+| [1.2](1.2_SCHEMA_V1.md) | Database models: tenants, invoices, cash, audit, events | `backend/src/cashflow/db/models/` | ⬜ not taken | — |
+| 1.3 | RLS policies + the tenant session helper | (written when phase 1.3 is built) | ⏳ | — |
+| 1.4 | The approval algorithm (limits, maker–checker) | (phase 1.4) | ⏳ | — |
+| 1.5 | The hash-chained audit log | (phase 1.5) | ⏳ | — |
+| 1.6 | The idempotent ERP upsert + outbox row | (phase 1.6) | ⏳ | — |
+| 1.7 | The MT940 parser | (phase 1.7) | ⏳ | — |
+| 1.8 | Cash matching: cleaning, rules R1–R6, subset-sum | (phase 1.8) | ⏳ | — |
+
+Grades: ✅ same decision (or equally right) · ⚠️ works but weaker · ❌ a real bug. Each graded exam adds its ❌ items, with the fix, to the bottom of its exam file.

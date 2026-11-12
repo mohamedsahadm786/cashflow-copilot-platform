@@ -22,6 +22,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./postgres/create-db.sh:/usr/local/bin/cashflow-create-db.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d cashflow"]
       interval: 5s
