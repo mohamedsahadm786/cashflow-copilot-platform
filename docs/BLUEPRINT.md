@@ -152,22 +152,25 @@ Rule: **no setting has a secret default.** A missing secret makes the process fa
 | `cashflow_migrator` | Owns all tables; runs DDL | Alembic only (CI and deploy job) |
 | `cashflow_app` | SELECT/INSERT/UPDATE/DELETE on business tables; **INSERT + SELECT only** on `audit_log`; **no BYPASSRLS** | api, mcp, workers, consumers, poller |
 | `cashflow_debezium` | REPLICATION; SELECT on `outbox` | Debezium (events profile) |
+| `cashflow_lookup` | **NOLOGIN**, **BYPASSRLS**; owns the §4.3 `SECURITY DEFINER` functions and nothing else (column-level SELECT grants only) | nobody logs in as it. Created by the infrastructure (Compose init / cloud bootstrap), because only a superuser can grant BYPASSRLS. The migrator is a member `WITH INHERIT FALSE, SET TRUE`: it can hand functions to it, but doesn't get its rights |
 
 ### 4.2 Row-Level Security (on every table that has `tenant_id`)
 ```sql
 ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invoices FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON invoices
-  USING      (tenant_id = current_setting('app.tenant_id', true)::uuid)
-  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+  USING      (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 ```
-- `current_setting(…, true)` returns **NULL** when nothing is set. `tenant_id = NULL` is never true, so **no tenant set → 0 rows**. This is the phase 1.3 proof.
+- `current_setting(…, true)` returns **NULL** when nothing was ever set, and **`''`** on a pooled connection after an earlier transaction's local setting ended. `NULLIF(…, '')` turns both into NULL; `tenant_id = NULL` is never true, so **no tenant set → 0 rows** (without NULLIF, `''::uuid` would raise an error instead). This is the phase 1.3 proof (`tests/integration/test_rls.py`, migration `0002`).
+- `tenants` has the same policy on `id`.
+- **FORCE** makes RLS bind the table owner (`cashflow_migrator`) too, so even a process misconfigured to connect as the owner can't read across tenants. Seeds and migration-time data fixes must therefore set `app.tenant_id` too.
 - `WITH CHECK` stops writing a row **into** another tenant.
-- Every transaction starts with `SET LOCAL app.tenant_id = '<uuid>'`. `SET LOCAL` ends with the transaction, so a pooled connection can't leak the tenant to the next request. (This also works with PgBouncer in transaction mode.)
+- Every transaction starts with `SET LOCAL app.tenant_id = '<uuid>'`; in code, `cashflow.tenancy.context.tenant_transaction()` runs the equivalent `set_config('app.tenant_id', :id, true)` (`SET LOCAL` can't take a bind parameter). It ends with the transaction, so a pooled connection can't leak the tenant to the next request; a commit inside the block fails closed (0 rows). (This also works with PgBouncer in transaction mode.)
 - **Where the tenant comes from:** the JWT (api), the workflow input (workers), the event envelope (consumers). **Never** from the URL, the body or an LLM.
 
 ### 4.3 The few lookups that happen *before* we know the tenant
-Some requests arrive without a tenant: a login, an SSO callback, a Graph webhook (only a `subscriptionId`), an ASP webhook. RLS would hide everything. We do **not** give the app role BYPASSRLS. Instead, a few narrow `SECURITY DEFINER` functions (owned by the migrator) return only what is needed:
+Some requests arrive without a tenant: a login, an SSO callback, a Graph webhook (only a `subscriptionId`), an ASP webhook. RLS would hide everything. We do **not** give the app role BYPASSRLS. Instead, a few narrow `SECURITY DEFINER` functions return only what is needed. They are owned by **`cashflow_lookup`** (§4.1), not the migrator: because of FORCE, a function owned by the migrator would see 0 rows. Each has a fixed `search_path = pg_catalog, public` and `EXECUTE` granted to `cashflow_app` only:
 
 | Function | Input | Returns |
 |---|---|---|
@@ -176,7 +179,8 @@ Some requests arrive without a tenant: a login, an SSO callback, a Graph webhook
 | `auth_find_refresh_token(token_hash)` | hash | `token_id, user_id, tenant_id, family_id, state` |
 | `hook_find_subscription(provider, external_id)` | e.g. Graph `subscriptionId` | `tenant_id, connection_id, client_state_hash` |
 | `hook_find_asp_tenant(asp_account_id)` | the ASP's account ID for this tenant | `tenant_id, connection_id` |
-| `platform_list_active_tenants()` | — | `tenant_id, slug` (for creating schedules) |
+| `platform_list_active_tenants()` | — | `tenant_id, slug` (for creating schedules). **Built in 1.3** |
+| `outbox_claim_batch(n)` / `outbox_mark_dispatched(ids)` | batch size / event ids | the undispatched events of **all** tenants (`FOR UPDATE SKIP LOCKED`) / nothing. The Postgres-mode poller reads across tenants **only** through these; built with the poller |
 
 Each one is unit-tested, and the test checks it returns **only** those columns.
 
@@ -842,6 +846,7 @@ OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic c
 | 5 | Which mailbox goes first in real life: Gmail (free to test) or M365 (what UAE companies use)? | 3.1 |
 | 6 | Arabic full-text search configuration | 3.4 |
 | 7 | Final auto-apply threshold and whether calibrated AI scores may auto-apply | 2.4 |
-| 8 | Is `uuid7` available in our Python version, or use a library / uuid4? | 1.2 |
+| 8 | ~~uuid7?~~ **Answered in 1.2:** Postgres 18's built-in `uuidv7()` generates every id (§4.4); Python doesn't need to | 1.2 |
 | 9 | ~~Repositories~~ **Decided:** public showcase `cashflow-copilot` (README only) + private build `cashflow-copilot-platform` | 0.1 / 0.2 |
 | 10 | The exact DSO formula our design partners expect | M4 (Track B) |
+| 11 | On managed Postgres (RDS me-central-1, Azure Flexible Server UAE North), can the bootstrap admin create a role with **BYPASSRLS** for `cashflow_lookup`? If not: give the lookup functions their own narrow RLS policies for that role instead | 6.x (cloud) |

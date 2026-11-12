@@ -18,7 +18,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
 from cashflow import __version__
 from cashflow.api import health
@@ -64,6 +64,8 @@ def create_app(
             settings.redis_url.get_secret_value(), socket_connect_timeout=2, socket_timeout=2
         )
         app.state.engine, app.state.redis = engine, redis
+        # Every tenant query goes through cashflow.tenancy.context.tenant_transaction(...).
+        app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
         app.state.readiness_checks = readiness_checks or default_readiness_checks(engine, redis)
         log.info("api started", extra={"version": __version__, "env": settings.app_env.value})
         try:

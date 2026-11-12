@@ -268,11 +268,14 @@ Inside **api pod #2**, in order:
 5. **Database:** take a connection from the pool, then:
    ```sql
    BEGIN;
-   SET LOCAL app.tenant_id = 'zayan';          -- from the token, NEVER from the URL or body
+   SELECT set_config('app.tenant_id', '0195f3a2-…', true);  -- Zayan's tenant UUID, from the token,
+                                                          -- NEVER from the URL or body
    SELECT ... FROM bank_lines WHERE status = 'review';   -- note: no "WHERE tenant_id = ..."
    COMMIT;
    ```
-   **Row-Level Security** adds `tenant_id = current_setting('app.tenant_id')` to **every** query by itself. Even if a developer forgets the filter, Priya **cannot** see another company's lines. A test proves it: no tenant set → **0 rows**.
+   - `set_config(..., true)` is the same as `SET LOCAL`: the setting dies with the transaction, so the pooled connection can't carry Zayan into the next request. (The code uses `set_config` because `SET LOCAL` can't take a query parameter.)
+   - **Row-Level Security** adds `tenant_id = <that setting>` to **every** query by itself. Even if a developer forgets the filter, Priya **cannot** see another company's lines.
+   - It **fails closed**: no tenant set → **0 rows**, never all rows. Phase 1.3 proves this, plus "can't write into another tenant" and "the same pooled connection doesn't leak", with 13 tests run as the real app role.
 6. Return JSON: 9 lines, each with the suggestion, confidence, reason and citations. ~40 ms in total.
 7. The app also opens **SSE** `GET /api/stream/queues`: a long-lived connection on which the server **pushes** updates ("line 23 changed"). Because Priya's SSE connection might be on pod #1 while the change happens on pod #3, pods share updates through **Redis pub/sub** channels `t:zayan:queues`.
 

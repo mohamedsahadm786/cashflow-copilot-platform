@@ -7,7 +7,7 @@
 | Exam | Topic | Real code (don't open before) | Status | Grade |
 |---|---|---|---|---|
 | [1.2](1.2_SCHEMA_V1.md) | Database models: tenants, invoices, cash, audit, events | `backend/src/cashflow/db/models/` | ⬜ not taken | — |
-| 1.3 | RLS policies + the tenant session helper | (written when phase 1.3 is built) | ⏳ | — |
+| [1.3](1.3_RLS.md) | RLS policies, the tenant transaction helper, the lookup function | `db/migrations/versions/0002_rls_tenancy.py`, `backend/src/cashflow/tenancy/` | ⬜ not taken | — |
 | 1.4 | The approval algorithm (limits, maker–checker) | (phase 1.4) | ⏳ | — |
 | 1.5 | The hash-chained audit log | (phase 1.5) | ⏳ | — |
 | 1.6 | The idempotent ERP upsert + outbox row | (phase 1.6) | ⏳ | — |

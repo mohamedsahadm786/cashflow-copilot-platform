@@ -12,7 +12,7 @@
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
-> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exam 1.2 (the database models) is ready.
+> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models) and 1.3 (RLS) are ready.
 
 ## Now
 
@@ -20,9 +20,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.2 Schema v1 (Alembic): **✅ done** (PR #8 merged on green CI) |
-| **Last finished step** | Phase 1.2: 17 tables (migration 0001), composite FKs, 62 CHECKs; convention + migration + 11 constraint tests; found a NULL-passing CHECK (BUILD_LOG #009). **Exam mode** started: exams in `docs/learn/exams/` |
-| **Next step** | Phase **1.3 RLS tenancy** (Claude builds; exam 1.3 written after): migration 0002 enabling + forcing RLS with the `tenant_isolation` policy on every tenant table (tenants by `id`); `tenancy/context.py` (transaction + `SET LOCAL app.tenant_id`); `platform_list_active_tenants()` SECURITY DEFINER; decide how the outbox poller reads all tenants; isolation tests as the **app role** (no tenant → 0 rows, A sees only A, writing into B fails, every tenant table has RLS forced). Start only Postgres for it. |
+| **Current phase** | 1.3 RLS tenancy: **✅ done** (PR merged on green CI) |
+| **Last finished step** | Phase 1.3: forced RLS on 17 tables (migration 0002), `tenant_transaction()`, `cashflow_lookup` role + `platform_list_active_tenants()`; 13 RLS tests as the app role, mutation-tested (BUILD_LOG #010). Exam 1.3 written |
+| **Next step** | Phase **1.4 Auth + RBAC + approval limits** (Claude builds; exam 1.4 after): ES256 dev keys in `var/keys/` (git-ignored); JWT issue/verify (§12.1); local login with Argon2id + refresh rotation + reuse detection + logout (needs `auth_find_local_user` / `auth_find_refresh_token` lookups owned by `cashflow_lookup`); the approval algorithm (§7) in `auth/approvals.py`; the permission dependency (§12.4); tests for every role × action, the 25,000.00 / 25,000.01 boundary, maker–checker, refresh reuse → family revoked. Search current versions (PyJWT/joserfc, argon2-cffi) first. Start Postgres only. |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 12 Nov 2026 (session end) |
 
@@ -48,7 +48,7 @@
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ⬜ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -60,16 +60,17 @@
 
 ## Inside the current phase
 ```
-1.2 ✅ setup: Alembic 1.20.1 + psycopg 3.3.8, db/base.py conventions, cashflow_test DB, CI integration job
-1.2 ✅ models: 17 tables in models/access, customers, cash, ledger (Claude-built: exam mode)
-1.2 ✅ migration 0001_schema_v1: 17 tables, 63 indexes, 62 CHECKs, 29 FKs; applied to the dev DB
-1.2 ✅ tests: 146 convention checks, up/down/up + drift, 11 constraint tests (found the NULL-passing CHECK)
-1.2 ✅ exam 1.2 written (docs/learn/exams/1.2_SCHEMA_V1.md); BUILD_LOG #009; PR #8
+1.3 ✅ cashflow_lookup role (NOLOGIN, BYPASSRLS): create-lookup-role.sh, called by the init script; applied to the existing volume
+1.3 ✅ migration 0002: ENABLE + FORCE RLS + tenant_isolation (NULLIF) on 16 tables + tenants; platform_list_active_tenants()
+1.3 ✅ tenancy/context.py tenant_transaction(); tenancy/lookups.py; app.state.sessionmaker
+1.3 ✅ 13 RLS tests as the app role; 1.2 constraint tests set the tenant; mutation test 5/5
+1.3 ✅ BLUEPRINT 4.1/4.2/4.3/22; lesson 05c Scene 8; exam 1.3; BUILD_LOG #010
 ```
-Phase 1.3 not started.
+Phase 1.4 not started.
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
+Note: lessons still call the demo tenant "Zayan" (rejected name; the data says Rimalcrest). Rename in the lessons before anything is published.
 
 ## Open threads (things half-done or promised)
 - **Create AI Agents Championship (Dubai)**: **user already registered**; entering Cashflow Copilot in **Best Business AI Agent**; M3 = the competition prototype. Waiting on the user for the official guidelines (deadline, deck/video rules). Check IP terms + employment contract first. Notes: docs/competition/

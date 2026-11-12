@@ -559,3 +559,64 @@ More proof:
 **Blueprint/plan changes:** §4.4 (uuidv7, `UNIQUE(tenant_id, id)`, types, CHECK not ENUM, naming, `cashflow_test`); §5.3 (contacts language and lower-case emails, invoice_lines precision); §5.4 (`connection_id` arrives in 1.6); §5.7 (audit `prev_hash` rules, outbox partial index). CLAUDE.md + BUILD_GUIDE: exam mode.
 
 **Interview line:** "A CHECK constraint of mine accepted bad data, because `NULL > 0` is NULL and a CHECK only rejects FALSE. A database test caught it, not a code review. Since then every CHECK on a nullable column handles NULL explicitly, and tenant isolation is proven by a test that tries to link an invoice to another tenant's customer."
+
+## #010 · Phase 1.3 · RLS tenancy · 12 Nov 2026
+
+**Goal:** the database itself keeps tenants apart. A query that forgets `WHERE tenant_id = ...` still returns only the current tenant's rows. With no tenant set, it returns nothing.
+
+**What we built:**
+- Migration `0002_rls_tenancy`, written by hand (Alembic can't generate policies):
+  - every tenant table gets `ENABLE` + `FORCE ROW LEVEL SECURITY` and one `tenant_isolation` policy (USING + WITH CHECK on `NULLIF(current_setting('app.tenant_id', true), '')::uuid`);
+  - 16 tables, plus `tenants` itself (policy on `id`);
+  - `platform_list_active_tenants()`: SECURITY DEFINER, fixed `search_path`, owned by `cashflow_lookup`, with column-level grants (`id, slug, status`) and EXECUTE for the app role only.
+- Role **`cashflow_lookup`** (NOLOGIN, BYPASSRLS): `deploy/compose/postgres/create-lookup-role.sh`, called by the init script; idempotent. The migrator is a member `WITH INHERIT FALSE, SET TRUE`.
+- `cashflow/tenancy/context.py` → `tenant_transaction(sessionmaker, tenant_id)`:
+  - begin, then `set_config('app.tenant_id', id, true)`, then yield;
+  - rejects a non-UUID;
+  - binds `tenant_id` into the log context.
+- `cashflow/tenancy/lookups.py` → `list_active_tenants()`. `main.py` now has `app.state.sessionmaker`.
+- `tests/integration/test_rls.py`: **13 tests as the app role**. The 1.2 constraint tests now set the tenant before writing (FORCE binds the migrator too).
+- Exam 1.3: `docs/learn/exams/1.3_RLS.md`.
+
+**Decisions made (and why):**
+- **FORCE RLS everywhere**, so the owner is bound too. The price: seeds and tests must set a tenant as well. That's fine; it's the same rule for everyone.
+- **A dedicated BYPASSRLS role owns the lookup functions.** BLUEPRINT §4.3 said "owned by the migrator", but with FORCE such a function sees **0 rows**. Giving the *app* BYPASSRLS would defeat the point. `INHERIT FALSE` means being a member doesn't hand out the bypass. (BYPASSRLS is a role attribute and is never inherited anyway.)
+- **`NULLIF(..., '')`:** after a transaction-local setting ends, the variable still exists on that connection as `''`, and `''::uuid` raises an error. NULLIF turns it into NULL, so the result is 0 rows.
+- **`set_config(..., true)` instead of `SET LOCAL`:** the same effect, but it accepts a bind parameter (no string building, no SQL injection).
+- **Outbox poller (the 1.2 open question):** it reads across tenants only through two SECURITY DEFINER functions (`outbox_claim_batch`, `outbox_mark_dispatched`), built with the poller. Never with a bypassing app role.
+- New open question 11: can managed Postgres (RDS, Azure Flexible Server) create a BYPASSRLS role? To verify in the cloud phase, with a fallback written down.
+
+**Problems → cause → fix:**
+1. **A design bug in the spec**, found before any code ran. The BLUEPRINT had the lookup functions owned by the migrator, which FORCE makes useless. Fix: the `cashflow_lookup` role; §4.1/§4.3 corrected.
+2. `DROP FUNCTION` in `downgrade()` would fail: with `INHERIT FALSE` the migrator doesn't count as the owner. Fix: `SET LOCAL ROLE cashflow_lookup` around the drop.
+3. **All 26 tests passed on the first run**, so we ran a mutation test (5 mutants, each re-migrating the test DB):
+   - FORCE missing on one table → the generic "every table protected" test failed (the only test that can see it, since the app isn't the owner);
+   - no NULLIF → 3 tests failed (an error instead of 0 rows);
+   - `WITH CHECK (true)` → the cross-tenant write test failed;
+   - session-wide `set_config(..., false)` → the pool-leak and fail-closed tests failed;
+   - RLS not enabled on `customers` → the test cleanup's `DELETE FROM customers` tried to delete **the other tenant's customers too**. Only the composite FK stopped it.
+
+   That last one is the "forgotten WHERE" accident RLS exists for, demonstrated for real.
+4. The mutant runs left 21 test tenants in `cashflow_test` (failed teardowns). Tests still passed, because RLS hides them. Cleared with `TRUNCATE tenants CASCADE`.
+
+**Proof** (12 Nov 2026, Postgres 18.6, as `cashflow_app`):
+```
+test_no_tenant_set_sees_zero_rows                         ✅
+test_each_tenant_sees_only_its_own_rows                   ✅
+test_cannot_write_a_row_into_another_tenant               ✅
+test_cannot_move_a_row_to_another_tenant                  ✅
+test_cannot_change_or_delete_another_tenants_rows         ✅
+test_tenant_does_not_leak_through_the_connection_pool     ✅  (same backend pid, 0 rows)
+test_committing_inside_the_block_fails_closed             ✅
+test_app_role_cannot_switch_rls_off                       ✅  (ALTER → must be owner; row_security=off → error)
+test_every_tenant_table_has_rls_forced_and_a_policy       ✅  (17 tables)
+test_platform_lookup_lists_active_tenants_only            ✅
+test_lookup_function_is_narrow_and_hardened               ✅
+test_tenant_id_must_be_a_uuid_not_a_string                ✅
+test_log_lines_inside_the_block_carry_the_tenant          ✅
+```
+More proof: 26/26 integration tests (RLS + constraints + migrations); mutation test 5/5 caught; dev DB upgraded to `0002`.
+
+**Blueprint/plan changes:** §4.1 (`cashflow_lookup`), §4.2 (NULLIF, FORCE binds the owner, `set_config`), §4.3 (owner, hardening, the outbox functions), §22 (Q8 closed, Q11 added). Lesson 05c Scene 8 corrected (UUID, `set_config`, fail-closed proof).
+
+**Interview line:** "Tenant isolation is enforced by Postgres, not by our WHERE clauses. I proved it with 13 tests as the real app role, and mutation-tested them. Turning RLS off on one table made my own cleanup code try to delete another tenant's customers; only a composite foreign key stopped it. That's exactly the accident RLS prevents."
