@@ -1237,3 +1237,89 @@ Then the matching steps (lesson 05c, Scene 4c):
 **Why all this matters:** the laptop and GitHub run the **same** `make` commands, so if it passes here it passes there. CI catches mistakes before they reach `main`.
 
 **CI vs CD (deploying the upgraded app):** today we only have **CI** (checking). **CD**, which builds the app and ships it to the cloud automatically, comes in M6: GitHub Actions builds the image → registry (ECR) → ArgoCD updates the app.
+
+---
+
+## Doubt 39 (12 Nov 2026): "There are different rate limits, right? Per IP, per tenant, per user (Priya)... What's the design and the technique (Redis etc.)? Which roles do we have? And approval limits: is it the amount each role can approve, set by each company?"
+
+### Part 1: rate limits. Yes, several layers, each stopping a different problem
+
+| Layer | Counts per | Stops | Where it runs | Our numbers |
+|---|---|---|---|---|
+| 1. Edge | **IP address** | Floods and bots, before they reach our code | The cloud firewall (AWS WAF / Azure Front Door) or the ingress, **not** Python | e.g. 1,000 requests / 5 min per IP (set in phase 6) |
+| 2. Login | **(IP, email)** and **IP** | Password guessing and credential stuffing | Our API, before checking the password | 5 tries/min per (IP, email), then a 15-min lock. **Gap: add a per-IP login limit** (one IP trying 1,000 different emails) |
+| 3. Per user | **user** (Priya) | One person's script or a stuck browser tab hammering the API | Our API, right after the JWT is checked | 300 requests/min per user |
+| 4. Per tenant | **tenant** (Rimalcrest) | One company's buggy integration slowing everyone (the "noisy neighbour") | Our API | **Gap: not in the spec yet.** Suggest e.g. 3,000/min per tenant |
+| 5. Daily caps (quotas, not speed) | **tenant per day** | Cost and damage: runaway AI spend, mass emailing | The LLM gateway and the email sender | AI: USD 20/day, emails: 200/day (`tenants` table) |
+| 6. Limits *on us* | **provider** | Us being blocked by OpenAI, Odoo or Graph | Worker concurrency + retry with backoff on `429` | Set per provider |
+
+Layers 1–4 are **rate limits** (how fast). Layer 5 is a **quota** (how much in total). Layer 6 is the other side: other systems rate-limiting us.
+
+### Why Redis
+- **Shared:** we run several API pods. A counter in one pod's memory only sees that pod's traffic. Redis is one counter for all pods.
+- **Atomic:** `INCR` adds 1 and returns the new value in one step, so two pods can never both read "299" and both let request 300 through.
+- **Self-cleaning:** every key gets a TTL (expiry), so old counters disappear by themselves.
+- **Fast:** under a millisecond, so it's cheap to do on every request.
+
+### The algorithms (from simplest to smoothest)
+| Algorithm | How it works | Good | Weak |
+|---|---|---|---|
+| **Fixed window** (our v1) | Key `t:{tenant}:rl:user:{user}:{minute}`; `INCR`; first hit sets `EXPIRE 60`; over the limit → `429` | 1 round trip, tiny memory, easy to explain | A burst at the edge of two minutes can let through up to 2× for a moment |
+| Sliding window log | A Redis sorted set of every request's timestamp; drop the old ones, count the rest | Exact | Memory per request; too heavy for us |
+| Sliding window counter | Blend this minute's and last minute's counts by how far into the minute we are | Nearly exact, still cheap | Slightly approximate |
+| **Token bucket** | A bucket holds N tokens, refills at a steady rate; each request takes one. Done atomically with a small **Lua script** in Redis | Allows short bursts, smooth over time; what most big APIs use | A bit more code |
+
+**Our choice:** fixed window for v1. 300/min is generous, so the boundary burst doesn't matter. The key detail is atomicity: `INCR` + `EXPIRE … NX` sent together in one pipeline (or a Lua script), so a crash can't leave a counter with no expiry. Move to a token bucket only if real traffic shows the bursts matter. (Interview point: "I picked the simplest algorithm that fits the traffic, and I know what would make me change it.")
+
+### The details that make it production-grade
+- **The answer:** `429 Too Many Requests` as problem+json, with a `Retry-After` header, so a client knows when to retry.
+- **The key layout:**
+  - per user: `t:{tenant}:…`, so it follows our tenant-prefix rule;
+  - per IP / login: no tenant is known yet, so the keys are global;
+  - **emails are hashed in the key**, so no personal data sits in Redis.
+- **If Redis is down:**
+  - API limits **fail open**: let requests through and log loudly, because being down is worse than being briefly unlimited;
+  - the login lock **fails closed**: refuse logins with `503`, because otherwise an attacker could guess passwords freely during the outage.
+- **Order in a request:** edge (IP) → check the JWT → per-user and per-tenant limit → permission check → set the tenant → work. Login has no JWT yet, so it uses IP and email keys.
+- **Lock-out trap:** never lock an **email** alone, across all IPs. An attacker could then lock Priya out on purpose just by typing her email wrongly 5 times. That's why the lock key is (IP, email).
+
+---
+
+### Part 2: the roles
+**Inside a customer company (tenant)**, stored in `users.role`, one role per person in v1:
+
+| Role | Example at Rimalcrest | Can |
+|---|---|---|
+| `viewer` | Rashid, the CFO | See dashboards and invoices. **Can't approve anything** |
+| `analyst` | Priya, AR analyst | Work the queues, upload bank files, match payments, approve **up to her limit** |
+| `controller` | Omar, finance controller | Everything an analyst can, with **higher** limits, plus read the audit log |
+| `tenant_admin` | their IT / finance admin | Manage users, connections and **the limits**. **Doesn't approve money** by default (separation of duties: the person who sets the limits shouldn't also use them) |
+
+**Our own staff (platform)**, in a separate `platform_users` table, **never** in a tenant's `users`:
+
+| Role | Can |
+|---|---|
+| `platform_admin` | Create tenants. **Can't** see a tenant's data unless that tenant's admin gives a time-limited **support grant**, and every use is audited |
+| `platform_support` | The same, minus creating tenants |
+
+---
+
+### Part 3: approval limits. Yes, exactly that
+- **It's the amount a role may approve, per company, per kind of action.** Stored in `approval_limits` as (tenant, role, action) → max amount.
+- **Each company sets its own.** When a tenant is created we add defaults; their `tenant_admin` changes them in the app:
+
+| Role | Payment allocation | Credit note | Outbound email |
+|---|---|---|---|
+| analyst | AED 25,000 | AED 5,000 | ✅ (no amount) |
+| controller | AED 250,000 | AED 50,000 | ✅ |
+| tenant_admin, viewer | no row = **can't approve** | — | — |
+
+**How a payment flows (Al Noor's AED 78,500):**
+1. The AI proposes the match. **The AI is the "maker"**: it never approves itself.
+2. Priya approves. AED 78,500 is above her 25,000, so her approval is **step 1, not final**. Status → `awaiting_controller`, and Omar is notified.
+3. Omar approves. It's under his 250,000 → **final** → the payment is applied in Odoo.
+4. **Maker–checker:** Omar can't be the same person as the step-1 approver. If Omar is also listed as an analyst somewhere, it doesn't matter: the database stores one decision per person per item.
+5. Above the highest limit (e.g. AED 400,000) **nobody approves in our app**. It becomes a `manual_action` task, handled by the company's own process in Odoo.
+6. The rules are checked **in the API**. Hiding a button in the screen is only a convenience, never the security.
+
+**v1 is per role, not per person.** A per-person override ("Priya may do 50,000") could come later if a real customer asks; we don't build it before then.
