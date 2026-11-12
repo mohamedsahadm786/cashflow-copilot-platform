@@ -1,7 +1,9 @@
 """The database itself refuses impossible data, even if the application has a bug.
 
 Runs in `cashflow_test` as the migrator, each test inside a transaction that is rolled back.
-(Row-level security arrives in phase 1.3; these tests are about constraints only.)
+These tests are about constraints. Row-level security (phase 1.3) binds the migrator too
+(FORCE), so every write first sets the tenant it belongs to; RLS itself is tested in
+test_rls.py. Foreign-key checks ignore RLS, so the cross-tenant FK tests still prove the FK.
 """
 
 from __future__ import annotations
@@ -50,7 +52,14 @@ def db(test_db_url: str) -> Iterator[Connection]:
     engine.dispose()
 
 
+def _as_tenant(db: Connection, tenant: uuid.UUID) -> None:
+    db.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant)})
+
+
 def _insert(db: Connection, table: str, **values: Any) -> uuid.UUID:
+    if table == "tenants":
+        values.setdefault("id", uuid.uuid4())
+    _as_tenant(db, values["id"] if table == "tenants" else values["tenant_id"])
     cols = ", ".join(values)
     params = ", ".join(f":{k}" for k in values)
     row = db.execute(
@@ -218,6 +227,7 @@ def test_messages_have_no_amount_limit_and_money_actions_need_one(db: Connection
     t = _tenant(db, "rimalcrest")
 
     def limit(db: Connection, action: str, amount: str | None) -> None:
+        _as_tenant(db, t)
         db.execute(
             text(
                 "INSERT INTO approval_limits (tenant_id, role, action_type, max_amount)"

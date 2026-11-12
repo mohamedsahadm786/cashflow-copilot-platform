@@ -1,0 +1,30 @@
+"""Cross-tenant lookups (docs/BLUEPRINT.md section 4.3).
+
+These run **without** a tenant set. Each one calls a SECURITY DEFINER function that returns
+only the columns it needs; the app role itself never bypasses row-level security.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+
+@dataclass(frozen=True, slots=True)
+class ActiveTenant:
+    tenant_id: uuid.UUID
+    slug: str
+
+
+async def list_active_tenants(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> list[ActiveTenant]:
+    """Every active tenant (id + slug only). Used to create per-tenant schedules."""
+    async with sessionmaker() as session, session.begin():
+        rows = await session.execute(
+            text("SELECT tenant_id, slug FROM platform_list_active_tenants()")
+        )
+        return [ActiveTenant(tenant_id=r.tenant_id, slug=r.slug) for r in rows]

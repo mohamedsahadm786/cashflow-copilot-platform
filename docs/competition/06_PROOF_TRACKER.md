@@ -14,7 +14,7 @@ A claim may appear in the deck, video or Q&A **only** when its row says ✅. Upd
 | Least-privilege database roles (app role can't bypass RLS or change the schema) | Negative role tests over port 5433 (BUILD_LOG #007) | ✅ | 0.6 |
 | Errors never leak internals; every request is traceable | problem+json tests (no SQL, stack trace or rejected input), trace_id on every error and log line, `/readyz` outage demo (BUILD_LOG #008) | ✅ | 1.1 |
 | The database refuses impossible money and cross-tenant links | Constraint tests: open amount never below 0 or above the total, an invoice can't point at another tenant's customer, one bank file stored once (BUILD_LOG #009) | ✅ | 1.2 |
-| Tenant data isolation enforced by the database | RLS isolation test | ⬜ | 1.3 |
+| Tenant data isolation enforced by the database | 13 RLS tests as the app role: no tenant → 0 rows, no cross-tenant read or write, no leak through the connection pool, every tenant table forced; mutation-tested (BUILD_LOG #010) | ✅ | 1.3 |
 | Approval limits + maker–checker | Role-boundary tests | ⬜ | 1.4 |
 | Tamper-evident audit trail | Tamper test | ⬜ | 1.5 |
 | Auto-applies only at ≥ 99% precision | `evals/cash` report | ⬜ | 1.8 / 2.4 |
