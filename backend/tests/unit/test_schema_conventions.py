@@ -30,7 +30,10 @@ GLOBAL_TABLES = {
 UNCONSTRAINED = {
     ("outbox", "event_type"): "open set; validated by the event envelope schemas (section 10)",
     ("outbox", "aggregate_type"): "open set; follows event_type",
+    ("audit_log", "subject_type"): "anything can be audited; an open set by design",
 }
+# Event-like tables record when the thing happened instead of a separate created_at.
+CREATION_TIME = ("created_at", "occurred_at", "processed_at")
 MONEY_NAME = re.compile(r"(amount|balance|price|total|tolerance)$")
 CONSTRAINED_NAME = re.compile(
     r"^(status|kind|role|format|direction|decision|tier|.*_type|.*_tier)$"
@@ -135,4 +138,4 @@ def test_names_are_snake_case(table: Table) -> None:
 
 @pytest.mark.parametrize("table", ALL_TABLES, ids=_ids(ALL_TABLES))
 def test_every_table_records_when_rows_were_created(table: Table) -> None:
-    assert "created_at" in table.c, f"{table.name}: add CreatedAt"
+    assert any(name in table.c for name in CREATION_TIME), f"{table.name}: add CreatedAt"

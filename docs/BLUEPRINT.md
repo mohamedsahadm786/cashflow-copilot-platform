@@ -231,10 +231,10 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 | Table | Key columns | Constraints / notes |
 |---|---|---|
 | `customers` | `erp_id`, `name`, `name_normalised`, `aliases text[]`, `trn` (UAE tax number), `parent_customer_id`, `payment_terms_days`, `preferred_language` (`en`/`ar`) | `UNIQUE(tenant_id, erp_id)`. `parent_customer_id` → group exposure by recursive CTE |
-| `contacts` | `customer_id`, `name`, `email`, `role` (`billing`/`ap`/`owner`/`other`), `preferred_language`, `source` (`erp`/`crm`/`manual`), `is_allowlisted` (default true for `erp`) | `UNIQUE(tenant_id, customer_id, email)`. **The email allowlist is this table** |
+| `contacts` | `customer_id`, `name`, `email`, `role` (`billing`/`ap`/`owner`/`other`), `preferred_language` (NULL = the customer's), `source` (`erp`/`crm`/`manual`), `is_allowlisted` (default true for `erp`) | `UNIQUE(tenant_id, customer_id, email)`; emails stored lower-case. **The email allowlist is this table** |
 | `customer_relationship` | `customer_id` (PK with tenant), `account_owner`, `crm_tier`, `open_opportunity_amount`, `sales_hold`, `synced_at` | From the CRM (phase 4.0). Empty when no CRM |
 | `invoices` | `customer_id`, `erp_id`, `number`, `issue_date`, `due_date`, `currency`, `total_amount`, `open_amount`, `status`, `erp_updated_at` | `UNIQUE(tenant_id, erp_id)`, `UNIQUE(tenant_id, number)`, `CHECK (open_amount BETWEEN 0 AND total_amount)` |
-| `invoice_lines` | `invoice_id`, `description`, `quantity`, `unit_price`, `vat_rate`, `line_total` | |
+| `invoice_lines` | `invoice_id`, `line_no`, `description`, `quantity NUMERIC(18,3)`, `unit_price NUMERIC(18,2)`, `vat_rate NUMERIC(5,4)` (0.0500), `line_total` | `UNIQUE(tenant_id, invoice_id, line_no)`; deleted with the invoice (CASCADE) |
 | `e_invoice_status` | `invoice_id` or `credit_note_id`, `pint_ae_id`, `mls_code` (`AB` accepted / `AP` accepted + forwarding confirmed / `RE` rejected), `status` (`submitted`/`accepted`/`rejected`, derived from the code), `reason_code` (e.g. `BV`), `reason_text`, `received_at`, `raw_object_key` | **Append-only history.** The latest row per document is the current status. MLS is the **technical** status (did the file pass validation?), not payment (`docs/discovery/pint-ae-notes.md`) |
 | `invoice_responses` | `invoice_id`, `code` (`AB`/`IP`/`UQ`/`CA`/`RE`/`AP`/`PD`), `reason_code` (e.g. `PPD` = partly paid), `note`, `received_at` | **Optional** buyer business status, stored only if the ASP forwards it. `UQ` or a commercial `RE` → open a dispute; `PD` = payment *initiated*, used only as **matching evidence**, never as proof of payment |
 | `ar_tasks` | `kind` (`einvoice_rejected`/`manual_action`/`unmatched_cash`/`sales_hold`), `invoice_id`, `title`, `details`, `status` (`open`/`done`), `assignee_role` | The to-do list on Priya's screen |
@@ -242,7 +242,7 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 ### 5.4 Bank files and cash application
 | Table | Key columns | Constraints / notes |
 |---|---|---|
-| `bank_statements` | `connection_id`, `file_name`, `file_sha256`, `object_key`, `format` (`mt940`/`camt053`/`csv`), `account_iban`, `statement_date`, `opening_balance`, `closing_balance`, `line_count` | **`UNIQUE(tenant_id, file_sha256)`**: one file is processed once |
+| `bank_statements` | `connection_id` (added in 1.6 with `connections`), `file_name`, `file_sha256`, `object_key`, `format` (`mt940`/`camt053`/`csv`), `account_iban`, `statement_date`, `opening_balance`, `closing_balance`, `line_count` | **`UNIQUE(tenant_id, file_sha256)`**: one file is processed once |
 | `bank_lines` | `statement_id`, `line_no`, `value_date`, `amount`, `currency`, `direction` (`credit`/`debit`), `payer_name`, `payer_account`, `reference_text`, `bank_ref`, `status`, `unapplied_amount` | `UNIQUE(statement_id, line_no)`. **A received credit line is "the payment"**; there is no separate `payments` table. Only `credit` lines go to matching |
 | `payment_allocations` | `bank_line_id`, `invoice_id`, `proposal_id`, `amount`, `confidence`, `method`, `reason`, `citations jsonb`, `status`, `approved_by`, `applied_at` | All allocations of one suggestion share a `proposal_id` (e.g. Al Noor's 2 invoices). The whole proposal is approved or rejected together |
 
@@ -273,8 +273,8 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 | Table | Key columns | Notes |
 |---|---|---|
 | `approvals` | `subject_type` (`payment_proposal`/`credit_note`/`outbound_message`), `subject_id`, `action_type`, `amount`, `user_id`, `role`, `decision` (`approved`/`rejected`), `step` (1 or 2), `is_final`, `comment` | `UNIQUE(tenant_id, subject_type, subject_id, user_id)`: one decision per person per item |
-| `audit_log` | `seq bigserial`, `occurred_at`, `actor_type` (`user`/`system`/`agent`/`platform`), `actor_id`, `action`, `subject_type`, `subject_id`, `details jsonb`, `prev_hash`, `hash` | App role: INSERT + SELECT only, plus a trigger that blocks UPDATE/DELETE. Hash chain **per tenant** (§19) |
-| `outbox` | `id` (= `event_id`), `event_type`, `aggregate_type`, `aggregate_id`, `partition_key`, `payload jsonb`, `schema_version`, `occurred_at`, `dispatched_at` | Written in the same transaction as the change |
+| `audit_log` | `seq bigserial`, `occurred_at`, `actor_type` (`user`/`system`/`agent`/`platform`), `actor_id`, `action`, `subject_type`, `subject_id`, `details jsonb`, `prev_hash`, `hash` | App role: INSERT + SELECT only, plus a trigger that blocks UPDATE/DELETE. Hash chain **per tenant** (§19); the first row's `prev_hash` is 64 zeros; `UNIQUE(tenant_id, prev_hash)` stops a fork |
+| `outbox` | `id` (= `event_id`), `event_type`, `aggregate_type`, `aggregate_id`, `partition_key`, `payload jsonb`, `schema_version`, `occurred_at`, `dispatched_at` | Written in the same transaction as the change. Partial index `ix_outbox_undispatched (occurred_at) WHERE dispatched_at IS NULL` for the poller |
 | `event_deliveries` | `consumer`, `event_id`, `status` (`pending`/`done`/`dead`), `attempts`, `next_attempt_at`, `last_error` | **Postgres mode only**: one row per consumer per event (lesson 05a §4) |
 | `inbox` | `consumer`, `event_id`, `processed_at` | `PK(consumer, event_id)`: a duplicate → skip |
 | `llm_usage` | `task`, `provider`, `model`, `tier`, `input_tokens`, `output_tokens`, `cached_tokens`, `cost_usd NUMERIC(12,6)`, `latency_ms`, `status`, `workflow_id`, `trace_id` | One row per LLM call |

@@ -37,7 +37,7 @@
 ### Who does what
 | Step | You | Claude |
 |---|---|---|
-| Core logic (✍️ marked) | Write the first draft, even if it's rough | Review, explain mistakes, suggest fixes |
+| Core logic (✍️ marked) | **Exam mode (since 12 Nov 2026):** later, solve the closed-book exam in `docs/learn/exams/` without opening the real file | Build it in the phase, write the exam, grade the user's answer against the real code |
 | Boilerplate (config, wiring, Dockerfiles) | Read and understand it | Write it |
 | Tests | Write at least one test per phase yourself | Write the rest; explain what each one proves |
 | Docs and log | Approve | Write a draft from what happened |

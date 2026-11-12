@@ -32,3 +32,101 @@ class Role(StrEnum):
     CONTROLLER = "controller"
     ANALYST = "analyst"
     VIEWER = "viewer"
+
+
+class ActionType(StrEnum):
+    """What an approval limit covers (section 5.1)."""
+
+    PAYMENT_ALLOCATION = "payment_allocation"
+    CREDIT_NOTE = "credit_note"
+    OUTBOUND_MESSAGE = "outbound_message"
+
+
+class ContactRole(StrEnum):
+    BILLING = "billing"
+    AP = "ap"
+    OWNER = "owner"
+    OTHER = "other"
+
+
+class ContactSource(StrEnum):
+    ERP = "erp"
+    CRM = "crm"
+    MANUAL = "manual"
+
+
+class InvoiceStatus(StrEnum):
+    """Section 6: open → partially_paid → paid; open/partially_paid → credited; any → cancelled."""
+
+    OPEN = "open"
+    PARTIALLY_PAID = "partially_paid"
+    PAID = "paid"
+    CREDITED = "credited"
+    CANCELLED = "cancelled"
+
+
+class ArTaskKind(StrEnum):
+    EINVOICE_REJECTED = "einvoice_rejected"
+    MANUAL_ACTION = "manual_action"
+    UNMATCHED_CASH = "unmatched_cash"
+    SALES_HOLD = "sales_hold"
+
+
+class ArTaskStatus(StrEnum):
+    OPEN = "open"
+    DONE = "done"
+
+
+class BankFileFormat(StrEnum):
+    MT940 = "mt940"
+    CAMT053 = "camt053"
+    CSV = "csv"
+
+
+class Direction(StrEnum):
+    CREDIT = "credit"
+    DEBIT = "debit"
+
+
+class BankLineStatus(StrEnum):
+    """Section 6. Only credit lines go to matching; debit lines: new → ignored."""
+
+    NEW = "new"
+    MATCHING = "matching"
+    AUTO_APPLIED = "auto_applied"
+    REVIEW = "review"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    UNMATCHED = "unmatched"
+    APPLIED = "applied"
+    IGNORED = "ignored"
+
+
+class AllocationStatus(StrEnum):
+    """Section 6. All rows of one proposal_id move together."""
+
+    PROPOSED = "proposed"
+    PENDING_REVIEW = "pending_review"
+    AWAITING_CONTROLLER = "awaiting_controller"
+    APPROVED = "approved"
+    APPLIED = "applied"
+    REJECTED = "rejected"
+    SUPERSEDED = "superseded"
+
+
+class ApprovalSubject(StrEnum):
+    PAYMENT_PROPOSAL = "payment_proposal"
+    CREDIT_NOTE = "credit_note"
+    OUTBOUND_MESSAGE = "outbound_message"
+
+
+class Decision(StrEnum):
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class ActorType(StrEnum):
+    USER = "user"
+    SYSTEM = "system"
+    AGENT = "agent"
+    PLATFORM = "platform"

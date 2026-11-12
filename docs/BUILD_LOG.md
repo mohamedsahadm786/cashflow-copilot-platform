@@ -489,3 +489,73 @@ More proof:
 **Blueprint/plan changes:** BLUEPRINT §2.1 (start command), §11.2 (`/readyz` scope), §18.1 (error rules), §18.2 (log fields, traceparent, X-Request-ID); systemdesign health line; TOOLS.md versions.
 
 **Interview line:** "My readiness probe has a 2-second timeout per dependency, so a hung Redis gives a 503 in milliseconds instead of a hung probe. Liveness checks nothing outside the process, so a database blip can't make Kubernetes restart the whole fleet. And I mutation-tested the logging context: a missing reset passed every test until I wrote one for a worker that handles many jobs in one task."
+
+## #009 · Phase 1.2 · Schema v1 (Alembic) · 12 Nov 2026
+
+**Goal:** the first 17 tables, with the database itself enforcing tenant safety and the money rules, and a migration that can be undone.
+
+**What we built** (`backend/src/cashflow/db/`):
+- `base.py`:
+  - the naming convention (`pk_`, `fk_`, `uq_`, `ix_`, `ck_`);
+  - the column types `Money` NUMERIC(18,2), `Score` NUMERIC(4,3), `UsdCost`, `Currency`, `Timestamp` (timestamptz);
+  - `db_enum()` (text + CHECK, not a Postgres ENUM);
+  - `uuidv7()` primary keys (Postgres 18 built-in);
+  - the building blocks `TenantFk`, `CreatedAt`, `UpdatedAt`.
+- `models/` (access, customers, cash, ledger): tenants, users, approval_limits, refresh_tokens, idempotency_keys, customers, contacts, invoices, invoice_lines, ar_tasks, bank_statements, bank_lines, payment_allocations, approvals, audit_log, outbox, inbox. Every link between tenant tables is a composite `(tenant_id, x_id)` FK.
+- Migration `0001_schema_v1`: **17 tables, 63 indexes, 62 CHECK constraints, 29 foreign keys**.
+- Alembic runs as `cashflow_migrator`. No URL in `alembic.ini`; `-x db=test` targets `cashflow_test`. Post-write hooks run ruff format, then ruff fix. `make db-upgrade / db-downgrade / db-revision / db-sql`.
+- `cashflow_test` database: `create-db.sh`, idempotent, also used by the init script. A fresh-volume init was verified in a throwaway container.
+- Tests:
+  - `test_schema_conventions.py`: 146 checks over `Base.metadata`, no DB needed. tenant_id everywhere, `UNIQUE(tenant_id, id)`, composite FKs, every FK indexed, no float, timestamptz, constrained statuses.
+  - `test_migrations.py`: up → down → up, and "the database matches the models".
+  - `test_constraints.py`: 11 tests against real Postgres.
+- CI: a new **integration** job starts Postgres + Redis from the same compose file and runs `make test-int`.
+- **Exam mode** (the user's choice): Claude built the models too. The user's closed-book exam is `docs/learn/exams/1.2_SCHEMA_V1.md`; the tracker is `docs/learn/exams/README.md`.
+
+**Decisions made (and why):**
+- **Composite FKs everywhere between tenant tables:** even with a bug, a row can't point at another tenant's row. Proven by a test, not just claimed.
+- **CHECK, not ENUM:** values can be added *and removed* with a one-line migration.
+- **uuidv7:** time-ordered keys keep inserts at the end of the B-tree.
+- **No FK on `approvals.subject_id`:** it's polymorphic (it points at different tables by `subject_type`). The approval service checks it exists.
+- **`refresh_tokens.replaced_by` uses NO ACTION, not SET NULL:** SET NULL on a composite FK would also null `tenant_id`.
+- **Outbox poller index is partial** (`WHERE dispatched_at IS NULL`): it holds only the pending rows, so it stays tiny.
+- **`audit_log`: `UNIQUE(tenant_id, prev_hash)`:** two rows can't claim the same predecessor (no fork in the chain).
+- Open question for 1.3: `outbox`, `inbox` and `audit_log` carry `tenant_id` and get RLS, but the poller reads every tenant's events. Answer in 1.3.
+
+**Problems → cause → fix:**
+1. **A CHECK constraint let NULL through** (found by `test_constraints.py`, not by review). Symptom: a `credit_note` approval limit with **no amount** was accepted.
+   Cause: SQL's three-valued logic. `max_amount > 0` is NULL when the amount is NULL, `false OR NULL` is NULL, and **a CHECK only rejects FALSE**.
+   Fix: `... AND max_amount IS NOT NULL AND max_amount > 0`, then audited every other CHECK on a nullable column (all handle NULL explicitly).
+   Lesson: in a CHECK, think about NULL on purpose; test the NULL case.
+2. **`.gitignore` silently hid the drafting guide.** Symptom: `git mv` said "not under version control".
+   Cause: the generic Python pattern `build/` matched `docs/learn/build/`. The earlier WIP commit had "pushed everything" except that file.
+   Fix: moved it to `docs/learn/exams/` and checked that nothing else is silently ignored (`git status --ignored`).
+   Lesson: after adding a folder, check `git check-ignore` before saying "it's on GitHub".
+3. Symptom: the first migration-generation hook reported 143 ruff errors.
+   Cause: the auto-fix hook ran *before* the formatter.
+   Fix: format first, then fix. One long SQL string remained, so `E501` is allowed only in `migrations/versions/`.
+4. Symptom: `docker exec ... /usr/local/bin/...` failed with `C:/Program Files/Git/usr/local/bin/...`.
+   Cause: Git Bash rewrites Linux-looking paths.
+   Fix: `MSYS_NO_PATHCONV=1`.
+5. Symptom: CHECKPOINT got an invisible backspace character.
+   Cause: `\b` in a Python string (the same trap as phase 0.4).
+   Fix: replaced it, and doc patches now avoid backslash escapes.
+6. Symptom: during the 1.2 setup the laptop ran low on memory, and a background CI watcher was killed.
+   Rule since then: heavy commands run one at a time; only Postgres was started for this phase.
+
+**Proof** (12 Nov 2026):
+- Convention tests: `146 passed, 4 skipped` (the 4 tables with a natural key have no `id`).
+- `test_migrations.py` + `test_constraints.py`: **13 passed**, against Postgres 18.6. They include:
+  - open_amount below 0 or above the total → `ck_invoices_open_amount_range`, also on UPDATE;
+  - 0.30 − 0.10 − 0.20 = exactly 0.00;
+  - an invoice pointing at **another tenant's customer** → `fk_invoices_tenant_id_customer_id`;
+  - the same bank file twice → `uq_bank_statements_tenant_id_file_sha256`;
+  - status `'payed'` → `ck_invoices_invoice_status`;
+  - a `paid` invoice with money still open → rejected;
+  - a money approval limit without an amount → rejected.
+- Mutation test of the checks, done during the setup (5/5 caught): a plain FK, a missing index, a float column, model drift, an incomplete downgrade.
+- Dev DB: `make db-upgrade` → 17 tables. The app role can SELECT/INSERT/DELETE, but `ALTER TABLE` → `must be owner of table invoices`.
+
+**Blueprint/plan changes:** §4.4 (uuidv7, `UNIQUE(tenant_id, id)`, types, CHECK not ENUM, naming, `cashflow_test`); §5.3 (contacts language and lower-case emails, invoice_lines precision); §5.4 (`connection_id` arrives in 1.6); §5.7 (audit `prev_hash` rules, outbox partial index). CLAUDE.md + BUILD_GUIDE: exam mode.
+
+**Interview line:** "A CHECK constraint of mine accepted bad data, because `NULL > 0` is NULL and a CHECK only rejects FALSE. A database test caught it, not a code review. Since then every CHECK on a nullable column handles NULL explicitly, and tenant isolation is proven by a test that tries to link an invoice to another tenant's customer."
