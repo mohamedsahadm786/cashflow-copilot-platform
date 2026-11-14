@@ -12,6 +12,7 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "asyncpg>=0.32.0",
     "fastapi>=0.162.4",
+    "httpx2>=2.16.0",
     "psycopg[binary]>=3.3.8",
     "pydantic-settings>=2.16.2",
     "pyjwt[crypto]>=2.15.1",
@@ -26,7 +27,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.16.0",
     "hypothesis>=6.170.15",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
@@ -75,4 +75,5 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: needs Postgres/Redis running (make test-int)",
+    "odoo: needs the erp profile and rimalcrest_test (make erp-up, make test-odoo)",
 ]

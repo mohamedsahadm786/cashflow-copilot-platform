@@ -42,10 +42,15 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Rows in the new status can't exist under the old rule: send them back to review.
+    # Rows in the new status can't exist under the old rule: send them back to review, in
+    # every tenant. Under FORCE row-level security the owner sees no tenant's rows (no
+    # app.tenant_id here), so the UPDATE would silently change 0 rows. FORCE is switched off
+    # for this transaction only: DDL is transactional, so it can't stay off by accident.
+    op.execute("ALTER TABLE payment_allocations NO FORCE ROW LEVEL SECURITY")
     op.execute(
         "UPDATE payment_allocations SET status = 'pending_review'"
         " WHERE status = 'needs_manual_action'"
     )
+    op.execute("ALTER TABLE payment_allocations FORCE ROW LEVEL SECURITY")
     op.drop_constraint(op.f(NAME), "payment_allocations", type_="check")
     op.create_check_constraint(op.f(NAME), "payment_allocations", _check(BEFORE))

@@ -1,0 +1,271 @@
+"""The Odoo 19 ERP connector (JSON-2), mapping Odoo records to our DTOs.
+
+Incremental reads, and why they work this way: Odoo stores `write_date` with microseconds
+but the API shows whole seconds. Paging by "after the last (write_date, id) I saw" would
+compare against a cut-off value and could skip or repeat forever. Instead each fetch:
+1. asks for the matching **ids** only, ordered by write_date (a small, fast query, and a
+   snapshot: a record changed after it simply shows up in the next sync);
+2. reads those ids in chunks of `page_size`.
+The caller keeps the newest `updated_at` as its cursor and asks "at or after" it next time,
+so rows from that same second come again (harmless: the sync upserts) and none are missed.
+
+Odoo → our model:
+- customers: companies with `customer_rank > 0`; contacts = their child partners with an
+  e-mail; payment terms → days (see `_terms_days`);
+- invoices: posted or cancelled `out_invoice`s; `amount_residual` → open amount;
+  `payment_state` → our status (`in_payment` counts as paid: the money is registered,
+  only the bank reconciliation is pending).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from collections.abc import AsyncIterator, Sequence
+from decimal import Decimal
+from typing import Any
+
+from cashflow.connectors.base import (
+    ConnectionCheck,
+    ContactDTO,
+    CustomerDTO,
+    ErpRef,
+    InvoiceDTO,
+    InvoiceLineDTO,
+    PaymentDTO,
+    PermanentConnectorError,
+)
+from cashflow.connectors.odoo.client import OdooClient
+from cashflow.db.enums import InvoiceStatus, Language
+
+PAGE_SIZE = 200
+ODOO_TIME = "%Y-%m-%d %H:%M:%S"  # UTC, no time zone (Odoo's format)
+CENT = Decimal("0.01")
+
+_STATUS = {
+    "not_paid": InvoiceStatus.OPEN,
+    "partial": InvoiceStatus.PARTIALLY_PAID,
+    "in_payment": InvoiceStatus.PAID,
+    "paid": InvoiceStatus.PAID,
+    "reversed": InvoiceStatus.CREDITED,
+}
+_CUSTOMER_FIELDS = [
+    "name",
+    "vat",
+    "parent_id",
+    "lang",
+    "write_date",
+    "property_payment_term_id",
+    "child_ids",
+]
+_INVOICE_FIELDS = [
+    "name",
+    "commercial_partner_id",
+    "invoice_date",
+    "invoice_date_due",
+    "currency_id",
+    "amount_total",
+    "amount_residual",
+    "payment_state",
+    "state",
+    "write_date",
+    "invoice_line_ids",
+]
+
+
+def _money(value: float) -> Decimal:
+    """JSON numbers arrive as floats; round once, to cents, as Odoo itself does."""
+    return Decimal(str(value)).quantize(CENT)
+
+
+def _utc(value: str) -> dt.datetime:
+    return dt.datetime.strptime(value, ODOO_TIME).replace(tzinfo=dt.UTC)
+
+
+def _odoo_time(value: dt.datetime) -> str:
+    return value.astimezone(dt.UTC).strftime(ODOO_TIME)
+
+
+def _id(many2one: Any) -> int | None:
+    """Odoo sends a many2one as [id, "display name"], or false when empty."""
+    return int(many2one[0]) if many2one else None
+
+
+def _text(value: Any) -> str | None:
+    return value if isinstance(value, str) and value.strip() else None
+
+
+class OdooConnector:
+    def __init__(self, client: OdooClient, *, page_size: int = PAGE_SIZE) -> None:
+        self._odoo = client
+        self._page = page_size
+
+    @classmethod
+    def connect(cls, url: str, database: str, api_key: str) -> OdooConnector:
+        return cls(OdooClient(url, database, api_key))
+
+    async def aclose(self) -> None:
+        await self._odoo.aclose()
+
+    # ------------------------------------------------------------------ check
+    async def check(self) -> ConnectionCheck:
+        uid = (await self._odoo.call("res.users", "context_get"))["uid"]
+        (me,) = await self._odoo.search_read("res.users", [["id", "=", uid]], ["login"])
+        return ConnectionCheck(ok=True, detail=f"Odoo JSON-2, user {me['login']}")
+
+    # ------------------------------------------------------------------ reading
+    async def _changed(
+        self, model: str, domain: list[Any], fields: list[str], since: dt.datetime | None
+    ) -> AsyncIterator[dict[str, Any]]:
+        if since is not None:
+            domain = [*domain, ["write_date", ">=", _odoo_time(since)]]
+        ids: list[int] = await self._odoo.call(
+            model, "search", domain=domain, order="write_date asc, id asc"
+        )
+        for start in range(0, len(ids), self._page):
+            chunk = ids[start : start + self._page]
+            rows = await self._odoo.search_read(model, [["id", "in", chunk]], fields)
+            by_id = {r["id"]: r for r in rows}
+            for record_id in chunk:  # keep the write_date order of the snapshot
+                if record_id in by_id:  # deleted since the snapshot: gone, skip it
+                    yield by_id[record_id]
+
+    async def fetch_customers(self, since: dt.datetime | None) -> AsyncIterator[CustomerDTO]:
+        domain = [["is_company", "=", True], ["customer_rank", ">", 0]]
+        terms: dict[int, int] = {}
+        async for p in self._changed("res.partner", domain, _CUSTOMER_FIELDS, since):
+            term_id = _id(p["property_payment_term_id"])
+            if term_id is not None and term_id not in terms:
+                terms[term_id] = await self._terms_days(term_id)
+            yield CustomerDTO(
+                erp_id=str(p["id"]),
+                name=p["name"],
+                trn=_text(p["vat"]),
+                parent_erp_id=str(pid) if (pid := _id(p["parent_id"])) else None,
+                payment_terms_days=terms.get(term_id, 0) if term_id else 0,
+                preferred_language=Language.AR if str(p["lang"]).startswith("ar") else Language.EN,
+                updated_at=_utc(p["write_date"]),
+                contacts=await self._contacts(p["child_ids"]),
+            )
+
+    async def _contacts(self, child_ids: Sequence[int]) -> tuple[ContactDTO, ...]:
+        if not child_ids:
+            return ()
+        rows = await self._odoo.search_read(
+            "res.partner",
+            [["id", "in", list(child_ids)], ["type", "=", "contact"]],
+            ["name", "email", "function", "phone"],
+        )
+        return tuple(
+            ContactDTO(
+                erp_id=str(r["id"]),
+                name=r["name"],
+                email=e.lower() if (e := _text(r["email"])) else None,
+                title=_text(r["function"]),
+                phone=_text(r["phone"]),
+            )
+            for r in sorted(rows, key=lambda r: r["id"])
+        )
+
+    async def _terms_days(self, term_id: int) -> int:
+        """A payment term as one number of days. "N days after the invoice" is exact; a
+        month-end rule ("end of following month") is counted as N + 30 days, close enough
+        for ageing and reminders. The invoice's own due date is always exact."""
+        lines = await self._odoo.search_read(
+            "account.payment.term.line", [["payment_id", "=", term_id]], ["nb_days", "delay_type"]
+        )
+        days = [int(x["nb_days"]) + (0 if x["delay_type"] == "days_after" else 30) for x in lines]
+        return min(max(days, default=0), 365)
+
+    async def fetch_invoices(self, since: dt.datetime | None) -> AsyncIterator[InvoiceDTO]:
+        domain = [["move_type", "=", "out_invoice"], ["state", "in", ["posted", "cancel"]]]
+        async for m in self._changed("account.move", domain, _INVOICE_FIELDS, since):
+            total, residual = _money(m["amount_total"]), _money(m["amount_residual"])
+            status = (
+                InvoiceStatus.CANCELLED
+                if m["state"] == "cancel"
+                else _STATUS.get(m["payment_state"], InvoiceStatus.OPEN)
+            )
+            yield InvoiceDTO(
+                erp_id=str(m["id"]),
+                number=m["name"],
+                customer_erp_id=str(_id(m["commercial_partner_id"])),
+                issue_date=dt.date.fromisoformat(m["invoice_date"]),
+                due_date=dt.date.fromisoformat(m["invoice_date_due"] or m["invoice_date"]),
+                currency=m["currency_id"][1],
+                total_amount=total,
+                open_amount=Decimal("0.00") if status is InvoiceStatus.PAID else residual,
+                status=status,
+                updated_at=_utc(m["write_date"]),
+                lines=await self._lines(m["invoice_line_ids"]),
+            )
+
+    async def _lines(self, line_ids: Sequence[int]) -> tuple[InvoiceLineDTO, ...]:
+        if not line_ids:
+            return ()
+        rows = await self._odoo.search_read(
+            "account.move.line",
+            [["id", "in", list(line_ids)], ["display_type", "=", "product"]],
+            ["name", "quantity", "price_unit", "price_subtotal", "price_total", "sequence"],
+        )
+        rows.sort(key=lambda r: (r["sequence"], r["id"]))
+        out = []
+        for no, r in enumerate(rows, start=1):
+            subtotal, line_total = _money(r["price_subtotal"]), _money(r["price_total"])
+            vat = (
+                ((line_total - subtotal) / subtotal).quantize(Decimal("0.0001"))
+                if subtotal
+                else Decimal(0)
+            )
+            out.append(
+                InvoiceLineDTO(
+                    line_no=no,
+                    description=r["name"] or "",
+                    quantity=Decimal(str(r["quantity"])).quantize(Decimal("0.001")),
+                    unit_price=_money(r["price_unit"]),
+                    vat_rate=vat,
+                    line_total=line_total,
+                )
+            )
+        return tuple(out)
+
+    # ------------------------------------------------------------------ writing
+    async def register_payment(self, payment: PaymentDTO, ref: str) -> ErpRef:
+        """One payment on one invoice. `ref` (our event id) goes into the payment's memo;
+        if a payment with that memo exists, nothing new is written (a retry is safe).
+
+        Odoo runs each call in its own transaction, so "look up, then create" is two calls:
+        two workers with the same ref at the same instant could both create. Our side makes
+        that impossible: one workflow per bank line (Temporal) and one ref per allocation."""
+        existing = await self._odoo.search_read(
+            "account.payment", [["memo", "=", ref]], ["id"], limit=1
+        )
+        if existing:
+            return ErpRef(erp_id=str(existing[0]["id"]), created=False)
+        invoice_id = int(payment.invoice_erp_id)
+        found = await self._odoo.search_read(
+            "account.move", [["id", "=", invoice_id]], ["state", "amount_residual"]
+        )
+        invoice = found[0] if found else None
+        if invoice is None or invoice["state"] != "posted":
+            raise PermanentConnectorError(f"Odoo invoice {invoice_id} is not open for payment")
+        if payment.amount > _money(invoice["amount_residual"]):
+            raise PermanentConnectorError(
+                f"payment {payment.amount} is more than invoice {invoice_id} still owes"
+            )
+        context = {"active_model": "account.move", "active_ids": [invoice_id]}
+        (wizard,) = await self._odoo.call(
+            "account.payment.register",
+            "create",
+            vals_list=[
+                {
+                    "amount": float(payment.amount),
+                    "payment_date": payment.paid_on.isoformat(),
+                    "communication": ref,
+                }
+            ],
+            context=context,
+        )
+        action = await self._odoo.call(
+            "account.payment.register", "action_create_payments", ids=[wizard], context=context
+        )
+        return ErpRef(erp_id=str(action.get("res_id", "")), created=True)

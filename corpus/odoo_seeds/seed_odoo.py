@@ -1,240 +1,223 @@
 #!/usr/bin/env python3
-"""
-seed_odoo.py — Cashflow Copilot demo data loader for Odoo
-==========================================================
-Reads invoices.json from the same directory and seeds an Odoo instance with:
-  1. 10 customer partners (created if not already present)
-  2. 100 customer invoices as account.move records
-  3. Payments registered for invoices with status_label == "paid"
+"""Load the demo corpus into the erp-profile Odoo 19, through its JSON-2 API.
 
-Configuration via environment variables:
-  ODOO_URL       e.g. http://localhost:8069
-  ODOO_DB        e.g. cashflow_demo
-  ODOO_USER      e.g. admin
-  ODOO_PASSWORD  e.g. admin
+What it creates (and finds again on a second run, so it is safe to run twice):
+  1. the 10 customers of corpus/master_data.json as companies (res.partner, ref = code);
+  2. their contacts as child partners (the e-mail allowlist the app will sync later);
+  3. the 100 invoices of invoices.json as posted customer invoices (account.move) with the
+     corpus numbers (INV-2026-0001 ...), dates, due dates and lines;
+  4. a payment for every invoice the corpus marks "paid", on its paid date.
 
-Usage:
-  pip install odoorpc
-  ODOO_URL=http://localhost:8069 ODOO_DB=cashflow_demo \
-    ODOO_USER=admin ODOO_PASSWORD=admin python seed_odoo.py
+Lines have no tax: the corpus amounts are the invoice totals, and the reconciliation tests
+compare against them. Uses the admin key (ODOO_ADMIN_API_KEY): seeding needs rights the
+connector's integration user doesn't have, and shouldn't.
+
+Usage (repo root, after `make odoo-init`):  make odoo-seed
+Standard library only: runs with `uv run --no-project`.
 """
+
+from __future__ import annotations
 
 import json
 import os
+import re
 import sys
-from datetime import datetime
+import urllib.error
+import urllib.request
 from pathlib import Path
+from typing import Any
 
-try:
-    import odoorpc
-except ImportError:
-    print("ERROR: odoorpc not installed. Run: pip install odoorpc")
-    sys.exit(1)
-
-# ── Config ────────────────────────────────────────────────────────────────────
-ODOO_URL      = os.environ.get("ODOO_URL",      "http://localhost:8069")
-ODOO_DB       = os.environ.get("ODOO_DB",       "cashflow_demo")
-ODOO_USER     = os.environ.get("ODOO_USER",     "admin")
-ODOO_PASSWORD = os.environ.get("ODOO_PASSWORD", "admin")
-
-SCRIPT_DIR = Path(__file__).parent
-INVOICES_FILE = SCRIPT_DIR / "invoices.json"
-
-# ── Helpers ───────────────────────────────────────────────────────────────────
-
-def connect_odoo():
-    """Connect and authenticate to Odoo. Returns odoo instance."""
-    from urllib.parse import urlparse
-    parsed = urlparse(ODOO_URL)
-    host = parsed.hostname
-    port = parsed.port or (443 if parsed.scheme == "https" else 8069)
-    protocol = "jsonrpc+ssl" if parsed.scheme == "https" else "jsonrpc"
-
-    print(f"Connecting to Odoo at {ODOO_URL} (db={ODOO_DB}, user={ODOO_USER})...")
-    odoo = odoorpc.ODOO(host, protocol=protocol, port=port)
-    odoo.login(ODOO_DB, ODOO_USER, ODOO_PASSWORD)
-    print("Connected successfully.\n")
-    return odoo
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 
 
-def get_or_create_partner(odoo, customer: dict) -> int:
-    """Return Odoo res.partner id for a customer, creating if absent."""
-    Partner = odoo.env["res.partner"]
-    existing = Partner.search([("ref", "=", customer["customer_code"])])
-    if existing:
-        print(f"  Partner exists: {customer['customer_name']} (id={existing[0]})")
-        return existing[0]
-
-    partner_id = Partner.create({
-        "name": customer["customer_name"],
-        "ref": customer["customer_code"],
-        "customer_rank": 1,
-        "is_company": True,
-        "street": "",
-        "city": "",
-        "country_id": odoo.env["res.country"].search([("code", "=", "AE")])[0],
-        "lang": "en_US",
-    })
-    print(f"  Created partner: {customer['customer_name']} (id={partner_id})")
-    return partner_id
+def _env(key: str) -> str:
+    if os.environ.get(key):
+        return os.environ[key]
+    m = re.search(rf"^{key}=(.*)$", (ROOT / ".env").read_text(encoding="utf-8"), re.MULTILINE)
+    if not m or not m.group(1).strip():
+        sys.exit(f"{key} is not set (run make odoo-init)")
+    return m.group(1).strip()
 
 
-def get_invoice_by_name(odoo, invoice_number: str):
-    """Search for an existing invoice by name/ref. Returns list of ids."""
-    Move = odoo.env["account.move"]
-    return Move.search([
-        ("name", "=", invoice_number),
-        ("move_type", "=", "out_invoice"),
-    ])
+URL, DB, KEY = _env("ODOO_URL"), _env("ODOO_DB"), _env("ODOO_ADMIN_API_KEY")
 
 
-def get_aed_currency_id(odoo) -> int:
-    """Return the id of AED currency in Odoo."""
-    Currency = odoo.env["res.currency"]
-    ids = Currency.search([("name", "=", "AED")])
-    if not ids:
-        raise RuntimeError("AED currency not found in Odoo. Please activate it first.")
-    return ids[0]
-
-
-def get_income_account_id(odoo) -> int:
-    """Return a default revenue account id (400000 type income)."""
-    Account = odoo.env["account.account"]
-    ids = Account.search([("account_type", "=", "income")], limit=1)
-    if not ids:
-        raise RuntimeError("No income account found. Ensure chart of accounts is installed.")
-    return ids[0]
-
-
-def create_invoice(odoo, inv: dict, partner_id: int, currency_id: int, income_account_id: int) -> int:
-    """Create an account.move (customer invoice) and post it. Returns move id."""
-    Move = odoo.env["account.move"]
-
-    invoice_lines = []
-    for li in inv["line_items"]:
-        invoice_lines.append((0, 0, {
-            "name": li["description"],
-            "quantity": li["quantity"],
-            "price_unit": li["unit_price_aed"],
-            "account_id": income_account_id,
-        }))
-
-    move_id = Move.create({
-        "move_type": "out_invoice",
-        "name": inv["invoice_number"],
-        "partner_id": partner_id,
-        "currency_id": currency_id,
-        "invoice_date": inv["issued_date"],
-        "invoice_date_due": inv["due_date"],
-        "ref": inv["invoice_number"],
-        "invoice_line_ids": invoice_lines,
-    })
-
-    # Confirm / post the invoice
-    move = odoo.env["account.move"].browse(move_id)
-    move.action_post()
-
-    return move_id
-
-
-def register_payment(odoo, move_id: int, paid_date: str, amount: float, currency_id: int):
-    """Register a full payment for a posted invoice."""
-    move = odoo.env["account.move"].browse(move_id)
-
-    # Use the payment register wizard
-    ctx = {
-        "active_model": "account.move",
-        "active_ids": [move_id],
-        "active_id": move_id,
-    }
-    wizard_obj = odoo.env["account.payment.register"].with_context(**ctx)
-    wizard_id = wizard_obj.create({
-        "payment_date": paid_date,
-        "amount": amount,
-        "currency_id": currency_id,
-        "communication": move.name,
-    })
-    wizard = odoo.env["account.payment.register"].browse(wizard_id)
-    wizard.action_create_payments()
-
-
-# ── Main ──────────────────────────────────────────────────────────────────────
-
-def main():
-    # Load invoices
-    if not INVOICES_FILE.exists():
-        print(f"ERROR: {INVOICES_FILE} not found.")
-        sys.exit(1)
-
-    with open(INVOICES_FILE, encoding="utf-8") as f:
-        invoices = json.load(f)
-
-    print(f"Loaded {len(invoices)} invoices from {INVOICES_FILE}\n")
-
-    # Connect
+def call(model: str, method: str, **body: Any) -> Any:
+    """POST /json/2/<model>/<method>: one call, one transaction on the Odoo side."""
+    request = urllib.request.Request(
+        f"{URL}/json/2/{model}/{method}",
+        data=json.dumps(body).encode(),
+        headers={
+            "Authorization": f"bearer {KEY}",
+            "X-Odoo-Database": DB,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
     try:
-        odoo = connect_odoo()
-    except Exception as e:
-        print(f"ERROR connecting to Odoo: {e}")
-        sys.exit(1)
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as exc:
+        detail = json.loads(exc.read() or b"{}")
+        sys.exit(f"{model}.{method} failed ({exc.code}): {detail.get('message', detail)}")
 
-    currency_id = get_aed_currency_id(odoo)
-    income_account_id = get_income_account_id(odoo)
 
-    # Build partner map (customer_code -> partner_id)
-    print("── Step 1: Ensuring partners exist ──────────────────────────────────")
-    partner_map = {}
-    seen_codes = {}
-    for inv in invoices:
-        code = inv["customer_code"]
-        if code not in seen_codes:
-            seen_codes[code] = inv
-    for code, inv in seen_codes.items():
-        pid = get_or_create_partner(odoo, inv)
-        partner_map[code] = pid
-    print()
+def find(model: str, domain: list[Any], fields: list[str] | None = None) -> list[dict[str, Any]]:
+    return call(model, "search_read", domain=domain, fields=fields or ["id"])
 
-    # Seed invoices
-    print("── Step 2: Creating and posting invoices ────────────────────────────")
+
+def main() -> None:
+    master = json.loads((ROOT / "corpus" / "master_data.json").read_text(encoding="utf-8"))
+    invoices = json.loads((HERE / "invoices.json").read_text(encoding="utf-8"))
+    uae = find("res.country", [["code", "=", "AE"]])[0]["id"]
+    aed = find("res.currency", [["name", "=", "AED"]])[0]["id"]
+
+    # Payment terms "N Days" (Odoo ships 15/21/30/45; 60 is created here).
+    term_of: dict[int, int] = {}
+    for days in sorted({c["payment_terms_days"] for c in master["customers"]}):
+        found = find("account.payment.term", [["name", "=", f"{days} Days"]])
+        term_of[days] = found[0]["id"] if found else call(
+            "account.payment.term",
+            "create",
+            vals_list=[
+                {
+                    "name": f"{days} Days",
+                    "line_ids": [[0, 0, {"value": "percent", "value_amount": 100.0,
+                                         "nb_days": days, "delay_type": "days_after"}]],
+                }
+            ],
+        )[0]
+
+    # 1. customers (parents first, so groups can point at them)
+    partner_of: dict[str, int] = {}
     created = 0
-    skipped = 0
-    errors = 0
-
-    for inv in invoices:
-        inv_num = inv["invoice_number"]
-
-        # Idempotency: skip if already exists
-        existing = get_invoice_by_name(odoo, inv_num)
-        if existing:
-            print(f"  SKIP  {inv_num} — already exists (id={existing[0]})")
-            skipped += 1
-            continue
-
-        partner_id = partner_map[inv["customer_code"]]
-
-        try:
-            move_id = create_invoice(odoo, inv, partner_id, currency_id, income_account_id)
-            print(f"  CREATE {inv_num} | {inv['customer_name']:<35} | AED {inv['amount_aed']:>10,.2f} | {inv['aging_status']:<15} (move_id={move_id})")
+    for c in sorted(master["customers"], key=lambda c: c["parent_code"] is not None):
+        values = {
+            "name": c["name"],
+            "ref": c["code"],
+            "is_company": True,
+            "customer_rank": 1,
+            "vat": c["trn"],
+            "country_id": uae,
+            "street": c["address"],
+            "city": c["city"],
+            "phone": c["phone"],
+            "website": c["website"],
+            "lang": "ar_001" if c["preferred_language"] == "ar" else "en_US",
+            "parent_id": partner_of.get(c["parent_code"]) if c["parent_code"] else False,
+            "property_payment_term_id": term_of[c["payment_terms_days"]],
+        }
+        found = find("res.partner", [["ref", "=", c["code"]], ["is_company", "=", True]])
+        if found:
+            partner_of[c["code"]] = found[0]["id"]
+            call("res.partner", "write", ids=[found[0]["id"]], vals=values)
+        else:
+            partner_of[c["code"]] = call("res.partner", "create", vals_list=[values])[0]
             created += 1
+    print(f"customers: {len(partner_of)} ({created} new)")
 
-            # Register payment if paid
-            if inv["status_label"] == "paid" and inv.get("paid_date"):
-                try:
-                    register_payment(odoo, move_id, inv["paid_date"], inv["amount_aed"], currency_id)
-                    print(f"         └─ Payment registered on {inv['paid_date']}")
-                except Exception as pe:
-                    print(f"         └─ WARNING: Payment failed: {pe}")
+    # 2. contacts
+    created = 0
+    for person in master["contacts"]:
+        parent = partner_of[person["customer_code"]]
+        if find("res.partner", [["parent_id", "=", parent], ["email", "=", person["email"]]]):
+            continue
+        call(
+            "res.partner",
+            "create",
+            vals_list=[
+                {
+                    "parent_id": parent,
+                    "type": "contact",
+                    "name": person["name"],
+                    "email": person["email"],
+                    "function": person["title"],
+                    "phone": person["phone"],
+                }
+            ],
+        )
+        created += 1
+    print(f"contacts: {len(master['contacts'])} ({created} new)")
 
-        except Exception as e:
-            print(f"  ERROR  {inv_num}: {e}")
-            errors += 1
+    # 3. invoices, posted, with the corpus numbers
+    created = 0
+    move_of: dict[str, dict[str, Any]] = {}
+    for inv in invoices:
+        found = find(
+            "account.move",
+            [["move_type", "=", "out_invoice"], ["name", "=", inv["invoice_number"]]],
+            ["id", "state", "payment_state"],
+        )
+        if found:
+            move_of[inv["invoice_number"]] = found[0]
+            continue
+        move_id = call(
+            "account.move",
+            "create",
+            vals_list=[
+                {
+                    "move_type": "out_invoice",
+                    "partner_id": partner_of[inv["customer_code"]],
+                    "invoice_date": inv["issued_date"],
+                    "invoice_date_due": inv["due_date"],
+                    # No term on the invoice: the corpus due date is kept as it is.
+                    "invoice_payment_term_id": False,
+                    "currency_id": aed,
+                    "invoice_line_ids": [
+                        [
+                            0,
+                            0,
+                            {
+                                "name": line["description"],
+                                "quantity": line["quantity"],
+                                "price_unit": line["unit_price_aed"],
+                                "tax_ids": [[6, 0, []]],
+                            },
+                        ]
+                        for line in inv["line_items"]
+                    ],
+                }
+            ],
+        )[0]
+        # A name set on the draft is kept when posting (instead of Odoo's INV/2026/00001).
+        call("account.move", "write", ids=[move_id], vals={"name": inv["invoice_number"]})
+        call("account.move", "action_post", ids=[move_id])
+        move_of[inv["invoice_number"]] = {"id": move_id, "state": "posted", "payment_state": "not_paid"}
+        created += 1
+    print(f"invoices: {len(move_of)} ({created} new)")
 
-    print()
-    print("── Summary ──────────────────────────────────────────────────────────")
-    print(f"  Created : {created}")
-    print(f"  Skipped : {skipped} (already existed)")
-    print(f"  Errors  : {errors}")
-    print("Done.")
+    # 4. payments for the invoices the corpus marks paid
+    paid = 0
+    for inv in invoices:
+        move = move_of[inv["invoice_number"]]
+        if inv["status_label"] != "paid" or move["payment_state"] in ("paid", "in_payment"):
+            continue
+        context = {"active_model": "account.move", "active_ids": [move["id"]]}
+        wizard = call(
+            "account.payment.register",
+            "create",
+            vals_list=[{"payment_date": inv["paid_date"]}],
+            context=context,
+        )[0]
+        call("account.payment.register", "action_create_payments", ids=[wizard], context=context)
+        paid += 1
+    print(f"payments: {paid} new")
+
+    # Check: the totals Odoo computed equal the corpus amounts.
+    rows = find(
+        "account.move",
+        [["move_type", "=", "out_invoice"], ["name", "like", "INV-2026-"]],
+        ["name", "amount_total", "payment_state"],
+    )
+    expected = {i["invoice_number"]: i["amount_aed"] for i in invoices}
+    wrong = [r["name"] for r in rows if abs(r["amount_total"] - expected[r["name"]]) > 0.005]
+    if wrong or len(rows) != len(invoices):
+        sys.exit(f"check failed: {len(rows)} invoices in Odoo, totals differ for {wrong[:5]}")
+    states: dict[str, int] = {}
+    for r in rows:
+        states[r["payment_state"]] = states.get(r["payment_state"], 0) + 1
+    print(f"check: {len(rows)} invoices, every total matches the corpus; payment states {states}")
 
 
 if __name__ == "__main__":

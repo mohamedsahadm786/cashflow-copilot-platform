@@ -284,7 +284,7 @@ flowchart TB
 | Profile | Services | Approx. RAM |
 |---|---|---|
 | `core` | postgres (5433), redis, temporal-dev, api, web | ~1.5 GB |
-| `core + erp` | + odoo + its db | ~2.8 GB |
+| `core + erp` | postgres + redis + odoo 19 + its db (`make erp-up` stops temporal and s3) | ~0.4 GB idle, limits 2.1 GB (measured 15 Nov 2026) |
 | `core + events` | + kafka (KRaft, 1 broker) + debezium connect | ~3.5 GB |
 | `core + obs` | + otel-collector, prometheus, grafana, loki, tempo | ~3 GB |
 | `core + llmops` | + langfuse (self-hosted; heavy, so prefer Langfuse Cloud free tier for dev) | ~3–4 GB |

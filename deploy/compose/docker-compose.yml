@@ -1,7 +1,8 @@
 # Cashflow Copilot: laptop stack (8 GB RAM). Run from the repo root:
 #   make up      (core profile)      make down
-# Profiles: core now; erp (Odoo), events (Kafka + Debezium) and obs (Grafana stack) come in
-# later phases. Run core + at most ONE other profile at a time (systemdesign.md §13).
+# Profiles: core; erp (Odoo 19 + its own Postgres, phase 1.6, ADR-023); events (Kafka +
+# Debezium) and obs (Grafana stack) come later. Run core + at most ONE other profile at a time
+# (systemdesign.md §13). With erp: stop temporal and s3 first (RAM).
 # Secrets come from the repo-root .env (never committed). See .env.example.
 
 name: cashflow
@@ -93,7 +94,52 @@ services:
     mem_limit: 384m
     restart: unless-stopped
 
+  # ---------------------------------------------------------------- erp: the customer's Odoo
+  odoo-db:
+    profiles: [erp]
+    # Odoo's own database: in real life the customer's ERP is a separate system, never ours.
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${ODOO_DB_PASSWORD:?set ODOO_DB_PASSWORD in .env (make env)}
+      POSTGRES_DB: postgres
+    volumes:
+      - odoodbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 384m
+    restart: unless-stopped
+
+  odoo:
+    profiles: [erp]
+    image: odoo:19.0-20261112
+    depends_on:
+      odoo-db:
+        condition: service_healthy
+    environment:
+      HOST: odoo-db
+      USER: odoo
+      PASSWORD: ${ODOO_DB_PASSWORD:?set ODOO_DB_PASSWORD in .env (make env)}
+    # odoo.conf: one database only, no database manager page, no worker processes.
+    ports:
+      - "8069:8069" # web UI + JSON-2 API: http://localhost:8069
+    volumes:
+      - odoodata:/var/lib/odoo
+      - ./odoo/odoo.conf:/etc/odoo/odoo.conf:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8069/web/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    mem_limit: 1g
+    restart: unless-stopped
+
 volumes:
   pgdata:
   temporaldata:
   s3data:
+  odoodbdata:
+  odoodata:

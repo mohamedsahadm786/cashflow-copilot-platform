@@ -763,3 +763,42 @@ unit + API 302 passed · integration 99 passed · mutation 8/8
 ```
 
 **Interview line:** "The audit log is append-only three ways: the app role can't update or delete, a trigger refuses even the table owner, and every row carries the hash of the one before it, per tenant. In the tamper test I switch the trigger off as the owner, change one amount, and the verifier names that exact row. I also test the limit honestly: if you rewrite the whole tail, only an external copy of the head hash catches it, which is why the archive goes to S3."
+
+---
+
+## #014 · Phase 1.6a · Odoo 19 + the ERP connector · 15 Nov 2026
+
+**What was built:**
+- The `erp` Compose profile: `odoo:19.0-20261112` + its own `postgres:17.12-alpine`, `odoo.conf` (one database filter, no database manager page, threaded mode). `make erp-up` stops Temporal and RustFS first.
+- `make odoo-init` (`scripts/odoo_bootstrap.py`): database, company (Rimalcrest Distribution LLC, UAE, AED, TRN), Invoicing + the UAE chart (`l10n_ae` → chart `ae`), a random admin password, an integration user with Invoicing rights only, two API keys written into `.env`. `make odoo-init-test` builds the same as `rimalcrest_test` for the contract tests.
+- `make odoo-seed`: the seeding script rewritten from `odoorpc` (JSON-RPC, deprecated) to JSON-2 with the standard library only: 10 customers with payment terms, 25 contacts, 100 posted invoices with the corpus numbers, 9 payments, and a check that every Odoo total equals the corpus.
+- `connectors/base.py` (DTOs, the two errors, `ErpConnector`), `connectors/odoo/` (JSON-2 client + connector), `connectors/fake.py` (the same corpus, in memory).
+- `make env` now tops up an existing `.env` with keys added later (it never changes existing values).
+
+**Decisions:** Odoo 19 + JSON-2 (ADR-023; the user chose it from three options). 1.6 split into 1.6a/1.6b. Tests never write to the demo database. `erp_id` = Odoo's record id, not `ref`.
+
+**Problems → cause → fix:**
+1. `--no-database-list` no longer exists in Odoo 19 → the settings moved into a mounted `odoo.conf` (`list_db = False`).
+2. Odoo refused a 365-day API key: `You cannot exceed 90.0 days` for non-admin users → 89 days, rotation documented. A good rule; we follow it.
+3. Odoo's admin login is admin/admin by default → the bootstrap sets a random password from `.env`.
+4. **Paging trap:** Odoo stores `write_date` with microseconds but returns whole seconds. Keyset paging on that value could skip rows or loop. Found by checking the column in Odoo's database before writing the code → snapshot of ids, then chunks.
+5. The heredoc backslash trap a third time (`\n` became real line breaks in `make_env.py`) → fixed with `chr(10)`; long patches go through files.
+6. **Integration tests broke because of the 1.5 mutation script:** for the "no row trigger" mutant it downgraded the test database *before* restoring the migration file, the downgrade failed silently, and the test database was left without the trigger. CI was unaffected (fresh database). Fix: the trigger restored by hand; lesson: a mutation script must restore the file first and check every command's exit code.
+7. **A real bug in migration 0004 (from 1.4b):** its downgrade's data fix ran under FORCE row-level security with no tenant set, so it silently changed 0 rows and the old CHECK then failed. It only showed with real rows present. Fix: `NO FORCE` → fix → `FORCE` in the same transaction; a regression test with a `needs_manual_action` row proves it (and fails on the old code).
+8. **Mutation test: 8 of 10 caught at first.** Survivors: `in_payment` mapped to open, and e-mails not lower-cased. The demo data has neither case → a mocked-Odoo unit test with exactly those cases (plus 5 % VAT, reversed, cancelled, a month-end term). Now 10/10.
+
+**Proof** (15 Nov 2026, Odoo 19.0-20261112):
+```
+make odoo-seed  (first run)   customers 10 new, contacts 25 new, invoices 100 new, payments 9 new
+                              check: 100 invoices, every total matches the corpus
+make odoo-seed  (second run)  0 new everywhere
+JSON-2 by hand: integration key → 200 · wrong key → 401
+contract tests: 17 passed (fake + real Odoo): corpus customers/TRN/terms/contacts, 100
+  invoices with totals, dates and lines, status ⇔ open amount, oldest-first + at-or-after,
+  page size 7 = page size 200, payment idempotent by ref, overpay/closed → permanent,
+  wrong key → permanent 401, unreachable → transient
+unit 327 · integration 100 · Odoo 9 · mutation 10/10
+RAM with Odoo up: ~0.4 GB in use (limits 2.1 GB)
+```
+
+**Interview line:** "The connector speaks Odoo 19's JSON-2 API as a least-privilege integration user and returns our own DTOs, so nothing Odoo-specific leaks into the app. The same contract suite runs against an in-memory fake in CI and against a real Odoo on my laptop. Two things I'm glad I checked: Odoo hides microseconds in its timestamps, which would have broken cursor paging, and a migration's data fix silently did nothing under forced row-level security until a regression test with real rows caught it."
