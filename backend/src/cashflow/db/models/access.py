@@ -85,6 +85,8 @@ class User(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     password_hash: Mapped[str | None] = mapped_column(Text)  # NULL = SSO-only user
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     last_login_at: Mapped[Timestamp | None]
+    # Set by login limit L3 (100 failures in 24 h, section 12.3); NULL = not locked.
+    locked_at: Mapped[Timestamp | None]
 
 
 class ApprovalLimit(TenantFk, CreatedAt, UpdatedAt, Base):

@@ -175,7 +175,7 @@ Some requests arrive without a tenant: a login, an SSO callback, a Graph webhook
 | Function | Input | Returns |
 |---|---|---|
 | `auth_find_sso_identity(issuer, subject)` | OIDC issuer + subject | `user_id, tenant_id, role, is_active` |
-| `auth_find_local_user(email)` | email | `user_id, tenant_id, password_hash, is_active` |
+| `auth_find_local_user(tenant_slug, email)` | tenant slug + email (an email is unique only **per tenant**, so login names the company: a company code now, the subdomain `rimalcrest.<domain>` later) | `user_id, tenant_id, role, password_hash, is_active, locked_at`; nothing if the tenant isn't `active` |
 | `auth_find_refresh_token(token_hash)` | hash | `token_id, user_id, tenant_id, family_id, state` |
 | `hook_find_subscription(provider, external_id)` | e.g. Graph `subscriptionId` | `tenant_id, connection_id, client_state_hash` |
 | `hook_find_asp_tenant(asp_account_id)` | the ASP's account ID for this tenant | `tenant_id, connection_id` |
@@ -204,7 +204,7 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 |---|---|---|
 | `tenants` | `slug`, `name`, `status` (`active`/`suspended`/`read_only`), `residency_tier` (`global`/`uae_managed`/`uae_selfhosted`), `auto_apply_threshold` (default **0.980**), `daily_email_cap` (default 200), `daily_llm_budget_usd` (default 20), `timezone` (`Asia/Dubai`), `invoice_number_pattern` (regex, default `INV-\d{4}-\d{4}`), `fee_tolerance` (default 0.00) | `UNIQUE(slug)`. RLS: a row is visible when `id = app.tenant_id` |
 | `tenant_sso_config` | `provider` (`entra`/`google`), `issuer`, `allowed_email_domains[]` | Maps an Entra directory (`tid`) to our tenant |
-| `users` | `email`, `display_name`, `role`, `password_hash` (NULL for SSO-only), `is_active`, `last_login_at` | `UNIQUE(tenant_id, email)`. One role per user (v1) |
+| `users` | `email`, `display_name`, `role`, `password_hash` (NULL for SSO-only), `is_active`, `last_login_at`, `locked_at` (NULL = not locked; set by login limit L3, §12.3) | `UNIQUE(tenant_id, email)`. One role per user (v1) |
 | `sso_identities` | `user_id`, `provider`, `issuer`, `subject` | `UNIQUE(issuer, subject)` |
 | `refresh_tokens` | `user_id`, `token_hash`, `family_id`, `expires_at`, `used_at`, `revoked_at`, `replaced_by` | `UNIQUE(token_hash)`. Only the **hash** is stored |
 | `approval_limits` | `role`, `action_type` (`payment_allocation`/`credit_note`/`outbound_message`), `max_amount` (NULL = no amount, e.g. emails) | `PK(tenant_id, role, action_type)`. **No row = the role can't approve that action** |
@@ -561,7 +561,7 @@ on error: retry 3× with backoff → DLQ / dead
 |---|---|---|
 | `GET /auth/sso/{provider}/start` | public | Redirect to Microsoft/Google with `state` + PKCE |
 | `GET /auth/sso/callback` | public | Code → ID token → our tokens |
-| `POST /auth/login` | public | Email + password (local/demo users). Rate-limited |
+| `POST /auth/login` | public | Tenant slug + email + password (local/demo users). Rate-limited (§12.3) |
 | `POST /auth/refresh` | refresh cookie | Rotation + reuse detection |
 | `POST /auth/logout` | any | Revoke the token family |
 | `GET /me` | any | User, tenant, role, limits |
@@ -614,6 +614,8 @@ on error: retry 3× with backoff → DLQ / dead
 
 The public keys are published at `/.well-known/jwks.json`, so `mcp` and other processes verify tokens without the private key.
 
+Built in 1.4a (`cashflow/auth/`): PyJWT 2.15 with `algorithms=["ES256"]` fixed by the verifier (the token's own `alg` header is never trusted, which blocks `alg: none` and HS256-with-the-public-key forgeries), 30 s clock leeway, every claim required. `kid` = the RFC 7638 thumbprint of the public key. Refresh rotation locks the old token row (`FOR UPDATE`), so two uses of one token can't both win. **Trade-off:** two browser tabs refreshing with the same token at the same moment look like reuse and log the user out; the web app must let one tab refresh at a time (a Web Lock) instead of the API accepting reuse within a grace period.
+
 ### 12.2 SSO (OIDC, Authorization Code + PKCE)
 1. `start`: make `state` (CSRF) + `code_verifier` (PKCE), keep them in a short-lived signed cookie → redirect to the provider.
 2. `callback`: check `state` → exchange the code **server to server** with the verifier → validate the ID token (signature from the provider's JWKS, `iss`, `aud`, `exp`, `nonce`).
@@ -621,7 +623,24 @@ The public keys are published at `/.well-known/jwks.json`, so `mcp` and other pr
 4. Issue our tokens. Audit `login`.
 
 ### 12.3 Local login (demo and development only)
-Argon2id password hashes. Rate limit: 5 tries per minute per (IP, email), then a 15-minute lock. In `prod`, a tenant can switch local login off.
+Argon2id password hashes (argon2-cffi defaults = the RFC 9106 low-memory profile: 64 MiB, time cost 3, 4 lanes; weaker old hashes are upgraded at the next login). Passwords: 15–128 characters, no composition rules (NIST SP 800-63B-4). "No such user" still runs one Argon2 check against a dummy hash, so the response time doesn't reveal which emails exist. In `prod`, a tenant can switch local login off.
+
+Login rate limits (Redis, §17; no tenant is known yet, so these keys have no `t:` prefix). Numbers agreed 14 Nov 2026 against Auth0, OWASP and NIST 800-63B:
+
+| # | Counted per | Limit | Then |
+|---|---|---|---|
+| L1 | (IP, email) | 5 failed tries in 15 min | that pair is locked for 15 min (the same email from another IP still works). Stops guessing one person's password |
+| L2 | IP | 30 tries/min (any result) **and** 100 failures/hour | `429`; after 100 failures the IP is blocked for 1 hour. Stops one machine trying many emails ("credential stuffing") |
+| L3 | account (tenant + email), all IPs | 100 failures in 24 h (the NIST 800-63B ceiling) | `users.locked_at` is set (in Postgres, so a Redis restart can't undo it) until a password reset or a `tenant_admin` unlocks it. A right password then gets `403 account-locked`; a wrong one still gets the plain `401`. **Built in 1.4a:** the lock + a warning log. **Later:** the audit row `login_locked` (with the audit log, 1.5) and emailing the user and the tenant admins (with outbound email). Stops a botnet spread over many IPs |
+| L4 | user, on `POST /auth/refresh` | 10/min | `429` (normal use is about one per 15 min). Built with the token bucket in 1.4b |
+
+- A **successful** login clears L1 for that pair. L3 counts consecutive failures, so a success resets it too.
+- An IPv6 client is counted per **/64** (one home or office usually owns a whole /64; counting single addresses would give an attacker 2^64 free tries). `::ffff:1.2.3.4` counts as `1.2.3.4`.
+- The client IP is the TCP peer. Behind the cloud load balancer, uvicorn runs with `--proxy-headers` and `--forwarded-allow-ips` set to the load balancer only, so a client can't fake its IP with an `X-Forwarded-For` header (phase 6).
+- Never lock an email on a low number: an attacker could lock anyone out by typing their email wrongly on purpose. That's why L1 is per (IP, email) and L3's threshold is 100.
+- Emails are SHA-256 hashed before they go into a key (no personal data in Redis).
+- If Redis is down, login **fails closed** (`503`): no unlimited password guessing during an outage.
+- Answer: `429` problem+json with `Retry-After`. The same message for "wrong password" and "no such user", so attackers can't learn which emails exist.
 
 ### 12.4 Permissions (checked in the API on every request)
 | Action | viewer | analyst | controller | tenant_admin | platform_admin |
@@ -750,8 +769,26 @@ Buckets: block public access, server-side encryption (KMS), versioning on backup
 
 | Key | Type | Life | Use |
 |---|---|---|---|
-| `t:{t}:rl:user:{user}:{minute}` | counter | 60 s | API rate limit (v1: 300/min per user) |
-| `rl:login:{ip}:{sha256(email)}` | counter | 15 min | Login brute-force limit (no tenant is known yet) |
+| `t:{t}:rl:user:{user}` | hash (token bucket) | 2 min idle | A1: 300/min per user (refill 5/s, burst 300) |
+| `t:{t}:rl:tenant` | hash (token bucket) | 2 min idle | A2: 3,000/min for the whole tenant, so one company's buggy integration can't slow the others |
+| `t:{t}:rl:upload` | hash (token bucket) | 2 h idle | A3: bank-file uploads, 30/hour per tenant |
+| `t:{t}:rl:export:{user}` | hash (token bucket) | 2 min idle | A4: report exports, 10/min per user |
+| `rl:anon:{ip}` | hash (token bucket) | 2 min idle | A5: unauthenticated requests, 60/min per IP (login has its own limits; `/healthz`, `/readyz` are not limited) |
+| `rl:login:{ip}:{sha256(slug:email)}` | counter | 15 min | L1: 5 failures → that pair locked (§12.3) |
+| `rl:login-ip:{ip}` | counter | 60 s from the first try | L2: 30 login tries/min per IP |
+| `rl:login-ip-fail:{ip}` | counter | 1 h | L2: 100 failures/hour per IP → blocked for 1 h |
+| `rl:login-acct:{sha256(slug:email)}` | counter | 24 h | L3: 100 consecutive failures → account locked (the lock itself is stored on `users`, not only in Redis) |
+| `t:{t}:rl:refresh:{user}` | hash (token bucket) | 2 min idle | L4: 10 refreshes/min per user |
+
+**How the API limits count (A1–A5, L4): a token bucket** (the method Stripe describes). Each key holds `tokens` and `updated_at`. On each request a small Lua script, run atomically inside Redis (one round trip), adds the tokens earned since `updated_at` (up to the burst size), takes one if available, and returns allowed / remaining / seconds to wait. Unlike a per-minute counter, it can't let 2× through at a minute boundary. Time comes from Redis (`TIME`), not the pods, so clock drift between pods doesn't matter. The login limits (L1–L3) are failure counters (`INCR` + `EXPIRE … NX`), because they count failures over a window, not request speed.
+
+**Answers and headers:**
+- Over a limit → `429` problem+json with `Retry-After` (seconds).
+- Every limited response carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`, the way GitHub shows a client how much is left.
+
+**If Redis is down:** the API limits **fail open** (allow, log a warning, metric `rate_limit_unavailable_total`); the login limits **fail closed** (§12.3).
+
+**Per tenant:** A1–A4 are defaults in settings; a per-tenant override (a bigger plan) comes later without a code change. **Edge (phase 6, not Python):** the cloud firewall allows 2,000 requests per 5 minutes per IP before traffic reaches us. **Daily totals** (separate, below): LLM USD 20 and 200 emails per tenant per day.
 | `t:{t}:email:{yyyy-mm-dd}` | counter | 48 h | Daily outbound email cap |
 | `t:{t}:llm:spend:{yyyy-mm-dd}` | float counter | 48 h | Fast budget check (truth = `llm_usage`) |
 | `t:{t}:queues` | pub/sub channel | — | SSE fan-out across api pods |

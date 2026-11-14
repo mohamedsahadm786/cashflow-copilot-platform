@@ -21,10 +21,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
 from cashflow import __version__
-from cashflow.api import health
+from cashflow.api import auth, health
 from cashflow.api.health import ReadinessCheck
 from cashflow.api.middleware import RequestContextMiddleware
 from cashflow.api.problems import install_problem_handlers
+from cashflow.auth.keys import load_signing_key
+from cashflow.auth.login_limits import LoginLimiter
+from cashflow.auth.service import AuthService
+from cashflow.auth.tokens import TokenIssuer
 from cashflow.config import AppEnv, Settings, load_settings
 from cashflow.observability.logs import configure_logging
 
@@ -49,6 +53,11 @@ def create_app(
     """Build the API. Tests pass `settings` and fake `readiness_checks`."""
     settings = settings or load_settings()
     configure_logging(settings.log_level, settings.service_name)
+    # Loaded now, not at the first login: missing or wrong keys stop the process at start.
+    token_issuer = TokenIssuer(
+        load_signing_key(settings.jwt_private_key_path, settings.jwt_public_key_path),
+        issuer=settings.jwt_issuer,
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -66,6 +75,9 @@ def create_app(
         app.state.engine, app.state.redis = engine, redis
         # Every tenant query goes through cashflow.tenancy.context.tenant_transaction(...).
         app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+        app.state.auth_service = AuthService(
+            app.state.sessionmaker, token_issuer, LoginLimiter(redis)
+        )
         app.state.readiness_checks = readiness_checks or default_readiness_checks(engine, redis)
         log.info("api started", extra={"version": __version__, "env": settings.app_env.value})
         try:
@@ -84,8 +96,11 @@ def create_app(
         redoc_url=None,
     )
     app.state.settings = settings
+    app.state.token_issuer = token_issuer
     install_problem_handlers(app)
     app.include_router(health.router)
+    app.include_router(auth.router)
+    app.include_router(auth.wellknown)
 
     if settings.cors_origins:
         app.add_middleware(

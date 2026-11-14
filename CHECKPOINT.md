@@ -12,7 +12,7 @@
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
-> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models) and 1.3 (RLS) are ready.
+> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS) and 1.4a (auth) are ready.
 
 ## Now
 
@@ -20,11 +20,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.3 RLS tenancy: **✅ done** (PR merged on green CI) |
+| **Current phase** | 1.4a Login, tokens, roles: **🔄 in progress** on branch `feat/1.4a-auth` (1.4 split into 1.4a + 1.4b on 14 Nov 2026) |
 | **Last finished step** | Phase 1.3: forced RLS on 17 tables (migration 0002), `tenant_transaction()`, `cashflow_lookup` role + `platform_list_active_tenants()`; 13 RLS tests as the app role, mutation-tested (BUILD_LOG #010). Exam 1.3 written |
-| **Next step** | Phase **1.4 Auth + RBAC + approval limits** (Claude builds; exam 1.4 after): ES256 dev keys in `var/keys/` (git-ignored); JWT issue/verify (§12.1); local login with Argon2id + refresh rotation + reuse detection + logout (needs `auth_find_local_user` / `auth_find_refresh_token` lookups owned by `cashflow_lookup`); the approval algorithm (§7) in `auth/approvals.py`; the permission dependency (§12.4); tests for every role × action, the 25,000.00 / 25,000.01 boundary, maker–checker, refresh reuse → family revoked. Search current versions (PyJWT/joserfc, argon2-cffi) first. Start Postgres only. |
+| **Next step** | 1.4a (BUILD_GUIDE): search current versions (PyJWT/joserfc, argon2-cffi) → ES256 dev keys in `var/keys/` (git-ignored) → JWT issue/verify (§12.1) → local login (Argon2id) + refresh rotation + reuse detection + logout (lookups `auth_find_local_user` / `auth_find_refresh_token` owned by `cashflow_lookup`) → permission dependency (§12.4) → login rate limits (§12.3) → tests. Then 1.4b: approvals (§7) + per-user/per-tenant API limits (§17). Start Postgres + Redis only. Spec already updated on the branch (§12.3, §17, BUILD_GUIDE, BUILD_PLAN, Doubt 39) |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 12 Nov 2026 (session end) |
+| **Last updated** | 14 Nov 2026 |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -66,7 +66,11 @@
 1.3 ✅ 13 RLS tests as the app role; 1.2 constraint tests set the tenant; mutation test 5/5
 1.3 ✅ BLUEPRINT 4.1/4.2/4.3/22; lesson 05c Scene 8; exam 1.3; BUILD_LOG #010
 ```
-Phase 1.4 not started.
+1.4a ✅ spec: per-IP login limit + per-tenant API limit added (BLUEPRINT §12.3, §17); 1.4 split in BUILD_GUIDE/BUILD_PLAN
+1.4a ✅ PyJWT 2.15.1 + argon2-cffi 25.1.0; keys (`make keys`); tokens; login (tenant slug + email) / refresh rotation / logout; migration 0003 (lookups + users.locked_at); permissions + deps; login limits L1–L3
+1.4a ✅ tests: 284 unit/API + 47 integration; mutation test 11 (all caught after 2 test fixes, 1 equivalent)
+1.4a ✅ docs: BLUEPRINT §4.3/5.1/11/12.1/12.3/17, BUILD_GUIDE, TOOLS, BUILD_LOG #011, INTERVIEW_PREP, proof tracker, lesson 05c, exam 1.4a
+1.4a ⬜ PR → green CI → merge
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`

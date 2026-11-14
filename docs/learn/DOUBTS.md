@@ -1247,9 +1247,9 @@ Then the matching steps (lesson 05c, Scene 4c):
 | Layer | Counts per | Stops | Where it runs | Our numbers |
 |---|---|---|---|---|
 | 1. Edge | **IP address** | Floods and bots, before they reach our code | The cloud firewall (AWS WAF / Azure Front Door) or the ingress, **not** Python | e.g. 1,000 requests / 5 min per IP (set in phase 6) |
-| 2. Login | **(IP, email)** and **IP** | Password guessing and credential stuffing | Our API, before checking the password | 5 tries/min per (IP, email), then a 15-min lock. **Gap: add a per-IP login limit** (one IP trying 1,000 different emails) |
+| 2. Login | **(IP, email)** and **IP** | Password guessing and credential stuffing | Our API, before checking the password 5 failed tries per (IP, email) → a 15-min lock, plus 30 tries/min per IP (added to the spec on 14 Nov 2026, BLUEPRINT §12.3) |
 | 3. Per user | **user** (Priya) | One person's script or a stuck browser tab hammering the API | Our API, right after the JWT is checked | 300 requests/min per user |
-| 4. Per tenant | **tenant** (Rimalcrest) | One company's buggy integration slowing everyone (the "noisy neighbour") | Our API | **Gap: not in the spec yet.** Suggest e.g. 3,000/min per tenant |
+| 4. Per tenant | **tenant** (Rimalcrest) | One company's buggy integration slowing everyone (the "noisy neighbour") | Our API | 3,000/min per tenant (added to the spec on 14 Nov 2026, BLUEPRINT §17) |
 | 5. Daily caps (quotas, not speed) | **tenant per day** | Cost and damage: runaway AI spend, mass emailing | The LLM gateway and the email sender | AI: USD 20/day, emails: 200/day (`tenants` table) |
 | 6. Limits *on us* | **provider** | Us being blocked by OpenAI, Odoo or Graph | Worker concurrency + retry with backoff on `429` | Set per provider |
 

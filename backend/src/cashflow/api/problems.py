@@ -29,16 +29,19 @@ class ProblemError(Exception):
     """A domain error with its own problem type, e.g. `ProblemError("approval-limit", ...)`."""
 
     def __init__(
-        self, slug: str, title: str, status: int, detail: str | None = None, **extra: Any
+        self,
+        slug: str,
+        title: str,
+        status: int,
+        detail: str | None = None,
+        *,
+        headers: Mapping[str, str] | None = None,
+        **extra: Any,
     ) -> None:
         super().__init__(title)
-        self.slug, self.title, self.status, self.detail, self.extra = (
-            slug,
-            title,
-            status,
-            detail,
-            extra,
-        )
+        self.slug, self.title, self.status, self.detail = slug, title, status, detail
+        self.headers = dict(headers or {})  # e.g. Retry-After, WWW-Authenticate
+        self.extra = extra
 
 
 def problem_response(
@@ -90,6 +93,7 @@ async def _problem_error(request: Request, exc: Exception) -> JSONResponse:
         title=err.title,
         detail=err.detail,
         type_=ERROR_TYPE_BASE + err.slug,
+        headers=err.headers,
         **err.extra,
     )
 
