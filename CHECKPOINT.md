@@ -20,9 +20,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.4a Login, tokens, roles: **🔄 in progress** on branch `feat/1.4a-auth` (1.4 split into 1.4a + 1.4b on 14 Nov 2026) |
-| **Last finished step** | Phase 1.3: forced RLS on 17 tables (migration 0002), `tenant_transaction()`, `cashflow_lookup` role + `platform_list_active_tenants()`; 13 RLS tests as the app role, mutation-tested (BUILD_LOG #010). Exam 1.3 written |
-| **Next step** | 1.4a (BUILD_GUIDE): search current versions (PyJWT/joserfc, argon2-cffi) → ES256 dev keys in `var/keys/` (git-ignored) → JWT issue/verify (§12.1) → local login (Argon2id) + refresh rotation + reuse detection + logout (lookups `auth_find_local_user` / `auth_find_refresh_token` owned by `cashflow_lookup`) → permission dependency (§12.4) → login rate limits (§12.3) → tests. Then 1.4b: approvals (§7) + per-user/per-tenant API limits (§17). Start Postgres + Redis only. Spec already updated on the branch (§12.3, §17, BUILD_GUIDE, BUILD_PLAN, Doubt 39) |
+| **Current phase** | 1.4a Login, tokens, roles: **✅ done** (PR #10 merged on green CI). 1.4 was split into 1.4a + 1.4b on 14 Nov 2026 |
+| **Last finished step** | Phase 1.4a: ES256 JWTs + JWKS, Argon2id login by tenant slug + email, refresh rotation + reuse detection, logout, permission matrix + `require()`, login limits L1–L3 (fail closed), migration 0003. 284 + 47 tests, mutation-tested (BUILD_LOG #011). Exam 1.4a written |
+| **Next step** | Phase **1.4b** (BUILD_GUIDE): the approval algorithm (§7) in `auth/approvals.py` (role limit per action, two-step above the analyst limit, maker–checker, above every limit → manual task, tests at 25,000.00 / 25,000.01 and the 78,500 flow); the token-bucket limiter in Lua for A1–A5 + L4 (§17) with `429` + `Retry-After` + `RateLimit-*` headers, fail open; `GET /me` adds the user's limits. Start Postgres + Redis only |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 14 Nov 2026 |
 
@@ -48,7 +48,7 @@
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4 ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -70,7 +70,7 @@
 1.4a ✅ PyJWT 2.15.1 + argon2-cffi 25.1.0; keys (`make keys`); tokens; login (tenant slug + email) / refresh rotation / logout; migration 0003 (lookups + users.locked_at); permissions + deps; login limits L1–L3
 1.4a ✅ tests: 284 unit/API + 47 integration; mutation test 11 (all caught after 2 test fixes, 1 equivalent)
 1.4a ✅ docs: BLUEPRINT §4.3/5.1/11/12.1/12.3/17, BUILD_GUIDE, TOOLS, BUILD_LOG #011, INTERVIEW_PREP, proof tracker, lesson 05c, exam 1.4a
-1.4a ⬜ PR → green CI → merge
+1.4a ✅ PR #10 → green CI (3 jobs) → merged
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
