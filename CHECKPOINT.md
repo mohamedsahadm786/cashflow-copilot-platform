@@ -20,9 +20,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.4b Approvals + API rate limits: **🔄 PR open**, waiting for green CI |
+| **Current phase** | 1.4 Auth + RBAC + approval limits: **✅ done** (1.4a PR #10, 1.4b PR #11, both merged on green CI) |
 | **Last finished step** | Phase 1.4b built: §7 approval algorithm (limits, two steps, maker–checker, above every limit → `needs_manual_action` + task), approve/reject + approval-limits endpoints, Idempotency-Key with an advisory lock, outbox writer, token-bucket limits A1–A5 + L4, migration 0004. 289 + 82 tests; mutation test 13/13 (BUILD_LOG #012). Exam 1.4b written |
-| **Next step** | Merge the 1.4b PR on green CI. Then phase **1.5 hash-chained audit log** (BUILD_GUIDE): `audit/log.py` (canonical JSON, prev_hash, advisory lock per tenant), the UPDATE/DELETE trigger + grants, `verify_chain`, and the audit rows 1.4 left open (login_locked, approvals, approval-limit changes). Postgres only |
+| **Next step** | Phase **1.5 hash-chained audit log** (BUILD_GUIDE): `audit/log.py` (canonical JSON, prev_hash, advisory lock per tenant), the UPDATE/DELETE trigger + grants, `verify_chain`, and the audit rows 1.4 left open (login_locked, approvals, approval-limit changes). Postgres only |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 14 Nov 2026 |
 
@@ -48,7 +48,7 @@
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ⬜ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -72,7 +72,7 @@
 1.4a ✅ docs: BLUEPRINT §4.3/5.1/11/12.1/12.3/17, BUILD_GUIDE, TOOLS, BUILD_LOG #011, INTERVIEW_PREP, proof tracker, lesson 05c, exam 1.4a
 1.4a ✅ PR #10 → green CI (3 jobs) → merged
 1.4b ✅ approvals + idempotency + outbox writer + token bucket + migration 0004; 289 + 82 tests; mutation 13/13; docs + exam 1.4b
-1.4b ⬜ PR → green CI → merge
+1.4b ✅ PR #11 → green CI (3 jobs) → merged
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
