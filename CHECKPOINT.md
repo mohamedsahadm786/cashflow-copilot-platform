@@ -12,7 +12,7 @@
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
-> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS) and 1.4a (auth) are ready.
+> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth) and 1.4b (approvals) are ready.
 
 ## Now
 
@@ -20,9 +20,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.4a Login, tokens, roles: **✅ done** (PR #10 merged on green CI). 1.4 was split into 1.4a + 1.4b on 14 Nov 2026 |
-| **Last finished step** | Phase 1.4a: ES256 JWTs + JWKS, Argon2id login by tenant slug + email, refresh rotation + reuse detection, logout, permission matrix + `require()`, login limits L1–L3 (fail closed), migration 0003. 284 + 47 tests, mutation-tested (BUILD_LOG #011). Exam 1.4a written |
-| **Next step** | Phase **1.4b** (BUILD_GUIDE): the approval algorithm (§7) in `auth/approvals.py` (role limit per action, two-step above the analyst limit, maker–checker, above every limit → manual task, tests at 25,000.00 / 25,000.01 and the 78,500 flow); the token-bucket limiter in Lua for A1–A5 + L4 (§17) with `429` + `Retry-After` + `RateLimit-*` headers, fail open; `GET /me` adds the user's limits. Start Postgres + Redis only |
+| **Current phase** | 1.4b Approvals + API rate limits: **🔄 PR open**, waiting for green CI |
+| **Last finished step** | Phase 1.4b built: §7 approval algorithm (limits, two steps, maker–checker, above every limit → `needs_manual_action` + task), approve/reject + approval-limits endpoints, Idempotency-Key with an advisory lock, outbox writer, token-bucket limits A1–A5 + L4, migration 0004. 289 + 82 tests; mutation test 13/13 (BUILD_LOG #012). Exam 1.4b written |
+| **Next step** | Merge the 1.4b PR on green CI. Then phase **1.5 hash-chained audit log** (BUILD_GUIDE): `audit/log.py` (canonical JSON, prev_hash, advisory lock per tenant), the UPDATE/DELETE trigger + grants, `verify_chain`, and the audit rows 1.4 left open (login_locked, approvals, approval-limit changes). Postgres only |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 14 Nov 2026 |
 
@@ -71,6 +71,8 @@
 1.4a ✅ tests: 284 unit/API + 47 integration; mutation test 11 (all caught after 2 test fixes, 1 equivalent)
 1.4a ✅ docs: BLUEPRINT §4.3/5.1/11/12.1/12.3/17, BUILD_GUIDE, TOOLS, BUILD_LOG #011, INTERVIEW_PREP, proof tracker, lesson 05c, exam 1.4a
 1.4a ✅ PR #10 → green CI (3 jobs) → merged
+1.4b ✅ approvals + idempotency + outbox writer + token bucket + migration 0004; 289 + 82 tests; mutation 13/13; docs + exam 1.4b
+1.4b ⬜ PR → green CI → merge
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`

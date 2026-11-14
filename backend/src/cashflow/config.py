@@ -95,6 +95,14 @@ class Settings(BaseSettings):
     langfuse_secret_key: SecretStr | None = None
     langfuse_host: str | None = None
 
+    # --- rate limits (section 17). Defaults for every tenant; per-tenant plans come later.
+    rate_limit_user_per_minute: int = Field(default=300, gt=0)  # A1
+    rate_limit_tenant_per_minute: int = Field(default=3000, gt=0)  # A2
+    rate_limit_upload_per_hour: int = Field(default=30, gt=0)  # A3, bank-file uploads
+    rate_limit_export_per_minute: int = Field(default=10, gt=0)  # A4, report exports
+    rate_limit_anonymous_per_minute: int = Field(default=60, gt=0)  # A5, per IP
+    rate_limit_refresh_per_minute: int = Field(default=10, gt=0)  # L4, per user
+
     # --- observability and web
     otel_exporter_otlp_endpoint: str | None = None
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)

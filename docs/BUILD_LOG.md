@@ -673,3 +673,52 @@ mutation test: 11 mutants; all caught after 2 test fixes (1 equivalent)
 **Not built yet (said honestly):** the audit row `login_locked` (needs the audit log, 1.5); emailing the user and admins on a lock (needs outbound email); tenant creation / `platform_users`; password reset and the admin unlock endpoint (with the users endpoints); L4 and the API limits (1.4b).
 
 **Interview line:** "Login is limited three ways: per IP and email, per IP, and per account, because each one alone has a hole. A per-email lock alone lets an attacker lock anyone out; a per-IP limit alone loses to a botnet. Refresh tokens rotate, and a replayed one revokes the whole family. I mutation-tested it: one test was passing for the wrong reason, and I fixed it."
+
+---
+
+## #012 · Phase 1.4b · Approvals + API rate limits · 14 Nov 2026
+
+**What was built:**
+- `auth/approvals.py`: the §7 algorithm. Limits per role and action; one final approval within your limit; step 1 + `awaiting_controller` above it; maker–checker; two small limits never add up; above every limit → `needs_manual_action` + an `ar_tasks` row; reject rules; an outbox event per decision; `seed_default_limits()`.
+- `api/approvals.py`: `POST /proposals/{id}/approve|reject` (Idempotency-Key required), `GET/PUT /approval-limits`; `GET /me` lists the caller's limits.
+- `api/idempotency.py`: stored responses, `422` for a reused key, an advisory lock for simultaneous double-clicks.
+- `events/outbox.py`: the first outbox writer (ADR-006).
+- `ratelimit.py`: a token bucket in one Lua script (Redis `TIME`, idle expiry) for A1–A5 and L4; `429` + `Retry-After` + `RateLimit-*` headers; fail open.
+- Migration `0004`: `payment_allocations.status` gains `needs_manual_action`.
+
+**Decisions:**
+- **A spec gap, closed:** §7 rule 3 sent an item above every limit to a manual task, but a proposal had no status for "left the queue". Added `needs_manual_action` (the name disputes already use).
+- The step-1 approver retrying gets `403 maker-checker` (clearer than the generic `409 already-decided`).
+- Reject needs a limit row; at step 2 the limit must cover the amount.
+- Subjects as small adapters: payment proposals now; credit notes and messages join with their tables. No placeholder adapters.
+- Outbox partition key `{tenant id}:{subject id}` (the tenant slug can change; the id can't).
+
+**Problems → cause → fix:**
+1. Migration 0004 failed: `constraint "ck_payment_allocations_ck_payment_allocations_allocation_status" does not exist`. The naming convention prefixed an already-full name. Fix: `op.f(NAME)` marks it final.
+2. The database refused my own test data: an `applied` allocation without `applied_at` (the 1.2 CHECK at work). The test now uses an `approved` item.
+3. "The 301st request is refused" failed: while 300 calls ran, the bucket refilled (5 tokens/s), so a few more were rightly allowed. The test now allows for the time that passed. The bucket was right; my test was not.
+4. A test helper named `test_settings` would have been collected by pytest as a test. Renamed.
+5. **Mutation test: 12 of 13 caught at first.** The survivor: removing the capacity cap on refills. No test checked that a quiet bucket stops at its capacity, so a user idle for an hour could have fired thousands of requests at once. Added the test; now 13/13.
+
+**Proof** (14 Nov 2026):
+```
+unit + API: 289 passed
+integration: 82 passed (24 approvals, 13 rate limits, 19 auth, RLS, constraints, migrations)
+  25,000.00 → final at step 1 · 25,000.01 → awaiting_controller, needs_role controller   ✅
+  Al Noor 78,500 (2 invoices): Priya step 1 → Priya again 403 maker-checker →
+    Noura (analyst) 403 "78,500.00 AED > 25,000.00 AED for analyst" → Omar final       ✅
+  400,000 → needs_manual_action + ar_tasks(manual_action); then 409 for everyone       ✅
+  viewer 403 forbidden · tenant_admin 403 until the tenant gives it a limit             ✅
+  reject at step 1 by an analyst; at step 2 only a covering limit                       ✅
+  same key twice → stored answer; same key + other body → 422; no key → 400            ✅
+  double-click at the same moment → one approval; two people at once → 200 + 409      ✅
+  another tenant's proposal → 404; a forged tenant in the token → 404                   ✅
+  bucket: burst 300 + refill only; 10 at an edge, never 20; capped after idle           ✅
+  A1 per user (headers count down), A2 per tenant, A3/A4, A5 per IP, L4 per user       ✅
+  Redis down → API still answers (fail open)                                            ✅
+mutation test: 13 mutants, all caught after 1 new test
+```
+
+**Not built yet (said honestly):** the audit rows (1.5); notifying the controllers (the notifications consumer, M2); the proposals queue endpoints (`GET /bank-lines`, 1.8); credit-note and message subjects (M2); per-tenant limit overrides (a plan feature); the `rate_limit_unavailable_total` metric (with Prometheus).
+
+**Interview line:** "Approvals are enforced in the API inside one locked transaction: per-role limits per action, a second person above the analyst limit, and two small limits can never add up to a big one. Above every limit it leaves our app as a manual task. A double-click acts once, thanks to idempotency keys with an advisory lock. Rate limits are token buckets in a Lua script; mutation testing found that I wasn't testing the capacity cap, so I added that test."

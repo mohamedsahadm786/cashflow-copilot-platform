@@ -1,0 +1,454 @@
+"""Approvals: amount limits per role, two steps, maker-checker (docs/BLUEPRINT.md section 7).
+
+Rules:
+1. Limits are per tenant, per role, per action type (`approval_limits`). **No row = that role
+   can't decide on that action at all.**
+2. At or under your limit, one human approval is final: the AI made the suggestion (the
+   "maker"), the human is the "checker".
+3. Over your limit but within someone's, your approval is **step 1** and the item waits for
+   a higher limit (`awaiting_controller`). The final approver must be a **different person**.
+4. Over **every** limit in the tenant, nobody approves it here: it becomes a manual task to
+   handle in the ERP, and leaves the review queue (`needs_manual_action`).
+
+Everything happens in the caller's transaction, after the item is locked (`FOR UPDATE`), so
+two people clicking at the same moment are decided one after the other, never both.
+Each decision writes an `approvals` row and an outbox event (`ar.approval.recorded`).
+The audit-log row is added with the hash-chained audit log (phase 1.5).
+
+Amounts and limits are both in the tenant's currency (AED for every v1 tenant).
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+from enum import StrEnum
+from typing import Any, Protocol
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from cashflow.db.enums import (
+    ActionType,
+    AllocationStatus,
+    ApprovalSubject,
+    ArTaskKind,
+    Decision,
+    Role,
+)
+from cashflow.db.models.access import ApprovalLimit
+from cashflow.db.models.cash import PaymentAllocation
+from cashflow.db.models.customers import ArTask
+from cashflow.db.models.ledger import Approval
+from cashflow.events.outbox import add_event
+
+PENDING = AllocationStatus.PENDING_REVIEW.value
+AWAITING = AllocationStatus.AWAITING_CONTROLLER.value
+REVIEWABLE = frozenset({PENDING, AWAITING})
+
+# Section 5.1. A new tenant starts with these; its tenant_admin can change them.
+DEFAULT_LIMITS: tuple[tuple[Role, ActionType, Decimal | None], ...] = (
+    (Role.ANALYST, ActionType.PAYMENT_ALLOCATION, Decimal("25000.00")),
+    (Role.ANALYST, ActionType.CREDIT_NOTE, Decimal("5000.00")),
+    (Role.ANALYST, ActionType.OUTBOUND_MESSAGE, None),
+    (Role.CONTROLLER, ActionType.PAYMENT_ALLOCATION, Decimal("250000.00")),
+    (Role.CONTROLLER, ActionType.CREDIT_NOTE, Decimal("50000.00")),
+    (Role.CONTROLLER, ActionType.OUTBOUND_MESSAGE, None),
+)
+
+
+class Outcome(StrEnum):
+    APPROVED = "approved"  # final
+    AWAITING_CONTROLLER = "awaiting_controller"  # step 1 recorded, a higher limit must finish
+    REJECTED = "rejected"  # final
+    NEEDS_MANUAL_ACTION = "needs_manual_action"  # above every limit: a task for the ERP
+
+
+class ApprovalError(Exception):
+    """A refused decision. `slug` and `status` become the problem+json answer."""
+
+    def __init__(self, slug: str, title: str, status: int, detail: str | None = None) -> None:
+        super().__init__(title)
+        self.slug, self.title, self.status, self.detail = slug, title, status, detail
+
+
+@dataclass(frozen=True, slots=True)
+class Approver:
+    """Who decides. Always built from the verified token, never from the request body."""
+
+    user_id: uuid.UUID
+    tenant_id: uuid.UUID
+    role: Role
+
+
+@dataclass(frozen=True, slots=True)
+class Result:
+    outcome: Outcome
+    subject_type: ApprovalSubject
+    subject_id: uuid.UUID
+    amount: Decimal | None
+    approval_id: uuid.UUID | None = None
+    step: int | None = None
+    is_final: bool = False
+    needs_role: Role | None = None
+    task_id: uuid.UUID | None = None
+
+    def as_json(self) -> dict[str, Any]:
+        return {
+            "outcome": self.outcome.value,
+            "subject_type": self.subject_type.value,
+            "subject_id": str(self.subject_id),
+            "amount": None if self.amount is None else f"{self.amount:.2f}",
+            "approval_id": None if self.approval_id is None else str(self.approval_id),
+            "step": self.step,
+            "is_final": self.is_final,
+            "needs_role": None if self.needs_role is None else self.needs_role.value,
+            "task_id": None if self.task_id is None else str(self.task_id),
+        }
+
+
+# ------------------------------------------------------------------ the things approved
+@dataclass(frozen=True, slots=True)
+class Locked:
+    status: str
+    amount: Decimal | None
+    invoice_ids: Sequence[uuid.UUID] = ()
+
+
+class Subject(Protocol):
+    """One kind of approvable item. Credit notes and outbound messages join with their
+    tables (phase 2.x); each only has to say how to lock it and how to change its status."""
+
+    subject_type: ApprovalSubject
+    action_type: ActionType
+
+    async def lock(self, s: AsyncSession, subject_id: uuid.UUID) -> Locked | None: ...
+
+    async def set_status(
+        self, s: AsyncSession, subject_id: uuid.UUID, status: str, final_approver: uuid.UUID | None
+    ) -> None: ...
+
+
+class PaymentProposal:
+    """All `payment_allocations` rows that share a `proposal_id` (e.g. one AED 78,500 payment
+    split over two invoices). They are approved or rejected together, for their total."""
+
+    subject_type = ApprovalSubject.PAYMENT_PROPOSAL
+    action_type = ActionType.PAYMENT_ALLOCATION
+
+    async def lock(self, s: AsyncSession, subject_id: uuid.UUID) -> Locked | None:
+        rows = (
+            (
+                await s.execute(
+                    select(PaymentAllocation)
+                    .where(PaymentAllocation.proposal_id == subject_id)
+                    .order_by(PaymentAllocation.id)  # a fixed lock order: no deadlocks
+                    .with_for_update()
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not rows:
+            return None
+        statuses = {r.status.value for r in rows}
+        if len(statuses) != 1:
+            raise ApprovalError(
+                "inconsistent-subject", "The proposal's rows disagree on their status", 409
+            )
+        return Locked(
+            status=statuses.pop(),
+            amount=sum((r.amount for r in rows), Decimal("0")),
+            invoice_ids=[r.invoice_id for r in rows],
+        )
+
+    async def set_status(
+        self, s: AsyncSession, subject_id: uuid.UUID, status: str, final_approver: uuid.UUID | None
+    ) -> None:
+        values: dict[str, Any] = {"status": status}
+        if status == AllocationStatus.APPROVED.value:
+            values["approved_by"] = final_approver
+        await s.execute(
+            update(PaymentAllocation)
+            .where(PaymentAllocation.proposal_id == subject_id)
+            .values(**values)
+        )
+
+
+SUBJECTS: dict[ApprovalSubject, Subject] = {
+    ApprovalSubject.PAYMENT_PROPOSAL: PaymentProposal(),
+}
+
+
+# ------------------------------------------------------------------ limits
+async def limit_for(s: AsyncSession, role: Role, action: ActionType) -> ApprovalLimit | None:
+    return (
+        await s.execute(
+            select(ApprovalLimit).where(
+                ApprovalLimit.role == role, ApprovalLimit.action_type == action
+            )
+        )
+    ).scalar_one_or_none()
+
+
+async def lowest_role_covering(s: AsyncSession, action: ActionType, amount: Decimal) -> Role | None:
+    """The role with the smallest limit that still covers `amount` (who to ask next)."""
+    return (
+        await s.execute(
+            select(ApprovalLimit.role)
+            .where(ApprovalLimit.action_type == action, ApprovalLimit.max_amount >= amount)
+            .order_by(ApprovalLimit.max_amount)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def seed_default_limits(s: AsyncSession, tenant_id: uuid.UUID) -> None:
+    """Give a new tenant the section 5.1 defaults (called when a tenant is created)."""
+    s.add_all(
+        ApprovalLimit(tenant_id=tenant_id, role=role, action_type=action, max_amount=amount)
+        for role, action, amount in DEFAULT_LIMITS
+    )
+    await s.flush()
+
+
+def _aed(amount: Decimal | None) -> str:
+    return "no amount" if amount is None else f"{amount:,.2f} AED"
+
+
+# ------------------------------------------------------------------ the algorithm
+async def _prepare(
+    s: AsyncSession, who: Approver, subject_type: ApprovalSubject, subject_id: uuid.UUID
+) -> tuple[Subject, Locked, ApprovalLimit, Sequence[Approval]]:
+    """The checks shared by approve and reject, in this order."""
+    subject = SUBJECTS.get(subject_type)
+    if subject is None:
+        raise ApprovalError("not-found", f"Nothing to approve of type {subject_type.value}", 404)
+    locked = await subject.lock(s, subject_id)  # FOR UPDATE: one decision at a time
+    if locked is None:
+        raise ApprovalError("not-found", "No such item", 404)
+    if locked.status not in REVIEWABLE:
+        raise ApprovalError(
+            "not-reviewable",
+            "This item is not waiting for a decision",
+            409,
+            detail=f"Its status is {locked.status}.",
+        )
+    limit = await limit_for(s, who.role, subject.action_type)
+    if limit is None:
+        raise ApprovalError(
+            "no-approval-right",
+            "Your role can't decide on this",
+            403,
+            detail=f"{who.role.value} has no approval limit for {subject.action_type.value}.",
+        )
+    prior = (
+        (
+            await s.execute(
+                select(Approval)
+                .where(Approval.subject_type == subject_type, Approval.subject_id == subject_id)
+                .order_by(Approval.step)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if locked.status == AWAITING and any(p.user_id == who.user_id for p in prior):
+        raise ApprovalError(
+            "maker-checker",
+            "A second person must make the final decision",
+            403,
+            detail="You gave the first approval for this item.",
+        )
+    if any(p.user_id == who.user_id for p in prior):
+        raise ApprovalError("already-decided", "You already decided on this item", 409)
+    return subject, locked, limit, prior
+
+
+async def _record(
+    s: AsyncSession,
+    who: Approver,
+    subject: Subject,
+    subject_id: uuid.UUID,
+    locked: Locked,
+    *,
+    decision: Decision,
+    step: int,
+    is_final: bool,
+    needs_role: Role | None,
+    comment: str | None,
+) -> uuid.UUID:
+    row = Approval(
+        tenant_id=who.tenant_id,
+        subject_type=subject.subject_type,
+        subject_id=subject_id,
+        action_type=subject.action_type,
+        amount=locked.amount,
+        user_id=who.user_id,
+        role=who.role,  # the role at decision time; a later role change can't rewrite it
+        decision=decision,
+        step=step,
+        is_final=is_final,
+        comment=comment,
+    )
+    s.add(row)
+    await s.flush()
+    await add_event(
+        s,
+        tenant_id=who.tenant_id,
+        event_type="ar.approval.recorded",
+        aggregate_type=subject.subject_type.value,
+        aggregate_id=subject_id,
+        payload={
+            "approval_id": str(row.id),
+            "subject_type": subject.subject_type.value,
+            "subject_id": str(subject_id),
+            "decision": decision.value,
+            "is_final": is_final,
+            "step": step,
+            "needs_role": None if needs_role is None else needs_role.value,
+            "user_id": str(who.user_id),
+            "role": who.role.value,
+            "amount": None if locked.amount is None else f"{locked.amount:.2f}",
+        },
+    )
+    return row.id
+
+
+async def approve(
+    s: AsyncSession,
+    who: Approver,
+    subject_type: ApprovalSubject,
+    subject_id: uuid.UUID,
+    comment: str | None = None,
+) -> Result:
+    subject, locked, limit, _ = await _prepare(s, who, subject_type, subject_id)
+    amount = locked.amount
+    step = 2 if locked.status == AWAITING else 1
+
+    def result(outcome: Outcome, **kw: Any) -> Result:
+        return Result(outcome, subject.subject_type, subject_id, amount, **kw)
+
+    # 1. Within my limit (or an action with no amount, like an email): final.
+    if amount is None or (limit.max_amount is not None and amount <= limit.max_amount):
+        approval_id = await _record(
+            s,
+            who,
+            subject,
+            subject_id,
+            locked,
+            decision=Decision.APPROVED,
+            step=step,
+            is_final=True,
+            needs_role=None,
+            comment=comment,
+        )
+        await subject.set_status(s, subject_id, AllocationStatus.APPROVED.value, who.user_id)
+        return result(Outcome.APPROVED, approval_id=approval_id, step=step, is_final=True)
+
+    # 2. Above every limit in the tenant: not approvable here at all.
+    next_role = await lowest_role_covering(s, subject.action_type, amount)
+    if next_role is None:
+        task_id = await _manual_action_task(s, who, subject, subject_id, locked)
+        await subject.set_status(s, subject_id, AllocationStatus.NEEDS_MANUAL_ACTION.value, None)
+        return result(Outcome.NEEDS_MANUAL_ACTION, task_id=task_id)
+
+    # 3. Over my limit, within someone's: my approval is step 1 of 2.
+    if locked.status == PENDING:
+        approval_id = await _record(
+            s,
+            who,
+            subject,
+            subject_id,
+            locked,
+            decision=Decision.APPROVED,
+            step=1,
+            is_final=False,
+            needs_role=next_role,
+            comment=comment,
+        )
+        await subject.set_status(s, subject_id, AWAITING, None)
+        return result(
+            Outcome.AWAITING_CONTROLLER, approval_id=approval_id, step=1, needs_role=next_role
+        )
+
+    # 4. Already step 2, and over my limit too: two small limits never add up to a big one.
+    raise ApprovalError(
+        "approval-limit",
+        "Amount above your approval limit",
+        403,
+        detail=f"{_aed(amount)} > {_aed(limit.max_amount)} for {who.role.value}",
+    )
+
+
+async def reject(
+    s: AsyncSession,
+    who: Approver,
+    subject_type: ApprovalSubject,
+    subject_id: uuid.UUID,
+    comment: str | None = None,
+) -> Result:
+    """Rejecting moves no money, so anyone with a limit for the action may reject at step 1.
+    At step 2 only someone whose limit covers the amount may: the item is waiting for them."""
+    subject, locked, limit, _ = await _prepare(s, who, subject_type, subject_id)
+    amount = locked.amount
+    if (
+        locked.status == AWAITING
+        and amount is not None
+        and limit.max_amount is not None
+        and amount > limit.max_amount
+    ):
+        raise ApprovalError(
+            "approval-limit",
+            "Amount above your approval limit",
+            403,
+            detail=f"{_aed(amount)} > {_aed(limit.max_amount)} for {who.role.value}",
+        )
+    step = 2 if locked.status == AWAITING else 1
+    approval_id = await _record(
+        s,
+        who,
+        subject,
+        subject_id,
+        locked,
+        decision=Decision.REJECTED,
+        step=step,
+        is_final=True,
+        needs_role=None,
+        comment=comment,
+    )
+    await subject.set_status(s, subject_id, AllocationStatus.REJECTED.value, None)
+    return Result(
+        Outcome.REJECTED,
+        subject.subject_type,
+        subject_id,
+        amount,
+        approval_id=approval_id,
+        step=step,
+        is_final=True,
+    )
+
+
+async def _manual_action_task(
+    s: AsyncSession, who: Approver, subject: Subject, subject_id: uuid.UUID, locked: Locked
+) -> uuid.UUID:
+    task = ArTask(
+        tenant_id=who.tenant_id,
+        kind=ArTaskKind.MANUAL_ACTION,
+        # One invoice: link it. Several: the details list them all.
+        invoice_id=locked.invoice_ids[0] if len(locked.invoice_ids) == 1 else None,
+        title=f"Handle in the ERP: {_aed(locked.amount)} is above every approval limit",
+        details={
+            "subject_type": subject.subject_type.value,
+            "subject_id": str(subject_id),
+            "amount": None if locked.amount is None else f"{locked.amount:.2f}",
+            "invoice_ids": [str(i) for i in locked.invoice_ids],
+            "raised_by": str(who.user_id),
+        },
+        assignee_role=Role.CONTROLLER,
+    )
+    s.add(task)
+    await s.flush()
+    return task.id

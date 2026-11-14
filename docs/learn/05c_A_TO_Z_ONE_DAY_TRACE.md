@@ -282,13 +282,13 @@ Inside **api pod #2**, in order:
 ### Scene 9: 08:05: Priya approves, and one item goes up to Omar
 
 **9a. A small one: line 30, AED 4,200, confidence 0.91 → Approve**
-1. Click → `POST /api/allocations/30/approve` with an **`Idempotency-Key: 7f3a…`** header (a random ID made by the app). If Priya double-clicks, or the Wi-Fi drops and the app retries, the second request with the same key just returns the first result.
+1. Click → `POST /api/v1/proposals/<proposal id>/approve` with an **`Idempotency-Key: 7f3a…`** header (a random ID made by the app). If Priya double-clicks, or the Wi-Fi drops and the app retries, the second request with the same key just returns the first result.
 2. **api pod**, after the same checks as Scene 8: **amount limit** analyst 25,000 ≥ 4,200 ✅. One transaction:
    ```
    INSERT approvals (who: priya, what: allocation 30, amount 4,200, role analyst, decision approved, time)
    UPDATE payment_allocations SET status = 'approved'
    INSERT audit_log
-   INSERT outbox (ar.approval.recorded, key 'zayan:bankline:30')
+   INSERT outbox (ar.approval.recorded, key '<tenant id>:<proposal id>')
    COMMIT
    ```
 3. Answers `200 OK` → the screen shows ✓ immediately.
@@ -297,9 +297,10 @@ Inside **api pod #2**, in order:
 5. The workflow wakes up → activity `apply_payment` (the same transaction as Scene 4c step 9, `approved_by = priya`) → outbox `ar.payment.applied` → Kafka → ERP writer → **Odoo** shows it paid → SSE updates Priya's screen to "Applied ✓". Total ~1–2 seconds.
 
 **9b. The big one: line 23, AED 78,500 (Al Noor) → Approve**
-6. Same request, but the **limit check** fails: 78,500 > 25,000. The API doesn't refuse; it records **Priya's approval as the first signature** (status `awaiting_controller`) and outbox `ar.approval.recorded` with `needs: controller`.
+6. Same request, but the **limit check** fails: 78,500 > 25,000. The API doesn't refuse; it records **Priya's approval as the first signature** (status `awaiting_controller`) and outbox `ar.approval.recorded` with `needs_role: controller`. A second **analyst** can't finish it either: two AED 25,000 limits never add up to 78,500.
 7. The **notifications** consumer sees it → emails Omar internally (and a Teams message if configured): "1 payment match awaits your approval: AED 78,500, Al Noor Medical."
 8. **Maker–checker rule:** the person who prepared or first approved an item can't also give the final approval. Two different people for big money.
+   *And above every limit* (say AED 400,000): nobody approves it in the app. It leaves the queue as `needs_manual_action`, and a task asks the controllers to handle it in Odoo with their own process.
 
 **9c. The wrong one: line 35 → Fix**
 9. The AI suggested Gulf Coast Trading, but Priya knows it's **Gulf Stars**. She picks the right invoice and saves.

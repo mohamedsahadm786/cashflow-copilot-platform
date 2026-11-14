@@ -65,10 +65,18 @@ class RequestContextMiddleware:
             if message["type"] == "http.response.start":
                 started = True
                 status = message["status"]
-                message["headers"] = [
-                    *message.get("headers", []),
-                    (b"x-request-id", request_id.encode()),
+                headers = [*message.get("headers", []), (b"x-request-id", request_id.encode())]
+                # RateLimit-* headers left by the rate-limit dependency (request.state lives
+                # in scope["state"]). Added here so they also reach responses that a route
+                # built itself, which never see an injected Response.
+                present = {name.lower() for name, _ in headers}
+                extra: dict[str, str] = scope.get("state", {}).get("rate_limit_headers", {})
+                headers += [
+                    (k.lower().encode(), v.encode())
+                    for k, v in extra.items()
+                    if k.lower().encode() not in present
                 ]
+                message["headers"] = headers
             await send(message)
 
         begin = time.perf_counter()

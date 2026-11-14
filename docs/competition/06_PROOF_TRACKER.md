@@ -16,7 +16,8 @@ A claim may appear in the deck, video or Q&A **only** when its row says ✅. Upd
 | The database refuses impossible money and cross-tenant links | Constraint tests: open amount never below 0 or above the total, an invoice can't point at another tenant's customer, one bank file stored once (BUILD_LOG #009) | ✅ | 1.2 |
 | Tenant data isolation enforced by the database | 13 RLS tests as the app role: no tenant → 0 rows, no cross-tenant read or write, no leak through the connection pool, every tenant table forced; mutation-tested (BUILD_LOG #010) | ✅ | 1.3 |
 | Secure login: short tokens, rotating refresh tokens, brute-force limits | 19 auth integration tests (one 401 for every failure, replayed token → family revoked, L1–L3 limits, Redis down → fail closed) + every role × permission over HTTP; mutation-tested (BUILD_LOG #011) | ✅ | 1.4a |
-| Approval limits + maker–checker | Role-boundary tests | ⬜ | 1.4b |
+| Approval limits + maker–checker: no AI or single person moves big money | 24 approval tests over HTTP: 25,000.00 vs 25,000.01, the Al Noor 78,500 two-person flow, two analysts can't combine, above every limit → manual task, double-click acts once, cross-tenant 404; mutation-tested (BUILD_LOG #012) | ✅ | 1.4b |
+| Fair use: per-user and per-tenant rate limits | 13 rate-limit tests against Redis (token bucket, no 2× at a boundary, capped after idle, 429 + Retry-After, fails open) | ✅ | 1.4b |
 | Tamper-evident audit trail | Tamper test | ⬜ | 1.5 |
 | Auto-applies only at ≥ 99% precision | `evals/cash` report | ⬜ | 1.8 / 2.4 |
 | AI matching recall improvement | Eval before/after | ⬜ | 2.4 |

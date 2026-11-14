@@ -311,7 +311,9 @@ proposed ─┬─▶ applied                                  (auto-apply)
           └─▶ pending_review ─┬─▶ approved ─▶ applied
                               ├─▶ awaiting_controller ─▶ approved ─▶ applied
                               │          └─────────▶ rejected
-                              └─▶ rejected / superseded (a human chose another match)
+                              ├─▶ rejected / superseded (a human chose another match)
+                              └─▶ needs_manual_action  (above every approval limit, §7 rule 3;
+                                                        an ar_tasks row; handled in the ERP)
 ```
 
 **`disputes.status`**
@@ -380,6 +382,14 @@ approve(user, subject, idempotency_key):
     commit
 ```
 **After commit:** the signaller consumer (§10.5) turns `ar.approval.recorded` with `is_final = true` into a Temporal signal. `is_final = false` makes the notifications consumer tell the controllers.
+
+**As built in 1.4b** (`auth/approvals.py`, `api/approvals.py`, `api/idempotency.py`):
+- **The order of the checks:** subject exists (404) → reviewable (409) → the user's role has a limit row (403 `no-approval-right`) → at `awaiting_controller`, the step-1 approver is refused first (403 `maker-checker`) → anyone else who already decided (409 `already-decided`).
+- **Then:** within my limit → final (step 1, or step 2 at `awaiting_controller`). Over every limit in the tenant → `needs_manual_action` + an `ar_tasks` row (kind `manual_action`, assignee `controller`), no approval row. Over mine but within someone's, at `pending_review` → step 1, `needs_role` = the role with the smallest limit that covers the amount. At step 2 and over mine → 403 `approval-limit`: two small limits never add up to a big one.
+- **Reject** moves no money: anyone with a limit row for the action may reject at step 1. At step 2 only someone whose limit covers the amount (the item is waiting for them). Rejection is final.
+- **Subjects:** a small adapter per approvable item (lock it `FOR UPDATE` in a fixed order, set its status). Built: `payment_proposal` (all rows of one `proposal_id`, approved together for their total; `approved_by` = the final approver). Credit notes and outbound messages add theirs with their tables (M2).
+- **Not yet:** the `audit_log` row (phase 1.5, the hash-chained writer).
+- **Limits API:** `GET /approval-limits` (controller, tenant_admin), `PUT /approval-limits` (tenant_admin) replaces the tenant's whole table in one transaction. Refused with 422: a `viewer` row, a message with an amount, a money action without one, non-positive or more than 2 decimals, duplicates. `GET /me` lists the caller's own limits. `seed_default_limits()` gives a new tenant the §5.1 defaults.
 
 ---
 
@@ -511,7 +521,7 @@ Payloads are **"fat"** (they carry what consumers need, so consumers rarely quer
 | `ar.dispute.opened` | `{t}:{invoice no}` | dispute id, claim type, amount | Dispute opened |
 | `ar.dispute.resolved` | `{t}:{invoice no}` | dispute id, outcome, amount | Dispute closed |
 | `ar.message.sent` | `{t}:{invoice no}` | message id, case id, language, tone | Email sent |
-| `ar.approval.recorded` | `{t}:{subject id}` | approval id, subject, decision, is_final, needs_role, user | Any approval |
+| `ar.approval.recorded` | `{tenant id}:{subject id}` | approval id, subject type + id, decision, is_final, step, needs_role, user id, role, amount | Any approval (built in 1.4b) |
 | `audit.event` | `{t}` | the audit row | Every audit write |
 
 - **Kafka settings (cloud):** 6 partitions per topic (room to grow), replication factor 3, `min.insync.replicas=2`, retention 7 days. **Laptop:** 1 broker, factor 1.
@@ -596,7 +606,9 @@ on error: retry 3× with backoff → DLQ / dead
    - found with the same request hash → return the stored response;
    - found with a different request hash → `422`;
    - not found → do the work and store the response **in the same transaction**.
-3. Keys expire after 24 hours (the hourly cleanup deletes them).
+3. Keys expire after 24 hours (the hourly cleanup deletes them; an expired key is treated as new).
+
+As built in 1.4b (`api/idempotency.py`): a missing key → `400 idempotency-key-required`; a replay carries the header `Idempotent-Replayed: true`. Two requests with the **same key at the same moment** are serialised by a transaction-level advisory lock on (tenant, user, key), so the second waits and gets the stored answer instead of a 409. Only successes are stored: a refused request changed nothing, so retrying it is safe. The request hash covers method, path and the JSON body.
 
 ---
 
@@ -786,7 +798,9 @@ Buckets: block public access, server-side encryption (KMS), versioning on backup
 - Over a limit → `429` problem+json with `Retry-After` (seconds).
 - Every limited response carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`, the way GitHub shows a client how much is left.
 
-**If Redis is down:** the API limits **fail open** (allow, log a warning, metric `rate_limit_unavailable_total`); the login limits **fail closed** (§12.3).
+**If Redis is down:** the API limits **fail open** (allow, log a warning; the metric `rate_limit_unavailable_total` arrives with the Prometheus metrics); the login limits **fail closed** (§12.3).
+
+**As built in 1.4b** (`cashflow/ratelimit.py`): every authenticated request takes a token from A1 then A2 inside the authentication dependency (§11.1 order: authenticate → rate limit → permission). A5 guards `/auth/refresh`, `/auth/logout` and `/.well-known/jwks.json`; L4 is taken inside the refresh, after the token is looked up and **before** it is rotated (a refused refresh leaves the token usable). A3/A4 attach to the upload and export routes when they exist (`rate_limit(...)`). The `RateLimit-*` headers are added by the request middleware, so they also reach responses a route builds itself. An idle bucket refills only up to its capacity.
 
 **Per tenant:** A1–A4 are defaults in settings; a per-tenant override (a bigger plan) comes later without a code change. **Edge (phase 6, not Python):** the cloud firewall allows 2,000 requests per 5 minutes per IP before traffic reaches us. **Daily totals** (separate, below): LLM USD 20 and 200 emails per tenant per day.
 | `t:{t}:email:{yyyy-mm-dd}` | counter | 48 h | Daily outbound email cap |

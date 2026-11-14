@@ -15,12 +15,24 @@ from cashflow.auth.permissions import ROLE_PERMISSIONS, Permission
 from cashflow.config import Settings
 from cashflow.db.enums import Role
 from cashflow.main import create_app
+from cashflow.ratelimit import Decision, Rule
 
 TENANT = uuid.uuid4()
 
 
+class _NoRedisLimiter:
+    """Stands in for the Redis limiter: these tests run without Redis (it fails open)."""
+
+    async def hit(self, key: str, rule: Rule) -> Decision | None:
+        return None
+
+    async def enforce(self, key: str, rule: Rule) -> Decision | None:
+        return None
+
+
 def _app(settings: Settings) -> FastAPI:
     app = create_app(settings)
+    app.state.rate_limiter = _NoRedisLimiter()  # normally created in the lifespan
     probe = APIRouter(prefix="/probe")
     for permission in Permission:
 

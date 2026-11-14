@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from cashflow.observability import context
+from cashflow.ratelimit import RateLimitedError
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 ERROR_TYPE_BASE = "https://cashflow.ae/errors/"
@@ -98,9 +99,20 @@ async def _problem_error(request: Request, exc: Exception) -> JSONResponse:
     )
 
 
+async def _rate_limited(request: Request, exc: Exception) -> JSONResponse:
+    decision = cast(RateLimitedError, exc).decision
+    return problem_response(
+        429,
+        title="Too many requests",
+        type_=ERROR_TYPE_BASE + "rate-limited",
+        headers={"Retry-After": str(decision.retry_after), **decision.headers()},
+    )
+
+
 # Starlette types every handler as (Request, Exception); each is registered for one class only.
 def install_problem_handlers(app: FastAPI) -> None:
     """Unexpected exceptions (500) are handled by RequestContextMiddleware, not here."""
     app.add_exception_handler(StarletteHTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(ProblemError, _problem_error)
+    app.add_exception_handler(RateLimitedError, _rate_limited)
