@@ -24,7 +24,7 @@
 | **Last finished step** | Phase 1.6a built: `erp` profile (Odoo 19.0-20261112 + postgres 17.12), `make odoo-init` / `odoo-init-test` / `odoo-seed` (JSON-2, both DBs seeded: 10 customers, 25 contacts, 100 invoices, 9 paid), `connectors/` (base, Odoo JSON-2, fake), contract tests 17 (fake + real). Fixed: migration 0004's downgrade under FORCE RLS (+ regression test); the test DB trigger left missing by the 1.5 mutation script. Mutation 10/10 (BUILD_LOG #014) |
 | **Next step** | **1.6b the sync** (BUILD_GUIDE): `connections` table with envelope encryption (`LocalKms`) + cursor, `bank_statements.connection_id`, the ✍️ upsert (`ON CONFLICT … DO UPDATE … WHERE IS DISTINCT FROM`) + outbox `ar.invoice.synced`, `run_erp_sync(tenant)`, tests (100 invoices; second run 0 changes; crash halfway). Odoo: `make erp-up` |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 14 Nov 2026 |
+| **Last updated** | 15 Nov 2026 (session end) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -41,8 +41,9 @@
 | Git repository | ✅ `main`, remote = private `cashflow-copilot-platform` |
 | `backend/` / `.venv` | ✅ created (Python 3.13.7) |
 | Docker Compose stack | ✅ `core` profile (`make up` / `make down`); volumes `cashflow_pgdata`, `cashflow_temporaldata`, `cashflow_s3data`. Temporal UI http://localhost:8233, RustFS console http://localhost:9001/rustfs/console/ |
+| `erp` profile (Odoo 19) | ✅ `make erp-up` / `make erp-down` (erp-up stops temporal + s3 for RAM). Volumes `cashflow_odoodata`, `cashflow_odoodbdata`. Databases `rimalcrest` (demo, seeded) and `rimalcrest_test` (contract tests). **Browser login:** http://localhost:8069/web/login?db=rimalcrest — user `admin`, password = `ODOO_ADMIN_PASSWORD` in `.env` (the database manager page is off, so plain `localhost:8069` shows "disabled" until the browser remembers the database). API keys in `.env` expire after 89 days (**rotate by ~11 Feb 2027**: empty the four ODOO_*API_KEY lines, run `make odoo-init` and `make odoo-init-test`) |
 | Tools | make 4.4.1, gh 2.103.3 (logged in as mohamedsahadm786; full path `C:\Program Files\GitHub CLI\gh.exe` until a new terminal is opened) |
-| Running containers for this project | none at session end (`make down`); the dev DB holds schema 0001 |
+| Running containers for this project | none at session end (15 Nov 2026: `make erp-down` + `make down`); the dev DB `cashflow` and `cashflow_test` are at migration **0005** |
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
@@ -87,3 +88,5 @@ Note: lessons still call the demo tenant "Zayan" (rejected name; the data says R
 - The user reads lessons 06–12 in parallel with building (optional; can be folded into each phase).
 - Before the employer GPU server is used (phase 8.2a): get a written "yes" from the employer.
 - Track B1 (controller interview script) hasn't started.
+- 1.6b: make `scripts/odoo_bootstrap.py` print the login link with `?db=rimalcrest` (promised to the user on 15 Nov).
+- Disk: two small anonymous Docker volumes (~150 MB) left by the one-off `docker compose run` Odoo setup; harmless. The user can remove them with `docker volume prune` (it only removes volumes no container uses; the named `cashflow_*` volumes are in use by stopped containers and are kept).
