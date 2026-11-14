@@ -620,3 +620,56 @@ More proof: 26/26 integration tests (RLS + constraints + migrations); mutation t
 **Blueprint/plan changes:** §4.1 (`cashflow_lookup`), §4.2 (NULLIF, FORCE binds the owner, `set_config`), §4.3 (owner, hardening, the outbox functions), §22 (Q8 closed, Q11 added). Lesson 05c Scene 8 corrected (UUID, `set_config`, fail-closed proof).
 
 **Interview line:** "Tenant isolation is enforced by Postgres, not by our WHERE clauses. I proved it with 13 tests as the real app role, and mutation-tested them. Turning RLS off on one table made my own cleanup code try to delete another tenant's customers; only a composite foreign key stopped it. That's exactly the accident RLS prevents."
+
+---
+
+## #011 · Phase 1.4a · Login, tokens, roles, login limits · 14 Nov 2026
+
+**What was built** (`backend/src/cashflow/auth/`, `api/auth.py`, `api/deps.py`, migration `0003`):
+- ES256 key pair (`make keys` → `var/keys/`, git-ignored); `kid` = RFC 7638 thumbprint; public keys at `/.well-known/jwks.json`.
+- Access tokens: PyJWT 2.15, 15 minutes, every claim required, algorithm fixed by the verifier.
+- Login with tenant slug + email + password; Argon2id (64 MiB, t=3, p=4); weak old hashes upgraded at login; NIST length policy (15–128).
+- Refresh tokens: 32 random bytes in an HttpOnly, Secure, SameSite=Strict cookie on `/api/v1/auth`; only SHA-256 stored; rotation with a `FOR UPDATE` lock; reuse → the whole family revoked; a refresh picks up role changes and refuses deactivated or locked users.
+- Logout revokes the family (idempotent).
+- Lookups `auth_find_local_user(slug, email)` and `auth_find_refresh_token(hash)`, owned by `cashflow_lookup` with column-level grants; `users.locked_at`.
+- The permission matrix as data (`auth/permissions.py`) + `require(Permission.X)`; `TenantSession` commits **before** the response is sent (`Depends(scope="function")`).
+- Login limits L1–L3 in Redis (one atomic Lua counter); IPv6 counted per /64; fail closed (503) without Redis.
+
+**Decisions:**
+- Rate-limit numbers agreed against Auth0, OWASP, NIST 800-63B, GitHub and Stripe (BLUEPRINT §12.3, §17); token bucket for the API limits (1.4b).
+- **Login names the company.** `users.email` is unique only per tenant, so email-only login could match two people. A company code now, a subdomain later (the Slack/Atlassian pattern).
+- PyJWT over joserfc (1.8.0 was 11 days old).
+- Phase 1.4 split into 1.4a (this) and 1.4b (approvals + API limits) so each PR can be studied.
+
+**Problems → cause → fix:**
+1. **A spec gap:** login by email alone with per-tenant unique emails. Found while writing the lookup; fixed in §4.3/§5.1/§11 before any code depended on it.
+2. A probe route answered 422 "query.principal missing": with `from __future__ import annotations`, FastAPI couldn't resolve a string annotation that used a loop variable. Fix in the test: the dependency as a default value.
+3. A refresh test got 401 for the wrong reason: Python's cookie jar doesn't send a manually set cookie to the dot-less host `testserver`, so the API saw *no* cookie. Fix: send the `Cookie` header explicitly, and every "refused" assertion now also checks that the cookie was cleared, which only the real check does.
+4. **Mutation test: 8 of 11 caught at first.** Survivors:
+   - widening `algorithms` to HS256/none: PyJWT itself still refuses those with an EC key (defence in depth; nothing to fix);
+   - `check()` failing open without Redis: the other limiter calls still failed closed, so the test passed by luck → a direct test of all three calls;
+   - refresh keeping the old role: `/me` reads the role from the DB → the test now reads the role inside the new token.
+
+   After the fixes, both real survivors are caught.
+
+**Proof** (14 Nov 2026, Postgres 18.6 + Redis 8.10, as `cashflow_app`):
+```
+unit + API: 284 passed (forged tokens: alg=none, HS256-with-public-key, foreign key,
+            edited payload, unknown kid, missing claims; role x permission over HTTP;
+            passwords; IPv6 /64)
+integration: 47 passed (19 new auth flows):
+  login sets an HttpOnly/Secure/SameSite=Strict cookie, no-store            ✅
+  same email in two tenants logs into the right one                         ✅
+  wrong password / unknown email / unknown tenant / deactivated = one 401  ✅
+  refresh rotates; a replayed old token revokes the whole family            ✅
+  role change picked up at refresh; deactivated user can't refresh          ✅
+  L1: 5 failures lock (IP, email) only; L2: 31st try → 429; IPv6 /64       ✅
+  L3: 100 failures → users.locked_at (survives a Redis flush) → 403        ✅
+  Redis down → login 503 (fail closed)                                      ✅
+  lookups return only their columns                                         ✅
+mutation test: 11 mutants; all caught after 2 test fixes (1 equivalent)
+```
+
+**Not built yet (said honestly):** the audit row `login_locked` (needs the audit log, 1.5); emailing the user and admins on a lock (needs outbound email); tenant creation / `platform_users`; password reset and the admin unlock endpoint (with the users endpoints); L4 and the API limits (1.4b).
+
+**Interview line:** "Login is limited three ways: per IP and email, per IP, and per account, because each one alone has a hole. A per-email lock alone lets an attacker lock anyone out; a per-IP limit alone loses to a botnet. Refresh tokens rotate, and a replayed one revokes the whole family. I mutation-tested it: one test was passing for the wrong reason, and I fixed it."

@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: help install hooks lint format typecheck test test-int api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up down ps logs reset
+.PHONY: help install hooks lint format typecheck test test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up down ps logs reset
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -56,7 +56,10 @@ test:  ## Unit + API tests (no Docker needed)
 test-int:  ## Tests against the real Compose stack (make up first)
 	cd backend && uv run pytest -m integration
 
-api:  ## Run the API on :8000 with auto-reload (make up first)
+keys:  ## Create the laptop JWT signing keys in var/keys/ (once; git-ignored)
+	cd backend && uv run python -m cashflow.auth.keys
+
+api: keys  ## Run the API on :8000 with auto-reload (make up first)
 	cd backend && uv run uvicorn --factory cashflow.main:create_app --port 8000 --no-access-log --reload
 
 corpus-check:

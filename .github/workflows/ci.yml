@@ -66,7 +66,10 @@ jobs:
           make env
           docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core             up -d --wait postgres redis
 
-      - name: Integration tests (migrations up/down/up, schema drift, /readyz)
+      - name: JWT signing keys (throwaway, for this run only)
+        run: make keys
+
+      - name: Integration tests (migrations, RLS, auth flows, /readyz)
         run: make test-int
 
   secrets:

@@ -15,7 +15,8 @@ A claim may appear in the deck, video or Q&A **only** when its row says ✅. Upd
 | Errors never leak internals; every request is traceable | problem+json tests (no SQL, stack trace or rejected input), trace_id on every error and log line, `/readyz` outage demo (BUILD_LOG #008) | ✅ | 1.1 |
 | The database refuses impossible money and cross-tenant links | Constraint tests: open amount never below 0 or above the total, an invoice can't point at another tenant's customer, one bank file stored once (BUILD_LOG #009) | ✅ | 1.2 |
 | Tenant data isolation enforced by the database | 13 RLS tests as the app role: no tenant → 0 rows, no cross-tenant read or write, no leak through the connection pool, every tenant table forced; mutation-tested (BUILD_LOG #010) | ✅ | 1.3 |
-| Approval limits + maker–checker | Role-boundary tests | ⬜ | 1.4 |
+| Secure login: short tokens, rotating refresh tokens, brute-force limits | 19 auth integration tests (one 401 for every failure, replayed token → family revoked, L1–L3 limits, Redis down → fail closed) + every role × permission over HTTP; mutation-tested (BUILD_LOG #011) | ✅ | 1.4a |
+| Approval limits + maker–checker | Role-boundary tests | ⬜ | 1.4b |
 | Tamper-evident audit trail | Tamper test | ⬜ | 1.5 |
 | Auto-applies only at ≥ 99% precision | `evals/cash` report | ⬜ | 1.8 / 2.4 |
 | AI matching recall improvement | Eval before/after | ⬜ | 2.4 |

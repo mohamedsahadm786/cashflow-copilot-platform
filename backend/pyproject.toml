@@ -9,10 +9,12 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
     "asyncpg>=0.32.0",
     "fastapi>=0.162.4",
     "psycopg[binary]>=3.3.8",
     "pydantic-settings>=2.16.2",
+    "pyjwt[crypto]>=2.15.1",
     "redis>=8.1.0",
     "sqlalchemy[asyncio]>=2.1.8",
     "uvicorn[standard]>=0.54.0",
@@ -55,7 +57,7 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]   # assert is how pytest works
-"**/migrations/versions/*.py" = ["E501"]   # generated: long SQL strings in CHECK constraints
+"**/migrations/versions/*.py" = ["E501", "S105", "S608"]   # long SQL strings; DDL built from constants, never user input
 "**/corpus/tools/*.py" = ["T201"]   # command-line tools: printing is their output
 "**/corpus/tools/generate_extras.py" = ["T201", "E501", "RUF001"]   # holds email texts: long lines, en dashes
 

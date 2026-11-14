@@ -1,0 +1,237 @@
+"""Login, refresh and logout (docs/BLUEPRINT.md sections 12.1 and 12.3).
+
+Login: limits -> pre-tenant lookup -> Argon2id check -> tenant transaction (new token family).
+Every failure looks the same to the caller ("invalid tenant, email or password"), whether
+the tenant, the user or the password was wrong, so nobody can probe which accounts exist.
+
+Refresh (rotation + reuse detection): each refresh token works once. Using it creates the
+next token in the same *family* and marks the old one `replaced_by`. If a token that was
+already used comes back, someone holds a copy (the real user or a thief, we can't tell
+which), so the whole family is revoked and both are logged out.
+
+Known trade-off: two browser tabs refreshing with the same token at the same moment look
+like reuse, and the user is logged out. The web app must let one tab refresh at a time
+(a Web Lock), rather than this service accepting reuse within a grace period.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from cashflow.auth.login_limits import (
+    ACCOUNT_FAILURES,
+    LoginLimiter,
+    account_key,
+    client_key,
+)
+from cashflow.auth.lookups import RefreshTokenRef, find_local_user, find_refresh_token
+from cashflow.auth.passwords import hash_password, needs_rehash, verify_password
+from cashflow.auth.tokens import (
+    ACCESS_TOKEN_TTL,
+    REFRESH_TOKEN_TTL,
+    TokenIssuer,
+    hash_refresh_token,
+    new_refresh_token,
+)
+from cashflow.db.enums import Role
+from cashflow.db.models.access import RefreshToken, User
+from cashflow.tenancy.context import tenant_transaction
+
+log = logging.getLogger(__name__)
+
+
+class InvalidCredentialsError(Exception):
+    pass
+
+
+class AccountLockedError(Exception):
+    pass
+
+
+class InvalidRefreshError(Exception):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class IssuedTokens:
+    access_token: str
+    refresh_token: str
+    expires_in: int  # seconds, for the client's refresh timer
+
+
+def utc_now() -> dt.datetime:
+    return dt.datetime.now(dt.UTC)
+
+
+class AuthService:
+    def __init__(
+        self,
+        sessionmaker: async_sessionmaker[AsyncSession],
+        issuer: TokenIssuer,
+        limiter: LoginLimiter,
+        clock: Callable[[], dt.datetime] = utc_now,
+    ) -> None:
+        self._sm = sessionmaker
+        self._issuer = issuer
+        self._limiter = limiter
+        self._clock = clock
+
+    # ------------------------------------------------------------------ login
+    async def login(
+        self, tenant_slug: str, email: str, password: str, ip: str | None
+    ) -> IssuedTokens:
+        ip_key, account = client_key(ip), account_key(tenant_slug, email)
+        await self._limiter.check(ip_key, account)  # raises LoginLimitedError / Unavailable
+
+        user = await find_local_user(self._sm, tenant_slug, email)
+        if user is None or not verify_password(user.password_hash, password):
+            counts = await self._limiter.record_failure(ip_key, account)
+            if user is not None and counts.account >= ACCOUNT_FAILURES and user.locked_at is None:
+                await self._lock(user.tenant_id, user.user_id)
+            raise InvalidCredentialsError
+        # Only reached with the right password, so these answers reveal nothing to a guesser.
+        if not user.is_active:
+            raise InvalidCredentialsError
+        if user.locked_at is not None:
+            raise AccountLockedError
+        await self._limiter.record_success(ip_key, account)
+
+        now = self._clock()
+        token, token_hash = new_refresh_token()
+        async with tenant_transaction(self._sm, user.tenant_id) as s:
+            values: dict[str, object] = {"last_login_at": now}
+            if user.password_hash is not None and needs_rehash(user.password_hash):
+                values["password_hash"] = hash_password(password)  # stronger parameters
+            await s.execute(update(User).where(User.id == user.user_id).values(**values))
+            s.add(
+                RefreshToken(
+                    tenant_id=user.tenant_id,
+                    user_id=user.user_id,
+                    token_hash=token_hash,
+                    family_id=uuid.uuid4(),  # a new login starts a new family
+                    expires_at=now + REFRESH_TOKEN_TTL,
+                )
+            )
+        log.info("login", extra={"tenant_id": str(user.tenant_id), "user_id": str(user.user_id)})
+        return self._issue(user.user_id, user.tenant_id, user.role, token, now)
+
+    async def _lock(self, tenant_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        """Login limit L3. The lock lives on the user row, so a Redis restart can't undo it;
+        a password reset or a tenant_admin clears it."""
+        async with tenant_transaction(self._sm, tenant_id) as s:
+            await s.execute(
+                update(User)
+                .where(User.id == user_id, User.locked_at.is_(None))
+                .values(locked_at=self._clock())
+            )
+        log.warning(
+            "account locked after repeated failed logins",
+            extra={"tenant_id": str(tenant_id), "user_id": str(user_id)},
+        )
+
+    # ---------------------------------------------------------------- refresh
+    async def refresh(self, token: str) -> IssuedTokens:
+        ref = await find_refresh_token(self._sm, hash_refresh_token(token))
+        if ref is None:
+            raise InvalidRefreshError
+        if ref.state == "used":
+            await self._revoke_family(ref, reason="reuse")
+            raise InvalidRefreshError
+        if ref.state != "active":
+            raise InvalidRefreshError
+
+        now = self._clock()
+        outcome: str
+        new_token, new_hash = new_refresh_token()
+        role: Role | None = None
+        async with tenant_transaction(self._sm, ref.tenant_id) as s:
+            # FOR UPDATE: two requests with the same token are serialised here, so only one
+            # can win; the other then sees replaced_by and is treated as reuse.
+            old = (
+                await s.execute(
+                    select(RefreshToken).where(RefreshToken.id == ref.token_id).with_for_update()
+                )
+            ).scalar_one()
+            user = await s.get(User, ref.user_id)
+            if old.replaced_by is not None:
+                outcome = "reuse"
+            elif old.revoked_at is not None or old.expires_at <= now:
+                outcome = "invalid"
+            elif user is None or not user.is_active or user.locked_at is not None:
+                outcome = "user_disabled"
+            else:
+                new = RefreshToken(
+                    tenant_id=ref.tenant_id,
+                    user_id=ref.user_id,
+                    token_hash=new_hash,
+                    family_id=old.family_id,
+                    expires_at=now + REFRESH_TOKEN_TTL,
+                )
+                s.add(new)
+                await s.flush()  # gets new.id from the database (uuidv7)
+                old.used_at, old.replaced_by = now, new.id
+                role = user.role  # the role as it is now, not as it was at login
+                outcome = "rotated"
+            if outcome in ("reuse", "user_disabled"):
+                await self._revoke_in(s, ref.family_id, now)
+
+        if outcome == "reuse":
+            self._log_reuse(ref)
+        if role is None:
+            raise InvalidRefreshError
+        return self._issue(ref.user_id, ref.tenant_id, role, new_token, now)
+
+    # ----------------------------------------------------------------- logout
+    async def logout(self, token: str | None) -> None:
+        """Revoke the whole family. Unknown or missing tokens are fine: logout is idempotent."""
+        if not token:
+            return
+        ref = await find_refresh_token(self._sm, hash_refresh_token(token))
+        if ref is not None:
+            await self._revoke_family(ref, reason="logout")
+
+    # ---------------------------------------------------------------- helpers
+    async def _revoke_family(self, ref: RefreshTokenRef, *, reason: str) -> None:
+        async with tenant_transaction(self._sm, ref.tenant_id) as s:
+            await self._revoke_in(s, ref.family_id, self._clock())
+        if reason == "reuse":
+            self._log_reuse(ref)
+
+    @staticmethod
+    async def _revoke_in(s: AsyncSession, family_id: uuid.UUID, now: dt.datetime) -> None:
+        await s.execute(
+            update(RefreshToken)
+            .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+
+    @staticmethod
+    def _log_reuse(ref: RefreshTokenRef) -> None:
+        log.warning(
+            "refresh token reused: token family revoked",
+            extra={"tenant_id": str(ref.tenant_id), "user_id": str(ref.user_id)},
+        )
+
+    def _issue(
+        self,
+        user_id: uuid.UUID,
+        tenant_id: uuid.UUID,
+        role: Role,
+        refresh_token: str,
+        now: dt.datetime,
+    ) -> IssuedTokens:
+        access = self._issuer.issue_access_token(
+            user_id=user_id, tenant_id=tenant_id, role=role, now=now
+        )
+        return IssuedTokens(
+            access_token=access,
+            refresh_token=refresh_token,
+            expires_in=int(ACCESS_TOKEN_TTL.total_seconds()),
+        )
