@@ -164,7 +164,7 @@ CREATE POLICY tenant_isolation ON invoices
 ```
 - `current_setting(…, true)` returns **NULL** when nothing was ever set, and **`''`** on a pooled connection after an earlier transaction's local setting ended. `NULLIF(…, '')` turns both into NULL; `tenant_id = NULL` is never true, so **no tenant set → 0 rows** (without NULLIF, `''::uuid` would raise an error instead). This is the phase 1.3 proof (`tests/integration/test_rls.py`, migration `0002`).
 - `tenants` has the same policy on `id`.
-- **FORCE** makes RLS bind the table owner (`cashflow_migrator`) too, so even a process misconfigured to connect as the owner can't read across tenants. Seeds and migration-time data fixes must therefore set `app.tenant_id` too.
+- **FORCE** makes RLS bind the table owner (`cashflow_migrator`) too, so even a process misconfigured to connect as the owner can't read across tenants. Seeds and migration-time data fixes must therefore set `app.tenant_id` too. A data fix across **all** tenants inside a migration (e.g. 0004's downgrade) switches `NO FORCE` → fix → `FORCE` in the same transaction; without that its UPDATE silently changes 0 rows (found in 1.6a, BUILD_LOG #014).
 - `WITH CHECK` stops writing a row **into** another tenant.
 - Every transaction starts with `SET LOCAL app.tenant_id = '<uuid>'`; in code, `cashflow.tenancy.context.tenant_transaction()` runs the equivalent `set_config('app.tenant_id', :id, true)` (`SET LOCAL` can't take a bind parameter). It ends with the transaction, so a pooled connection can't leak the tenant to the next request; a commit inside the block fails closed (0 rows). (This also works with PgBouncer in transaction mode.)
 - **Where the tenant comes from:** the JWT (api), the workflow input (workers), the event envelope (consumers). **Never** from the URL, the body or an LLM.
@@ -762,6 +762,15 @@ class BankSource(Protocol):             # folder/ (M1), sftp/ (M6)
 - **Mapping:** connectors return our DTOs. No Odoo/Graph field names leak past `connectors/`.
 - **Tests:** a contract test suite that every connector must pass (a fake and the real one in an integration test).
 
+**As built in 1.6a** (`connectors/base.py`, `connectors/odoo/`, `connectors/fake.py`):
+- DTOs: `CustomerDTO` (with `ContactDTO`s), `InvoiceDTO` (with `InvoiceLineDTO`s), `PaymentDTO`, `ErpRef(erp_id, created)`, `ConnectionCheck`. Money is `Decimal` (2 places), times are UTC.
+- `ErpConnector` has `check`, `fetch_customers`, `fetch_invoices`, `register_payment`. `create_credit_note` joins with its first caller, the credit-note saga.
+- **Incremental reads:** `fetch_*(since)` returns what changed **at or after** `since`, oldest first; the caller keeps the newest `updated_at` as the cursor. Odoo stores `write_date` with microseconds but shows whole seconds, so the connector takes a snapshot (ids first, ordered by `write_date`), then reads them in chunks of 200. Paging by "after the last value I saw" could skip or repeat forever.
+- **Odoo mapping:** customers = companies with `customer_rank > 0`, `erp_id` = Odoo's record id (immutable, unlike `ref`); contacts = child partners (e-mails lower-cased); a payment term → days ("N days" exact, a month-end rule = N + 30); invoices = posted or cancelled `out_invoice`s; `payment_state` `not_paid`/`partial`/`in_payment`/`paid`/`reversed` → `open`/`partially_paid`/`paid`/`paid`/`credited`; `state = cancel` → `cancelled`.
+- **`register_payment(p, ref)`:** one payment per invoice, `ref` in the payment's `memo`. A payment with that memo already there → `ErpRef(created=False)`, nothing written. Overpaying, or paying a closed invoice → `PermanentConnectorError`. "Look up, then create" is two Odoo transactions; our side guarantees one caller per ref (one workflow per bank line).
+- **Errors:** 408/425/429/5xx, timeouts, refused connections → transient; everything else → permanent. Messages carry only Odoo's exception class name, never its message or traceback (they can hold customer data).
+- **Tests:** the contract suite runs against the fake always (CI) and against `rimalcrest_test` with `make test-odoo`; the unusual Odoo states (`in_payment`, `reversed`, cancelled, 5 % VAT, upper-case e-mails, month-end terms) are covered by a mocked-Odoo unit test.
+
 ---
 
 ## 16. File storage keys (S3 / RustFS / Blob)
@@ -894,7 +903,7 @@ OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic c
 |---|---|---|
 | 1 | ~~Demo tenant name~~ **Decided: Rimalcrest Distribution LLC.** Recheck the UAE trade-licence registers before publishing anything | 0.4 |
 | 2 | ~~Payment status in PINT AE?~~ **Answered in 0.3:** MLS is technical only (AB/AP/RE). The optional Peppol Invoice Response has `PD` = payment *initiated*. **Bank matching stays the truth for "paid"** (`docs/discovery/pint-ae-notes.md`) | 0.3 |
-| 3 | Odoo version and API (XML-RPC vs JSON-RPC vs the newer JSON API) for the `erp` profile | 1.6 |
+| 3 | ~~Odoo version and API?~~ **Answered in 1.6a (ADR-023):** Odoo 19, the JSON-2 API (XML-RPC/JSON-RPC are deprecated, removed in Odoo 22) | 1.6 |
 | 4 | Embedding model (Qwen3-Embedding-0.6B vs BGE-M3) → fixes the vector dimension | 3.4 |
 | 5 | Which mailbox goes first in real life: Gmail (free to test) or M365 (what UAE companies use)? | 3.1 |
 | 6 | Arabic full-text search configuration | 3.4 |

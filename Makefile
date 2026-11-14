@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: help install hooks lint format typecheck test test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up down ps logs reset
+.PHONY: help install hooks lint format typecheck test test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -51,7 +51,7 @@ typecheck:
 	cd backend && uv run mypy
 
 test:  ## Unit + API tests (no Docker needed)
-	cd backend && uv run pytest -m "not integration"
+	cd backend && uv run pytest -m "not integration and not odoo"
 
 test-int:  ## Tests against the real Compose stack (make up first)
 	cd backend && uv run pytest -m integration
@@ -114,3 +114,29 @@ logs:
 
 reset:
 	$(COMPOSE) down -v
+
+# ------------------------------------------------------------------ erp profile (Odoo 19)
+# RAM: stop Temporal and RustFS first; Postgres + Redis + Odoo fit in 8 GB.
+ERP := docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile erp
+
+erp-up:  ## Start Odoo + its database (stops temporal and s3 to free RAM)
+	$(COMPOSE) stop temporal s3
+	$(ERP) up -d --wait odoo-db odoo
+
+erp-down:
+	$(ERP) stop odoo odoo-db
+
+odoo-init: env  ## Create the demo Odoo database, company, UAE chart, integration user, API keys
+	$(COMPOSE) stop temporal s3
+	uv run --no-project python scripts/odoo_bootstrap.py
+
+odoo-seed:  ## Load the corpus customers + 100 invoices into Odoo (safe to run again)
+	uv run --no-project python corpus/odoo_seeds/seed_odoo.py
+
+odoo-init-test: env  ## The same, as the separate contract-test database rimalcrest_test
+	$(COMPOSE) stop temporal s3
+	uv run --no-project python scripts/odoo_bootstrap.py --test
+	ODOO_DB=rimalcrest_test ODOO_ADMIN_API_KEY=$$(grep '^ODOO_TEST_ADMIN_API_KEY=' .env | cut -d= -f2) uv run --no-project python corpus/odoo_seeds/seed_odoo.py
+
+test-odoo:  ## Connector contract tests against the real Odoo (make erp-up first)
+	cd backend && uv run pytest -m odoo

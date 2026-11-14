@@ -282,3 +282,20 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
   - Garage: light, but needs a cluster-layout step on first start.
   - LocalStack S3: heavier, and it emulates far more than we need.
 - **Removal trigger:** RustFS breaks an S3 call our code needs, or the project stops publishing images. Then switch to SeaweedFS; only the Compose service changes.
+
+## ADR-023: The demo ERP is Odoo 19, reached through the JSON-2 API
+- **Status:** Accepted (15 Nov 2026, phase 1.6a). Answers BLUEPRINT §22 question 3.
+- **Context:**
+  - Odoo 20 exists (released late September 2026), but it was 7 weeks old; a `.0` release that new usually still has bugs, and few customers run it.
+  - Odoo 19 (September 2025) has 14 months of fixes and is what UAE partners deploy now.
+  - Odoo 19 adds the **JSON-2 API**: `POST /json/2/<model>/<method>`, `Authorization: bearer <API key>`, `X-Odoo-Database`, named arguments only, **one call = one transaction**. XML-RPC and JSON-RPC are deprecated and scheduled for removal in Odoo 22 (fall 2028) and Odoo Online 21.1 (winter 2027).
+  - On Odoo Online, external API access needs a Custom plan. Self-hosted (our demo, most mid-market installs) is not limited.
+- **Decision:**
+  - The `erp` Compose profile runs `odoo:19.0-20261112` (a dated tag) with its own `postgres:17.12-alpine`. One database filter (`^rimalcrest(_test)?$`), no database manager page (`list_db = False`), threaded mode.
+  - The connector speaks **JSON-2 only**, with `httpx2`, as a dedicated integration user with Invoicing rights (not admin). Its API key lives 89 days (Odoo caps non-admin keys at 90): rotation is part of operating it.
+  - Two Odoo databases: `rimalcrest` (the demo, never written by tests) and `rimalcrest_test` (the contract tests' payments go there).
+- **Alternatives:**
+  - Odoo 20: same API, too new.
+  - Odoo 18 with XML-RPC: teaches an API on its way out.
+  - The `odoorpc` library: JSON-RPC (deprecated), unmaintained since 2023.
+- **Removal trigger:** a design partner runs Odoo 17/18. Then add an XML-RPC transport behind the same `OdooClient.call` (the connector above it doesn't change).

@@ -39,6 +39,7 @@
 | FastAPI + Uvicorn | Async API, OpenAPI out of the box | 002, 015 | M1 |
 | SQLAlchemy 2 + Alembic | ORM and migrations | 003 | M1 |
 | Pydantic v2 + pydantic-settings | Validation, typed config, LLM output schemas | — | M1 |
+| Odoo 19 (`odoo:19.0-20261112`) + `postgres:17.12-alpine` | The demo ERP (`erp` profile); the connector speaks JSON-2 via `httpx2` 2.16 (now a runtime dependency) | 023 | M1 |
 | PyJWT 2.15.1 (`[crypto]`, cryptography 50.0.2) + argon2-cffi 25.1.0 | ES256 access tokens, Argon2id password hashing (pinned in 1.4a; joserfc 1.8.0 skipped: 11 days old at the time) | 017 | M1 |
 | Authlib | OIDC SSO (Entra ID, Google) | 017 | M2 |
 | React 19, Vite, TypeScript, TanStack Router/Query, Tailwind | Dashboard and review queues | 016 | M1 |

@@ -238,14 +238,20 @@ Split into two PRs (decided 14 Nov 2026) so each one is small enough to study.
 5. 📌 The tamper test output.
 
 #### 1.6 Odoo + the connector
-1. The `erp` Compose profile (Odoo + its DB). Decide the Odoo version and its API (BLUEPRINT §22 question 3); log it.
+Split into two PRs (decided 15 Nov 2026), like 1.4.
+
+**1.6a Odoo + the connector** (built 15 Nov 2026, BUILD_LOG #014)
+1. The `erp` Compose profile (Odoo + its DB). Decide the Odoo version and its API (BLUEPRINT §22 question 3); log it. → Odoo 19, JSON-2 (ADR-023).
 2. Seed Odoo from the repaired corpus (`corpus/odoo_seeds/seed_odoo.py`, updated).
-3. `connectors/base.py` (the Protocols in §15) + `connectors/odoo/`.
-4. ✍️ Write the upsert logic (`ON CONFLICT (tenant_id, erp_id) DO UPDATE … WHERE something changed`) + the outbox row in the same transaction.
-5. A plain function `run_erp_sync(tenant)` for now. It becomes the `ErpSync` workflow in 2.3.
-6. 🧪 Contract tests; a sync of 100 invoices; a second sync → 0 changes, 0 new outbox rows.
-7. 📌 The counts in the log.
-8. 🧠 "How is your sync idempotent? What happens if it crashes halfway?"
+3. `connectors/base.py` (the Protocols in §15) + `connectors/odoo/` + the contract tests (fake + real).
+
+**1.6b The sync**
+1. The `connections` table (envelope-encrypted secrets with `LocalKms`, the sync cursor) + `bank_statements.connection_id`.
+2. ✍️ Write the upsert logic (`ON CONFLICT (tenant_id, erp_id) DO UPDATE … WHERE something changed`) + the outbox row in the same transaction.
+3. A plain function `run_erp_sync(tenant)` for now (fetch → upsert customers, contacts, invoices, lines → save the cursor). It becomes the `ErpSync` workflow in 2.3.
+4. 🧪 A sync of 100 invoices from the fake (CI) and from Odoo; a second sync → 0 changes, 0 new outbox rows; a crash halfway → the next run finishes the job.
+5. 📌 The counts in the log.
+6. 🧠 "How is your sync idempotent? What happens if it crashes halfway?"
 
 #### 1.7 Bank file parsers
 1. ✍️ Write the MT940 parser (fields :20:, :25:, :28C:, :60F:, :61:, :86:, :62F:) → `BankLineDTO`.
