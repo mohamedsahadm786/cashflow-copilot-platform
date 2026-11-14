@@ -20,9 +20,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.6a Odoo + the connector: **🔄 PR open**, waiting for green CI (1.6 split into 1.6a + 1.6b on 15 Nov 2026) |
+| **Current phase** | 1.6a Odoo + the connector: **✅ done** (PR #13 merged on green CI). Next: 1.6b |
 | **Last finished step** | Phase 1.6a built: `erp` profile (Odoo 19.0-20261112 + postgres 17.12), `make odoo-init` / `odoo-init-test` / `odoo-seed` (JSON-2, both DBs seeded: 10 customers, 25 contacts, 100 invoices, 9 paid), `connectors/` (base, Odoo JSON-2, fake), contract tests 17 (fake + real). Fixed: migration 0004's downgrade under FORCE RLS (+ regression test); the test DB trigger left missing by the 1.5 mutation script. Mutation 10/10 (BUILD_LOG #014) |
-| **Next step** | Merge the 1.6a PR on green CI. Then **1.6b the sync** (BUILD_GUIDE): `connections` table with envelope encryption (`LocalKms`) + cursor, `bank_statements.connection_id`, the ✍️ upsert (`ON CONFLICT … DO UPDATE … WHERE IS DISTINCT FROM`) + outbox `ar.invoice.synced`, `run_erp_sync(tenant)`, tests (100 invoices; second run 0 changes; crash halfway). Odoo: `make erp-up` |
+| **Next step** | **1.6b the sync** (BUILD_GUIDE): `connections` table with envelope encryption (`LocalKms`) + cursor, `bank_statements.connection_id`, the ✍️ upsert (`ON CONFLICT … DO UPDATE … WHERE IS DISTINCT FROM`) + outbox `ar.invoice.synced`, `run_erp_sync(tenant)`, tests (100 invoices; second run 0 changes; crash halfway). Odoo: `make erp-up` |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 14 Nov 2026 |
 
@@ -48,7 +48,7 @@
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a 🔄 · 1.6b ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -76,7 +76,7 @@
 1.5 ✅ audit writer + verifier + migration 0005 + endpoints + audit rows wired in; 302 + 99 tests; mutation 8/8; docs + exam 1.5
 1.5 ✅ PR #12 → green CI (3 jobs) → merged
 1.6a ✅ erp profile + bootstrap + seed (JSON-2) + connectors + contract tests; 0004 downgrade fix; mutation 10/10; docs + ADR-023
-1.6a ⬜ PR → green CI → merge
+1.6a ✅ PR #13 → green CI (3 jobs) → merged
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
