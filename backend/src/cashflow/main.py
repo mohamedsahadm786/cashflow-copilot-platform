@@ -21,7 +21,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
 from cashflow import __version__
-from cashflow.api import auth, health
+from cashflow.api import approvals, auth, health
 from cashflow.api.health import ReadinessCheck
 from cashflow.api.middleware import RequestContextMiddleware
 from cashflow.api.problems import install_problem_handlers
@@ -31,6 +31,7 @@ from cashflow.auth.service import AuthService
 from cashflow.auth.tokens import TokenIssuer
 from cashflow.config import AppEnv, Settings, load_settings
 from cashflow.observability.logs import configure_logging
+from cashflow.ratelimit import RateLimiter, Rules
 
 log = logging.getLogger(__name__)
 
@@ -75,8 +76,13 @@ def create_app(
         app.state.engine, app.state.redis = engine, redis
         # Every tenant query goes through cashflow.tenancy.context.tenant_transaction(...).
         app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+        app.state.rate_limiter = RateLimiter(redis)
         app.state.auth_service = AuthService(
-            app.state.sessionmaker, token_issuer, LoginLimiter(redis)
+            app.state.sessionmaker,
+            token_issuer,
+            LoginLimiter(redis),
+            rate_limiter=app.state.rate_limiter,
+            refresh_rule=app.state.rate_rules.refresh,
         )
         app.state.readiness_checks = readiness_checks or default_readiness_checks(engine, redis)
         log.info("api started", extra={"version": __version__, "env": settings.app_env.value})
@@ -97,10 +103,12 @@ def create_app(
     )
     app.state.settings = settings
     app.state.token_issuer = token_issuer
+    app.state.rate_rules = Rules.from_settings(settings)
     install_problem_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(auth.wellknown)
+    app.include_router(approvals.router)
 
     if settings.cors_origins:
         app.add_middleware(

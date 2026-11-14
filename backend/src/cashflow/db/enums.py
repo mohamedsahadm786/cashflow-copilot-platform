@@ -112,6 +112,9 @@ class AllocationStatus(StrEnum):
     APPLIED = "applied"
     REJECTED = "rejected"
     SUPERSEDED = "superseded"
+    # Above every approval limit in the tenant: nobody approves it in our app; an
+    # `ar_tasks` row (manual_action) tells the team to handle it in the ERP (section 7).
+    NEEDS_MANUAL_ACTION = "needs_manual_action"
 
 
 class ApprovalSubject(StrEnum):

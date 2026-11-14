@@ -214,7 +214,7 @@ Legend: ✍️ = you write the first draft · 🧪 = test(s) · 📌 = proof · 
 #### 1.4 Auth + RBAC + approval limits
 Split into two PRs (decided 14 Nov 2026) so each one is small enough to study.
 
-**1.4a Login, tokens, roles**
+**1.4a Login, tokens, roles** (built 14 Nov 2026, BUILD_LOG #011)
 1. ES256 keys for local dev (`var/keys/`); JWT issue/verify (§12.1).
 2. Local login (Argon2id) + refresh rotation + reuse detection + logout (lookups `auth_find_local_user` / `auth_find_refresh_token`, owned by `cashflow_lookup`).
 3. Permission dependency for FastAPI routes (§12.4 matrix).
@@ -223,7 +223,7 @@ Split into two PRs (decided 14 Nov 2026) so each one is small enough to study.
 6. 📌 The role-boundary test output.
 7. 🧠 "Why short access tokens + refresh tokens? What happens if a refresh token is stolen?"
 
-**1.4b Approvals + API rate limits**
+**1.4b Approvals + API rate limits** (built 14 Nov 2026, BUILD_LOG #012)
 1. ✍️ Write the approval algorithm from BLUEPRINT §7 (`auth/approvals.py`).
 2. API rate limits (§17) as a token bucket in Lua: A1–A5 + L4, `429` + `Retry-After` + `RateLimit-*` headers, fail open if Redis is down.
 3. 🧪 Limit boundaries (25,000.00 passes, 25,000.01 escalates); maker–checker; the 78,500 two-step flow; above every limit → manual task; the 301st request → `429`.

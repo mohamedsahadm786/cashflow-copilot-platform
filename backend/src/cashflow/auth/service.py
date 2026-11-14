@@ -42,6 +42,7 @@ from cashflow.auth.tokens import (
 )
 from cashflow.db.enums import Role
 from cashflow.db.models.access import RefreshToken, User
+from cashflow.ratelimit import RateLimiter, Rule
 from cashflow.tenancy.context import tenant_transaction
 
 log = logging.getLogger(__name__)
@@ -77,11 +78,16 @@ class AuthService:
         issuer: TokenIssuer,
         limiter: LoginLimiter,
         clock: Callable[[], dt.datetime] = utc_now,
+        *,
+        rate_limiter: RateLimiter | None = None,
+        refresh_rule: Rule | None = None,
     ) -> None:
         self._sm = sessionmaker
         self._issuer = issuer
         self._limiter = limiter
         self._clock = clock
+        self._rate_limiter = rate_limiter
+        self._refresh_rule = refresh_rule
 
     # ------------------------------------------------------------------ login
     async def login(
@@ -146,6 +152,12 @@ class AuthService:
             raise InvalidRefreshError
         if ref.state != "active":
             raise InvalidRefreshError
+        if self._rate_limiter is not None and self._refresh_rule is not None:
+            # L4: 10 refreshes a minute per user (raises RateLimitedError -> 429). Only now
+            # is the user known; the token is still unused, so a retry later works.
+            await self._rate_limiter.enforce(
+                f"t:{ref.tenant_id}:rl:refresh:{ref.user_id}", self._refresh_rule
+            )
 
         now = self._clock()
         outcome: str

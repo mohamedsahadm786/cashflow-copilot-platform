@@ -1,0 +1,82 @@
+"""Shared pieces for integration tests that run the real app against Postgres + Redis."""
+
+from __future__ import annotations
+
+import datetime as dt
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import httpx2
+from alembic import command
+from alembic.config import Config
+from fastapi import FastAPI
+from pydantic import SecretStr
+from sqlalchemy import text
+from sqlalchemy.engine import make_url
+
+from cashflow.config import MigratorSettings, Settings, load_settings
+from cashflow.db.enums import Role
+from cashflow.main import create_app
+from cashflow.tenancy.context import tenant_transaction
+
+BACKEND = Path(__file__).resolve().parents[2]
+REDIS_TEST_URL = "redis://localhost:6379/15"  # emptied before and after each test
+
+
+def migrate_test_db() -> None:
+    url = make_url(MigratorSettings().database_migrator_url.get_secret_value())  # type: ignore[call-arg]
+    cfg = Config(str(BACKEND / "alembic.ini"))
+    cfg.attributes["database_url"] = url.set(database=f"{url.database}_test").render_as_string(
+        hide_password=False
+    )
+    cfg.attributes["skip_logging"] = True
+    command.upgrade(cfg, "head")
+
+
+def settings_for_tests(**update: object) -> Settings:
+    """The laptop/CI settings, pointed at `cashflow_test` and Redis database 15."""
+    base = load_settings()
+    url = make_url(base.database_url.get_secret_value())
+    url = url.set(database=f"{url.database}_test")
+    values = {
+        "database_url": SecretStr(url.render_as_string(hide_password=False)),
+        "redis_url": SecretStr(REDIS_TEST_URL),
+    } | update
+    return base.model_copy(update=values)
+
+
+@asynccontextmanager
+async def running_app(**settings: object) -> AsyncIterator[FastAPI]:
+    app = create_app(settings_for_tests(**settings))
+    async with app.router.lifespan_context(app):
+        yield app
+
+
+def client(app: FastAPI, ip: str = "203.0.113.10") -> httpx2.AsyncClient:
+    # https: the refresh cookie is Secure, so the client only sends it over https.
+    return httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app, client=(ip, 50000)), base_url="https://testserver"
+    )
+
+
+def bearer(app: FastAPI, user_id: uuid.UUID, tenant_id: uuid.UUID, role: Role) -> dict[str, str]:
+    """An Authorization header for a user, signed by the app's own key (no login needed)."""
+    token = app.state.token_issuer.issue_access_token(
+        user_id=user_id, tenant_id=tenant_id, role=role, now=dt.datetime.now(dt.UTC)
+    )
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def sql(app: FastAPI, tenant_id: uuid.UUID, statement: str, **params: object) -> object:
+    """One scalar from one statement, inside the tenant's transaction."""
+    async with tenant_transaction(app.state.sessionmaker, tenant_id) as s:
+        return (await s.execute(text(statement), params)).scalar_one()
+
+
+async def drop_tenant(app: FastAPI, tenant_id: uuid.UUID, tables: tuple[str, ...]) -> None:
+    """Delete one tenant's rows, children first (RLS scopes every DELETE to it)."""
+    async with tenant_transaction(app.state.sessionmaker, tenant_id) as s:
+        for table in (*tables, "tenants"):
+            await s.execute(text(f"DELETE FROM {table}"))  # noqa: S608  (fixed table names)

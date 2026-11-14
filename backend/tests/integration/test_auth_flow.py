@@ -11,19 +11,15 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from pathlib import Path
 
 import httpx2
 import jwt
 import pytest
-from alembic import command
-from alembic.config import Config
 from argon2 import PasswordHasher
 from fastapi import FastAPI
 from pydantic import SecretStr
 from redis.asyncio import Redis
 from sqlalchemy import text
-from sqlalchemy.engine import make_url
 
 from cashflow.auth.login_limits import (
     ACCOUNT_FAILURES,
@@ -32,14 +28,18 @@ from cashflow.auth.login_limits import (
     account_key,
 )
 from cashflow.auth.passwords import hash_password
-from cashflow.config import MigratorSettings, Settings, load_settings
-from cashflow.main import create_app
 from cashflow.tenancy.context import tenant_transaction
+from tests.integration.helpers import (
+    REDIS_TEST_URL,
+    client,
+    drop_tenant,
+    migrate_test_db,
+    running_app,
+    sql,
+)
 
 pytestmark = pytest.mark.integration
 
-BACKEND = Path(__file__).resolve().parents[2]
-REDIS_TEST_URL = "redis://localhost:6379/15"
 EMAIL = "priya@example.ae"
 PW_A, PW_B = "priya-in-tenant-a-pass", "priya-in-tenant-b-pass"
 WRONG = "not-the-right-password"
@@ -51,24 +51,7 @@ COOKIE = "__Secure-refresh"
 
 @pytest.fixture(scope="module", autouse=True)
 def _migrated() -> None:
-    url = make_url(MigratorSettings().database_migrator_url.get_secret_value())  # type: ignore[call-arg]
-    cfg = Config(str(BACKEND / "alembic.ini"))
-    cfg.attributes["database_url"] = url.set(database=f"{url.database}_test").render_as_string(
-        hide_password=False
-    )
-    cfg.attributes["skip_logging"] = True
-    command.upgrade(cfg, "head")
-
-
-def _test_settings(**update: object) -> Settings:
-    base = load_settings()
-    url = make_url(base.database_url.get_secret_value())
-    url = url.set(database=f"{url.database}_test")
-    values = {
-        "database_url": SecretStr(url.render_as_string(hide_password=False)),
-        "redis_url": SecretStr(REDIS_TEST_URL),
-    } | update
-    return base.model_copy(update=values)
+    migrate_test_db()
 
 
 @pytest.fixture
@@ -82,16 +65,8 @@ async def redis() -> AsyncIterator[Redis]:
 
 @pytest.fixture
 async def app(redis: Redis) -> AsyncIterator[FastAPI]:
-    app = create_app(_test_settings())
-    async with app.router.lifespan_context(app):
+    async with running_app() as app:
         yield app
-
-
-def client(app: FastAPI, ip: str = "203.0.113.10") -> httpx2.AsyncClient:
-    # https: the refresh cookie is Secure, so the client only sends it over https.
-    return httpx2.AsyncClient(
-        transport=httpx2.ASGITransport(app, client=(ip, 50000)), base_url="https://testserver"
-    )
 
 
 @dataclass
@@ -136,12 +111,6 @@ async def _add_tenant(
     return tid, ids
 
 
-async def _drop_tenant(app: FastAPI, tid: uuid.UUID) -> None:
-    async with tenant_transaction(app.state.sessionmaker, tid) as s:
-        for table in ("refresh_tokens", "users", "tenants"):
-            await s.execute(text(f"DELETE FROM {table}"))  # noqa: S608  (RLS scopes it)
-
-
 @pytest.fixture
 async def world(app: FastAPI) -> AsyncIterator[World]:
     suffix = uuid.uuid4().hex[:8]
@@ -157,8 +126,8 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
     )
     b_id, (priya_b,) = await _add_tenant(app, b_slug, [(EMAIL, "viewer", PW_B, True)])
     yield World(a_id, a_slug, b_id, b_slug, priya_a, priya_b)
-    await _drop_tenant(app, a_id)
-    await _drop_tenant(app, b_id)
+    for tid in (a_id, b_id):
+        await drop_tenant(app, tid, ("refresh_tokens", "users"))
 
 
 async def _login(
@@ -179,11 +148,6 @@ def _assert_refused(r: httpx2.Response) -> None:
     assert r.status_code == 401, r.text
     assert r.json()["type"] == "https://cashflow.ae/errors/invalid-refresh"
     assert "max-age=0" in r.headers["set-cookie"].lower()
-
-
-async def _sql(app: FastAPI, tid: uuid.UUID, sql: str, **params: object) -> object:
-    async with tenant_transaction(app.state.sessionmaker, tid) as s:
-        return (await s.execute(text(sql), params)).scalar_one()
 
 
 # ================================================================== login
@@ -211,7 +175,7 @@ async def test_login_gives_a_token_and_a_locked_down_cookie(app: FastAPI, world:
         assert me.json()["tenant_slug"] == world.a_slug
         assert me.json()["role"] == "analyst"
 
-    last_login = await _sql(
+    last_login = await sql(
         app, world.a_id, "SELECT last_login_at FROM users WHERE id = :u", u=world.priya_a
     )
     assert last_login is not None
@@ -257,14 +221,14 @@ async def test_every_failure_looks_the_same(app: FastAPI, world: World) -> None:
 
 
 async def test_suspended_tenant_cannot_log_in(app: FastAPI, world: World) -> None:
-    await _sql(app, world.a_id, "UPDATE tenants SET status = 'suspended' RETURNING 1")
+    await sql(app, world.a_id, "UPDATE tenants SET status = 'suspended' RETURNING 1")
     async with client(app) as c:
         assert (await _login(c, world.a_slug)).status_code == 401
 
 
 async def test_weak_old_hash_is_upgraded_at_login(app: FastAPI, world: World) -> None:
     weak = PasswordHasher(time_cost=1, memory_cost=8192, parallelism=1).hash(PW_A)
-    await _sql(
+    await sql(
         app,
         world.a_id,
         "UPDATE users SET password_hash = :h WHERE id = :u RETURNING 1",
@@ -273,7 +237,7 @@ async def test_weak_old_hash_is_upgraded_at_login(app: FastAPI, world: World) ->
     )
     async with client(app) as c:
         assert (await _login(c, world.a_slug)).status_code == 200
-    stored = await _sql(
+    stored = await sql(
         app, world.a_id, "SELECT password_hash FROM users WHERE id = :u", u=world.priya_a
     )
     assert isinstance(stored, str) and "m=65536,t=3,p=4" in stored
@@ -300,7 +264,7 @@ async def test_refresh_rotates_and_reuse_kills_the_family(app: FastAPI, world: W
     async with client(app) as user:
         _assert_refused(await _refresh(user, second))
 
-    revoked = await _sql(
+    revoked = await sql(
         app,
         world.a_id,
         "SELECT count(*) FILTER (WHERE revoked_at IS NULL) FROM refresh_tokens WHERE user_id = :u",
@@ -312,7 +276,7 @@ async def test_refresh_rotates_and_reuse_kills_the_family(app: FastAPI, world: W
 async def test_refresh_picks_up_a_role_change(app: FastAPI, world: World) -> None:
     async with client(app) as c:
         await _login(c, world.a_slug)
-        await _sql(
+        await sql(
             app,
             world.a_id,
             "UPDATE users SET role = 'viewer' WHERE id = :u RETURNING 1",
@@ -327,7 +291,7 @@ async def test_refresh_picks_up_a_role_change(app: FastAPI, world: World) -> Non
 async def test_deactivated_user_cannot_refresh(app: FastAPI, world: World) -> None:
     async with client(app) as c:
         await _login(c, world.a_slug)
-        await _sql(
+        await sql(
             app,
             world.a_id,
             "UPDATE users SET is_active = false WHERE id = :u RETURNING 1",
@@ -339,7 +303,7 @@ async def test_deactivated_user_cannot_refresh(app: FastAPI, world: World) -> No
 async def test_expired_refresh_token_is_refused(app: FastAPI, world: World) -> None:
     async with client(app) as c:
         await _login(c, world.a_slug)
-        await _sql(
+        await sql(
             app,
             world.a_id,
             "UPDATE refresh_tokens SET created_at = now() - interval '8 days',"
@@ -411,7 +375,7 @@ async def test_l3_account_lock_after_100_failures(app: FastAPI, world: World, re
     await redis.set(key, ACCOUNT_FAILURES - 1, ex=86400)
     async with client(app, ip="198.51.100.77") as c:
         assert (await _login(c, world.a_slug, password=WRONG)).status_code == 401
-    locked_at = await _sql(
+    locked_at = await sql(
         app, world.a_id, "SELECT locked_at FROM users WHERE id = :u", u=world.priya_a
     )
     assert locked_at is not None
@@ -426,8 +390,10 @@ async def test_l3_account_lock_after_100_failures(app: FastAPI, world: World, re
 
 
 async def test_login_fails_closed_when_redis_is_down(world: World) -> None:
-    app = create_app(_test_settings(redis_url=SecretStr("redis://localhost:6390/0")))
-    async with app.router.lifespan_context(app), client(app) as c:
+    async with (
+        running_app(redis_url=SecretStr("redis://localhost:6390/0")) as app,
+        client(app) as c,
+    ):
         r = await _login(c, world.a_slug)
     assert r.status_code == 503
     assert r.headers["retry-after"] == "30"

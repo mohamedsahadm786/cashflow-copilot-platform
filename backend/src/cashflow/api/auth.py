@@ -15,11 +15,11 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Request, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy import select
 
-from cashflow.api.deps import CurrentPrincipal, TenantSession
+from cashflow.api.deps import CurrentPrincipal, TenantSession, anonymous_rate_limit
 from cashflow.api.problems import ProblemError
 from cashflow.auth.login_limits import LimiterUnavailableError, LoginLimitedError
 from cashflow.auth.service import (
@@ -30,7 +30,7 @@ from cashflow.auth.service import (
     IssuedTokens,
 )
 from cashflow.auth.tokens import REFRESH_TOKEN_TTL, TokenIssuer
-from cashflow.db.models.access import Tenant, User
+from cashflow.db.models.access import ApprovalLimit, Tenant, User
 
 REFRESH_COOKIE = "__Secure-refresh"  # the prefix makes browsers insist on Secure
 COOKIE_PATH = "/api/v1/auth"
@@ -54,6 +54,11 @@ class TokenResponse(BaseModel):
     expires_in: int
 
 
+class MyLimit(BaseModel):
+    action_type: str
+    max_amount: str | None  # a decimal string, e.g. "25000.00"; None = no amount (emails)
+
+
 class MeResponse(BaseModel):
     user_id: str
     email: str
@@ -62,6 +67,7 @@ class MeResponse(BaseModel):
     tenant_id: str
     tenant_slug: str
     tenant_name: str
+    approval_limits: list[MyLimit]  # empty = this role can't approve anything
 
 
 def _service(request: Request) -> AuthService:
@@ -122,7 +128,7 @@ async def login(body: LoginRequest, request: Request, response: Response) -> Tok
     return _token_response(tokens, response)
 
 
-@router.post("/auth/refresh")
+@router.post("/auth/refresh", dependencies=[Depends(anonymous_rate_limit)])
 async def refresh(
     request: Request,
     response: Response,
@@ -143,7 +149,7 @@ async def refresh(
     return _token_response(tokens, response)
 
 
-@router.post("/auth/logout", status_code=204)
+@router.post("/auth/logout", status_code=204, dependencies=[Depends(anonymous_rate_limit)])
 async def logout(
     request: Request,
     response: Response,
@@ -169,6 +175,11 @@ async def me(principal: CurrentPrincipal, session: TenantSession) -> MeResponse:
     if row is None:  # deleted since the token was issued
         raise ProblemError("unauthenticated", "Authentication required", 401)
     user, tenant = row
+    limits = (
+        (await session.execute(select(ApprovalLimit).where(ApprovalLimit.role == user.role)))
+        .scalars()
+        .all()
+    )
     return MeResponse(
         user_id=str(user.id),
         email=user.email,
@@ -177,10 +188,17 @@ async def me(principal: CurrentPrincipal, session: TenantSession) -> MeResponse:
         tenant_id=str(tenant.id),
         tenant_slug=tenant.slug,
         tenant_name=tenant.name,
+        approval_limits=[
+            MyLimit(
+                action_type=lim.action_type.value,
+                max_amount=None if lim.max_amount is None else f"{lim.max_amount:.2f}",
+            )
+            for lim in sorted(limits, key=lambda lim: lim.action_type.value)
+        ],
     )
 
 
-@wellknown.get("/.well-known/jwks.json")
+@wellknown.get("/.well-known/jwks.json", dependencies=[Depends(anonymous_rate_limit)])
 async def jwks(request: Request, response: Response) -> dict[str, list[dict[str, str]]]:
     issuer: TokenIssuer = request.app.state.token_issuer
     response.headers["Cache-Control"] = "public, max-age=300"
