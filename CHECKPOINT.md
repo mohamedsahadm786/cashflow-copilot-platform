@@ -20,9 +20,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.5 Hash-chained audit log: **🔄 PR open**, waiting for green CI |
+| **Current phase** | 1.5 Hash-chained audit log: **✅ done** (PR #12 merged on green CI) |
 | **Last finished step** | Phase 1.5 built: `audit/log.py` (append with a per-tenant lock, verify_chain), migration 0005 (grants + append-only triggers), `GET /audit` + `/audit/verify`, audit rows for login / L3 lock / token reuse / approvals / limit changes. 302 + 99 tests; mutation 8/8 (BUILD_LOG #013). Exam 1.5 written |
-| **Next step** | Merge the 1.5 PR on green CI. Then phase **1.6 Odoo + the connector** (BUILD_GUIDE): the `erp` Compose profile (Odoo + its DB; stop Temporal/RustFS first, RAM), decide the Odoo version + API (BLUEPRINT §22 Q3, log it), seed Odoo from the corpus, `connectors/base.py` + `connectors/odoo/` |
+| **Next step** | Phase **1.6 Odoo + the connector** (BUILD_GUIDE): the `erp` Compose profile (Odoo + its DB; stop Temporal/RustFS first, RAM), decide the Odoo version + API (BLUEPRINT §22 Q3, log it), seed Odoo from the corpus, `connectors/base.py` + `connectors/odoo/` |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 14 Nov 2026 |
 
@@ -48,7 +48,7 @@
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ⬜ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6 ⬜ · 1.7 ⬜ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -74,7 +74,7 @@
 1.4b ✅ approvals + idempotency + outbox writer + token bucket + migration 0004; 289 + 82 tests; mutation 13/13; docs + exam 1.4b
 1.4b ✅ PR #11 → green CI (3 jobs) → merged
 1.5 ✅ audit writer + verifier + migration 0005 + endpoints + audit rows wired in; 302 + 99 tests; mutation 8/8; docs + exam 1.5
-1.5 ⬜ PR → green CI → merge
+1.5 ✅ PR #12 → green CI (3 jobs) → merged
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
