@@ -12,7 +12,7 @@
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
-> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth) and 1.4b (approvals) are ready.
+> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals) and 1.5 (audit log) are ready.
 
 ## Now
 
@@ -20,9 +20,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.4 Auth + RBAC + approval limits: **✅ done** (1.4a PR #10, 1.4b PR #11, both merged on green CI) |
-| **Last finished step** | Phase 1.4b built: §7 approval algorithm (limits, two steps, maker–checker, above every limit → `needs_manual_action` + task), approve/reject + approval-limits endpoints, Idempotency-Key with an advisory lock, outbox writer, token-bucket limits A1–A5 + L4, migration 0004. 289 + 82 tests; mutation test 13/13 (BUILD_LOG #012). Exam 1.4b written |
-| **Next step** | Phase **1.5 hash-chained audit log** (BUILD_GUIDE): `audit/log.py` (canonical JSON, prev_hash, advisory lock per tenant), the UPDATE/DELETE trigger + grants, `verify_chain`, and the audit rows 1.4 left open (login_locked, approvals, approval-limit changes). Postgres only |
+| **Current phase** | 1.5 Hash-chained audit log: **🔄 PR open**, waiting for green CI |
+| **Last finished step** | Phase 1.5 built: `audit/log.py` (append with a per-tenant lock, verify_chain), migration 0005 (grants + append-only triggers), `GET /audit` + `/audit/verify`, audit rows for login / L3 lock / token reuse / approvals / limit changes. 302 + 99 tests; mutation 8/8 (BUILD_LOG #013). Exam 1.5 written |
+| **Next step** | Merge the 1.5 PR on green CI. Then phase **1.6 Odoo + the connector** (BUILD_GUIDE): the `erp` Compose profile (Odoo + its DB; stop Temporal/RustFS first, RAM), decide the Odoo version + API (BLUEPRINT §22 Q3, log it), seed Odoo from the corpus, `connectors/base.py` + `connectors/odoo/` |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 14 Nov 2026 |
 
@@ -73,6 +73,8 @@
 1.4a ✅ PR #10 → green CI (3 jobs) → merged
 1.4b ✅ approvals + idempotency + outbox writer + token bucket + migration 0004; 289 + 82 tests; mutation 13/13; docs + exam 1.4b
 1.4b ✅ PR #11 → green CI (3 jobs) → merged
+1.5 ✅ audit writer + verifier + migration 0005 + endpoints + audit rows wired in; 302 + 99 tests; mutation 8/8; docs + exam 1.5
+1.5 ⬜ PR → green CI → merge
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`

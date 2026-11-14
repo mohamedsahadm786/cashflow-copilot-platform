@@ -150,6 +150,10 @@ def _assert_refused(r: httpx2.Response) -> None:
     assert "max-age=0" in r.headers["set-cookie"].lower()
 
 
+async def _audited(app: FastAPI, tid: uuid.UUID, action: str) -> object:
+    return await sql(app, tid, "SELECT count(*) FROM audit_log WHERE action = :a", a=action)
+
+
 # ================================================================== login
 async def test_login_gives_a_token_and_a_locked_down_cookie(app: FastAPI, world: World) -> None:
     async with client(app) as c:
@@ -179,6 +183,7 @@ async def test_login_gives_a_token_and_a_locked_down_cookie(app: FastAPI, world:
         app, world.a_id, "SELECT last_login_at FROM users WHERE id = :u", u=world.priya_a
     )
     assert last_login is not None
+    assert await _audited(app, world.a_id, "user.login") == 1
 
 
 async def test_same_email_in_two_tenants_logs_into_the_right_one(
@@ -264,6 +269,7 @@ async def test_refresh_rotates_and_reuse_kills_the_family(app: FastAPI, world: W
     async with client(app) as user:
         _assert_refused(await _refresh(user, second))
 
+    assert await _audited(app, world.a_id, "user.refresh_token_reused") == 1
     revoked = await sql(
         app,
         world.a_id,
@@ -379,6 +385,7 @@ async def test_l3_account_lock_after_100_failures(app: FastAPI, world: World, re
         app, world.a_id, "SELECT locked_at FROM users WHERE id = :u", u=world.priya_a
     )
     assert locked_at is not None
+    assert await _audited(app, world.a_id, "user.login_locked") == 1
     # The lock is in Postgres: clearing Redis doesn't undo it.
     await redis.flushdb()
     async with client(app, ip="198.51.100.78") as c:

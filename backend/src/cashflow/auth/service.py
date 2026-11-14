@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from cashflow.audit import log as audit
 from cashflow.auth.login_limits import (
     ACCOUNT_FAILURES,
     LoginLimiter,
@@ -40,7 +41,7 @@ from cashflow.auth.tokens import (
     hash_refresh_token,
     new_refresh_token,
 )
-from cashflow.db.enums import Role
+from cashflow.db.enums import ActorType, Role
 from cashflow.db.models.access import RefreshToken, User
 from cashflow.ratelimit import RateLimiter, Rule
 from cashflow.tenancy.context import tenant_transaction
@@ -125,6 +126,16 @@ class AuthService:
                     expires_at=now + REFRESH_TOKEN_TTL,
                 )
             )
+            await audit.append(
+                s,
+                tenant_id=user.tenant_id,
+                actor_type=ActorType.USER,
+                actor_id=user.user_id,
+                action="user.login",
+                subject_type="user",
+                subject_id=user.user_id,
+                details={"method": "password"},
+            )
         log.info("login", extra={"tenant_id": str(user.tenant_id), "user_id": str(user.user_id)})
         return self._issue(user.user_id, user.tenant_id, user.role, token, now)
 
@@ -136,6 +147,16 @@ class AuthService:
                 update(User)
                 .where(User.id == user_id, User.locked_at.is_(None))
                 .values(locked_at=self._clock())
+            )
+            await audit.append(
+                s,
+                tenant_id=tenant_id,
+                actor_type=ActorType.SYSTEM,
+                actor_id=None,
+                action="user.login_locked",
+                subject_type="user",
+                subject_id=user_id,
+                details={"reason": "too many failed logins (limit L3)"},
             )
         log.warning(
             "account locked after repeated failed logins",
@@ -193,6 +214,8 @@ class AuthService:
                 outcome = "rotated"
             if outcome in ("reuse", "user_disabled"):
                 await self._revoke_in(s, ref.family_id, now)
+            if outcome == "reuse":
+                await self._audit_reuse(s, ref)
 
         if outcome == "reuse":
             self._log_reuse(ref)
@@ -213,6 +236,8 @@ class AuthService:
     async def _revoke_family(self, ref: RefreshTokenRef, *, reason: str) -> None:
         async with tenant_transaction(self._sm, ref.tenant_id) as s:
             await self._revoke_in(s, ref.family_id, self._clock())
+            if reason == "reuse":
+                await self._audit_reuse(s, ref)
         if reason == "reuse":
             self._log_reuse(ref)
 
@@ -222,6 +247,19 @@ class AuthService:
             update(RefreshToken)
             .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
             .values(revoked_at=now)
+        )
+
+    @staticmethod
+    async def _audit_reuse(s: AsyncSession, ref: RefreshTokenRef) -> None:
+        await audit.append(
+            s,
+            tenant_id=ref.tenant_id,
+            actor_type=ActorType.SYSTEM,
+            actor_id=None,
+            action="user.refresh_token_reused",
+            subject_type="user",
+            subject_id=ref.user_id,
+            details={"family_id": str(ref.family_id), "result": "token family revoked"},
         )
 
     @staticmethod

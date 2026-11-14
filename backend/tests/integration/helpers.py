@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
 import httpx2
@@ -13,7 +13,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from pydantic import SecretStr
-from sqlalchemy import text
+from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.engine import make_url
 
 from cashflow.config import MigratorSettings, Settings, load_settings
@@ -25,12 +25,14 @@ BACKEND = Path(__file__).resolve().parents[2]
 REDIS_TEST_URL = "redis://localhost:6379/15"  # emptied before and after each test
 
 
-def migrate_test_db() -> None:
+def _migrator_test_url() -> str:
     url = make_url(MigratorSettings().database_migrator_url.get_secret_value())  # type: ignore[call-arg]
+    return url.set(database=f"{url.database}_test").render_as_string(hide_password=False)
+
+
+def migrate_test_db() -> None:
     cfg = Config(str(BACKEND / "alembic.ini"))
-    cfg.attributes["database_url"] = url.set(database=f"{url.database}_test").render_as_string(
-        hide_password=False
-    )
+    cfg.attributes["database_url"] = _migrator_test_url()
     cfg.attributes["skip_logging"] = True
     command.upgrade(cfg, "head")
 
@@ -75,8 +77,33 @@ async def sql(app: FastAPI, tenant_id: uuid.UUID, statement: str, **params: obje
         return (await s.execute(text(statement), params)).scalar_one()
 
 
+@contextmanager
+def as_owner(tenant_id: uuid.UUID) -> Iterator[Connection]:
+    """One transaction as `cashflow_migrator`, the table owner (FORCE RLS binds it too, so
+    the tenant is set). For tests that play the insider: the app role can't do any of this."""
+    engine = create_engine(_migrator_test_url())
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant_id)}
+            )
+            yield conn
+    finally:
+        engine.dispose()
+
+
+def purge_audit(tenant_id: uuid.UUID) -> None:
+    """Test cleanup only. The audit log refuses DELETE for everyone; the owner switches the
+    trigger off for one transaction (offboarding a real tenant is the same, as a runbook)."""
+    with as_owner(tenant_id) as conn:
+        conn.execute(text("ALTER TABLE audit_log DISABLE TRIGGER audit_log_append_only"))
+        conn.execute(text("DELETE FROM audit_log WHERE tenant_id = :t"), {"t": tenant_id})
+        conn.execute(text("ALTER TABLE audit_log ENABLE TRIGGER audit_log_append_only"))
+
+
 async def drop_tenant(app: FastAPI, tenant_id: uuid.UUID, tables: tuple[str, ...]) -> None:
     """Delete one tenant's rows, children first (RLS scopes every DELETE to it)."""
+    purge_audit(tenant_id)
     async with tenant_transaction(app.state.sessionmaker, tenant_id) as s:
         for table in (*tables, "tenants"):
             await s.execute(text(f"DELETE FROM {table}"))  # noqa: S608  (fixed table names)

@@ -12,8 +12,8 @@ Rules:
 
 Everything happens in the caller's transaction, after the item is locked (`FOR UPDATE`), so
 two people clicking at the same moment are decided one after the other, never both.
-Each decision writes an `approvals` row and an outbox event (`ar.approval.recorded`).
-The audit-log row is added with the hash-chained audit log (phase 1.5).
+Each decision writes an `approvals` row, an outbox event (`ar.approval.recorded`) and an
+audit-log row, all in the same transaction.
 
 Amounts and limits are both in the tenant's currency (AED for every v1 tenant).
 """
@@ -30,8 +30,10 @@ from typing import Any, Protocol
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from cashflow.audit import log as audit
 from cashflow.db.enums import (
     ActionType,
+    ActorType,
     AllocationStatus,
     ApprovalSubject,
     ArTaskKind,
@@ -295,24 +297,37 @@ async def _record(
     )
     s.add(row)
     await s.flush()
+    facts = {
+        "approval_id": str(row.id),
+        "subject_type": subject.subject_type.value,
+        "subject_id": str(subject_id),
+        "decision": decision.value,
+        "is_final": is_final,
+        "step": step,
+        "needs_role": None if needs_role is None else needs_role.value,
+        "user_id": str(who.user_id),
+        "role": who.role.value,
+        "amount": None if locked.amount is None else f"{locked.amount:.2f}",
+    }
     await add_event(
         s,
         tenant_id=who.tenant_id,
         event_type="ar.approval.recorded",
         aggregate_type=subject.subject_type.value,
         aggregate_id=subject_id,
-        payload={
-            "approval_id": str(row.id),
-            "subject_type": subject.subject_type.value,
-            "subject_id": str(subject_id),
-            "decision": decision.value,
-            "is_final": is_final,
-            "step": step,
-            "needs_role": None if needs_role is None else needs_role.value,
-            "user_id": str(who.user_id),
-            "role": who.role.value,
-            "amount": None if locked.amount is None else f"{locked.amount:.2f}",
-        },
+        payload=facts,
+    )
+    # e.g. payment_proposal.approved, payment_proposal.approved_step1, payment_proposal.rejected
+    action = f"{subject.subject_type.value}.{decision.value}"
+    await audit.append(
+        s,
+        tenant_id=who.tenant_id,
+        actor_type=ActorType.USER,
+        actor_id=who.user_id,
+        action=action if is_final else f"{action}_step{step}",
+        subject_type=subject.subject_type.value,
+        subject_id=subject_id,
+        details=facts | {"comment": comment},
     )
     return row.id
 
@@ -451,4 +466,14 @@ async def _manual_action_task(
     )
     s.add(task)
     await s.flush()
+    await audit.append(
+        s,
+        tenant_id=who.tenant_id,
+        actor_type=ActorType.USER,
+        actor_id=who.user_id,
+        action=f"{subject.subject_type.value}.needs_manual_action",
+        subject_type=subject.subject_type.value,
+        subject_id=subject_id,
+        details={"task_id": str(task.id), **task.details},
+    )
     return task.id

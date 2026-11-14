@@ -21,7 +21,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
 from cashflow import __version__
-from cashflow.api import approvals, auth, health
+from cashflow.api import approvals, audit, auth, health
 from cashflow.api.health import ReadinessCheck
 from cashflow.api.middleware import RequestContextMiddleware
 from cashflow.api.problems import install_problem_handlers
@@ -109,6 +109,7 @@ def create_app(
     app.include_router(auth.router)
     app.include_router(auth.wellknown)
     app.include_router(approvals.router)
+    app.include_router(audit.router)
 
     if settings.cors_origins:
         app.add_middleware(
