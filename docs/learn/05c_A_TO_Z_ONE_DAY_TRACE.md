@@ -165,7 +165,7 @@ Take line 17: **AED 12,600, reference "INV-2026-0042 ZAYAN"**.
    ```
    INSERT payment_allocations (line 17 → INV-0042, 12,600, conf 0.99, method rule, approved_by = 'system:auto')
    UPDATE invoices SET open_amount = 0, status = 'paid'  WHERE id = INV-0042
-   INSERT audit_log (hash-chained: each row includes the hash of the previous one, so edits are detectable)
+   INSERT audit_log (hash-chained per tenant: hash = sha256(previous row's hash + this row as canonical JSON); a trigger refuses edits even by the table owner, and if someone switches it off and edits anyway, the verifier names the exact row)
    INSERT outbox    (ar.payment.applied, key 'zayan:INV-2026-0042', full payment details)
    COMMIT
    ```

@@ -722,3 +722,44 @@ mutation test: 13 mutants, all caught after 1 new test
 **Not built yet (said honestly):** the audit rows (1.5); notifying the controllers (the notifications consumer, M2); the proposals queue endpoints (`GET /bank-lines`, 1.8); credit-note and message subjects (M2); per-tenant limit overrides (a plan feature); the `rate_limit_unavailable_total` metric (with Prometheus).
 
 **Interview line:** "Approvals are enforced in the API inside one locked transaction: per-role limits per action, a second person above the analyst limit, and two small limits can never add up to a big one. Above every limit it leaves our app as a manual task. A double-click acts once, thanks to idempotency keys with an advisory lock. Rate limits are token buckets in a Lua script; mutation testing found that I wasn't testing the capacity cap, so I added that test."
+
+---
+
+## #013 · Phase 1.5 · Hash-chained audit log · 15 Nov 2026
+
+**What was built:**
+- `audit/log.py`: `append()` (per-tenant advisory lock → latest hash → canonical JSON → SHA-256 → insert, in the caller's transaction), `verify_chain()` (walks the tenant's rows in batches of 1,000, names the first broken row and why), `ChainReport` with the head hash.
+- Migration `0005`: the app role loses UPDATE/DELETE/TRUNCATE on `audit_log`; triggers refuse UPDATE/DELETE (per row) and TRUNCATE (per statement) for everyone, the owner included.
+- `GET /api/v1/audit` (newest first, cursor) and `GET /api/v1/audit/verify` (controller, tenant_admin).
+- Audit rows now written by: login, the L3 lock, refresh-token reuse, approval decisions (approve / step 1 / reject / manual action), approval-limit changes (before + after).
+- Test helpers `as_owner()` and `purge_audit()`: the insider's view, and test cleanup (the app can't delete audit rows, by design).
+
+**Decisions:**
+- **Three layers, each against a different person:** grants stop the app, the trigger stops the owner by accident, the chain catches an owner who switched the trigger off on purpose.
+- The hash covers every column except `seq` (not known before the insert; the order is in the chain itself). `occurred_at` is set in Python, in UTC with microseconds, exactly as Postgres stores it, so a hash can always be recomputed.
+- Amounts in `details` are strings, never floats, so rounding can't change a hash.
+- **An honest limit, tested:** an insider who recomputes every row after the edited one leaves a chain that verifies. Only a copy of the head hash outside their reach shows it. That is the S3 audit archive (later); the test `test_a_rewritten_tail_needs_an_external_anchor` documents it.
+
+**Problems → cause → fix:**
+1. Test cleanup broke as soon as logins wrote audit rows: tenants can't be deleted while audit rows point at them, and nobody may delete audit rows. Fix: a test-only `purge_audit()` that runs as the owner and switches the trigger off for one transaction (offboarding a real tenant will be the same, as a runbook).
+2. The shell heredoc broke twice on long multi-line patches (`unexpected EOF while looking for matching`). Fix: write such patch scripts to a file first.
+3. **All 16 new tests passed on the first run**, so a mutation test (8 mutants, the migration ones re-applied to the test DB): all 8 caught. Removing the per-tenant lock was caught because `UNIQUE(tenant_id, prev_hash)` refused the fork; the lock turns that error into waiting.
+
+**Proof** (15 Nov 2026, Postgres 18.6, as `cashflow_app` and as the owner):
+```
+chain from 64 zeros; each row points at the one before; head hash reported      ✅
+Arabic details survive the round trip                                           ✅
+20 parallel writers → one unbroken chain; two tenants → two chains (RLS)       ✅
+app role: UPDATE / DELETE / TRUNCATE → permission denied                        ✅
+owner with the trigger on: UPDATE / DELETE / TRUNCATE → "append-only"           ✅
+owner switches the trigger off and edits row 2 of 4 → verify: broken at row 2,
+  "the row's content was changed", 1 row checked before it                      ✅
+deleted row → broken at the next row (prev_hash mismatch)                       ✅
+edit + recomputed hash → still broken at the next row                           ✅
+whole tail rewritten → chain verifies, but the head hash ≠ the anchored one     ✅ (documents the limit)
+over HTTP: limit change audited (before/after), Al Noor trail = step1 + final,
+  login / L3 lock / token reuse audited, analyst can't read the log             ✅
+unit + API 302 passed · integration 99 passed · mutation 8/8
+```
+
+**Interview line:** "The audit log is append-only three ways: the app role can't update or delete, a trigger refuses even the table owner, and every row carries the hash of the one before it, per tenant. In the tamper test I switch the trigger off as the owner, change one amount, and the verifier names that exact row. I also test the limit honestly: if you rewrite the whole tail, only an external copy of the head hash catches it, which is why the archive goes to S3."

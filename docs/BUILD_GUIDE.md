@@ -230,7 +230,7 @@ Split into two PRs (decided 14 Nov 2026) so each one is small enough to study.
 4. 📌 The approval test output.
 5. 🧠 "How do you stop one tenant's integration from slowing every other tenant?"
 
-#### 1.5 Hash-chained audit log
+#### 1.5 Hash-chained audit log (built 15 Nov 2026, BUILD_LOG #013)
 1. ✍️ Write `audit/log.py`: canonical JSON, `prev_hash`, advisory lock per tenant, insert.
 2. A trigger blocking UPDATE/DELETE; grants INSERT + SELECT only.
 3. `verify_chain(tenant)`.

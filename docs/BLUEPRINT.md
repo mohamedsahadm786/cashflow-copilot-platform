@@ -277,11 +277,13 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 | Table | Key columns | Notes |
 |---|---|---|
 | `approvals` | `subject_type` (`payment_proposal`/`credit_note`/`outbound_message`), `subject_id`, `action_type`, `amount`, `user_id`, `role`, `decision` (`approved`/`rejected`), `step` (1 or 2), `is_final`, `comment` | `UNIQUE(tenant_id, subject_type, subject_id, user_id)`: one decision per person per item |
-| `audit_log` | `seq bigserial`, `occurred_at`, `actor_type` (`user`/`system`/`agent`/`platform`), `actor_id`, `action`, `subject_type`, `subject_id`, `details jsonb`, `prev_hash`, `hash` | App role: INSERT + SELECT only, plus a trigger that blocks UPDATE/DELETE. Hash chain **per tenant** (§19); the first row's `prev_hash` is 64 zeros; `UNIQUE(tenant_id, prev_hash)` stops a fork |
+| `audit_log` | `seq bigserial`, `occurred_at`, `actor_type` (`user`/`system`/`agent`/`platform`), `actor_id`, `action`, `subject_type`, `subject_id`, `details jsonb`, `prev_hash`, `hash` | App role: INSERT + SELECT only, plus a trigger that blocks UPDATE/DELETE/TRUNCATE for everyone, the owner too (migration 0005). Hash chain **per tenant** (§19); the first row's `prev_hash` is 64 zeros; `UNIQUE(tenant_id, prev_hash)` stops a fork. Written by `cashflow.audit.log.append` (1.5) |
 | `outbox` | `id` (= `event_id`), `event_type`, `aggregate_type`, `aggregate_id`, `partition_key`, `payload jsonb`, `schema_version`, `occurred_at`, `dispatched_at` | Written in the same transaction as the change. Partial index `ix_outbox_undispatched (occurred_at) WHERE dispatched_at IS NULL` for the poller |
 | `event_deliveries` | `consumer`, `event_id`, `status` (`pending`/`done`/`dead`), `attempts`, `next_attempt_at`, `last_error` | **Postgres mode only**: one row per consumer per event (lesson 05a §4) |
 | `inbox` | `consumer`, `event_id`, `processed_at` | `PK(consumer, event_id)`: a duplicate → skip |
 | `llm_usage` | `task`, `provider`, `model`, `tier`, `input_tokens`, `output_tokens`, `cached_tokens`, `cost_usd NUMERIC(12,6)`, `latency_ms`, `status`, `workflow_id`, `trace_id` | One row per LLM call |
+
+**Audit actions written so far (1.5):** `user.login`, `user.login_locked` (system), `user.refresh_token_reused` (system), `approval_limits.replaced` (details: the whole table before and after), `payment_proposal.approved` / `approved_step1` / `rejected` / `needs_manual_action`. Each is written in the **same transaction** as the change, after `pg_advisory_xact_lock(hashtextextended('audit:' || tenant))`. The hashed content is canonical JSON (sorted keys, no spaces, UTF-8 as is) of `tenant_id, occurred_at` (UTC, microseconds), `actor_type, actor_id, action, subject_type, subject_id, details`; amounts go in as strings. Not yet: the `audit.event` outbox row and the S3 archive (the external anchor), and auditing reads (support grants, M6).
 
 ---
 
@@ -388,7 +390,7 @@ approve(user, subject, idempotency_key):
 - **Then:** within my limit → final (step 1, or step 2 at `awaiting_controller`). Over every limit in the tenant → `needs_manual_action` + an `ar_tasks` row (kind `manual_action`, assignee `controller`), no approval row. Over mine but within someone's, at `pending_review` → step 1, `needs_role` = the role with the smallest limit that covers the amount. At step 2 and over mine → 403 `approval-limit`: two small limits never add up to a big one.
 - **Reject** moves no money: anyone with a limit row for the action may reject at step 1. At step 2 only someone whose limit covers the amount (the item is waiting for them). Rejection is final.
 - **Subjects:** a small adapter per approvable item (lock it `FOR UPDATE` in a fixed order, set its status). Built: `payment_proposal` (all rows of one `proposal_id`, approved together for their total; `approved_by` = the final approver). Credit notes and outbound messages add theirs with their tables (M2).
-- **Not yet:** the `audit_log` row (phase 1.5, the hash-chained writer).
+- **Audit:** every decision also writes an `audit_log` row in the same transaction (1.5): `payment_proposal.approved`, `…approved_step1`, `…rejected`, `…needs_manual_action`.
 - **Limits API:** `GET /approval-limits` (controller, tenant_admin), `PUT /approval-limits` (tenant_admin) replaces the tenant's whole table in one transaction. Refused with 422: a `viewer` row, a message with an amount, a money action without one, non-positive or more than 2 decimals, duplicates. `GET /me` lists the caller's own limits. `seed_default_limits()` gives a new tenant the §5.1 defaults.
 
 ---
@@ -592,7 +594,7 @@ on error: retry 3× with backoff → DLQ / dead
 | `POST /messages/{id}/approve` · `/discard` | `analyst`, `controller` | |
 | `GET /tasks`, `POST /tasks/{id}/done` | `analyst`+ | |
 | `GET /analytics/aging`, `/analytics/dso`, `/analytics/cash-today` | all tenant roles | SQL views in M1; marts in M7 |
-| `GET /audit` | `controller`, `tenant_admin` | With hash-chain verification status |
+| `GET /audit`, `GET /audit/verify` | `controller`, `tenant_admin` | Newest first, cursor `before_seq` (max 200). `/verify` recomputes the tenant's chain → `ok`, `rows_checked`, `broken_at_seq`, `reason`, `head_hash` (1.5) |
 | `GET /stream/queues` | all tenant roles | SSE; fed by Redis pub/sub `t:{tenant}:queues` |
 | `POST /webhooks/m365`, `/webhooks/gmail` | provider | `clientState` / token check, `webhook_receipts`, start `EmailIngest`, answer **202** fast |
 | `POST /webhooks/asp` | ASP | **HMAC-SHA256** over the raw body + timestamp (reject if older than 5 min) |
@@ -643,7 +645,7 @@ Login rate limits (Redis, §17; no tenant is known yet, so these keys have no `t
 |---|---|---|---|
 | L1 | (IP, email) | 5 failed tries in 15 min | that pair is locked for 15 min (the same email from another IP still works). Stops guessing one person's password |
 | L2 | IP | 30 tries/min (any result) **and** 100 failures/hour | `429`; after 100 failures the IP is blocked for 1 hour. Stops one machine trying many emails ("credential stuffing") |
-| L3 | account (tenant + email), all IPs | 100 failures in 24 h (the NIST 800-63B ceiling) | `users.locked_at` is set (in Postgres, so a Redis restart can't undo it) until a password reset or a `tenant_admin` unlocks it. A right password then gets `403 account-locked`; a wrong one still gets the plain `401`. **Built in 1.4a:** the lock + a warning log. **Later:** the audit row `login_locked` (with the audit log, 1.5) and emailing the user and the tenant admins (with outbound email). Stops a botnet spread over many IPs |
+| L3 | account (tenant + email), all IPs | 100 failures in 24 h (the NIST 800-63B ceiling) | `users.locked_at` is set (in Postgres, so a Redis restart can't undo it) until a password reset or a `tenant_admin` unlocks it. A right password then gets `403 account-locked`; a wrong one still gets the plain `401`. **Built:** the lock + a warning log (1.4a) and the audit row `user.login_locked` (1.5). **Later:** emailing the user and the tenant admins (with outbound email). Stops a botnet spread over many IPs |
 | L4 | user, on `POST /auth/refresh` | 10/min | `429` (normal use is about one per 15 min). Built with the token bucket in 1.4b |
 
 - A **successful** login clears L1 for that pair. L3 counts consecutive failures, so a success resets it too.
@@ -848,11 +850,11 @@ OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic c
 
 ## 19. Security checklist (each line has a test or a phase that proves it)
 
-- [ ] RLS on every tenant table; app role without BYPASSRLS; "no tenant → 0 rows" test (1.3)
+- [x] RLS on every tenant table; app role without BYPASSRLS; "no tenant → 0 rows" test (1.3)
 - [ ] Tenant only from the token / workflow input / envelope (code review rule + tests)
-- [ ] Short JWT, rotating refresh token, reuse detection (1.4)
-- [ ] Approval limits + maker–checker enforced in the API, with tests for every role (1.4, 3.7)
-- [ ] **Hash-chained audit log:** `hash = sha256(prev_hash + canonical_json(row))`. One chain per tenant, inserts serialised with `pg_advisory_xact_lock(tenant)`. A verify job recomputes the chain; an edited row breaks it (1.5)
+- [x] Short JWT, rotating refresh token, reuse detection (1.4a)
+- [x] Approval limits + maker–checker enforced in the API, with tests for every role (1.4b; credit notes and messages in 3.7)
+- [x] **Hash-chained audit log:** `hash = sha256(prev_hash + canonical_json(row))`. One chain per tenant, inserts serialised with `pg_advisory_xact_lock(tenant)`. A verify job recomputes the chain; an edited row breaks it (1.5). **Open:** an external anchor for the head hash (the S3 audit archive), because a fully rewritten tail looks valid without one
 - [ ] Webhooks: HMAC / `clientState`, timestamp window, dedupe table (3.1, 4.3)
 - [ ] Secrets envelope-encrypted; never returned by the API; never logged
 - [ ] Quarantined extractor; read-only agent tools; red-team suite in CI (3.3, 3.8)

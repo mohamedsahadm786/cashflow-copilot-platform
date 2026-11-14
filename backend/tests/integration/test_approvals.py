@@ -274,6 +274,13 @@ async def test_al_noor_78500_two_steps_two_people(shop: Shop) -> None:
         (shop.users["omar"], "controller", 2, True),
     ]
     assert {d["amount"] for d in decisions} == {Decimal("78500.00")}
+    trail = await shop.rows(
+        "SELECT action, actor_id FROM audit_log WHERE subject_id = :p ORDER BY seq", p=p
+    )
+    assert [(t["action"], t["actor_id"]) for t in trail] == [
+        ("payment_proposal.approved_step1", shop.users["priya"]),
+        ("payment_proposal.approved", shop.users["omar"]),
+    ]
     (row,) = await shop.rows(
         "SELECT DISTINCT approved_by FROM payment_allocations WHERE proposal_id = :p", p=p
     )
@@ -301,6 +308,8 @@ async def test_above_every_limit_becomes_a_manual_task(shop: Shop) -> None:
     assert task["details"]["subject_id"] == str(p)
     assert "400,000.00 AED" in task["title"]
     assert await shop.rows("SELECT 1 FROM approvals WHERE subject_id = :p", p=p) == []
+    (trail,) = await shop.rows("SELECT action FROM audit_log WHERE subject_id = :p", p=p)
+    assert trail["action"] == "payment_proposal.needs_manual_action"
     # It has left the queue: nobody can approve it any more.
     async with client(shop.app) as c:
         _problem(await _decide(c, shop, "omar", p), 409, "not-reviewable")

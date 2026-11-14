@@ -22,10 +22,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cashflow.api import idempotency
 from cashflow.api.deps import Principal, TenantSession, require
 from cashflow.api.problems import ProblemError
+from cashflow.audit import log as audit
 from cashflow.auth import approvals
 from cashflow.auth.approvals import ApprovalError, Approver, Result
 from cashflow.auth.permissions import Permission
-from cashflow.db.enums import ActionType, ApprovalSubject, Role
+from cashflow.db.enums import ActionType, ActorType, ApprovalSubject, Role
 from cashflow.db.models.access import ApprovalLimit
 
 router = APIRouter(prefix="/api/v1")
@@ -160,7 +161,8 @@ async def put_limits(
     session: TenantSession,
 ) -> dict[str, list[dict[str, str | None]]]:
     """Replace the tenant's whole table in one transaction: no half-updated limits.
-    (The audit row comes with the audit log, phase 1.5.)"""
+    The audit row keeps both the old and the new table."""
+    before = _limits_json(await _all_limits(session))["limits"]
     await session.execute(delete(ApprovalLimit))  # RLS: only this tenant's rows
     session.add_all(
         ApprovalLimit(
@@ -172,4 +174,14 @@ async def put_limits(
         for i in body.limits
     )
     await session.flush()
-    return _limits_json(await _all_limits(session))
+    after = _limits_json(await _all_limits(session))
+    await audit.append(
+        session,
+        tenant_id=principal.tenant_id,
+        actor_type=ActorType.USER,
+        actor_id=principal.user_id,
+        action="approval_limits.replaced",
+        subject_type="approval_limits",
+        details={"before": before, "after": after["limits"]},
+    )
+    return after
