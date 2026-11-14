@@ -621,7 +621,15 @@ The public keys are published at `/.well-known/jwks.json`, so `mcp` and other pr
 4. Issue our tokens. Audit `login`.
 
 ### 12.3 Local login (demo and development only)
-Argon2id password hashes. Rate limit: 5 tries per minute per (IP, email), then a 15-minute lock. In `prod`, a tenant can switch local login off.
+Argon2id password hashes. In `prod`, a tenant can switch local login off.
+
+Login rate limits (Redis, §17; no tenant is known yet, so these keys have no `t:` prefix):
+- **Per (IP, email):** 5 failed tries in 15 minutes → that pair is locked for 15 minutes. Stops guessing one person's password.
+- **Per IP:** 30 tries per minute across all emails → `429`. Stops one machine trying many emails ("credential stuffing").
+- Never lock an email on its own: an attacker could lock anyone out by typing their email wrongly on purpose.
+- Emails are SHA-256 hashed before they go into a key (no personal data in Redis).
+- If Redis is down, login **fails closed** (`503`): no unlimited password guessing during an outage.
+- Answer: `429` problem+json with `Retry-After`. The same message for "wrong password" and "no such user", so attackers can't learn which emails exist.
 
 ### 12.4 Permissions (checked in the API on every request)
 | Action | viewer | analyst | controller | tenant_admin | platform_admin |
@@ -751,7 +759,11 @@ Buckets: block public access, server-side encryption (KMS), versioning on backup
 | Key | Type | Life | Use |
 |---|---|---|---|
 | `t:{t}:rl:user:{user}:{minute}` | counter | 60 s | API rate limit (v1: 300/min per user) |
-| `rl:login:{ip}:{sha256(email)}` | counter | 15 min | Login brute-force limit (no tenant is known yet) |
+| `t:{t}:rl:tenant:{minute}` | counter | 60 s | API rate limit for the whole tenant (v1: 3,000/min), so one company's buggy integration can't slow the others |
+| `rl:login:{ip}:{sha256(email)}` | counter | 15 min | Login brute-force limit: 5 failures → locked (§12.3) |
+| `rl:login-ip:{ip}:{minute}` | counter | 60 s | Login tries per IP across all emails (v1: 30/min, §12.3) |
+
+API rate limits use a fixed window (`INCR`, then `EXPIRE … NX`, in one pipeline). Over the limit → `429` + `Retry-After` (seconds to the next minute). If Redis is down, the API limits **fail open** (allow, log a warning, metric `rate_limit_unavailable_total`); the login limits fail closed (§12.3).
 | `t:{t}:email:{yyyy-mm-dd}` | counter | 48 h | Daily outbound email cap |
 | `t:{t}:llm:spend:{yyyy-mm-dd}` | float counter | 48 h | Fast budget check (truth = `llm_usage`) |
 | `t:{t}:queues` | pub/sub channel | — | SSE fan-out across api pods |

@@ -32,7 +32,7 @@ Phases are units of work, not weeks. Progress is tracked in `progress.md`.
 | 1.1 | FastAPI skeleton: config, structured logging, request IDs, `/healthz`, `/readyz` | Tests | App factory, settings |
 | 1.2 | Schema v1 with Alembic: tenants, users, customers, invoices, bank_lines, allocations, approvals, audit_log | Migration up and down | Migrations, constraints |
 | 1.3 | **RLS tenancy:** session `app.tenant_id`, policies on every table, app role without BYPASSRLS | **Isolation test: a raw SQL read as the app role returns 0 rows of another tenant** | RLS, pool vs silo |
-| 1.4 | Auth: register tenant, login, refresh rotation, logout, RBAC roles, amount-based approval limits | Role-boundary tests | JWT, refresh rotation, RBAC |
+| 1.4 | Auth, in two PRs. **1.4a:** register tenant, login, refresh rotation, logout, RBAC roles, login rate limits. **1.4b:** amount-based approval limits, per-user and per-tenant API rate limits | Role-boundary tests; approval boundary tests | JWT, refresh rotation, RBAC, rate limiting |
 | 1.5 | Hash-chained append-only audit log | Tamper test detects an edited row | Audit design |
 | 1.6 | Odoo in Compose (`erp` profile) + seed script + Odoo connector behind a `Connector` interface (pull customers and invoices, idempotent upsert) | 100 invoices synced; re-running syncs 0 duplicates | Connector design, idempotency |
 | 1.7 | Bank file parsers: MT940, camt.053, CSV, normalised to `bank_lines` | Parser tests on all corpus files | Bank formats, property-based tests |

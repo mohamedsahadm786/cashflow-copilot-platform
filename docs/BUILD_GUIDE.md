@@ -212,13 +212,23 @@ Legend: ✍️ = you write the first draft · 🧪 = test(s) · 📌 = proof · 
 6. 🧠 "How do you guarantee tenant isolation even if a developer forgets a WHERE clause?"
 
 #### 1.4 Auth + RBAC + approval limits
+Split into two PRs (decided 14 Nov 2026) so each one is small enough to study.
+
+**1.4a Login, tokens, roles**
 1. ES256 keys for local dev (`var/keys/`); JWT issue/verify (§12.1).
-2. Local login (Argon2id) + refresh rotation + reuse detection + logout.
-3. ✍️ Write the approval algorithm from BLUEPRINT §7 (`auth/approvals.py`).
-4. Permission dependency for FastAPI routes (§12.4 matrix).
-5. 🧪 Every role × action from the matrix; limit boundaries (25,000.00 passes, 25,000.01 escalates); maker–checker; refresh-token reuse → family revoked.
+2. Local login (Argon2id) + refresh rotation + reuse detection + logout (lookups `auth_find_local_user` / `auth_find_refresh_token`, owned by `cashflow_lookup`).
+3. Permission dependency for FastAPI routes (§12.4 matrix).
+4. Login rate limits (§12.3): per (IP, email) lock + per IP.
+5. 🧪 Every role × action from the matrix; refresh-token reuse → family revoked; a user of tenant A can't use a token on tenant B's data; login lock and per-IP limit.
 6. 📌 The role-boundary test output.
 7. 🧠 "Why short access tokens + refresh tokens? What happens if a refresh token is stolen?"
+
+**1.4b Approvals + API rate limits**
+1. ✍️ Write the approval algorithm from BLUEPRINT §7 (`auth/approvals.py`).
+2. API rate limits (§17): per user and per tenant, `429` + `Retry-After`, fail open if Redis is down.
+3. 🧪 Limit boundaries (25,000.00 passes, 25,000.01 escalates); maker–checker; the 78,500 two-step flow; above every limit → manual task; the 301st request → `429`.
+4. 📌 The approval test output.
+5. 🧠 "How do you stop one tenant's integration from slowing every other tenant?"
 
 #### 1.5 Hash-chained audit log
 1. ✍️ Write `audit/log.py`: canonical JSON, `prev_hash`, advisory lock per tenant, insert.
