@@ -146,12 +146,12 @@ This is the heart of the product. Go slowly.
 1. A **Temporal Schedule** runs `BankStatementPoll` every 10 minutes. Its activity logs in to the bank's **SFTP** folder with Zayan's credentials and lists the files.
 2. A new file appears: `ZAYAN_ENBD_20261109.mt940` (MT940 is a bank statement format; lesson 02).
 3. The activity **copies it to S3** (`tenants/zayan/bank/2026-11-09/…`) and computes its **SHA-256 fingerprint** (a unique code for the exact content).
-4. Postgres has `UNIQUE (tenant_id, file_sha256)` on `bank_statements`. The same file seen again (banks do resend) → insert fails → skip. **One file is processed once.**
+4. Before anything is stored, the fingerprint is looked up in `bank_statements`. The same file seen again (banks do resend, users click twice) → found → skip, nothing written. Two copies arriving at the same second are caught by `UNIQUE (tenant_id, file_sha256)` (the insert is `ON CONFLICT DO NOTHING`). **One file is processed once.**
 5. It starts `BankStatementIngest` with workflow ID `zayan:bank:<sha256>`.
 
 **4b. Parsing**
-6. **Activity `parse_statement`:** reads the file from S3 and turns 40 transactions into 40 `bank_lines` rows (amount, date, payer name, reference text), plus outbox `ar.bank_line.received` for each, **in one transaction**.
-7. The workflow starts **40 child workflows `CashApplication`**, one per line (ID `zayan:bankline:<id>`). They run **in parallel** across worker pods. With KEDA, a big file means more worker pods start automatically.
+6. **Activity `parse_statement`:** reads the file from S3, checks that opening + lines = closing (else the file is refused), and turns 40 transactions into 40 `bank_lines` rows (amount, date, direction, reference text; a payer name only where the format has a field for it, like camt.053, MT940 doesn't), plus outbox `ar.bank_line.received` for each **credit** (money in), **in one transaction**. Debit lines (money out: suppliers, fees) are stored as `ignored`. (Built in 1.7 as `bankfiles/ingest.py`; the workflow wrapper comes in 2.x.)
+7. The workflow starts **40 child workflows `CashApplication`**, one per credit line (in this example all 40 are payments; ID `zayan:bankline:<id>`). They run **in parallel** across worker pods. With KEDA, a big file means more worker pods start automatically.
 
 **4c. Matching one line: rules first, AI second**
 Take line 17: **AED 12,600, reference "INV-2026-0042 ZAYAN"**.

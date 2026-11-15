@@ -1374,3 +1374,87 @@ Each lock also mixes in a random number (the nonce), so locking the same key twi
 **Why two keys:** the master key never touches customer data; one data key per secret limits damage; rotating the master key only re-locks the small data keys.
 
 **Mind map:** `master key (1 per installation, .env / KMS) ─locks→ data key (1 per secret, fresh random) ─locks→ real API key`; sticker `{tenant, kind}` on both locks. Opening goes in reverse. Exam 1.6, question 4.
+
+---
+
+## Doubt 41 (15 Nov 2026): "All 13 files parse into 66 lines but only 39 payments. Shouldn't there be only 39 lines?"
+
+**Short answer:** no. A **line** is every movement on the account, money **in** and money **out**. A **payment** is only a line where a customer paid us (money in, a *credit*). 66 lines = **39 credits (in) + 27 debits (out)**.
+
+**The cast** (real values from `corpus\bank_statements\statement_2026-11-04.mt940`)
+
+| Name | Example value | What it is | Where it lives |
+|---|---|---|---|
+| Bank line | `:61:2611041104C78500,00…` | one movement on the account, in or out | one `:61:` in the file → one `bank_lines` row |
+| Credit (`C`) | AED 78,500 in | a customer paid us = **a payment** | `bank_lines.direction = credit` |
+| Debit (`D`) | AED 45,000 out | **we** paid someone (a supplier, a bank fee) | `bank_lines.direction = debit` |
+
+**The 4 Nov file: 8 lines**
+
+| # | Mark | Amount (AED) | Text | Payment? |
+|---|---|---|---|---|
+| 1 | C | 42,387 | TT TRF - TechMart Electronics - INV-2026-0008 | ✅ |
+| 2 | C | 63,680 | TT TRF - Gulf Stars Trading - INV-2026-0015 | ✅ |
+| 3 | C | 168,696 | TT TRF - Al Rahma Foodstuff - INV-2026-0023 | ✅ |
+| 4 | C | 78,500 | Payment AED 78500 | ✅ (no invoice number: the hard case for 1.8) |
+| 5 | D | 45,000 | SUPPLIER PMT - ARABIAN PACKAGING LLC | ❌ we paid a supplier |
+| 6 | D | 12,750 | SUPPLIER PMT - AL MADEENA TRANSPORT | ❌ |
+| 7 | D | 8,200 | SUPPLIER PMT - GULF PRINT & PACK | ❌ |
+| 8 | D | 250 | MONTHLY MAINTENANCE FEE OCT 2026 | ❌ the bank's fee |
+
+8 lines, 4 payments. **Why we keep the debits:** the money check needs **all** lines:
+`1,234,567.89 (opening) + 353,263 (credits) − 66,200 (debits) = 1,521,630.89 (closing)` ✅. Drop the debits and it's off by 66,200, so the file would be refused.
+
+**What happens to each kind**
+
+| Line | Stored? | Status | Goes to matching (1.8)? |
+|---|---|---|---|
+| Credit | ✅ `bank_lines` | `new` | ✅ (+ an outbox event `ar.bank_line.received`) |
+| Debit | ✅ `bank_lines` | `ignored` | ❌ (CHECK `debits_not_matched`) |
+
+**All 13 files:** 66 lines = 39 credits + 27 debits.
+
+**Mind map:** `bank file → every movement = a line (66) → only money in = a payment (39) → only payments get matched`; debits stay for the money check.
+
+---
+
+## Doubt 42 (15 Nov 2026): "We planned MinIO, then changed to RustFS, now you say boto3. Why change again?"
+
+**Short answer:** nothing changes again. **RustFS is the storage server** (the warehouse). **boto3 is the Python library our code uses to talk to it** (the phone). Two different jobs; we need both. MinIO → RustFS was a swap of the **server** (ADR-022: MinIO stopped publishing free images in Oct 2025). boto3 is new only because 1.7 is the **first code that saves a file**; until now nothing in our Python talked to storage.
+
+**The cast**
+
+| Name | Example value | What it is | Where it lives |
+|---|---|---|---|
+| S3 API | `PUT /bucket/key` | the **language** for storing files, invented by AWS; many servers speak it | a standard |
+| RustFS | `http://localhost:9000` | a storage **server** that speaks S3 (replaced MinIO) | Docker service `s3`, volume `cashflow_s3data` |
+| AWS S3 | `s3.me-central-1.amazonaws.com` | Amazon's storage server (the cloud, M6) | AWS UAE region |
+| boto3 | `s3.put_object(...)` | AWS's official Python library that **speaks S3** | `backend\.venv`, called from our code |
+| Bucket | `cashflow-dev` | a top-level folder on the server | `.env` `S3_BUCKET` |
+| Key | `tenants/7f3a…/bank/2026-11-04/9f3c….mt940` | the file's full path inside the bucket (BLUEPRINT §16) | `bank_statements.object_key` |
+
+**The story: Priya uploads `statement_2026-11-04.mt940`** (fake, shortened values)
+1. `SHA-256(file bytes) → "9f3c…"` (64 hex characters really)
+2. Our code: `boto3 put_object(Bucket="cashflow-dev", Key="tenants/7f3a…/bank/2026-11-04/9f3c….mt940", Body=bytes)`
+3. boto3 turns it into the S3 language: `HTTP PUT http://localhost:9000/cashflow-dev/tenants/7f3a…/…mt940`, signed with `S3_ACCESS_KEY`/`S3_SECRET_KEY`
+4. RustFS receives it → writes the bytes into the Docker volume `cashflow_s3data`
+5. We save the path in Postgres:
+
+| `bank_statements` column | value |
+|---|---|
+| `file_name` | `statement_2026-11-04.mt940` |
+| `file_sha256` | `9f3c…` |
+| `object_key` | `tenants/7f3a…/bank/2026-11-04/9f3c….mt940` |
+
+**In the cloud (M6):** the same code, the same boto3; `S3_ENDPOINT_URL` is empty → boto3 calls AWS S3 instead of RustFS. Only the address changes.
+
+**What if**
+
+| Something happens | Result |
+|---|---|
+| RustFS stops being maintained (like MinIO did) | swap the server (Ceph, Garage, …); **our code and boto3 don't change**, only Docker Compose |
+| we move to real AWS S3 | empty `S3_ENDPOINT_URL`; no code change |
+| Azure Blob (it doesn't speak S3) | one small adapter behind the same storage function, when the Azure deployment is built |
+| we had used `aioboto3` instead | it works too, but it is unofficial and its last release was Oct 2025; boto3 is AWS's own, updated weekly |
+
+**Mind map:** `our code → boto3 (the phone, speaks S3) → RustFS on the laptop / AWS S3 in the cloud (the warehouse)`. MinIO → RustFS changed the warehouse; boto3 is the phone, and we never had one before.

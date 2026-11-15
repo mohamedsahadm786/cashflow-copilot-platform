@@ -8,11 +8,11 @@
 ---
 
 > ## 📌 PINNED: waiting on the user (don't forget)
-> 1. **Send the official competition guidelines** from the Create AI Agents portal (submission deadline, pitch-deck and video rules, scoring) → Claude sets the real dates in `docs/competition/07_TIMELINE_AND_CHECKLIST.md`.
+> 1. **Send the official competition guidelines** from the Create AI Agents portal (submission deadline, pitch-deck and video rules, scoring) → Claude sets the real dates in `docs/competition/07_TIMELINE_AND_CHECKLIST.md`. **The user has them and will share them after M1 is complete (said 15 Nov 2026); don't ask before then.**
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
-> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log) and 1.6 (ERP sync) are ready.
+> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log), 1.6 (ERP sync) and 1.7 (MT940 parser) are ready.
 
 ## Now
 
@@ -20,9 +20,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.6 Odoo + the connector + the sync: **✅ done** (1.6a PR #13, 1.6b PR #14, both merged on green CI) |
+| **Current phase** | 1.7 bank file parsers: 🔄 in progress (branch `phase/1.7-bank-parsers`) |
 | **Last finished step** | Phase 1.6b built: migration 0006 (`connections` with forced RLS + `bank_statements.connection_id`), envelope encryption (`security/envelope.py`, LocalKms), `sync/connections.py`, `sync/erp.py` `run_erp_sync` (upsert with IS DISTINCT FROM, outbox only for real changes, cursor per batch, error status, audit row). Fake + real Odoo: 100 invoices, second run 0 events, crash at 60 finished by the retry. Mutation 6/6 (BUILD_LOG #015). Exam 1.6 written |
-| **Next step** | Phase **1.7 bank file parsers** (BUILD_GUIDE): MT940, camt.053 (parsed with `defusedxml`), CSV → `bank_statements` + `bank_lines` from the 13 corpus files (`corpus/bank_files/`), dedupe by file SHA-256, property-based tests (hypothesis). ✍️ the MT940 parser → exam 1.7. Postgres only: `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres` (no Odoo needed) |
+| **Next step** | Phase **1.7 bank file parsers** (BUILD_GUIDE): MT940, camt.053 (parsed with `defusedxml`), CSV → `bank_statements` + `bank_lines` from the 13 corpus files (`corpus/bank_statements/`: 7 MT940, 3 camt.053, 3 CSV), dedupe by file SHA-256, property-based tests (hypothesis). ✍️ the MT940 parser → exam 1.7. Services: parsers 1–2 need nothing (pure Python); step 3 (store the file in S3 + rows) needs Postgres + RustFS: `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres s3` (no Odoo, no Temporal) |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 15 Nov 2026 (session end, after 1.6b) |
 
@@ -43,7 +43,7 @@
 | Docker Compose stack | ✅ `core` profile (`make up` / `make down`); volumes `cashflow_pgdata`, `cashflow_temporaldata`, `cashflow_s3data`. Temporal UI http://localhost:8233, RustFS console http://localhost:9001/rustfs/console/ |
 | `erp` profile (Odoo 19) | ✅ `make erp-up` / `make erp-down` (erp-up stops temporal + s3 for RAM; erp-down removes the containers, data stays in volumes). Volumes `cashflow_odoodata`, `cashflow_odoodbdata`. Databases `rimalcrest` (demo, seeded) and `rimalcrest_test` (contract tests). **Browser login:** http://localhost:8069/web/login?db=rimalcrest — user `admin`, password = `ODOO_ADMIN_PASSWORD` in `.env` (the database manager page is off, so plain `localhost:8069` shows "disabled" until the browser remembers the database). API keys in `.env` expire after 89 days (**rotate by ~11 Feb 2027**: empty the four ODOO_*API_KEY lines, run `make odoo-init` and `make odoo-init-test`) |
 | Tools | make 4.4.1, gh 2.103.3 (logged in as mohamedsahadm786; full path `C:\Program Files\GitHub CLI\gh.exe` until a new terminal is opened) |
-| Running containers for this project | none at session end (15 Nov 2026: `make erp-down` + `make down`); the dev DB `cashflow` and `cashflow_test` are at migration **0006** |
+| Running containers for this project | postgres, s3, redis (started 15 Nov 2026 for the 1.7 tests; `make down` when done). The dev DB `cashflow` and `cashflow_test` are at migration **0006** (1.7 adds no migration) |
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
@@ -80,6 +80,12 @@
 1.6a ✅ PR #13 → green CI (3 jobs) → merged
 1.6b ✅ connections (0006) + envelope encryption + run_erp_sync; fake + real Odoo proofs; mutation 6/6; docs + exam 1.6
 1.6b ✅ PR #14 → green CI (3 jobs) → merged
+1.7 ✅ steps 1–2: `bankfiles/` (base, mt940 ✍️, camt053 via defusedxml 0.7.1, csv_export); 13 corpus files → 66 lines (39 credits), all balance; 80 unit tests incl. Hypothesis round trip; mutation 12/12
+1.7 ✅ corpus fix: the 7 MT940 files now follow SWIFT (:61: entry date MMDD, fee type NMSC); validate.py 0 errors
+1.7 ✅ step 3: `storage/objects.py` (boto3 1.44.3, OK'd 15 Nov) + `bankfiles/ingest.py` (10 MB / 99,999 lines, SHA-256 dedupe, S3 first, one transaction: statement + lines + 39 events + audit); S3_REGION=us-east-1 on the laptop; CI starts RustFS
+1.7 ✅ step 4: unit 430 · integration 122 (bank 11) · mutation 18/18 (parsers 12, ingest 6)
+1.7 ✅ step 5: docs (BLUEPRINT, TOOLS, STRUCTURE, BUILD_LOG #016, INTERVIEW_PREP, proof tracker, lessons 02 + 05c, Doubts 41–42) + exam 1.7
+1.7 🔄 PR → CI → merge
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`

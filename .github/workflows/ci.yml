@@ -44,7 +44,7 @@ jobs:
         run: make corpus-check
 
   integration:
-    name: integration (Postgres + Redis)
+    name: integration (Postgres + Redis + S3)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -61,15 +61,15 @@ jobs:
 
       # The same compose file and init scripts as the laptop: CI tests what we run.
       # Throwaway random secrets, generated fresh for this run.
-      - name: Start Postgres + Redis
+      - name: Start Postgres + Redis + S3 (RustFS)
         run: |
           make env
-          docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core             up -d --wait postgres redis
+          docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core             up -d --wait postgres redis s3
 
       - name: JWT signing keys (throwaway, for this run only)
         run: make keys
 
-      - name: Integration tests (migrations, RLS, auth flows, /readyz)
+      - name: Integration tests (migrations, RLS, auth flows, /readyz, bank files)
         run: make test-int
 
   secrets:

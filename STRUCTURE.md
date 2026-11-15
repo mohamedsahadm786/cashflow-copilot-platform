@@ -42,7 +42,8 @@ CRM_ERP_Application/
 │   │   ├── db/                  ← SQLAlchemy models, sessions, Alembic migrations
 │   │   ├── connectors/          ← base interface + odoo/, sap_b1/, dynamics_bc/, salesforce/, gmail/, m365/
 │   │   ├── einvoice/            ← PINT AE (UBL XML) parser, MLS status, mock ASP client
-│   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines
+│   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines; ingest.py (S3 + rows + events)
+│   │   ├── storage/             ← ObjectStore: S3 / RustFS via boto3 (+ an in-memory store for tests)
 │   │   ├── cash/                ← matching rules, scoring, allocation
 │   │   ├── disputes/            ← quarantined extractor, dispute agent (LangGraph)
 │   │   ├── collections/         ← tone policy, drafting, bilingual templates
