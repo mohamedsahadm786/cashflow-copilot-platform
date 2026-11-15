@@ -9,12 +9,19 @@
 Claude Code reads `CLAUDE.md` by itself, and `CLAUDE.md` points here. If you want to be sure, paste this as your first message:
 
 ```text
-We are continuing the Cashflow Copilot project in this repo.
-1. Read START_HERE.md and follow its read order.
-2. Then tell me in 5 lines: the current milestone and phase, the last finished step,
-   the next step, anything waiting on me, and anything in CHECKPOINT.md that
-   doesn't match the repo (check git log / git status / folders).
-3. Do not redo finished steps. Do not install anything or start coding until I say go.
+We are continuing the Cashflow Copilot project in this repo (a new chat; the last one filled up).
+1. Read START_HERE.md and follow its read order: CHECKPOINT.md (incl. the 📌 PINNED list),
+   CLAUDE.md, docs/learn/HOW_TO_TEACH_ME.md, the last 3 entries of docs/BUILD_LOG.md,
+   BUILD_GUIDE Part A + the next phase's steps, and the BLUEPRINT sections that phase touches.
+2. Check CHECKPOINT.md against the repo (git log -10, git status, the folders). If they
+   disagree, the repo wins: tell me and fix the checkpoint.
+3. Then report in at most 8 lines, plain English, a table is fine: the milestone and phase,
+   the last finished step, the exact next step, what's waiting on me (pinned items, exams),
+   which Docker services the next step needs, and any mismatch you found.
+4. Rules: never redo finished steps; one heavy process at a time (8 GB laptop); PR + green
+   CI before merge; update CHECKPOINT after every step and the docs after every phase;
+   teach me the HOW_TO_TEACH_ME way; everything stays as .md in this repo (no artifacts).
+5. Don't install anything or start coding until I say go.
 ```
 
 ---
@@ -25,6 +32,7 @@ We are continuing the Cashflow Copilot project in this repo.
 |---|---|---|---|
 | 1 | `CHECKPOINT.md` | **Where we are, what's next, what's waiting** | 1 min |
 | 2 | `CLAUDE.md` | Rules: who the user is, how to teach, hard constraints | 2 min |
+| 2b | `docs/learn/HOW_TO_TEACH_ME.md` | **How to explain anything to the user** (one fake-value example traced end to end). Model: Doubt 40 | 2 min |
 | 3 | The last 2–3 entries of `docs/BUILD_LOG.md` | How the latest steps went, problems, decisions | 2 min |
 | 4 | `docs/BUILD_GUIDE.md`: Part A + the current phase's steps | How we work + exactly what to do next | 3 min |
 | 5 | `docs/BLUEPRINT.md`: the sections the current phase touches | The exact spec to build | as needed |
