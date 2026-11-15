@@ -1458,3 +1458,75 @@ Each lock also mixes in a random number (the nonce), so locking the same key twi
 | we had used `aioboto3` instead | it works too, but it is unofficial and its last release was Oct 2025; boto3 is AWS's own, updated weekly |
 
 **Mind map:** `our code → boto3 (the phone, speaks S3) → RustFS on the laptop / AWS S3 in the cloud (the warehouse)`. MinIO → RustFS changed the warehouse; boto3 is the phone, and we never had one before.
+
+---
+
+## Doubt 43 (16 Nov 2026): "The AED 25,000 analyst limit: is that fixed, or can each company change it?"
+
+**Short answer:** it is only the **starting default**. Each company sets its own limits; nobody else's change.
+
+**The cast**
+
+| Who / what | Value |
+|---|---|
+| Priya Nair | analyst at Rimalcrest |
+| Omar Haddad | controller at Rimalcrest |
+| Default limits (BLUEPRINT §5.1, `seed_default_limits()`) | analyst 25,000 · controller 250,000 (payments); 5,000 · 50,000 (credit notes) |
+| The company admin | role `tenant_admin`: the only one who may change limits |
+
+**The story: Rimalcrest decides analysts may only approve up to AED 10,000**
+1. `admin` sends `PUT /api/v1/approval-limits` with the whole new table → analyst / payment_allocation = **10000.00**.
+2. The API checks it: no viewer row, no negative amount, max 2 decimals, each (role, action) once → else **422**, nothing changes.
+3. In **one transaction**: the old rows are replaced, and an audit row `approval_limits.replaced` stores **the table before and after** (who, when).
+4. Next morning Priya approves a 15,225 match → 15,225 > 10,000 → only **step 1**; a controller must finish it.
+
+**The stored row** (`approval_limits`)
+
+| tenant | role | action_type | max_amount |
+|---|---|---|---|
+| Rimalcrest | analyst | payment_allocation | 10000.00 |
+
+**What if**
+
+| Something happens | Result |
+|---|---|
+| a controller tries to change limits | 403: controllers may only **read** them |
+| another company changes its limits | Rimalcrest is untouched: each company has its own rows (RLS) |
+| someone raises their own limit quietly | impossible without tenant_admin, and the audit log shows who and when |
+| a payment is above **every** limit | nobody approves it in the app → a "handle in the ERP" task (§7 rule 3) |
+
+**Built:** the API (phase 1.4b). **Not built yet:** a settings screen for it.
+
+**Mind map:** `default 25,000 → tenant_admin changes it → audit keeps before/after → each company its own`.
+
+---
+
+## Doubt 44 (16 Nov 2026): "Omar is busy. Give him a first tab with only what waits for HIM, a number badge on every tab, and a date/time filter."
+
+**Short answer:** yes to all three, with one change: **date, not time**. Planned as the first part of phase 1.10.
+
+**The cast**
+
+| Who / what | Value |
+|---|---|
+| Priya | analyst, does the daily matching; limit 25,000 |
+| Omar | controller; limit 250,000; only needs the items that wait for him |
+| A step-1 item | Al Noor AED 89,950: Priya approved (step 1), status `awaiting_controller` |
+
+**The story: Monday morning**
+1. Omar signs in → the **first tab** is **"Waiting for my approval (1)"**.
+2. It lists only items that are `awaiting_controller` **and** within Omar's limit **and** not made by Omar (maker-checker).
+3. He opens Al Noor → approves → the money moves → the badge drops to **0**. He never scrolls the other 16.
+4. Priya signs in → she has **no** such tab (nothing waits on her); her first tab stays "Waiting for review (16)".
+
+**Why no time filter:** a bank statement gives each payment a **value date only** (MT940 `:61:`, camt.053 `ValDt`, the CSV "Value Date"), never a time. A time filter would filter on nothing, so the filter is **From date / To date**.
+
+**What if**
+
+| Something happens | Result |
+|---|---|
+| the item is above Omar's limit too (e.g. 300,000) | not in his tab: it needs a higher limit, or it's a manual ERP task |
+| Omar made the match himself | not in his tab: someone else must approve it |
+| a new bank file arrives while the page is open | the badges update after any action or a reload; live push comes in M2 (`/stream/queues`) |
+
+**Mind map:** `controller inbox = awaiting_controller ∩ my limit ∩ not mine; badges = counts per tab; filter = value date range`.
