@@ -278,7 +278,8 @@ Split into two PRs (decided 15 Nov 2026), like 1.4.
 5. 📌 A screen recording.
 
 #### 1.10 Demo 1
-1. A script: reset the DB → seed → upload a bank file → open the queue → approve one → show the audit entry.
+0. Queue polish from the user's walkthrough (16 Nov 2026, Doubt 44): a **"Waiting for my approval"** tab first for controllers (awaiting_controller ∩ within my limit ∩ not made by me), **number badges** on every tab, a **From/To value-date filter**; plus the **upload** button (`POST /bank-statements`) and an **audit screen** (controller, tenant_admin).
+1. A script: reset the DB → seed → upload a bank file → open the queue → approve one → show the audit entry (`make demo`).
 2. Record 2 minutes; write the README section.
 3. Tag `m1-done`.
 4. 📌 The video link + README.

@@ -136,6 +136,13 @@ Last updated: 10 Nov 2026
 - Decided by the user (16 Nov): auto-apply has **no amount cap** (high confidence → applied whatever the size; below the threshold → the approval limits and the manual ERP task as before); overpayment rule 0.85 and fee tolerance only with a named invoice kept. Recorded in BLUEPRINT §8.4.
 - Next: see CHECKPOINT.md → **1.9 frontend scaffold**, in a new chat.
 
+### Session 16 Nov 2026: phase 1.9 + the live walkthrough
+- 1.9 frontend + review queue merged (PR #18, 4 CI jobs): typed client from OpenAPI, login / queue / line detail / match by hand / invoices; final approval = money moves in the same transaction; maker-checker for manual matches; `make seed-demo`. npm 11.21.1 (npm 10 crashed: jsdom 30 needs Node 22.22.2).
+- The user clicked through the whole M1 flow live: Priya step 1 on AED 89,950 → Omar final → invoices paid; Omar's manual match of INV-2026-0020 (15,225) on "TRF FROM CUSTOMER" → Priya's own final approval → AED 79,775 left over as a task.
+- The user's ideas for 1.10 (agreed): a "Waiting for my approval" tab first for controllers, number badges on every tab, a From/To **date** filter (bank lines have no time). Doubts 43 (limits are per-company defaults) and 44 written.
+- Noticed: ~90 `node.exe` MCP helper processes from old Claude sessions on the 8 GB laptop; close old Claude windows or restart to free RAM.
+- Next: see CHECKPOINT.md → **1.10 Demo 1** (the 6-item plan).
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
