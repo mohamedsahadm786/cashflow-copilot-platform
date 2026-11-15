@@ -12,7 +12,7 @@
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
-> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals) and 1.5 (audit log) are ready.
+> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log) and 1.6 (ERP sync) are ready.
 
 ## Now
 
@@ -20,9 +20,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.6a Odoo + the connector: **✅ done** (PR #13 merged on green CI). Next: 1.6b |
-| **Last finished step** | Phase 1.6a built: `erp` profile (Odoo 19.0-20261112 + postgres 17.12), `make odoo-init` / `odoo-init-test` / `odoo-seed` (JSON-2, both DBs seeded: 10 customers, 25 contacts, 100 invoices, 9 paid), `connectors/` (base, Odoo JSON-2, fake), contract tests 17 (fake + real). Fixed: migration 0004's downgrade under FORCE RLS (+ regression test); the test DB trigger left missing by the 1.5 mutation script. Mutation 10/10 (BUILD_LOG #014) |
-| **Next step** | **1.6b the sync** (BUILD_GUIDE): `connections` table with envelope encryption (`LocalKms`) + cursor, `bank_statements.connection_id`, the ✍️ upsert (`ON CONFLICT … DO UPDATE … WHERE IS DISTINCT FROM`) + outbox `ar.invoice.synced`, `run_erp_sync(tenant)`, tests (100 invoices; second run 0 changes; crash halfway). Odoo: `make erp-up` |
+| **Current phase** | 1.6b Connections + the ERP sync: **🔄 PR open**, waiting for green CI |
+| **Last finished step** | Phase 1.6b built: migration 0006 (`connections` with forced RLS + `bank_statements.connection_id`), envelope encryption (`security/envelope.py`, LocalKms), `sync/connections.py`, `sync/erp.py` `run_erp_sync` (upsert with IS DISTINCT FROM, outbox only for real changes, cursor per batch, error status, audit row). Fake + real Odoo: 100 invoices, second run 0 events, crash at 60 finished by the retry. Mutation 6/6 (BUILD_LOG #015). Exam 1.6 written |
+| **Next step** | Merge the 1.6b PR on green CI. Then phase **1.7 bank file parsers** (BUILD_GUIDE): MT940, camt.053 (with `defusedxml`), CSV → `bank_statements` + `bank_lines` from the 13 corpus files; property-based tests. Postgres only (no Odoo needed) |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 15 Nov 2026 (session end) |
 
@@ -78,6 +78,8 @@
 1.5 ✅ PR #12 → green CI (3 jobs) → merged
 1.6a ✅ erp profile + bootstrap + seed (JSON-2) + connectors + contract tests; 0004 downgrade fix; mutation 10/10; docs + ADR-023
 1.6a ✅ PR #13 → green CI (3 jobs) → merged
+1.6b ✅ connections (0006) + envelope encryption + run_erp_sync; fake + real Odoo proofs; mutation 6/6; docs + exam 1.6
+1.6b ⬜ PR → green CI → merge
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
@@ -88,5 +90,4 @@ Note: lessons still call the demo tenant "Zayan" (rejected name; the data says R
 - The user reads lessons 06–12 in parallel with building (optional; can be folded into each phase).
 - Before the employer GPU server is used (phase 8.2a): get a written "yes" from the employer.
 - Track B1 (controller interview script) hasn't started.
-- 1.6b: make `scripts/odoo_bootstrap.py` print the login link with `?db=rimalcrest` (promised to the user on 15 Nov).
 - Disk: two small anonymous Docker volumes (~150 MB) left by the one-off `docker compose run` Odoo setup; harmless. The user can remove them with `docker volume prune` (it only removes volumes no container uses; the named `cashflow_*` volumes are in use by stopped containers and are kept).

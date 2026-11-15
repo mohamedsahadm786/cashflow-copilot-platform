@@ -231,6 +231,10 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 
 **Envelope encryption (secrets in `connections`):** make a random data key → encrypt the secret with it (AES-256-GCM) → ask KMS to encrypt ("wrap") the data key → store both ciphertexts. To read: KMS unwraps the data key → decrypt in memory → never log, never store plain. On the laptop, `LocalKms` plays KMS.
 
+**As built in 1.6b** (`security/envelope.py`, `sync/connections.py`, migration `0006`): the data key and the KMS wrap both use AES-256-GCM with the **context** `{tenant_id, kind}` as associated data, so a ciphertext copied into another tenant's row doesn't open and any changed byte is refused. `kms_key_id` = `local:` + the first 16 hex chars of the master key's SHA-256 (names the key without revealing it). `connections` has forced RLS like every tenant table; CHECKs keep the three secret columns together and require `last_error` exactly when `status = error`. `bank_statements.connection_id` (nullable: a manual upload has none).
+
+**The ERP sync as built (1.6b, `sync/erp.py`):** customers (+ contacts, + parent links) then invoices (+ lines), in batches of 50; each batch is one transaction with its rows, their outbox events and the cursor (`connections.cursor = {"customers": iso, "invoices": iso}`). Upsert: `ON CONFLICT (tenant_id, erp_id) DO UPDATE … WHERE stored IS DISTINCT FROM new … RETURNING id, (xmax = 0) AS inserted`: a changed row comes back (created or updated), an unchanged one doesn't, so it gets no event and no line rewrite. `erp_updated_at` is stored but not compared. `ar.invoice.synced` only for created/changed invoices (payload: invoice id, number, customer, amounts, status, due date, `change`). Contacts from the ERP: `source = erp` (allowlisted), role guessed from the job title (AP / billing / owner / other). `name_normalised` drops case, punctuation and legal-form words (LLC, FZE, Est …). A permanent error (or an invoice for an unknown customer) sets `status = error` + `last_error` and keeps what was committed; the next good run resets it. One audit row `erp.synced` (counts) per run that changed something. Contacts deleted in the ERP are not removed yet.
+
 ### 5.3 Customers and invoices (copied from the ERP/CRM)
 | Table | Key columns | Constraints / notes |
 |---|---|---|
@@ -466,7 +470,7 @@ Overlap policy: **skip** (if the last run is still going, don't start another).
 ### 9.4 Every workflow
 | Workflow | ID | Started by | Steps (activities in order) | Waits for |
 |---|---|---|---|---|
-| `ErpSync` | `{t}:erp-sync:{run time}` | schedule; Odoo webhook | `load_cursor` → `fetch_customers(since)` → `upsert_customers` → `fetch_invoices(since)` → `upsert_invoices` (each upsert + outbox `ar.invoice.synced` in one transaction) → `save_cursor` | — |
+| `ErpSync` (today the plain function `cashflow.sync.erp.run_erp_sync`, 1.6b) | `{t}:erp-sync:{run time}` | schedule; Odoo webhook | `load_cursor` → `fetch_customers(since)` → `upsert_customers` → `fetch_invoices(since)` → `upsert_invoices` (each upsert + outbox `ar.invoice.synced` in one transaction) → `save_cursor` | — |
 | `BankStatementPoll` | `{t}:bank-poll:{run time}` | schedule | `list_new_files` → for each: `store_file` (S3 + SHA-256 + insert `bank_statements`; duplicate → skip) → start `BankStatementIngest` | — |
 | `BankStatementIngest` | `{t}:bank:{sha256}` | poll; manual upload API | `parse_statement` (rows + outbox `ar.bank_line.received`) → start one child `CashApplication` per credit line (at most 20 at a time) | children finish |
 | `CashApplication` | `{t}:bankline:{line id}` | parent | `rule_match` → if no rule: `find_candidates` → `ai_score` (llm queue) → `decide` → auto: `apply_payment`; else `create_proposal` (status `pending_review`) | signal `approval` (no timeout; a daily reminder to the queue after 3 days) |
@@ -865,7 +869,7 @@ OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic c
 - [x] Approval limits + maker–checker enforced in the API, with tests for every role (1.4b; credit notes and messages in 3.7)
 - [x] **Hash-chained audit log:** `hash = sha256(prev_hash + canonical_json(row))`. One chain per tenant, inserts serialised with `pg_advisory_xact_lock(tenant)`. A verify job recomputes the chain; an edited row breaks it (1.5). **Open:** an external anchor for the head hash (the S3 audit archive), because a fully rewritten tail looks valid without one
 - [ ] Webhooks: HMAC / `clientState`, timestamp window, dedupe table (3.1, 4.3)
-- [ ] Secrets envelope-encrypted; never returned by the API; never logged
+- [x] Secrets envelope-encrypted (1.6b: AES-256-GCM data key per secret, wrapped by the KMS, both bound to tenant + kind; `LocalKms` on the laptop, cloud KMS in 6.x); never returned by the API; never logged
 - [ ] Quarantined extractor; read-only agent tools; red-team suite in CI (3.3, 3.8)
 - [ ] Email allowlist + daily cap (4.1)
 - [ ] CSP, HSTS, CORS allowlist, SameSite=Strict refresh cookie

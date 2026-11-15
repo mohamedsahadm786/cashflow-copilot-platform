@@ -3,6 +3,6 @@
 When you add a model module, import it here.
 """
 
-from cashflow.db.models import access, cash, customers, ledger
+from cashflow.db.models import access, cash, customers, integrations, ledger
 
-__all__ = ["access", "cash", "customers", "ledger"]
+__all__ = ["access", "cash", "customers", "integrations", "ledger"]

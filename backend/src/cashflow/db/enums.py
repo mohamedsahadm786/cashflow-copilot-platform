@@ -117,6 +117,25 @@ class AllocationStatus(StrEnum):
     NEEDS_MANUAL_ACTION = "needs_manual_action"
 
 
+class ConnectionKind(StrEnum):
+    """Section 5.1: which outside system a connection talks to."""
+
+    ODOO = "odoo"
+    SALESFORCE = "salesforce"
+    GMAIL = "gmail"
+    M365 = "m365"
+    BANK_SFTP = "bank_sftp"
+    BANK_FOLDER = "bank_folder"
+    ASP = "asp"
+    LLM_BYOK = "llm_byok"
+
+
+class ConnectionStatus(StrEnum):
+    ACTIVE = "active"
+    ERROR = "error"  # a permanent error; the tenant_admin has a task
+    DISABLED = "disabled"
+
+
 class ApprovalSubject(StrEnum):
     PAYMENT_PROPOSAL = "payment_proposal"
     CREDIT_NOTE = "credit_note"

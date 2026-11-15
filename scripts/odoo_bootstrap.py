@@ -146,7 +146,10 @@ def main() -> None:
     print(f"    chart of accounts: {out.get('chart')}")
     print("5/5 starting Odoo ...", flush=True)
     compose("up", "-d", "--wait", "odoo")
-    print("Odoo is ready: http://localhost:8069 (user admin, password ODOO_ADMIN_PASSWORD in .env)")
+    # Two databases share one Odoo and the database manager page is off, so the login link
+    # must name the database (the browser remembers it after the first login).
+    print(f"Odoo is ready: http://localhost:8069/web/login?db={DB}")
+    print("  user admin, password = ODOO_ADMIN_PASSWORD in .env")
 
 
 if __name__ == "__main__":
