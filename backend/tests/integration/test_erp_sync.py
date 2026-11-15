@@ -31,9 +31,10 @@ from cashflow.connectors.base import (
 )
 from cashflow.connectors.fake import FakeErpConnector
 from cashflow.db.enums import ConnectionKind
+from cashflow.matching.clean import normalise_name
 from cashflow.security.envelope import kms_from_settings
 from cashflow.sync.connections import create_connection, open_erp_connector, read_secret
-from cashflow.sync.erp import SyncError, normalise_name, run_erp_sync
+from cashflow.sync.erp import SyncError, run_erp_sync
 from cashflow.tenancy.context import tenant_transaction
 from tests.integration.helpers import drop_tenant, migrate_test_db, running_app
 
@@ -225,7 +226,8 @@ async def test_mapped_fields(setup: Setup) -> None:
     [
         ("Al Noor Medical Supplies L.L.C.", "al noor medical supplies"),
         ("Nova Logistics FZE", "nova logistics"),
-        ("Smith & Sons Trading Est.", "smith and sons trading"),
+        ("Smith & Sons Trading Est.", "smith and sons"),  # "trading" is a legal word (8.1)
+        ("Gulf Stars Trading Co.", "gulf stars"),
         ("LLC", "llc"),  # never empty
     ],
 )

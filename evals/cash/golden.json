@@ -1,0 +1,318 @@
+{
+  "about": "Cash matching golden set (BUILD_GUIDE 1.8 step 5): every credit line of the 13 corpus bank files -> the invoices it really pays. 'expect' {} = no invoice: a human must investigate, and any proposal for it is wrong. Lines are scored in value-date order, and after each line the TRUE allocations are applied (so one mistake doesn't spoil later lines). Sources: the reference text, corpus/emails (remittance and payment emails), and the later bank lines.",
+  "lines": [
+    {
+      "file": "bank_export_2026-10-26.csv",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0089": "147600.00",
+        "INV-2026-0093": "92350.00"
+      },
+      "note": "No invoice number. The Arabic remittance email says 0089 + 0093; 'OASIS BUILDING' is only a fuzzy look-alike of the customer's name."
+    },
+    {
+      "file": "bank_export_2026-10-27.csv",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0062": "186540.00"
+      },
+      "note": "No invoice number; 'SHARJAH IND SUP' is an abbreviation. The email confirms 0062."
+    },
+    {
+      "file": "bank_export_2026-10-27.csv",
+      "line_no": 2,
+      "expect": {
+        "INV-2026-0073": "200000.00"
+      },
+      "note": "Broken form 'INV 2026 0073'; a partial payment (the email says 200,000 of the total)."
+    },
+    {
+      "file": "camt053_2026-10-28.xml",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0066": "170570.00"
+      },
+      "note": "Number + exact amount; 'ADHG' is not a name or alias."
+    },
+    {
+      "file": "camt053_2026-10-29.xml",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0026": "118110.00"
+      },
+      "note": "No number; 'ALRAHMA' = 'Al Rahma' (spacing). The email confirms 0026."
+    },
+    {
+      "file": "camt053_2026-10-29.xml",
+      "line_no": 2,
+      "expect": {
+        "INV-2026-0094": "118980.00"
+      },
+      "note": "Short form 'INV0094' (no year); the email warns about it."
+    },
+    {
+      "file": "camt053_2026-10-30.xml",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0049": "428220.00"
+      },
+      "note": "Number, amount and payer name."
+    },
+    {
+      "file": "camt053_2026-10-30.xml",
+      "line_no": 2,
+      "expect": {
+        "INV-2026-0088": "83100.00"
+      },
+      "note": "Only 'PAYMENT'. The Arabic email says it is 0088; the bank line alone can't prove it."
+    },
+    {
+      "file": "bank_export_2026-11-03.csv",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0053": "169000.00",
+        "INV-2026-0054": "134000.00"
+      },
+      "note": "'INV-2026-0053/0054' names two invoices; they sum exactly."
+    },
+    {
+      "file": "statement_2026-11-04.mt940",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0008": "42387.00"
+      },
+      "note": "Number, amount and payer name."
+    },
+    {
+      "file": "statement_2026-11-04.mt940",
+      "line_no": 2,
+      "expect": {
+        "INV-2026-0015": "63680.00"
+      },
+      "note": "Number, amount and payer name ('Trading' is a legal word)."
+    },
+    {
+      "file": "statement_2026-11-04.mt940",
+      "line_no": 3,
+      "expect": {
+        "INV-2026-0023": "168696.00"
+      },
+      "note": "Number, amount and payer name."
+    },
+    {
+      "file": "statement_2026-11-04.mt940",
+      "line_no": 4,
+      "expect": {},
+      "note": "'Payment AED 78500': no number, no payer, no open invoice of that amount. A human investigates."
+    },
+    {
+      "file": "statement_2026-11-05.mt940",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0033": "149760.00"
+      },
+      "note": "Number, amount and payer name."
+    },
+    {
+      "file": "statement_2026-11-05.mt940",
+      "line_no": 2,
+      "expect": {
+        "INV-2026-0052": "465000.00"
+      },
+      "note": "Number, amount and payer name."
+    },
+    {
+      "file": "statement_2026-11-05.mt940",
+      "line_no": 3,
+      "expect": {
+        "INV-2026-0056": "109150.00"
+      },
+      "note": "Number, amount and payer name."
+    },
+    {
+      "file": "statement_2026-11-05.mt940",
+      "line_no": 4,
+      "expect": {},
+      "note": "'TRF FROM CUSTOMER': nothing to go on."
+    },
+    {
+      "file": "statement_2026-11-06.mt940",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0064": "250240.00"
+      },
+      "note": "Number, amount and payer name."
+    },
+    {
+      "file": "statement_2026-11-06.mt940",
+      "line_no": 2,
+      "expect": {
+        "INV-2026-0077": "41685.00"
+      },
+      "note": "Number, amount and payer name."
+    },
+    {
+      "file": "statement_2026-11-06.mt940",
+      "line_no": 3,
+      "expect": {
+        "INV-2026-0090": "147330.00"
+      },
+      "note": "Number, amount and payer name."
+    },
+    {
+      "file": "statement_2026-11-06.mt940",
+      "line_no": 4,
+      "expect": {
+        "INV-2026-0087": "134700.00"
+      },
+      "note": "No number; 'OASIS BLDG' is a look-alike; 0087 is Oasis's only open invoice of this amount."
+    },
+    {
+      "file": "statement_2026-11-07.mt940",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0096": "52020.00",
+        "INV-2026-0097": "70200.00"
+      },
+      "note": "Two numbers; they sum exactly."
+    },
+    {
+      "file": "statement_2026-11-07.mt940",
+      "line_no": 2,
+      "expect": {
+        "INV-2026-0010": "179082.00",
+        "INV-2026-0011": "91226.00"
+      },
+      "note": "Two numbers; they sum exactly."
+    },
+    {
+      "file": "statement_2026-11-07.mt940",
+      "line_no": 3,
+      "expect": {
+        "INV-2026-0028": "137315.00",
+        "INV-2026-0029": "41968.00"
+      },
+      "note": "Two numbers; they sum exactly."
+    },
+    {
+      "file": "statement_2026-11-07.mt940",
+      "line_no": 4,
+      "expect": {},
+      "note": "TRAP: 'PYMT DFM' equals INV-2026-0042's amount, but the 9 Nov bulk payment names 0042 explicitly. Applying it here would pay 0042 twice."
+    },
+    {
+      "file": "statement_2026-11-08.mt940",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0039": "108000.00"
+      },
+      "note": "Names 0033 + 0039, but 0033 was paid on 5 Nov: only 0039 is open; AED 149,760 stays unapplied (a double payment of 0033)."
+    },
+    {
+      "file": "statement_2026-11-08.mt940",
+      "line_no": 2,
+      "expect": {
+        "INV-2026-0067": "220400.00",
+        "INV-2026-0072": "174680.00"
+      },
+      "note": "Two numbers; they sum exactly."
+    },
+    {
+      "file": "statement_2026-11-08.mt940",
+      "line_no": 3,
+      "expect": {
+        "INV-2026-0081": "36680.00",
+        "INV-2026-0082": "53270.00"
+      },
+      "note": "Two numbers; they sum exactly."
+    },
+    {
+      "file": "statement_2026-11-08.mt940",
+      "line_no": 4,
+      "expect": {
+        "INV-2026-0057": "141960.00",
+        "INV-2026-0058": "116660.00"
+      },
+      "note": "Two numbers; they sum exactly."
+    },
+    {
+      "file": "statement_2026-11-08.mt940",
+      "line_no": 8,
+      "expect": {},
+      "note": "A transfer from the company's own treasury account: not a customer payment."
+    },
+    {
+      "file": "statement_2026-11-08.mt940",
+      "line_no": 9,
+      "expect": {},
+      "note": "Same amount as INV-2026-0062, which the 27 Oct CSV already paid: a possible double payment. A human checks."
+    },
+    {
+      "file": "statement_2026-11-09.mt940",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0042": "246840.00",
+        "INV-2026-0043": "499800.00"
+      },
+      "note": "Two numbers; they sum exactly."
+    },
+    {
+      "file": "statement_2026-11-09.mt940",
+      "line_no": 2,
+      "expect": {
+        "INV-2026-0020": "15225.00",
+        "INV-2026-0021": "74300.00"
+      },
+      "note": "Two numbers; they sum exactly."
+    },
+    {
+      "file": "statement_2026-11-09.mt940",
+      "line_no": 3,
+      "expect": {
+        "INV-2026-0100": "61740.00"
+      },
+      "note": "The same number twice; amount and payer name."
+    },
+    {
+      "file": "statement_2026-11-09.mt940",
+      "line_no": 4,
+      "expect": {},
+      "note": "Same amount as INV-2026-0053, which the 3 Nov CSV already paid: a possible double payment."
+    },
+    {
+      "file": "statement_2026-11-10.mt940",
+      "line_no": 1,
+      "expect": {
+        "INV-2026-0012": "108243.00",
+        "INV-2026-0013": "69369.00"
+      },
+      "note": "Two numbers; they sum exactly."
+    },
+    {
+      "file": "statement_2026-11-10.mt940",
+      "line_no": 2,
+      "expect": {
+        "INV-2026-0030": "127214.00"
+      },
+      "note": "The same number twice; amount and payer name."
+    },
+    {
+      "file": "statement_2026-11-10.mt940",
+      "line_no": 3,
+      "expect": {
+        "INV-2026-0092": "140300.00"
+      },
+      "note": "Number + exact amount; 'Oasis Building' is a look-alike, not the full name."
+    },
+    {
+      "file": "statement_2026-11-10.mt940",
+      "line_no": 4,
+      "expect": {
+        "INV-2026-0044": "449280.00",
+        "INV-2026-0046": "313200.00",
+        "INV-2026-0048": "292320.00"
+      },
+      "note": "Three numbers; they sum exactly."
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "lines": 39,
+  "lines_paying_invoices": 33,
+  "lines_paying_nothing": 6,
+  "proposals": 29,
+  "proposals_correct": 29,
+  "wrong_proposals": [],
+  "no_proposal": 10,
+  "by_method": {
+    "no_match": 10,
+    "rule:multi_reference": 11,
+    "rule:payer+amount": 1,
+    "rule:reference+amount": 3,
+    "rule:reference+amount+payer": 12,
+    "rule:reference_overpayment": 1,
+    "rule:reference_partial": 1
+  },
+  "at_threshold": {
+    "0.85": {
+      "auto_applied": 29,
+      "correct": 29,
+      "precision": 1.0,
+      "precision_lower_95": 0.9019,
+      "recall": 0.8788
+    },
+    "0.90": {
+      "auto_applied": 27,
+      "correct": 27,
+      "precision": 1.0,
+      "precision_lower_95": 0.895,
+      "recall": 0.8182
+    },
+    "0.93": {
+      "auto_applied": 27,
+      "correct": 27,
+      "precision": 1.0,
+      "precision_lower_95": 0.895,
+      "recall": 0.8182
+    },
+    "0.95": {
+      "auto_applied": 26,
+      "correct": 26,
+      "precision": 1.0,
+      "precision_lower_95": 0.8912,
+      "recall": 0.7879
+    },
+    "0.97": {
+      "auto_applied": 23,
+      "correct": 23,
+      "precision": 1.0,
+      "precision_lower_95": 0.8779,
+      "recall": 0.697
+    },
+    "0.98": {
+      "auto_applied": 12,
+      "correct": 12,
+      "precision": 1.0,
+      "precision_lower_95": 0.7791,
+      "recall": 0.3636
+    },
+    "0.99": {
+      "auto_applied": 12,
+      "correct": 12,
+      "precision": 1.0,
+      "precision_lower_95": 0.7791,
+      "recall": 0.3636
+    }
+  }
+}

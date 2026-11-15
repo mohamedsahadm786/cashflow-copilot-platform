@@ -44,7 +44,7 @@ CRM_ERP_Application/
 │   │   ├── einvoice/            ← PINT AE (UBL XML) parser, MLS status, mock ASP client
 │   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines; ingest.py (S3 + rows + events)
 │   │   ├── storage/             ← ObjectStore: S3 / RustFS via boto3 (+ an in-memory store for tests)
-│   │   ├── cash/                ← matching rules, scoring, allocation
+│   │   ├── matching/            ← cash matching: clean.py, rules.py (R1–R6), subset_sum.py, service.py (apply)
 │   │   ├── disputes/            ← quarantined extractor, dispute agent (LangGraph)
 │   │   ├── collections/         ← tone policy, drafting, bilingual templates
 │   │   ├── retrieval/           ← PageIndex, hybrid search, embeddings
@@ -61,7 +61,7 @@ CRM_ERP_Application/
 ├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind
 │   └── src/ (routes/, components/, api/ generated client, hooks/)
 │
-├── evals/                       ← golden sets + harness: cash/, disputes/, dunning/, retrieval/, redteam/ (promptfoo)
+├── evals/                       ← golden sets + harness: cash/ (1.8: golden.json + run.py), disputes/, dunning/, retrieval/, redteam/ (promptfoo); baselines/
 ├── data/                        ← lakehouse: dbt project (dbt-duckdb), Iceberg sink config
 ├── training/                    ← bilingual fine-tune notebook + benchmark (GPU only, never laptop)
 ├── corpus/                      ← demo data (fixed and extended in M0; never regenerate wholesale)

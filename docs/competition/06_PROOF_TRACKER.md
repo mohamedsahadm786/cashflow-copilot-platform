@@ -6,7 +6,7 @@ A claim may appear in the deck, video or Q&A **only** when its row says ✅. Upd
 |---|---|---|---|
 | Built on the UAE e-invoicing standard (PINT AE / Peppol) | Spec research + 10 PINT AE sample invoices with MLS replies | ✅ | 0.3, 0.5b (`docs/discovery/pint-ae-notes.md`, `corpus/einvoices/`) |
 | E-invoicing doesn't confirm payment; bank matching is needed | The two Peppol status layers, documented with sources | ✅ | 0.3 |
-| Handles real UAE bank formats | MT940, camt.053 and UAE CSV exports in the demo data | ✅ data / ⬜ parser | 0.5b / 1.7 |
+| Handles real UAE bank formats | MT940, camt.053 and UAE CSV exports in the demo data; parsers built and tested in 1.7 | ✅ | 0.5b / 1.7 |
 | Arabic and English | 20 Arabic/bilingual emails in the demo data | ✅ data / ⬜ agent | 0.5b / 3.x |
 | Realistic, consistent demo data | 2,900 automated cross-file checks, 0 errors, in CI | ✅ | 0.5 |
 | Engineering quality | CI on every change, strict types, secret scanning, build log | ✅ | 0.1–0.2 |
@@ -22,7 +22,8 @@ A claim may appear in the deck, video or Q&A **only** when its row says ✅. Upd
 | Keeps in sync with the ERP safely: 100 invoices, re-runs change nothing, crash-safe | Sync tests: second run 0 changes / 0 events; one payment = 1 update + 1 event; a crash at 60 of 100 finished by the retry with no duplicates; also from the real Odoo 19; secrets envelope-encrypted; mutation-tested (BUILD_LOG #015) | ✅ | 1.6b |
 | Reads real bank formats (MT940, camt.053, CSV); every file loaded once and only if it balances | 13 corpus files → 66 lines (39 payments); Hypothesis round trip in all 3 formats; the same file twice (also at the same second) = one statement; unbalanced, oversized and XML-attack files refused with nothing stored; crash-safe; mutation-tested 18/18 (BUILD_LOG #016) | ✅ | 1.7 |
 | Tamper-evident audit trail: every approval and security event recorded, edits detectable | 16 audit tests: app can't edit, the owner is refused by a trigger, an insider's edit is named to the exact row; logins, locks, token theft, approvals and limit changes audited; mutation-tested (BUILD_LOG #013). Limit stated: a rewritten tail needs the external anchor (S3, later) | ✅ | 1.5 |
-| Auto-applies only at ≥ 99% precision | `evals/cash` report | ⬜ | 1.8 / 2.4 |
+| Rules-first cash matching: suggestions are right, double payments aren't re-applied, money can't be applied twice | `evals/cash` on all 39 corpus payments: 29 suggestions, 0 wrong; 12 auto-applied (R1 only), 17 for one-click review, 10 tasks; look-alike double payments left for a human; the database decides like the eval on every line; a concurrent double apply = once; mutation-tested 19/19 (BUILD_LOG #017) | ✅ | 1.8 |
+| Auto-applies only at ≥ 99% precision | `evals/cash`: 12/12 at 0.98 = precision 1.00, but the 95% lower bound is only 0.78. Say "no wrong match in our eval", **not** "99% proven", until ~300 labelled lines | ⬜ | 1.8 → 2.4 |
 | AI matching recall improvement | Eval before/after | ⬜ | 2.4 |
 | Prompt-injection resistant | promptfoo red-team suite: 0 successful attacks (English + Arabic) | ⬜ | 3.8 |
 | Dispute agent cites contract clauses | `evals/disputes` + demo | ⬜ | 3.6 |

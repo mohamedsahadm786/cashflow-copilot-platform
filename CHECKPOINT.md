@@ -12,7 +12,7 @@
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
-> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log), 1.6 (ERP sync) and 1.7 (MT940 parser) are ready.
+> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log), 1.6 (ERP sync) 1.7 (MT940 parser) and 1.8 (cash matching) are ready.
 
 ## Now
 
@@ -20,11 +20,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.7 bank file parsers: **✅ done** (PR #15, merged on green CI) |
-| **Last finished step** | Phase 1.7 built: `bankfiles/` (MT940 ✍️, camt.053 via defusedxml, CSV; the money check), `storage/objects.py` (boto3 1.43.123), `bankfiles/ingest.py` (10 MB / 99,999 lines, SHA-256 dedupe incl. a race, S3 first, one transaction: statement + lines + `ar.bank_line.received` per credit + audit). 13 corpus files → 66 lines (39 payments). Corpus MT940 fixed to valid SWIFT. Unit 430 · integration 122 · mutation 18/18 (BUILD_LOG #016). Exam 1.7 written |
-| **Next step** | Phase **1.8 cash matching v1, rules only** ⭐ (BUILD_GUIDE): ✍️ reference + name cleaning (BLUEPRINT §8.1), ✍️ rules R1–R6 as pure functions → `(confidence, method, allocations)`, ✍️ bounded subset-sum; `apply_proposal()` with the money invariants (§5.4) and `FOR UPDATE`; `evals/cash/` golden set from the corpus + precision/recall runner; baseline in `evals/baselines/cash.json`. Input: the 39 credit lines from 1.7 + the 100 synced invoices from 1.6b. Services: Postgres only for most of it (`… up -d --wait postgres`) |
+| **Current phase** | 1.8 cash matching v1 (rules only): **built, PR #16 open** (waiting for green CI, then merge) |
+| **Last finished step** | Phase 1.8 built: `matching/clean.py` ✍️ (invoice numbers in every corpus form; payer found in the reference text), `subset_sum.py` ✍️ (2–5 of the oldest 30, pruned DFS), `rules.py` ✍️ (R1–R6 + overpayment, pure), `service.py` (auto-apply ≥ 0.98 / review / `unmatched_cash` task; `apply_proposal()` with locks + the 3 invariants, one `ar.payment.applied` per invoice). `evals/cash/` golden set (39 lines) + runner + baseline: 29 proposals, 0 wrong; at 0.98: 12 auto, recall 0.36, lower-95 0.78 → threshold kept. Unit 487 · integration 132 · mutation 19/19 (BUILD_LOG #017). Exam 1.8 written |
+| **Next step** | Phase **1.9 frontend scaffold** (BUILD_GUIDE): `frontend/` Vite + React 19 + TS + TanStack Router/Query + Tailwind; API client generated from OpenAPI; screens: login, invoice list, **cash review queue** (approve / reject / reassign), tenant switcher (platform admins only). Needs the API endpoints for the queue (`GET /bank-lines?status=review`, `POST /bank-lines/{id}/match`) and approve → `apply_proposal()` wired (1.8 left them as separate calls). **Before starting:** check pinned versions (web search, 14-day rule); Node is a new heavy process: stop Docker except Postgres |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 15 Nov 2026 (after phase 1.7) |
+| **Last updated** | 15 Nov 2026 (after phase 1.8) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -43,13 +43,13 @@
 | Docker Compose stack | ✅ `core` profile (`make up` / `make down`); volumes `cashflow_pgdata`, `cashflow_temporaldata`, `cashflow_s3data`. Temporal UI http://localhost:8233, RustFS console http://localhost:9001/rustfs/console/ |
 | `erp` profile (Odoo 19) | ✅ `make erp-up` / `make erp-down` (erp-up stops temporal + s3 for RAM; erp-down removes the containers, data stays in volumes). Volumes `cashflow_odoodata`, `cashflow_odoodbdata`. Databases `rimalcrest` (demo, seeded) and `rimalcrest_test` (contract tests). **Browser login:** http://localhost:8069/web/login?db=rimalcrest — user `admin`, password = `ODOO_ADMIN_PASSWORD` in `.env` (the database manager page is off, so plain `localhost:8069` shows "disabled" until the browser remembers the database). API keys in `.env` expire after 89 days (**rotate by ~11 Feb 2027**: empty the four ODOO_*API_KEY lines, run `make odoo-init` and `make odoo-init-test`) |
 | Tools | make 4.4.1, gh 2.103.3 (logged in as mohamedsahadm786; full path `C:\Program Files\GitHub CLI\gh.exe` until a new terminal is opened) |
-| Running containers for this project | postgres, s3, redis were started for the 1.7 tests (stop with `make down` at session end). The dev DB `cashflow` and `cashflow_test` are at migration **0006** (1.7 adds no migration). RustFS bucket `cashflow-test` exists (created by the tests); `cashflow-dev` is created on first use |
+| Running containers for this project | postgres, s3, redis were started for the 1.7/1.8 tests (stop with `make down` at session end). The dev DB `cashflow` and `cashflow_test` are at migration **0006** (1.7 and 1.8 add no migration). RustFS bucket `cashflow-test` exists (created by the tests); `cashflow-dev` is created on first use |
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ⬜ · 1.9 ⬜ · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 🔄 · 1.9 ⬜ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -86,6 +86,12 @@
 1.7 ✅ step 4: unit 430 · integration 122 (bank 11) · mutation 18/18 (parsers 12, ingest 6)
 1.7 ✅ step 5: docs (BLUEPRINT, TOOLS, STRUCTURE, BUILD_LOG #016, INTERVIEW_PREP, proof tracker, lessons 02 + 05c, Doubts 41–42) + exam 1.7
 1.7 ✅ PR #15 → green CI (3 jobs) → merged
+1.8 ✅ steps 1–3: `matching/clean.py`, `subset_sum.py`, `rules.py` (all ✍️, pure); `normalise_name` moved there (+ `trading`)
+1.8 ✅ step 4: `matching/service.py`: facts from the DB, decision stored, `apply_proposal()` (locks in a fixed order, `populate_existing`, 3 invariants)
+1.8 ✅ step 5: `evals/cash/golden.json` (39 lines; double payments labelled) + `run.py` + `evals/baselines/cash.json`; `make eval-cash`
+1.8 ✅ step 6: unit 487 · integration 132 (matching 9: DB = eval on all 39 lines) · mutation 19/19
+1.8 ✅ step 7–8: docs (BLUEPRINT as built, BUILD_LOG #017, INTERVIEW_PREP ×4, proof tracker, STRUCTURE, lesson 05c) + exam 1.8
+1.8 🔄 PR #16 → CI → merge
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
