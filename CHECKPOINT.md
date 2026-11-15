@@ -20,7 +20,7 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.8 cash matching v1 (rules only): **built, PR #16 open** (waiting for green CI, then merge) |
+| **Current phase** | 1.8 cash matching v1 (rules only): **✅ done** (PR #16, merged on green CI) |
 | **Last finished step** | Phase 1.8 built: `matching/clean.py` ✍️ (invoice numbers in every corpus form; payer found in the reference text), `subset_sum.py` ✍️ (2–5 of the oldest 30, pruned DFS), `rules.py` ✍️ (R1–R6 + overpayment, pure), `service.py` (auto-apply ≥ 0.98 / review / `unmatched_cash` task; `apply_proposal()` with locks + the 3 invariants, one `ar.payment.applied` per invoice). `evals/cash/` golden set (39 lines) + runner + baseline: 29 proposals, 0 wrong; at 0.98: 12 auto, recall 0.36, lower-95 0.78 → threshold kept. Unit 487 · integration 132 · mutation 19/19 (BUILD_LOG #017). Exam 1.8 written |
 | **Next step** | Phase **1.9 frontend scaffold** (BUILD_GUIDE): `frontend/` Vite + React 19 + TS + TanStack Router/Query + Tailwind; API client generated from OpenAPI; screens: login, invoice list, **cash review queue** (approve / reject / reassign), tenant switcher (platform admins only). Needs the API endpoints for the queue (`GET /bank-lines?status=review`, `POST /bank-lines/{id}/match`) and approve → `apply_proposal()` wired (1.8 left them as separate calls). **Before starting:** check pinned versions (web search, 14-day rule); Node is a new heavy process: stop Docker except Postgres |
 | **Waiting on** | The user: see the 📌 PINNED list above |
@@ -91,7 +91,7 @@
 1.8 ✅ step 5: `evals/cash/golden.json` (39 lines; double payments labelled) + `run.py` + `evals/baselines/cash.json`; `make eval-cash`
 1.8 ✅ step 6: unit 487 · integration 132 (matching 9: DB = eval on all 39 lines) · mutation 19/19
 1.8 ✅ step 7–8: docs (BLUEPRINT as built, BUILD_LOG #017, INTERVIEW_PREP ×4, proof tracker, STRUCTURE, lesson 05c) + exam 1.8
-1.8 🔄 PR #16 → CI → merge
+1.8 ✅ PR #16 → green CI (3 jobs) → merged
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
