@@ -54,7 +54,7 @@ test:  ## Unit + API tests (no Docker needed)
 	cd backend && uv run pytest -m "not integration and not odoo"
 
 test-int:  ## Tests against the real Compose stack (make up first)
-	cd backend && uv run pytest -m integration
+	cd backend && uv run pytest -m "integration and not odoo"
 
 keys:  ## Create the laptop JWT signing keys in var/keys/ (once; git-ignored)
 	cd backend && uv run python -m cashflow.auth.keys
@@ -123,8 +123,8 @@ erp-up:  ## Start Odoo + its database (stops temporal and s3 to free RAM)
 	$(COMPOSE) stop temporal s3
 	$(ERP) up -d --wait odoo-db odoo
 
-erp-down:
-	$(ERP) stop odoo odoo-db
+erp-down:  ## Stop and remove the Odoo containers (data stays in the volumes)
+	$(ERP) rm --stop --force odoo odoo-db
 
 odoo-init: env  ## Create the demo Odoo database, company, UAE chart, integration user, API keys
 	$(COMPOSE) stop temporal s3

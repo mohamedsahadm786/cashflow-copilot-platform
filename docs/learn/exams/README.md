@@ -11,7 +11,7 @@
 | [1.4a](1.4a_AUTH.md) | Refresh rotation + reuse detection, login limits L1–L3, the permission check | `backend/src/cashflow/auth/service.py`, `auth/login_limits.py`, `auth/permissions.py`, `api/deps.py` | ⬜ not taken | — |
 | [1.4b](1.4b_APPROVALS.md) | The approval algorithm (limits, maker–checker, manual action), idempotency, the token bucket | `backend/src/cashflow/auth/approvals.py`, `api/idempotency.py`, `ratelimit.py` | ⬜ not taken | — |
 | [1.5](1.5_AUDIT_LOG.md) | The hash-chained audit log: append, verify, the append-only trigger | `backend/src/cashflow/audit/log.py`, migration `0005` | ⬜ not taken | — |
-| 1.6 | The idempotent ERP upsert + outbox row | (phase 1.6) | ⏳ | — |
+| [1.6](1.6_ERP_SYNC.md) | The idempotent ERP upsert + outbox row, the crash-safe cursor | `backend/src/cashflow/sync/erp.py` | ⬜ not taken | — |
 | 1.7 | The MT940 parser | (phase 1.7) | ⏳ | — |
 | 1.8 | Cash matching: cleaning, rules R1–R6, subset-sum | (phase 1.8) | ⏳ | — |
 

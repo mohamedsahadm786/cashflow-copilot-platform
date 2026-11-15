@@ -40,7 +40,8 @@ from cashflow.db.enums import AllocationStatus, BankFileFormat, BankLineStatus, 
 
 
 class BankStatement(UuidPk, TenantFk, CreatedAt, Base):
-    """One uploaded bank file. `connection_id` joins in phase 1.6, with `connections`."""
+    """One uploaded bank file; `connection_id` = the bank connection it came from (NULL for a
+    manual upload)."""
 
     __tablename__ = "bank_statements"
     __table_args__ = (
@@ -50,7 +51,14 @@ class BankStatement(UuidPk, TenantFk, CreatedAt, Base):
         CheckConstraint("file_sha256 ~ '^[0-9a-f]{64}$'", name="sha256_format"),
         CheckConstraint("account_iban ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'", name="iban_format"),
         CheckConstraint("line_count >= 0", name="line_count_not_negative"),
+        # NO ACTION: a connection that delivered files can't be deleted; disable it instead.
+        ForeignKeyConstraint(
+            ["tenant_id", "connection_id"], ["connections.tenant_id", "connections.id"]
+        ),
+        Index(None, "tenant_id", "connection_id"),
     )
+
+    connection_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
 
     file_name: Mapped[str] = mapped_column(Text)
     file_sha256: Mapped[str] = mapped_column(Text)

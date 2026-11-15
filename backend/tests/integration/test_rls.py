@@ -26,6 +26,8 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from cashflow.config import MigratorSettings, load_settings
+from cashflow.db import models  # noqa: F401  (registers every table on Base.metadata)
+from cashflow.db.base import Base
 from cashflow.observability import context as log_context
 from cashflow.tenancy.context import tenant_transaction
 from cashflow.tenancy.lookups import list_active_tenants
@@ -262,7 +264,11 @@ async def test_every_tenant_table_has_rls_forced_and_a_policy(
                 )
             )
         ).all()
-    assert len(rows) == 17
+    # Every model with tenant_id, plus tenants: derived, so a new table is checked by itself.
+    expected = {
+        t.name for t in Base.metadata.tables.values() if "tenant_id" in t.c or t.name == "tenants"
+    }
+    assert {r.relname for r in rows} == expected
     unprotected = [r.relname for r in rows if not (r[1] and r[2] and r.has_policy)]
     assert unprotected == [], f"tables without forced RLS + tenant_isolation: {unprotected}"
 

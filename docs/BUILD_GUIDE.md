@@ -245,7 +245,7 @@ Split into two PRs (decided 15 Nov 2026), like 1.4.
 2. Seed Odoo from the repaired corpus (`corpus/odoo_seeds/seed_odoo.py`, updated).
 3. `connectors/base.py` (the Protocols in §15) + `connectors/odoo/` + the contract tests (fake + real).
 
-**1.6b The sync**
+**1.6b The sync** (built 15 Nov 2026, BUILD_LOG #015)
 1. The `connections` table (envelope-encrypted secrets with `LocalKms`, the sync cursor) + `bank_statements.connection_id`.
 2. ✍️ Write the upsert logic (`ON CONFLICT (tenant_id, erp_id) DO UPDATE … WHERE something changed`) + the outbox row in the same transaction.
 3. A plain function `run_erp_sync(tenant)` for now (fetch → upsert customers, contacts, invoices, lines → save the cursor). It becomes the `ErpSync` workflow in 2.3.

@@ -802,3 +802,37 @@ RAM with Odoo up: ~0.4 GB in use (limits 2.1 GB)
 ```
 
 **Interview line:** "The connector speaks Odoo 19's JSON-2 API as a least-privilege integration user and returns our own DTOs, so nothing Odoo-specific leaks into the app. The same contract suite runs against an in-memory fake in CI and against a real Odoo on my laptop. Two things I'm glad I checked: Odoo hides microseconds in its timestamps, which would have broken cursor paging, and a migration's data fix silently did nothing under forced row-level security until a regression test with real rows caught it."
+
+---
+
+## #015 · Phase 1.6b · Connections + the ERP sync · 15 Nov 2026
+
+**What was built:**
+- Migration `0006`: `connections` (forced RLS, envelope-encrypted secret, `cursor jsonb`, status + last error) and `bank_statements.connection_id`.
+- `security/envelope.py`: seal/open with AES-256-GCM, a fresh data key per secret, wrapped by the KMS; both bound to `{tenant_id, kind}`. `LocalKms` from `LOCAL_MASTER_KEY`.
+- `sync/connections.py`: create a connection (sealed), read the secret in memory, open the Odoo connector from a connection row.
+- `sync/erp.py` (✍️): `run_erp_sync(tenant, connection, connector)`: customers + contacts + parent links, invoices + lines, the upsert with `WHERE … IS DISTINCT FROM`, outbox `ar.invoice.synced` only for real changes, the cursor saved per batch, error status, an audit row per changing run.
+- `make erp-down` now removes the Odoo containers (data stays in volumes); the bootstrap prints the login link with `?db=`.
+
+**Problems → cause → fix:**
+1. `make erp-up` failed after a day off: `network … not found`. `make down` had removed the Docker network while the stopped Odoo containers still pointed at it. Fix: recreate (`--force-recreate`, data in volumes); `erp-down` now removes the containers, so it can't happen again.
+2. A test compared `row.t` and got a tuple: in SQLAlchemy 2, `Row.t` is a built-in property. Renamed the column alias.
+3. `Result.tuples()` is deprecated in SQLAlchemy 2.1 → rows unpack directly.
+4. The RLS test had a hard-coded "17 tables" and failed with 18: correct behaviour, but the count is now **derived from the models**, so every future table is checked without editing the test.
+5. **Mutation test: 4 of 6 caught at first, 1 not run** (the formatter had re-wrapped the line). The survivor was the very trap the code comment names: `<>` instead of `IS DISTINCT FROM` lets a value appearing from NULL (a TRN added in the ERP later) look unchanged, so it would never sync. The corpus has no NULL TRNs → a test that adds one. Now 6/6.
+
+**Proof** (15 Nov 2026):
+```
+fake (CI):  first sync   customers 10 created, contacts 25, invoices 100 created, 100 events
+                         invoice lines = corpus lines; 9 paid; totals = corpus total
+            second sync  0 changes, 0 events, outbox still 100, one audit row in total
+            one payment  1 invoice updated, 1 event ("updated", partially_paid), cursor moved
+            crash at 60  50 committed (batch 1 + its cursor); retry: 50 created, 100 total,
+                         100 events, no duplicates
+            unknown customer → status error + last_error; next good run → active
+            secret: not in the row in plain text; opens for its tenant only
+real Odoo 19: 100 invoices synced; second run 0 events
+unit 343 · integration 110 · Odoo 10 · mutation 6/6
+```
+
+**Interview line:** "The sync is idempotent by construction: one upsert per record with `ON CONFLICT … DO UPDATE … WHERE IS DISTINCT FROM`, so an unchanged record isn't written and doesn't emit an event. Each batch commits its rows, events and cursor together, so a crash halfway is finished by the next run with no duplicates; I test exactly that. Mutation testing caught that `<>` would have silently missed values appearing from NULL."

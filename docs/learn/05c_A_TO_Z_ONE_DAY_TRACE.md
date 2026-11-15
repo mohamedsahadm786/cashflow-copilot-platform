@@ -84,8 +84,8 @@ Keep this picture open. Every scene below lights up part of it.
 2. **Temporal** puts a task on the `workflows` task queue.
 3. A **worker pod** (which is always asking Temporal "any work for me?") picks it up and runs the workflow code:
    - **Activity `fetch_odoo_changes`:** reads Zayan's Odoo address and API key from the `connections` table. The key is stored **encrypted** (KMS envelope encryption) and decrypted only in memory. It asks Odoo's API: "invoices changed since 13:45?"
-   - **Activity `upsert_invoices`:** in **one Postgres transaction**: insert/update `invoices`, plus one outbox row `ar.invoice.synced` per invoice. Upsert means "insert if new, update if it exists", keyed on Odoo's invoice ID, so running it twice changes nothing.
-4. In the same transaction, it saves the **sync cursor** ("synced up to 14:00") in Postgres, in `connections.last_synced_at`, and finishes. *(Each scheduled run is a **new** workflow that doesn't remember the previous run, so the cursor must live in Postgres. See doubt 29.)*
+   - **Activity `upsert_invoices`:** in **one Postgres transaction**: insert/update `invoices`, plus one outbox row `ar.invoice.synced` per invoice. Upsert means "insert if new, update if it exists", keyed on Odoo's invoice ID: `INSERT … ON CONFLICT (tenant_id, erp_id) DO UPDATE … WHERE the stored values IS DISTINCT FROM the new ones`. An unchanged invoice matches nothing, so it is not written and **sends no event**: running it twice changes nothing.
+4. In the same transaction as each batch of 50, it saves the **sync cursor** ("synced up to 14:00") in Postgres, in `connections.cursor` (one per entity: customers, invoices); `last_synced_at` is set when the whole run succeeds. A crash loses at most the open batch. *(Each scheduled run is a **new** workflow that doesn't remember the previous run, so the cursor must live in Postgres. See doubt 29.)*
 
 **If Odoo is down:** the activity fails → Temporal **retries** with growing gaps (1 s, 2 s, 4 s… up to a limit) → still down → the workflow fails, an alert fires, and the **next** schedule (15 min later) simply catches up, because it asks "changed since the last **successful** sync".
 
