@@ -20,7 +20,7 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.9 frontend scaffold + cash review queue: **built, PR #18 open** (waiting for green CI, then merge) |
+| **Current phase** | 1.9 frontend scaffold + cash review queue: **✅ done** (PR #18, merged on green CI) |
 | **Last finished step** | Phase 1.9 built: backend `api/cash.py` (invoices, bank lines, line detail, manual match), final approval → `apply_proposal()` in the same transaction, maker-checker for manual matches, `make openapi` (+ staleness test), `make seed-demo`; `frontend/` (Vite 8, React 19, TS 5.9, TanStack Router/Query, Tailwind 4, openapi-fetch): login, review queue, line detail (approve/reject), match by hand, invoices; CI job `frontend`. Live click-through + 7 screenshots (`docs/screenshots/1.9_*`). Frontend 11 tests · unit 489 · integration 143 · mutation 5/5 (BUILD_LOG #018). npm 11.21.1 via `make fe-install` (npm 10 crashes). Platform-admin tenant switcher deliberately not built (needs support grants, M6) |
 | **Next step** | Phase **1.10 Demo 1** (BUILD_GUIDE): a script: reset the DB → `make seed-demo` (or upload a bank file through the UI: needs `POST /bank-statements`, multipart, analyst+) → open the queue → approve one → show the audit entry (an audit screen or `GET /audit`); record 2 minutes; README section; tag `m1-done`. Then the user shares the competition guidelines (M1 complete) |
 | **Waiting on** | The user: see the 📌 PINNED list above |
@@ -49,7 +49,7 @@
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 🔄 · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -95,7 +95,7 @@
 1.9 ✅ backend: `api/cash.py` (4 endpoints), approve → apply in one transaction, maker-checker for manual matches, OpenAPI export + staleness test, `make seed-demo`
 1.9 ✅ frontend: Vite 8 + React 19 + TS 5.9 + TanStack + Tailwind 4, typed client, 5 screens, 11 tests, CI job; npm 11.21.1 (npm 10 crashed: jsdom 30 needs Node 22.22.2)
 1.9 ✅ proof: live click-through (analyst step 1 → controller applies → maker-checker), 7 screenshots; unit 489 · integration 143 · mutation 5/5; docs + BUILD_LOG #018
-1.9 🔄 PR #18 → CI → merge
+1.9 ✅ PR #18 → green CI (4 jobs) → merged
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
