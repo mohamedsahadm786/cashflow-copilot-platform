@@ -130,6 +130,12 @@ Last updated: 10 Nov 2026
 - 15 Nov (late): **Phase 1.6b** (PR #14): `connections` with envelope-encrypted secrets (migration 0006), `run_erp_sync` (upsert with IS DISTINCT FROM, events only for real changes, cursor per batch). Fake + real Odoo: 100 invoices, re-run 0 events, crash at 60 finished by the retry. Mutation caught `<>` vs IS DISTINCT FROM (NULL). Gitleaks blocked a random-looking test key (replaced with an obviously fake one). BUILD_LOG #015. M1: 1.1–1.6 done; 1.7–1.10 left.
 - Next: see CHECKPOINT.md (📌 pinned user tasks + the exact next step: **1.7 bank file parsers**, in a new chat).
 
+### Session 15 Nov 2026 (b): phases 1.7 and 1.8
+- 1.7 bank file parsers merged (PR #15): 13 files → 66 lines (39 payments); corpus MT940 fixed to valid SWIFT; boto3 pinned 1.43.123 (14-day rule).
+- 1.8 cash matching v1, rules only, merged (PR #16): eval 29 proposals / 0 wrong; 12 auto-applied at 0.98; threshold kept (12/12 proves only 0.78). Exams 1.7 and 1.8 written.
+- Decided by the user (16 Nov): auto-apply has **no amount cap** (high confidence → applied whatever the size; below the threshold → the approval limits and the manual ERP task as before); overpayment rule 0.85 and fee tolerance only with a named invoice kept. Recorded in BLUEPRINT §8.4.
+- Next: see CHECKPOINT.md → **1.9 frontend scaffold**, in a new chat.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
