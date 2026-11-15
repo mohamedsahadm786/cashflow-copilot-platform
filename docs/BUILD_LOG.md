@@ -869,3 +869,41 @@ unit 430 · integration 122 · mutation 18/18
 ```
 
 **Interview line:** "A bank file is loaded exactly once, and only if the money adds up. I fingerprint the bytes, refuse anything that doesn't balance before storing it, write the original to S3 first, then the statement, lines and events in one transaction, so a crash leaves nothing a retry would mistake for a duplicate. Hypothesis generates thousands of statements in all three formats to prove the parsers round-trip, and the strict MT940 parser found that our own demo data wasn't valid SWIFT."
+
+---
+
+## #017 · Phase 1.8 · Cash matching v1 (rules only) · 15 Nov 2026
+
+**What was built:**
+- `matching/clean.py` (✍️): invoice numbers in every form the corpus uses (`INV 2026 0073`, `INV-2026-0053/0054`, `INV0094`, …) with whole-token matching; the payer found **in the reference text** (no corpus file has a payer field), spacing ignored, pg_trgm-style similarity ≥ 0.6 = candidate only. `normalise_name` moved here (sync uses it; `trading` is now a legal word, as 8.1 says).
+- `matching/subset_sum.py` (✍️): 2–5 of the payer's oldest 30 open invoices, depth-first on integer fils with two prunes, stops at the second exact group.
+- `matching/rules.py` (✍️): R1–R6 + overpayment as pure functions → `Proposal(confidence, method, allocations, reason)` or `NoMatch(reason, candidates)`.
+- `matching/service.py`: facts from the database, the decision stored (auto-apply ≥ 0.98, else review, else an `unmatched_cash` task), `apply_proposal()` with locks in a fixed order and the three money invariants; one `ar.payment.applied` per invoice; audit rows.
+- `evals/cash/golden.json` (39 lines, each with the reason) + `run.py` (precision, recall and the 95% lower bound per threshold) + `evals/baselines/cash.json`; `make eval-cash`; a unit test fails if the eval gets worse.
+
+**Problems → cause → fix:**
+1. **The corpus has look-alike double payments.** The 0.5b CSV/camt.053 files pay INV-2026-0062 and 0053 in October; the original MT940 files (November) carry credits of exactly those amounts again, and the 8 Nov bulk payment names 0033, already paid on 5 Nov. Not changed: real banks see this too, and a matcher that applies them twice books money that isn't owed. The golden set labels them "nothing" (or only the open invoice), and the eval applies the true allocations line by line, so the traps stay traps.
+2. **No payer field anywhere.** All 39 credits have `payer_name = NULL` (MT940 and the CSV have no field; the camt.053 files carry no `Dbtr`). Without looking in the reference, R1 and R5/R6 could never fire. Fix: the payer is searched in the reference text; "exact" = a name or alias as whole words.
+3. **Stale objects in the session.** The facts are built from invoices read without a lock; `apply_proposal` then re-selects them `FOR UPDATE`, but SQLAlchemy returns the objects already in the session **without refreshing them**, so the invariants could have been checked on old values. Caught in review; every locked read uses `populate_existing`.
+4. **The tenant's pattern without boundaries** read `INV-2026-0042` inside `INV-2026-00421`. Fixed with lookarounds around the tenant's regex; a test pins it.
+5. **Mutation testing: 18/19 at first, 1 not run** (the formatter had joined a line the script searched for). 19/19 caught after fixing the script; no survivors.
+
+**Proof** (15 Nov 2026):
+```
+eval (39 lines: 33 pay invoices, 6 pay nothing)
+  proposals 29, right 29, wrong 0; no proposal 10 (4 misses that need emails or
+  abbreviations: the AI step in 2.4; 6 correct "nothing")
+  threshold  auto  precision  lower-95  recall
+  0.85        29     1.00       0.90     0.88
+  0.95        26     1.00       0.89     0.79
+  0.97        23     1.00       0.88     0.70
+  0.98        12     1.00       0.78     0.36   <- default kept (only R1)
+database      the same decision as the eval on all 39 lines; 12 auto_applied,
+              17 review, 10 unmatched (each a task with its candidates)
+invariants    apply twice / at the same moment → once; unapproved → refused;
+              invoice changed → refused, nothing moved; 1 fils over → refused;
+              overpayment → AED 149,760 left over as a task
+unit 487 · integration 132 · mutation 19/19
+```
+
+**Interview line:** "Rules first because they're free, instant, explainable and repeatable: on our 39 payments they make 29 suggestions with zero wrong ones, and only R1 (number, exact amount and payer) is sure enough to apply alone. I didn't lower the threshold even though every suggestion was right, because 12 out of 12 only proves 78% precision at 95% confidence; proving 99% needs about 300. The money side is locked in a fixed order and idempotent, and I test a double click with two concurrent transactions."

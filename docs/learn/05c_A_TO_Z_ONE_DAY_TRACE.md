@@ -160,20 +160,22 @@ Take line 17: **AED 12,600, reference "INV-2026-0042 ZAYAN"**.
    - an invoice number in the reference? ✅ `INV-2026-0042`
    - amount equals that invoice's open amount? ✅ 12,600.00
    - payer name matches the customer (or a known alias)? ✅
-   - → **confidence 0.99**, method `rule:reference+amount`.
-9. 0.99 ≥ Zayan's **auto-apply threshold** (0.98, set by Zayan; the eval suite proves precision ≥ 99% at that threshold, ADR-010) → **auto-apply**. In **one transaction**:
+   - → rule **R1**: **confidence 0.99**, method `rule:reference+amount+payer`. (Without the payer it would be R2, 0.95, and wait for a human.) MT940 has no payer field, so "payer matches" means the customer's name or alias appears in the reference text itself (built in 1.8, `matching/clean.py`).
+9. 0.99 ≥ Zayan's **auto-apply threshold** (default 0.98; a tenant may raise it; lowering it needs the eval to *prove* precision ≥ 99%, which takes ~300 labelled lines, ADR-010) → **auto-apply**. In **one transaction** (`apply_proposal()`, 1.8):
    ```
-   INSERT payment_allocations (line 17 → INV-0042, 12,600, conf 0.99, method rule, approved_by = 'system:auto')
+   SELECT … FOR UPDATE   (the proposal's rows → the bank line → the invoice: always this order)
+   INSERT payment_allocations (line 17 → INV-0042, 12,600, conf 0.99, R1, status applied, approved_by NULL: the audit row says "system")
    UPDATE invoices SET open_amount = 0, status = 'paid'  WHERE id = INV-0042
+   UPDATE bank_lines SET unapplied_amount = 0, status = 'auto_applied'
    INSERT audit_log (hash-chained per tenant: hash = sha256(previous row's hash + this row as canonical JSON); a trigger refuses edits even by the table owner, and if someone switches it off and edits anyway, the verifier names the exact row)
-   INSERT outbox    (ar.payment.applied, key 'zayan:INV-2026-0042', full payment details)
+   INSERT outbox    (ar.payment.applied, one per invoice, key 'zayan:<invoice id>', full payment details)
    COMMIT
    ```
-   **31 of the 40 lines** go this way.
+   **31 of the 40 lines** go this way (Zayan's references are clean). **Reality check from our own data (1.8):** on the 39 corpus payments the rules make 29 suggestions, all right, but only **12** are R1 and auto-apply; 17 more wait for one click in the review queue, and 10 become tasks (4 need an email or an abbreviation: the AI step; 6 are double payments or not customer money at all).
 
 Now line 23: **AED 78,500, reference just "PAYMENT"**.
 
-10. `rule_match` finds no invoice number. Confidence 0.30 → **not enough**.
+10. `rule_match` finds no invoice number, and no rule fires (rules either fire with their fixed confidence or don't fire at all).
 11. **Activity `find_candidates` (SQL, still no AI):** the payer name looks like Al Noor Medical. Which **combinations** of Al Noor's open invoices add up to 78,500? → `INV-0061 (45,000) + INV-0063 (33,500)` = 78,500 ✅.
 12. **Extra evidence:** yesterday Al Noor emailed a **remittance advice** ("we paid 0061 and 0063"). Scene 2's pipeline already extracted it into `extracted_email_facts`.
 13. **Activity `ai_score`:** `gateway.complete(task="reason", …)` with the candidates and the **validated** email facts (never raw text). The model returns a structured verdict: *"INV-0061 + INV-0063, confidence 0.82, reason: amounts sum exactly; remittance email names both invoices."*
@@ -197,7 +199,7 @@ Now line 23: **AED 78,500, reference just "PAYMENT"**.
 
 **If a worker pod crashes in the middle of line 23:** Temporal notices the task wasn't completed (a timeout), and **another worker** replays the workflow's **history** ("rule_match done → result X; find_candidates done → result Y") and continues from the **next** step. Finished steps are **not** repeated. That's the "durable execution" Temporal sells.
 
-> 🔍 **Drills:** *"Why rules before AI?"* Cheaper, faster, explainable, and 100% repeatable; the AI handles only the ambiguous ~25%. *"How do you pick the threshold?"* From the eval suite: the lowest threshold where auto-apply precision is still ≥ 99% on labelled data. *"What if the same bank file arrives twice?"* SHA-256 unique constraint + workflow ID. *"Why one workflow per line?"* Each line fails, retries and waits for approval **independently**; one bad line can't block the other 39.
+> 🔍 **Drills:** *"Why rules before AI?"* Cheaper, faster, explainable, and 100% repeatable; the AI handles only the ambiguous ~25%. *"How do you pick the threshold?"* From the eval suite: the lowest threshold where auto-apply precision is still ≥ 99% on labelled data, judged by the **95% lower bound**, not the raw rate: 12/12 right only proves 0.78 (0.05^(1/12)); 0.99 needs ~300 right in a row. *"What if the same bank file arrives twice?"* SHA-256 unique constraint + workflow ID. *"Why one workflow per line?"* Each line fails, retries and waits for approval **independently**; one bad line can't block the other 39.
 
 ### Scene 5: Monday 02:15: the dispute investigation runs (`DisputeTriage`)
 

@@ -49,24 +49,12 @@ from cashflow.db.enums import ActorType, ConnectionStatus, ContactRole, ContactS
 from cashflow.db.models.customers import Contact, Customer, Invoice, InvoiceLine
 from cashflow.db.models.integrations import Connection
 from cashflow.events.outbox import add_event
+from cashflow.matching.clean import normalise_name
 from cashflow.tenancy.context import tenant_transaction
 
 log = logging.getLogger(__name__)
 
 BATCH = 50
-
-_LEGAL_WORDS = frozenset(
-    {"llc", "l", "c", "fze", "fzco", "fzc", "fz", "co", "ltd", "limited", "est", "pjsc", "psc"}
-)
-
-
-def normalise_name(name: str) -> str:
-    """For matching bank payer names later (1.8): "Al Noor Medical Supplies L.L.C." →
-    "al noor medical supplies". Lower case, `&` → `and`, punctuation out, legal-form words
-    (LLC, FZE, Est, ...) out, single spaces."""
-    words = re.sub(r"[^\w]+", " ", name.casefold().replace("&", " and ")).split()
-    kept = [w for w in words if w not in _LEGAL_WORDS]
-    return " ".join(kept or words)
 
 
 def contact_role(title: str | None) -> ContactRole:
