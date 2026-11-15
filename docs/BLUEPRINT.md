@@ -625,6 +625,13 @@ on error: retry 3× with backoff → DLQ / dead
 | `GET /healthz` | public | Process alive |
 | `GET /readyz` | public | Postgres and Redis reachable (2 s timeout each; 503 problem+json names the failing check). Temporal joins in 2.3 and Kafka in 7.x, when the API starts using them |
 
+**As built in 1.9** (`api/cash.py`, `api/approvals.py`, `matching/service.py`, `frontend/`):
+- **`GET /invoices`** (`status`, `customer_id`, keyset `after` = the last number, `limit` ≤ 200), **`GET /bank-lines`** (credit lines, oldest first; `status=review` is the queue; `after` = `{value_date}_{id}`), **`GET /bank-lines/{id}`** (the line, its current proposal = the one waiting, else the latest; every proposal newest first; its `unmatched_cash` tasks with candidates). Another tenant's line is a plain 404. Amounts are 2-decimal strings.
+- **A final approval applies the money in the same transaction** (`POST /proposals/{id}/approve` → `apply_proposal()`; the response carries `applied: {total, unapplied_left, task_id}`). If the money can't move (`invoice-changed`, `over-allocated`), the approval is rolled back too and the proposal still waits. From 2.3 the `CashApplication` workflow does the apply on the approval signal.
+- **`POST /bank-lines/{id}/match`** (analyst, controller; `Idempotency-Key`): a person's own match ("reassign") for a line in `review` or `unmatched`: each invoice once, each ≤ its open amount on an open invoice, the total ≤ what is left of the payment (422 otherwise; 409 for a line in another status). Any proposal still waiting is `superseded`; the new one is `method = manual`, confidence 1.000, `pending_review`, `citations = [{kind: manual, by: user}]`; the line's open unmatched task is done; audit `payment_proposal.proposed` by the user. **Maker-checker:** the person who made it can't approve it (403 `maker-checker`) but may reject (withdraw) it; the normal limits apply.
+- **OpenAPI → the frontend:** `make openapi` writes `frontend/src/api/openapi.json` (built with throwaway settings, no services) and regenerates `schema.ts`. A backend test fails if the committed file is stale; CI regenerates `schema.ts` and fails on a diff. Every `/api/v1` route documents its 200 schema.
+- **Not built (by design):** the platform-admin tenant switcher. Platform users (`platform_users`) and their login come with support grants (M6); a platform admin may read tenant data only with a grant (12.4), so a switcher before that would be the wrong design.
+
 ### 11.3 Idempotency-Key, step by step
 1. The app creates a random key per user action (one click = one key; a retry reuses it).
 2. The API looks up `(tenant, user, key)` in `idempotency_keys`:

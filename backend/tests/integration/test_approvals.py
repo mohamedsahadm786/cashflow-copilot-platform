@@ -223,7 +223,9 @@ async def test_exactly_the_limit_is_one_final_approval(shop: Shop) -> None:
     assert r.status_code == 200, r.text
     body = r.json()
     assert (body["outcome"], body["step"], body["is_final"]) == ("approved", 1, True)
-    assert await shop.status(p) == ["approved"]
+    # A final approval moves the money in the same transaction (1.9).
+    assert await shop.status(p) == ["applied"]
+    assert body["applied"] == {"total": "25000.00", "unapplied_left": "0.00", "task_id": None}
     (row,) = await shop.rows(
         "SELECT DISTINCT approved_by FROM payment_allocations WHERE proposal_id = :p", p=p
     )
@@ -263,7 +265,8 @@ async def test_al_noor_78500_two_steps_two_people(shop: Shop) -> None:
         2,
         True,
     )
-    assert await shop.status(p) == ["approved"]  # both invoices' rows moved together
+    assert await shop.status(p) == ["applied"]  # both invoices' rows moved together
+    assert step2.json()["applied"]["total"] == "78500.00"
     decisions = await shop.rows(
         "SELECT user_id, role, step, is_final, amount FROM approvals"
         " WHERE subject_id = :p ORDER BY step",
@@ -280,6 +283,7 @@ async def test_al_noor_78500_two_steps_two_people(shop: Shop) -> None:
     assert [(t["action"], t["actor_id"]) for t in trail] == [
         ("payment_proposal.approved_step1", shop.users["priya"]),
         ("payment_proposal.approved", shop.users["omar"]),
+        ("payment_proposal.applied", shop.users["omar"]),  # the money moved with it (1.9)
     ]
     (row,) = await shop.rows(
         "SELECT DISTINCT approved_by FROM payment_allocations WHERE proposal_id = :p", p=p

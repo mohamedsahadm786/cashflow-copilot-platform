@@ -44,7 +44,8 @@ CRM_ERP_Application/
 │   │   ├── einvoice/            ← PINT AE (UBL XML) parser, MLS status, mock ASP client
 │   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines; ingest.py (S3 + rows + events)
 │   │   ├── storage/             ← ObjectStore: S3 / RustFS via boto3 (+ an in-memory store for tests)
-│   │   ├── matching/            ← cash matching: clean.py, rules.py (R1–R6), subset_sum.py, service.py (apply)
+│   │   ├── matching/            ← cash matching: clean.py, rules.py (R1–R6), subset_sum.py, service.py (apply, manual match)
+│   │   ├── demo/                ← seed.py: the Rimalcrest demo tenant (`make seed-demo`)
 │   │   ├── disputes/            ← quarantined extractor, dispute agent (LangGraph)
 │   │   ├── collections/         ← tone policy, drafting, bilingual templates
 │   │   ├── retrieval/           ← PageIndex, hybrid search, embeddings
@@ -58,7 +59,7 @@ CRM_ERP_Application/
 │
 │   (docs/learn/exams/ holds the closed-book exams for the ✍️ core pieces; answers go in exams/attempts/)
 │
-├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind
+├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind (1.9): src/api (client + generated schema.ts from openapi.json), src/pages (login, queue, line detail, reassign, invoices), src/test
 │   └── src/ (routes/, components/, api/ generated client, hooks/)
 │
 ├── evals/                       ← golden sets + harness: cash/ (1.8: golden.json + run.py), disputes/, dunning/, retrieval/, redteam/ (promptfoo); baselines/

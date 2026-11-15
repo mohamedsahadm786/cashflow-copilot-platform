@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: help install hooks lint format typecheck test eval-cash test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: help install hooks lint format typecheck test seed-demo openapi fe-install fe-check web eval-cash test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -19,6 +19,9 @@ help:  ## List the available commands
 	@echo "corpus-check  validate the demo data + mypy + tests for the corpus tools"
 	@echo "corpus-repair Rename + re-date the demo corpus and rebuild master_data.json"
 	@echo "check      lint + typecheck + test + corpus-check (what CI runs)"
+	@echo "seed-demo  Load the Rimalcrest demo tenant: users, ERP, 13 bank files, matched"
+	@echo "openapi    Export the OpenAPI file and regenerate the frontend client types"
+	@echo "fe-install / fe-check / web   Frontend: install, check (what CI runs), dev server"
 	@echo "eval-cash  Cash matching eval vs evals/cash/golden.json (w=1 saves the baseline)"
 	@echo "test-int   Integration tests against the Docker stack (make up first)"
 	@echo "api        Run the API on http://localhost:8000 (make up first)"
@@ -53,6 +56,22 @@ typecheck:
 
 test:  ## Unit + API tests (no Docker needed)
 	cd backend && uv run pytest -m "not integration and not odoo"
+
+seed-demo:  ## Load the Rimalcrest demo tenant (Postgres + RustFS up; p=... sets the password)
+	cd backend && uv run python -m cashflow.demo.seed $(if $(p),--password '$(p)',)
+
+openapi:  ## Export the API's OpenAPI file and regenerate the frontend's typed client
+	cd backend && uv run python -m cashflow.api.openapi_export
+	cd frontend && npm run gen:api
+
+fe-install:  ## Frontend dependencies, exactly as package-lock.json says (npm 11: npm 10 crashes on this tree)
+	cd frontend && npx -y npm@11.21.1 ci --no-fund
+
+fe-check:  ## Frontend: types, lint, format, component tests, production build
+	cd frontend && npm run typecheck && npm run lint && npm run format:check && npm test && npx vite build
+
+web:  ## Frontend dev server on http://localhost:5173 (make api in another terminal)
+	cd frontend && npx vite
 
 eval-cash:  ## Cash matching eval: precision/recall per threshold (w=1 saves the baseline)
 	cd backend && uv run python ../evals/cash/run.py $(if $(w),--write,)

@@ -117,6 +117,9 @@ class Locked:
     status: str
     amount: Decimal | None
     invoice_ids: Sequence[uuid.UUID] = ()
+    # The person who made the suggestion, when a human made it (a manual match, 1.9).
+    # None = the system/AI made it, and one human approval is a valid check (rule 2).
+    maker: uuid.UUID | None = None
 
 
 class Subject(Protocol):
@@ -160,10 +163,12 @@ class PaymentProposal:
             raise ApprovalError(
                 "inconsistent-subject", "The proposal's rows disagree on their status", 409
             )
+        makers = {c.get("by") for c in rows[0].citations if c.get("kind") == "manual"}
         return Locked(
             status=statuses.pop(),
             amount=sum((r.amount for r in rows), Decimal("0")),
             invoice_ids=[r.invoice_id for r in rows],
+            maker=uuid.UUID(makers.pop()) if makers else None,
         )
 
     async def set_status(
@@ -340,6 +345,13 @@ async def approve(
     comment: str | None = None,
 ) -> Result:
     subject, locked, limit, _ = await _prepare(s, who, subject_type, subject_id)
+    if locked.maker == who.user_id:  # a person can't check their own manual match
+        raise ApprovalError(
+            "maker-checker",
+            "A second person must approve this",
+            403,
+            detail="You made this match yourself.",
+        )
     amount = locked.amount
     step = 2 if locked.status == AWAITING else 1
 
@@ -408,6 +420,7 @@ async def reject(
     """Rejecting moves no money, so anyone with a limit for the action may reject at step 1.
     At step 2 only someone whose limit covers the amount may: the item is waiting for them."""
     subject, locked, limit, _ = await _prepare(s, who, subject_type, subject_id)
+    # No maker check here: rejecting moves no money, so the maker may withdraw their own match.
     amount = locked.amount
     if (
         locked.status == AWAITING

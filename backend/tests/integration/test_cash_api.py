@@ -1,0 +1,282 @@
+"""The cash review queue over HTTP (BLUEPRINT 11.2; BUILD_GUIDE 1.9 step 3's backend).
+
+The same world as test_cash_matching (corpus ERP synced, 13 bank files loaded, matched):
+12 auto-applied, 17 waiting for review, 10 unmatched. Then what the screens do: list,
+open a line, approve (which applies the money), match by hand (a second person approves).
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import AsyncIterator
+from decimal import Decimal
+from typing import Any
+
+import httpx2
+import pytest
+from redis.asyncio import Redis
+from sqlalchemy import text
+
+from cashflow.db.enums import Role
+from cashflow.matching.service import match_new_lines
+from tests.integration.helpers import (
+    REDIS_TEST_URL,
+    bearer,
+    client,
+    drop_tenant,
+    migrate_test_db,
+    running_app,
+)
+from tests.integration.test_cash_matching import (
+    AL_NOOR_BULK,
+    ONLY_PAYMENT,
+    TABLES,
+    World,
+    _build,
+)
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _migrated() -> None:
+    migrate_test_db()
+
+
+@pytest.fixture
+async def world() -> AsyncIterator[World]:
+    r = Redis.from_url(REDIS_TEST_URL)
+    await r.flushdb()
+    async with running_app() as app:
+        w = await _build(app)
+        await match_new_lines(app.state.sessionmaker, w.tenant_id)
+        yield w
+        await drop_tenant(app, w.tenant_id, ("idempotency_keys", *TABLES))
+    await r.flushdb()
+    await r.aclose()
+
+
+def _auth(w: World, role: Role) -> dict[str, str]:
+    return bearer(w.app, w.users[role], w.tenant_id, role)
+
+
+async def _get(w: World, path: str, role: Role = Role.ANALYST) -> Any:
+    async with client(w.app) as c:
+        r = await c.get(path, headers=_auth(w, role))
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def _post(
+    w: World, path: str, role: Role, body: dict[str, Any] | None = None, key: str | None = None
+) -> httpx2.Response:
+    headers = _auth(w, role) | {"Idempotency-Key": key or uuid.uuid4().hex}
+    async with client(w.app) as c:
+        return await c.post(path, headers=headers, json=body)
+
+
+def _problem(r: httpx2.Response, status: int, slug: str) -> None:
+    assert r.status_code == status, r.text
+    assert r.json()["type"] == f"https://cashflow.ae/errors/{slug}", r.text
+
+
+# ================================================================== reading
+
+
+async def test_invoice_list_pages_through_all_100(world: World) -> None:
+    seen: list[str] = []
+    after: str | None = None
+    while True:
+        page = await _get(world, "/api/v1/invoices?limit=30" + (f"&after={after}" if after else ""))
+        seen += [i["number"] for i in page["items"]]
+        after = page["next_after"]
+        if after is None:
+            break
+    assert len(seen) == len(set(seen)) == 100
+    assert seen == sorted(seen)
+    paid = await _get(world, "/api/v1/invoices?status=paid&limit=200")
+    # 9 paid in the ERP + 12 paid by the auto-applied R1 payments
+    assert len(paid["items"]) == 21
+    first = paid["items"][0]
+    assert set(first) >= {"customer_name", "open_amount", "total_amount", "due_date"}
+    assert first["open_amount"] == "0.00"
+
+
+async def test_the_review_queue(world: World) -> None:
+    queue = await _get(world, "/api/v1/bank-lines?status=review&limit=200")
+    assert len(queue["items"]) == 17
+    assert queue["next_after"] is None
+    for line in queue["items"]:
+        p = line["proposal"]
+        assert p["status"] == "pending_review"
+        assert Decimal(p["total"]) <= Decimal(line["amount"])
+        assert p["allocations"] and p["reason"]
+    dates = [line["value_date"] for line in queue["items"]]
+    assert dates == sorted(dates)  # oldest first
+
+    page = await _get(world, "/api/v1/bank-lines?limit=20")  # every payment, 2 pages
+    rest = await _get(world, f"/api/v1/bank-lines?limit=20&after={page['next_after']}")
+    ids = [x["id"] for x in page["items"] + rest["items"]]
+    assert len(ids) == len(set(ids)) == 39
+
+
+async def test_a_line_shows_its_task_and_candidates(world: World) -> None:
+    line = await world.line(ONLY_PAYMENT)
+    detail = await _get(world, f"/api/v1/bank-lines/{line.id}")
+    assert (detail["status"], detail["reference_text"], detail["proposal"]) == (
+        "unmatched",
+        "PAYMENT",
+        None,
+    )
+    (task,) = detail["tasks"]
+    assert [c["number"] for c in task["candidates"]] == ["INV-2026-0088"]
+
+
+async def test_another_tenants_line_is_not_found(world: World) -> None:
+    line = await world.line(AL_NOOR_BULK)
+    stranger = bearer(world.app, uuid.uuid4(), uuid.uuid4(), Role.CONTROLLER)
+    async with client(world.app) as c:
+        r = await c.get(f"/api/v1/bank-lines/{line.id}", headers=stranger)
+    _problem(r, 404, "not-found")
+
+
+# ================================================================== deciding
+
+
+async def test_approving_from_the_queue_applies_the_money(world: World) -> None:
+    pid = await world.proposal(AL_NOOR_BULK)
+    r = await _post(world, f"/api/v1/proposals/{pid}/approve", Role.CONTROLLER)
+    assert r.status_code == 200, r.text
+    assert r.json()["outcome"] == "approved"
+    assert r.json()["applied"]["total"] == "89950.00"
+    assert (await world.invoice("INV-2026-0081")).status == "paid"
+    assert (await world.line(AL_NOOR_BULK)).status == "applied"
+    queue = await _get(world, "/api/v1/bank-lines?status=review&limit=200")
+    assert len(queue["items"]) == 16
+
+
+async def test_an_approval_that_cant_move_the_money_is_rolled_back(world: World) -> None:
+    pid = await world.proposal(AL_NOOR_BULK)
+    async with world.tx() as s:  # the ERP took a payment on 0082 meanwhile
+        await s.execute(
+            text(
+                "UPDATE invoices SET open_amount = 100, status = 'partially_paid'"
+                " WHERE number = 'INV-2026-0082'"
+            )
+        )
+    r = await _post(world, f"/api/v1/proposals/{pid}/approve", Role.CONTROLLER)
+    _problem(r, 409, "invoice-changed")
+    # The approval didn't stick either: the proposal still waits for a decision.
+    assert (
+        await world.scalar(
+            "SELECT DISTINCT status FROM payment_allocations WHERE proposal_id = :p", p=pid
+        )
+        == "pending_review"
+    )
+    assert await world.scalar("SELECT count(*) FROM approvals") == 0
+
+
+async def test_a_manual_match_needs_a_second_person(world: World) -> None:
+    line = await world.line(ONLY_PAYMENT)
+    inv = await world.scalar("SELECT id FROM invoices WHERE number = 'INV-2026-0088'")
+    body = {
+        "allocations": [{"invoice_id": str(inv), "amount": "83100.00"}],
+        "comment": "Arabic email from Oasis says this is 0088",
+    }
+    r = await _post(world, f"/api/v1/bank-lines/{line.id}/match", Role.ANALYST, body)
+    assert r.status_code == 200, r.text
+    pid = r.json()["proposal_id"]
+    assert (await world.line(ONLY_PAYMENT)).status == "review"
+    assert (
+        await world.scalar(
+            "SELECT status FROM ar_tasks WHERE details->>'bank_line_id' = :l", l=str(line.id)
+        )
+        == "done"
+    )
+
+    mine = await _post(world, f"/api/v1/proposals/{pid}/approve", Role.ANALYST)
+    _problem(mine, 403, "maker-checker")  # the analyst made it: can't also approve it
+
+    ok = await _post(world, f"/api/v1/proposals/{pid}/approve", Role.CONTROLLER)
+    assert ok.status_code == 200, ok.text
+    assert (await world.invoice("INV-2026-0088")).status == "paid"
+    assert (await world.line(ONLY_PAYMENT)).status == "applied"
+    trail = await world.scalar(
+        "SELECT string_agg(action, ',' ORDER BY seq) FROM audit_log WHERE subject_id = :p", p=pid
+    )
+    assert trail == "payment_proposal.proposed,payment_proposal.approved,payment_proposal.applied"
+
+
+async def test_a_manual_match_replaces_the_waiting_suggestion(world: World) -> None:
+    line = await world.line(AL_NOOR_BULK)
+    old = await world.proposal(AL_NOOR_BULK)
+    inv = await world.scalar("SELECT id FROM invoices WHERE number = 'INV-2026-0081'")
+    body = {"allocations": [{"invoice_id": str(inv), "amount": "36680.00"}]}
+    r = await _post(world, f"/api/v1/bank-lines/{line.id}/match", Role.ANALYST, body)
+    assert r.status_code == 200, r.text
+    assert (
+        await world.scalar(
+            "SELECT DISTINCT status FROM payment_allocations WHERE proposal_id = :p", p=old
+        )
+        == "superseded"
+    )
+    detail = await _get(world, f"/api/v1/bank-lines/{line.id}")
+    assert detail["proposal"]["method"] == "manual"
+    assert [p["status"] for p in detail["proposals"]] == ["pending_review", "superseded"]
+
+
+async def test_bad_manual_matches_are_refused(world: World) -> None:
+    line = await world.line(ONLY_PAYMENT)
+    inv = await world.scalar("SELECT id FROM invoices WHERE number = 'INV-2026-0088'")
+    path = f"/api/v1/bank-lines/{line.id}/match"
+
+    too_much = {"allocations": [{"invoice_id": str(inv), "amount": "83100.01"}]}
+    _problem(await _post(world, path, Role.ANALYST, too_much), 422, "over-allocated")
+
+    paid = await world.scalar("SELECT id FROM invoices WHERE number = 'INV-2026-0008'")
+    on_paid = {"allocations": [{"invoice_id": str(paid), "amount": "1.00"}]}
+    _problem(await _post(world, path, Role.ANALYST, on_paid), 422, "invoice-not-open")
+
+    auto = await world.scalar(
+        "SELECT id FROM bank_lines WHERE status = 'auto_applied' ORDER BY id LIMIT 1"
+    )
+    ok_body = {"allocations": [{"invoice_id": str(inv), "amount": "1.00"}]}
+    _problem(
+        await _post(world, f"/api/v1/bank-lines/{auto}/match", Role.ANALYST, ok_body),
+        409,
+        "not-matchable",
+    )
+
+    async with client(world.app) as c:  # no Idempotency-Key
+        r = await c.post(path, headers=_auth(world, Role.ANALYST), json=ok_body)
+    _problem(r, 400, "idempotency-key-required")
+
+
+async def test_a_double_click_matches_once(world: World) -> None:
+    line = await world.line(ONLY_PAYMENT)
+    inv = await world.scalar("SELECT id FROM invoices WHERE number = 'INV-2026-0088'")
+    body = {"allocations": [{"invoice_id": str(inv), "amount": "83100.00"}]}
+    first = await _post(world, f"/api/v1/bank-lines/{line.id}/match", Role.ANALYST, body, "k1")
+    again = await _post(world, f"/api/v1/bank-lines/{line.id}/match", Role.ANALYST, body, "k1")
+    assert first.json() == again.json()
+    assert again.headers["Idempotent-Replayed"] == "true"
+    assert (
+        await world.scalar(
+            "SELECT count(DISTINCT proposal_id) FROM payment_allocations WHERE bank_line_id = :l",
+            l=line.id,
+        )
+        == 1
+    )
+
+
+async def test_the_maker_may_withdraw_their_own_match(world: World) -> None:
+    line = await world.line(ONLY_PAYMENT)
+    inv = await world.scalar("SELECT id FROM invoices WHERE number = 'INV-2026-0088'")
+    body = {"allocations": [{"invoice_id": str(inv), "amount": "83100.00"}]}
+    r = await _post(world, f"/api/v1/bank-lines/{line.id}/match", Role.ANALYST, body)
+    pid = r.json()["proposal_id"]
+    # Rejecting moves no money: the person who made the match may take it back.
+    back = await _post(world, f"/api/v1/proposals/{pid}/reject", Role.ANALYST)
+    assert back.status_code == 200, back.text
+    assert back.json()["outcome"] == "rejected"
+    assert (await world.invoice("INV-2026-0088")).status == "open"

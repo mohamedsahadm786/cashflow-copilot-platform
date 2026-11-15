@@ -1,0 +1,142 @@
+"""Load the demo tenant: Rimalcrest, its people, the corpus ERP, the 13 bank files, matched.
+
+    make seed-demo                       (Postgres + RustFS up; prints the demo password)
+    uv run python -m cashflow.demo.seed --password '…'
+
+What it does, in order (each step is the real code path, not a shortcut):
+1. the tenant `rimalcrest` with the default approval limits (§5.1);
+2. five people, one password for all (given, or a random one printed once):
+   priya (analyst), noura (analyst), omar (controller), sara (controller), admin (tenant_admin);
+3. an Odoo connection (envelope-encrypted) and `run_erp_sync` against the corpus fake ERP:
+   10 customers, 100 invoices; then the customers' aliases from `master_data.json` (the AR
+   team keeps them, the ERP doesn't);
+4. `ingest_bank_file` for the 13 corpus files (originals into RustFS);
+5. `match_new_lines`: 12 auto-applied, 17 for review, 10 tasks.
+
+It never changes an existing tenant: if `rimalcrest` is there it says so and stops. To start
+again: `make db-downgrade db-upgrade` (empties the dev database), then seed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import secrets
+import sys
+import uuid
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from cashflow.auth.approvals import seed_default_limits
+from cashflow.auth.passwords import hash_password
+from cashflow.bankfiles.ingest import ingest_bank_file
+from cashflow.config import REPO_ROOT, load_settings
+from cashflow.connectors.fake import FakeErpConnector
+from cashflow.db.enums import ActorType, BankLineStatus, ConnectionKind, Role
+from cashflow.matching.service import match_new_lines
+from cashflow.security.envelope import kms_from_settings
+from cashflow.storage.objects import object_store_from_settings
+from cashflow.sync.connections import create_connection
+from cashflow.sync.erp import run_erp_sync
+from cashflow.tenancy.context import tenant_transaction
+from cashflow.tenancy.lookups import list_active_tenants
+
+CORPUS = REPO_ROOT / "corpus"
+PEOPLE = (
+    ("priya", "Priya Nair", Role.ANALYST),
+    ("noura", "Noura Al Mansoori", Role.ANALYST),
+    ("omar", "Omar Haddad", Role.CONTROLLER),
+    ("sara", "Sara Khan", Role.CONTROLLER),
+    ("admin", "Rimalcrest Admin", Role.TENANT_ADMIN),
+)
+
+
+async def seed(password: str) -> int:
+    settings = load_settings()
+    master = json.loads((CORPUS / "master_data.json").read_text(encoding="utf-8"))
+    slug, name = master["tenant"]["slug"], master["tenant"]["name"]
+    domain = master["tenant"]["ar_mailbox"].split("@", 1)[1]
+    engine = create_async_engine(settings.database_url.get_secret_value())
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        if any(t.slug == slug for t in await list_active_tenants(sessions)):
+            print(f"tenant {slug!r} already exists: nothing changed")
+            return 0
+        tid = uuid.uuid4()
+        async with tenant_transaction(sessions, tid) as s:
+            await s.execute(
+                text("INSERT INTO tenants (id, slug, name) VALUES (:i, :s, :n)"),
+                {"i": tid, "s": slug, "n": name},
+            )
+            hashed = hash_password(password)
+            for login, display, role in PEOPLE:
+                await s.execute(
+                    text(
+                        "INSERT INTO users (tenant_id, email, display_name, role, password_hash)"
+                        " VALUES (:t, :e, :d, :r, :h)"
+                    ),
+                    {
+                        "t": tid,
+                        "e": f"{login}@{domain}",
+                        "d": display,
+                        "r": role.value,
+                        "h": hashed,
+                    },
+                )
+            await seed_default_limits(s, tid)
+            conn = await create_connection(
+                s,
+                kms_from_settings(settings),
+                tenant_id=tid,
+                kind=ConnectionKind.ODOO,
+                display_name="Rimalcrest Odoo (demo)",
+                config={"url": "fake://corpus", "database": "rimalcrest"},
+                secret=secrets.token_urlsafe(16),
+            )
+        sync = await run_erp_sync(sessions, tid, conn.id, FakeErpConnector())
+        print(f"erp sync: {sync}")
+        async with tenant_transaction(sessions, tid) as s:
+            for c in master["customers"]:
+                await s.execute(
+                    text("UPDATE customers SET aliases = :a WHERE name = :n"),
+                    {"a": c["aliases"], "n": c["name"]},
+                )
+
+        store = object_store_from_settings(settings)
+        await store.ensure_bucket()
+        for path in sorted((CORPUS / "bank_statements").iterdir()):
+            result = await ingest_bank_file(
+                sessions,
+                store,
+                tenant_id=tid,
+                file_name=path.name,
+                data=path.read_bytes(),
+                actor_type=ActorType.SYSTEM,
+                actor_id=None,
+            )
+            print(
+                f"bank file {path.name}: {result.line_count} lines, {result.credit_count} credits"
+            )
+
+        outcomes = await match_new_lines(sessions, tid)
+        counts = {s.value: sum(o.status is s for o in outcomes) for s in BankLineStatus}
+        print("matching:", {k: v for k, v in counts.items() if v})
+        print(f"\nlog in at http://localhost:5173 - tenant {slug} - password: {password}")
+        for login, _, role in PEOPLE:
+            print(f"  {login}@{domain:<24} {role.value}")
+        return 0
+    finally:
+        await engine.dispose()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Load the Rimalcrest demo tenant")
+    parser.add_argument("--password", help="the demo users' password (default: a random one)")
+    args = parser.parse_args()
+    return asyncio.run(seed(args.password or secrets.token_urlsafe(12)))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

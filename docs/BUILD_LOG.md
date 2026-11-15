@@ -907,3 +907,35 @@ unit 487 · integration 132 · mutation 19/19
 ```
 
 **Interview line:** "Rules first because they're free, instant, explainable and repeatable: on our 39 payments they make 29 suggestions with zero wrong ones, and only R1 (number, exact amount and payer) is sure enough to apply alone. I didn't lower the threshold even though every suggestion was right, because 12 out of 12 only proves 78% precision at 95% confidence; proving 99% needs about 300. The money side is locked in a fixed order and idempotent, and I test a double click with two concurrent transactions."
+
+---
+
+## #018 · Phase 1.9 · Frontend scaffold + the cash review queue · 16 Nov 2026
+
+**What was built:**
+- Backend for the screens: `api/cash.py` (invoices, bank lines, line detail, manual match), approve → apply in one transaction, maker-checker for manual matches, `api/openapi_export.py` (`make openapi`), `demo/seed.py` (`make seed-demo`: tenant, 5 people, ERP sync, 13 files, matching).
+- `frontend/`: Vite 8 + React 19 + TypeScript 5.9 + TanStack Router/Query + Tailwind 4; typed client from OpenAPI (openapi-typescript + openapi-fetch); access token in memory only, refresh cookie via the same-origin proxy, one shared refresh on a 401; screens: login, review queue (tabs), line detail (approve / reject, outcome messages), match by hand, invoices (filter + load more).
+- CI job `frontend` (setup-node pinned by SHA): install from the lockfile with npm 11.21.1, generated types must match, types, ESLint (strict type-checked), Prettier, Vitest, production build.
+
+**Problems → cause → fix:**
+1. **`npm install` crashed** with `Cannot read properties of null (reading 'edgesOut')` (npm 10.9.3). Splitting the install showed `jsdom@30` and `vitest`; npm 11 then printed the real cause: **jsdom 30 needs Node ≥ 22.22.2**, the laptop has 22.19.0. npm 10's resolver crashes instead of saying so. Fix: jsdom 29.1.1, and npm 11.21.1 (via `npx`) for installs locally and in CI (`make fe-install`). Lesson: when a tool crashes inside itself, try the next major version of the tool before guessing at your own inputs.
+2. **TypeScript 7 (and 6) don't fit yet:** typescript-eslint 8.72 needs < 6.1 and openapi-typescript ^5. Pinned 5.9.3.
+3. **openapi-fetch with `baseUrl: "/"` fails under Vitest** (Node's `Request` has no page to resolve a relative URL against). Fix: the page's origin as base URL.
+4. **Two UI bugs found by clicking through in a real browser,** not by the unit tests: the previous payment's "Approved and applied" message stayed on screen after switching payments (the panel kept its state: now keyed by line id), and "AED 0.00 not yet applied" on a fully applied line.
+5. **A stopped dev server kept running:** stopping the background `npx vite` left its `node` child alive, which locked a native file and broke `npm ci` (EPERM). Found with the process list; stopped by PID.
+6. **My maker-checker edit also landed in `reject()`** (a text replace that matched twice). Rejecting moves no money, so the maker may withdraw their own match: removed there, with a test.
+7. **Mutation testing: 5/5** (maker check, approve-applies, manual over-allocation, superseding, reading the maker).
+
+**Proof** (16 Nov 2026):
+```
+live (seed-demo → API → dev server → Playwright, screenshots in docs/screenshots/1.9_*):
+  Priya (analyst, limit 25,000) approves AED 89,950  → "Step 1 recorded, a controller must…"
+  page reload                                         → still signed in (refresh cookie)
+  Omar (controller) approves                          → "Approved and applied", both invoices 0.00 open
+  Omar matches "PAYMENT" 83,100 to INV-2026-0088      → saved for approval
+  Omar approves his own match                         → "A second person must approve this"
+frontend   11 component tests · strict ESLint · tsc · build 113 kB gzip · npm audit (runtime) 0
+backend    unit 489 · integration 143 (cash API 11) · mutation 5/5
+```
+
+**Interview line:** "The review queue is a thin client on a typed contract: the TypeScript types are generated from the FastAPI OpenAPI file, and CI fails if they drift. The access token lives only in memory, the refresh token in an HttpOnly cookie, and concurrent 401s share one refresh, because two refreshes with the same cookie would trip our own token-theft detection. Approving moves the money in the same transaction as the approval, so there's never an approved-but-not-applied state, and a person can't approve a match they made themselves."

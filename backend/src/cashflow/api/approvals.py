@@ -1,6 +1,7 @@
 """Approval endpoints and the approval-limits settings (docs/BLUEPRINT.md sections 7, 11).
 
-POST /api/v1/proposals/{id}/approve   Idempotency-Key required; the section 7 algorithm
+POST /api/v1/proposals/{id}/approve   Idempotency-Key required; the section 7 algorithm;
+                                      a final approval also applies the payment (1.9)
 POST /api/v1/proposals/{id}/reject    Idempotency-Key required
 GET  /api/v1/approval-limits          controller, tenant_admin
 PUT  /api/v1/approval-limits          tenant_admin: replaces the tenant's whole table
@@ -24,10 +25,11 @@ from cashflow.api.deps import Principal, TenantSession, require
 from cashflow.api.problems import ProblemError
 from cashflow.audit import log as audit
 from cashflow.auth import approvals
-from cashflow.auth.approvals import ApprovalError, Approver, Result
+from cashflow.auth.approvals import ApprovalError, Approver, Outcome, Result
 from cashflow.auth.permissions import Permission
 from cashflow.db.enums import ActionType, ActorType, ApprovalSubject, Role
 from cashflow.db.models.access import ApprovalLimit
+from cashflow.matching.service import ApplyError, apply_proposal
 
 router = APIRouter(prefix="/api/v1")
 
@@ -38,6 +40,27 @@ Decide = Callable[
 
 class DecisionBody(BaseModel):
     comment: str | None = Field(default=None, max_length=2000)
+
+
+class AppliedOut(BaseModel):
+    total: str
+    unapplied_left: str
+    task_id: str | None
+
+
+class DecisionOut(BaseModel):
+    """The response shape (documented for the generated client; built by `Result.as_json`)."""
+
+    outcome: str  # approved | awaiting_controller | rejected | needs_manual_action
+    subject_type: str
+    subject_id: str
+    amount: str | None
+    approval_id: str | None
+    step: int | None
+    is_final: bool
+    needs_role: str | None
+    task_id: str | None
+    applied: AppliedOut | None = None  # set when a final approval moved the money
 
 
 async def _decide(
@@ -64,6 +87,25 @@ async def _decide(
     except ApprovalError as exc:
         raise ProblemError(exc.slug, exc.title, exc.status, detail=exc.detail) from None
     payload = result.as_json()
+    if result.outcome is Outcome.APPROVED:
+        # The final approval moves the money in the same transaction (1.9; from 2.3 the
+        # CashApplication workflow does it on the approval signal). If the money can't move
+        # (an invoice changed meanwhile), the approval is rolled back with it.
+        try:
+            applied = await apply_proposal(
+                session,
+                principal.tenant_id,
+                subject_id,
+                actor_type=ActorType.USER,
+                actor_id=principal.user_id,
+            )
+        except ApplyError as exc:
+            raise ProblemError(exc.slug, exc.title, exc.status, detail=exc.detail) from None
+        payload["applied"] = {
+            "total": f"{applied.total:.2f}",
+            "unapplied_left": f"{applied.unapplied_left:.2f}",
+            "task_id": None if applied.task_id is None else str(applied.task_id),
+        }
     await idempotency.store(
         session, principal.tenant_id, principal.user_id, key, req_hash, 200, payload
     )
@@ -74,7 +116,7 @@ Approve = Annotated[Principal, Depends(require(Permission.APPROVE))]
 IdemKey = Annotated[str | None, Header(alias="Idempotency-Key")]
 
 
-@router.post("/proposals/{proposal_id}/approve")
+@router.post("/proposals/{proposal_id}/approve", response_model=DecisionOut)
 async def approve_proposal(
     proposal_id: uuid.UUID,
     request: Request,
@@ -88,7 +130,7 @@ async def approve_proposal(
     )
 
 
-@router.post("/proposals/{proposal_id}/reject")
+@router.post("/proposals/{proposal_id}/reject", response_model=DecisionOut)
 async def reject_proposal(
     proposal_id: uuid.UUID,
     request: Request,
