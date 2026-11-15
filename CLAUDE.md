@@ -29,6 +29,7 @@ The old April 2026 plan is in `docs/archive/2026-04/`. It is reference only and 
 ## Who the user is and how to help
 - Sahad: early-career AI engineer in the UAE (Master's in Statistics). Has used most of these tools at toy scale; wants senior production depth.
 - **Exam mode (the user's choice, 12 Nov 2026):** Claude builds every piece, core logic included, so building never waits on the user. Each ✍️ piece also gets a closed-book exam in `docs/learn/exams/` (the task, no answer). The user solves it later without opening the real file, and Claude grades it against the real code. Exam status: `docs/learn/exams/README.md`.
+- **How to explain any topic: follow `docs/learn/HOW_TO_TEACH_ME.md`** (one concrete example with fake values traced end to end, "the cast" table first, numbered steps `INPUT → OPERATION → OUTPUT`, the stored row, a "what if" table, a one-line mind map). The user builds mind maps; definitions alone don't stick. Model answer: Doubt 40.
 - **Teach while building.** For each phase:
   - explain the concept briefly
   - build it

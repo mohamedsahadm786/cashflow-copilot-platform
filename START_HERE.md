@@ -73,5 +73,5 @@ We are continuing the Cashflow Copilot project in this repo.
 - **What it does:** reads bank files, ERP invoices, e-invoice statuses and customer emails; AI agents match payments, investigate disputes and draft reminders; **humans approve every action**.
 - **Stack:** FastAPI monolith (several processes), Postgres + RLS + pgvector, Redis, Temporal, outbox → Kafka, LLM gateway with UAE residency tiers, React, Helm/ArgoCD on EKS + AKS, Terraform.
 - **Goals:** learn senior production engineering, land a 2027 UAE role (FDE/AI/cloud/data/backend), and possibly sell it.
-- **The user:** an early-career AI engineer and self-described slow learner. Teach in simple English, have them draft the core code first, then review it, and save their questions in `docs/learn/DOUBTS.md`.
+- **The user:** an early-career AI engineer and self-described slow learner. Teach in simple English **the way `docs/learn/HOW_TO_TEACH_ME.md` says** (one worked example traced end to end), and save their questions in `docs/learn/DOUBTS.md`.
 - **Hard limits:** Windows, 8 GB RAM, no GPU, Docker Postgres on port 5433, everything stays as `.md` in this repo (no artifacts or cloud docs).

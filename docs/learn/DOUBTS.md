@@ -1323,3 +1323,54 @@ Layers 1–4 are **rate limits** (how fast). Layer 5 is a **quota** (how much in
 6. The rules are checked **in the API**. Hiding a button in the screen is only a convenience, never the security.
 
 **v1 is per role, not per person.** A per-person override ("Priya may do 50,000") could come later if a real customer asks; we don't build it before then.
+
+---
+
+## Doubt 40 (15 Nov 2026): "How does the encryption of the API key work? Show it with an example, step by step: what is the master key, the data key, how each is made, what is in the DB, and is the master key one for everything?"
+
+> **This is the model answer for `docs/learn/HOW_TO_TEACH_ME.md`.** The user: "now I understand… this is the kind of teaching I need."
+
+**The cast** (fake, shortened values; real keys are 32 random bytes)
+
+| Name | Example | What it is | Where it lives |
+|---|---|---|---|
+| Real API key | `fhvchvhvcshcvdgv` | Rimalcrest's Odoo key; whoever has it can log in to their Odoo | typed in once by their admin, then thrown away |
+| Master key | `MK-7Q2p` | one key for the whole installation | laptop: `LOCAL_MASTER_KEY` in `.env`; cloud: inside AWS KMS / Azure Key Vault, never handed out |
+| Data key | `DK-a91x` | a brand-new random key for **this one secret** | never stored in plain form |
+| Sticker | `{tenant: Rimalcrest, kind: odoo}` | a label glued to both locks | recomputed from the row |
+
+The algorithm (AES-256-GCM) is **public**. `LOCK(key, text, sticker)` scrambles; `UNLOCK` gives the text back **only** with the same key **and** sticker, otherwise an error.
+
+**Part 1: saving (once)** (`seal()` in `backend/src/cashflow/security/envelope.py`)
+1. Make a data key: `DK-a91x` (`AESGCM.generate_key(bit_length=256)` = 32 bytes from the OS secure random generator).
+2. `LOCK(DK-a91x, "fhvchvhvcshcvdgv", sticker) → "vgvcgvcgsvitqo"`
+3. `LOCK(MK-7Q2p, "DK-a91x", sticker) → "zzq83kd1"` (the "envelope")
+4. Store in **`connections`**: `secret_ciphertext = vgvcgvcgsvitqo`, `wrapped_data_key = zzq83kd1`, `kms_key_id = local:4f9a…` (the master key's **name**, not the key), plus `kind = odoo`, `config = {url, database}` (not secret).
+5. Throw away the real key and the data key.
+
+**Part 2: using (every sync run, not at login)** (`open_sealed()`)
+1. `UNLOCK(MK-7Q2p, "zzq83kd1", sticker) → "DK-a91x"`
+2. `UNLOCK(DK-a91x, "vgvcgvcgsvitqo", sticker) → "fhvchvhvcshcvdgv"`
+3. Call Odoo; forget the key (never logged, never sent to the browser).
+
+**What a hacker can do**
+
+| Has | Tries | Result |
+|---|---|---|
+| a database copy | unlock `zzq83kd1`: needs `MK-7Q2p`, which isn't in the DB | ❌ only scrambled bytes |
+| the DB; copies Rimalcrest's boxes into another tenant's row | we unlock with sticker `{OtherCo, odoo}` | ❌ error |
+| the DB; changes one letter (`vgvcgvcgsvitqp`) | unlock | ❌ error (GCM detects any change) |
+| the DB **and** the master key | both unlocks | ✅ they win → so in the cloud the master key stays inside KMS (we can only ask it to lock/unlock; every request is permission-checked and logged) |
+
+**How each key is made, and how many there are**
+
+| Key | Made by | How many |
+|---|---|---|
+| Master key | laptop: `make env` (`secrets.token_bytes(32)` → base64 in `.env`); cloud: KMS generates it in its own hardware (phase 6), we only get its ID | **one per installation**, shared by all tenants on it; a customer running us in their own cloud has their own. Per-tenant master keys ("bring your own key") are possible later (`kms_key_id` already records which key locked each row), not built |
+| Data key | `AESGCM.generate_key(256)` each time a secret is saved | **one per secret, every save**: Rimalcrest Odoo `DK-1`, Rimalcrest Salesforce `DK-2`, another tenant's Odoo `DK-3`; replacing a key makes `DK-4`. The kind is on the sticker, it doesn't choose the key |
+
+Each lock also mixes in a random number (the nonce), so locking the same key twice gives different bytes.
+
+**Why two keys:** the master key never touches customer data; one data key per secret limits damage; rotating the master key only re-locks the small data keys.
+
+**Mind map:** `master key (1 per installation, .env / KMS) ─locks→ data key (1 per secret, fresh random) ─locks→ real API key`; sticker `{tenant, kind}` on both locks. Opening goes in reverse. Exam 1.6, question 4.
