@@ -47,6 +47,7 @@ from cashflow.db.enums import (
     ActorType,
     AllocationStatus,
     ArTaskKind,
+    ArTaskStatus,
     BankLineStatus,
     Direction,
     InvoiceStatus,
@@ -474,3 +475,124 @@ async def _leftover_task(
     s.add(task)
     await s.flush()
     return task.id
+
+
+# ------------------------------------------------------------------ a human's own match
+
+MANUAL_CONFIDENCE = Decimal("1.000")  # a person chose it; the approval rules still apply
+
+
+async def manual_match(
+    s: AsyncSession,
+    tenant_id: uuid.UUID,
+    line_id: uuid.UUID,
+    allocations: Sequence[tuple[uuid.UUID, Decimal]],
+    *,
+    user_id: uuid.UUID,
+    comment: str | None = None,
+) -> uuid.UUID:
+    """A person picks the invoices for a line (`POST /bank-lines/{id}/match`): a new proposal
+    in `pending_review`. Any suggestion still waiting for a decision is `superseded`. The
+    person who made it can't approve it (maker-checker, `auth/approvals.py`); it goes through
+    the same limits as any other proposal and moves no money until then."""
+    line = (
+        await s.execute(
+            select(BankLine)
+            .where(BankLine.id == line_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if line is None:
+        raise ApplyError("not-found", "Bank line not found", 404)
+    if line.direction is not Direction.CREDIT or line.status not in {
+        BankLineStatus.REVIEW,
+        BankLineStatus.UNMATCHED,
+    }:
+        raise ApplyError(
+            "not-matchable",
+            "Only a payment waiting for review or unmatched can be matched by hand",
+            409,
+            detail=f"Its status is {line.status.value}.",
+        )
+    ids = [i for i, _ in allocations]
+    if not ids or len(set(ids)) != len(ids):
+        raise ApplyError("bad-allocations", "Name each invoice once", 422)
+    total = sum((a for _, a in allocations), Decimal(0))
+    if total > line.unapplied_amount:
+        raise ApplyError(
+            "over-allocated",
+            "The allocations exceed what is left of the payment",
+            422,
+            detail=f"{_aed(total)} > {_aed(line.unapplied_amount)} left",
+        )
+    invoices = {
+        i.id: i for i in (await s.scalars(select(Invoice).where(Invoice.id.in_(ids)))).all()
+    }
+    for invoice_id, amount in allocations:
+        inv = invoices.get(invoice_id)
+        if inv is None:
+            raise ApplyError("not-found", "Invoice not found", 404)
+        if inv.status not in OPEN_STATUSES or amount > inv.open_amount:
+            raise ApplyError(
+                "invoice-not-open",
+                "An allocation is more than the invoice's open amount",
+                422,
+                detail=f"{inv.number}: {inv.status.value}, {_aed(inv.open_amount)} open",
+            )
+
+    await s.execute(
+        update(PaymentAllocation)
+        .where(
+            PaymentAllocation.bank_line_id == line.id,
+            PaymentAllocation.status.in_(
+                [AllocationStatus.PENDING_REVIEW, AllocationStatus.AWAITING_CONTROLLER]
+            ),
+        )
+        .values(status=AllocationStatus.SUPERSEDED)
+    )
+    proposal_id = uuid.uuid4()
+    reason = "Matched by hand" + (f": {comment}" if comment else "")
+    for invoice_id, amount in allocations:
+        s.add(
+            PaymentAllocation(
+                tenant_id=tenant_id,
+                bank_line_id=line.id,
+                invoice_id=invoice_id,
+                proposal_id=proposal_id,
+                amount=amount,
+                confidence=MANUAL_CONFIDENCE,
+                method="manual",
+                reason=reason,
+                citations=[{"kind": "manual", "by": str(user_id)}],
+                status=AllocationStatus.PENDING_REVIEW,
+            )
+        )
+    line.status = BankLineStatus.REVIEW
+    await s.execute(
+        update(ArTask)
+        .where(
+            ArTask.kind == ArTaskKind.UNMATCHED_CASH,
+            ArTask.status == ArTaskStatus.OPEN,
+            ArTask.details["bank_line_id"].astext == str(line.id),
+            ArTask.details["proposal_id"].astext.is_(None),  # not an overpayment's leftover
+        )
+        .values(status=ArTaskStatus.DONE)
+    )
+    await s.flush()
+    await audit.append(
+        s,
+        tenant_id=tenant_id,
+        actor_type=ActorType.USER,
+        actor_id=user_id,
+        action="payment_proposal.proposed",
+        subject_type="payment_proposal",
+        subject_id=proposal_id,
+        details={
+            "bank_line_id": str(line.id),
+            "amount": f"{line.amount:.2f}",
+            "method": "manual",
+            "allocations": {invoices[i].number: f"{a:.2f}" for i, a in allocations},
+        },
+    )
+    return proposal_id

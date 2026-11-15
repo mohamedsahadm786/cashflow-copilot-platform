@@ -1,0 +1,65 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, Outlet } from "@tanstack/react-router";
+
+import { api, logout, unwrap } from "../api/client";
+import { statusLabel } from "../format";
+
+export function useMe() {
+  return useQuery({
+    queryKey: ["me"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/me")),
+    staleTime: 5 * 60_000,
+  });
+}
+
+const NAV = [
+  { to: "/queue", label: "Review queue" },
+  { to: "/invoices", label: "Invoices" },
+] as const;
+
+export function AppLayout() {
+  const me = useMe();
+  const queryClient = useQueryClient();
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3">
+          <span className="font-semibold text-slate-900">Cashflow Copilot</span>
+          <nav className="flex gap-4 text-sm">
+            {NAV.map((n) => (
+              <Link
+                key={n.to}
+                to={n.to}
+                className="text-slate-600 hover:text-slate-900"
+                activeProps={{ className: "font-medium text-slate-900 underline" }}
+              >
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-3 text-sm text-slate-600">
+            {me.data && (
+              <span data-testid="who">
+                {me.data.display_name} · {statusLabel(me.data.role)} · {me.data.tenant_name}
+              </span>
+            )}
+            <button
+              className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-100"
+              onClick={() => {
+                void logout().then(() => {
+                  queryClient.clear();
+                });
+              }}
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-7xl px-4 py-6">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

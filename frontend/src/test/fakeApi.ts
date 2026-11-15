@@ -1,0 +1,51 @@
+import { vi } from "vitest";
+
+export interface Call {
+  method: string;
+  path: string;
+  headers: Headers;
+  body: unknown;
+}
+
+type Reply =
+  { status?: number; body?: unknown } | ((call: Call) => { status?: number; body?: unknown });
+
+/** A fake backend for component tests: `"POST /api/v1/auth/login": {status, body}`. Every
+ *  request is recorded in `calls`; an unknown route fails the test loudly. */
+export function fakeApi(routes: Record<string, Reply>) {
+  const calls: Call[] = [];
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = input instanceof Request ? input : new Request(input, init);
+    const url = new URL(req.url);
+    const text = req.method === "GET" ? "" : await req.text();
+    const call: Call = {
+      method: req.method,
+      path: url.pathname + url.search,
+      headers: req.headers,
+      body: text ? (JSON.parse(text) as unknown) : undefined,
+    };
+    calls.push(call);
+    const key = Object.keys(routes).find((k) => {
+      const [m, p] = k.split(" ");
+      return m === call.method && (p === url.pathname || p === call.path);
+    });
+    if (key === undefined) throw new Error(`no fake route for ${call.method} ${call.path}`);
+    const route = routes[key];
+    const reply = typeof route === "function" ? route(call) : (route ?? {});
+    const status = reply.status ?? 200;
+    const isProblem = status >= 400;
+    return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
+      status,
+      headers: { "Content-Type": isProblem ? "application/problem+json" : "application/json" },
+    });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return { calls, fetchMock };
+}
+
+export function problem(status: number, slug: string, title: string, detail?: string) {
+  return {
+    status,
+    body: { type: `https://cashflow.ae/errors/${slug}`, title, status, detail: detail ?? null },
+  };
+}

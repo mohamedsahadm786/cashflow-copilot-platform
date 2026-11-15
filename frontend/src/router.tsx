@@ -1,0 +1,76 @@
+import { QueryClient } from "@tanstack/react-query";
+import {
+  Outlet,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  redirect,
+  useRouter,
+} from "@tanstack/react-router";
+
+import { isSignedIn, refresh } from "./api/client";
+import { AppLayout } from "./pages/AppLayout";
+import { InvoicesPage } from "./pages/InvoicesPage";
+import { LoginPage } from "./pages/LoginPage";
+import { QueuePage } from "./pages/QueuePage";
+
+export const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+});
+
+/** Signed in, or able to become signed in from the refresh cookie (a page reload). */
+async function requireSession(): Promise<void> {
+  if (isSignedIn() || (await refresh())) return;
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's redirect API
+  throw redirect({ to: "/login" });
+}
+
+function LoginRoute() {
+  const router = useRouter();
+  return (
+    <LoginPage
+      onSignedIn={() => {
+        void router.navigate({ to: "/queue" });
+      }}
+    />
+  );
+}
+
+const root = createRootRoute({ component: Outlet });
+const login = createRoute({ getParentRoute: () => root, path: "/login", component: LoginRoute });
+const app = createRoute({
+  getParentRoute: () => root,
+  id: "app",
+  beforeLoad: requireSession,
+  component: AppLayout,
+});
+const home = createRoute({
+  getParentRoute: () => app,
+  path: "/",
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's redirect API
+    throw redirect({ to: "/queue" });
+  },
+});
+const queue = createRoute({ getParentRoute: () => app, path: "/queue", component: QueuePage });
+const queueLine = createRoute({
+  getParentRoute: () => app,
+  path: "/queue/$lineId",
+  component: QueuePage,
+});
+const invoices = createRoute({
+  getParentRoute: () => app,
+  path: "/invoices",
+  component: InvoicesPage,
+});
+
+export const router = createRouter({
+  routeTree: root.addChildren([login, app.addChildren([home, queue, queueLine, invoices])]),
+  context: {},
+});
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}

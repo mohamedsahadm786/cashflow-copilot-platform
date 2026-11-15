@@ -20,11 +20,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.8 cash matching v1 (rules only): **✅ done** (PR #16, merged on green CI) |
-| **Last finished step** | Phase 1.8 built: `matching/clean.py` ✍️ (invoice numbers in every corpus form; payer found in the reference text), `subset_sum.py` ✍️ (2–5 of the oldest 30, pruned DFS), `rules.py` ✍️ (R1–R6 + overpayment, pure), `service.py` (auto-apply ≥ 0.98 / review / `unmatched_cash` task; `apply_proposal()` with locks + the 3 invariants, one `ar.payment.applied` per invoice). `evals/cash/` golden set (39 lines) + runner + baseline: 29 proposals, 0 wrong; at 0.98: 12 auto, recall 0.36, lower-95 0.78 → threshold kept. Unit 487 · integration 132 · mutation 19/19 (BUILD_LOG #017). Exam 1.8 written |
-| **Next step** | Phase **1.9 frontend scaffold** (BUILD_GUIDE): `frontend/` Vite + React 19 + TS + TanStack Router/Query + Tailwind; API client generated from OpenAPI; screens: login, invoice list, **cash review queue** (approve / reject / reassign), tenant switcher (platform admins only). Needs the API endpoints for the queue (`GET /bank-lines?status=review`, `POST /bank-lines/{id}/match`) and approve → `apply_proposal()` wired (1.8 left them as separate calls). **Before starting:** check pinned versions (web search, 14-day rule); Node is a new heavy process: stop Docker except Postgres |
+| **Current phase** | 1.9 frontend scaffold + cash review queue: **built, PR #18 open** (waiting for green CI, then merge) |
+| **Last finished step** | Phase 1.9 built: backend `api/cash.py` (invoices, bank lines, line detail, manual match), final approval → `apply_proposal()` in the same transaction, maker-checker for manual matches, `make openapi` (+ staleness test), `make seed-demo`; `frontend/` (Vite 8, React 19, TS 5.9, TanStack Router/Query, Tailwind 4, openapi-fetch): login, review queue, line detail (approve/reject), match by hand, invoices; CI job `frontend`. Live click-through + 7 screenshots (`docs/screenshots/1.9_*`). Frontend 11 tests · unit 489 · integration 143 · mutation 5/5 (BUILD_LOG #018). npm 11.21.1 via `make fe-install` (npm 10 crashes). Platform-admin tenant switcher deliberately not built (needs support grants, M6) |
+| **Next step** | Phase **1.10 Demo 1** (BUILD_GUIDE): a script: reset the DB → `make seed-demo` (or upload a bank file through the UI: needs `POST /bank-statements`, multipart, analyst+) → open the queue → approve one → show the audit entry (an audit screen or `GET /audit`); record 2 minutes; README section; tag `m1-done`. Then the user shares the competition guidelines (M1 complete) |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 15 Nov 2026 (after phase 1.8) |
+| **Last updated** | 16 Nov 2026 (after phase 1.9) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -43,13 +43,13 @@
 | Docker Compose stack | ✅ `core` profile (`make up` / `make down`); volumes `cashflow_pgdata`, `cashflow_temporaldata`, `cashflow_s3data`. Temporal UI http://localhost:8233, RustFS console http://localhost:9001/rustfs/console/ |
 | `erp` profile (Odoo 19) | ✅ `make erp-up` / `make erp-down` (erp-up stops temporal + s3 for RAM; erp-down removes the containers, data stays in volumes). Volumes `cashflow_odoodata`, `cashflow_odoodbdata`. Databases `rimalcrest` (demo, seeded) and `rimalcrest_test` (contract tests). **Browser login:** http://localhost:8069/web/login?db=rimalcrest — user `admin`, password = `ODOO_ADMIN_PASSWORD` in `.env` (the database manager page is off, so plain `localhost:8069` shows "disabled" until the browser remembers the database). API keys in `.env` expire after 89 days (**rotate by ~11 Feb 2027**: empty the four ODOO_*API_KEY lines, run `make odoo-init` and `make odoo-init-test`) |
 | Tools | make 4.4.1, gh 2.103.3 (logged in as mohamedsahadm786; full path `C:\Program Files\GitHub CLI\gh.exe` until a new terminal is opened) |
-| Running containers for this project | postgres, s3, redis were started for the 1.7/1.8 tests (stop with `make down` at session end). The dev DB `cashflow` and `cashflow_test` are at migration **0006** (1.7 and 1.8 add no migration). RustFS bucket `cashflow-test` exists (created by the tests); `cashflow-dev` is created on first use |
+| Running containers for this project | **none** (`make down` after the 1.9 tests). Dev DB `cashflow` holds the seeded `rimalcrest` tenant (password in the seed output; re-seed after `make db-downgrade db-upgrade`); both DBs at migration **0006**. RustFS buckets `cashflow-test` and `cashflow-dev` exist |
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 🔄 · 1.9 ⬜ · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 🔄 · 1.10 ⬜ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -92,6 +92,10 @@
 1.8 ✅ step 6: unit 487 · integration 132 (matching 9: DB = eval on all 39 lines) · mutation 19/19
 1.8 ✅ step 7–8: docs (BLUEPRINT as built, BUILD_LOG #017, INTERVIEW_PREP ×4, proof tracker, STRUCTURE, lesson 05c) + exam 1.8
 1.8 ✅ PR #16 → green CI (3 jobs) → merged
+1.9 ✅ backend: `api/cash.py` (4 endpoints), approve → apply in one transaction, maker-checker for manual matches, OpenAPI export + staleness test, `make seed-demo`
+1.9 ✅ frontend: Vite 8 + React 19 + TS 5.9 + TanStack + Tailwind 4, typed client, 5 screens, 11 tests, CI job; npm 11.21.1 (npm 10 crashed: jsdom 30 needs Node 22.22.2)
+1.9 ✅ proof: live click-through (analyst step 1 → controller applies → maker-checker), 7 screenshots; unit 489 · integration 143 · mutation 5/5; docs + BUILD_LOG #018
+1.9 🔄 PR #18 → CI → merge
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`

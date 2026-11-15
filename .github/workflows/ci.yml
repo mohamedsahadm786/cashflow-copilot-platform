@@ -72,6 +72,30 @@ jobs:
       - name: Integration tests (migrations, RLS, auth flows, /readyz, bank files)
         run: make test-int
 
+  frontend:
+    name: frontend (types · lint · tests · build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: "22.19.0"   # the laptop's version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install (exactly what package-lock.json says, with npm 11.21.1)
+        run: make fe-install
+
+      - name: Generated API types match the committed OpenAPI file
+        run: |
+          cd frontend && npm run gen:api
+          git diff --exit-code src/api/schema.ts
+
+      - name: Types, lint, format, tests, production build
+        run: make fe-check
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest

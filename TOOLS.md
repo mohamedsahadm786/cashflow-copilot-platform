@@ -32,7 +32,17 @@
 | httpx2 (tests; Starlette's TestClient deprecated plain httpx) | 2.16.0 | 1.1 |
 | defusedxml (+ types-defusedxml 0.7.0.20260504) | 0.7.1 | 1.7 |
 | boto3 / botocore (+ boto3-stubs[s3] 1.43.123, mypy-boto3-s3 1.43.106) | 1.43.123 (30 Oct 2026; 1.44.3 skipped: 2 days old) | 1.7 |
-| Node (laptop) | 22.19.0 | (1.9) |
+| Node (laptop and CI) | 22.19.0 | 1.9 |
+| npm (via `npx npm@11.21.1`; the bundled npm 10.9.3 crashes on this tree with `edgesOut` of null) | 11.21.1 | 1.9 |
+| React / react-dom | 19.3.1 | 1.9 |
+| Vite / @vitejs/plugin-react | 8.3.5 / 6.1.2 | 1.9 |
+| TypeScript (5.9: typescript-eslint needs < 6.1 and openapi-typescript ^5) | 5.9.3 | 1.9 |
+| TanStack Router / Query | 1.170.46 / 5.105.1 | 1.9 |
+| Tailwind CSS (+ @tailwindcss/vite) | 4.3.3 | 1.9 |
+| openapi-typescript / openapi-fetch | 7.13.0 / 0.17.0 | 1.9 |
+| Vitest / jsdom (30.x needs Node ≥ 22.22.2) / Testing Library react · user-event · jest-dom | 5.0.5 / 29.1.1 / 16.3.3 · 14.6.8 · 7.0.1 | 1.9 |
+| ESLint / typescript-eslint / react-hooks plugin / Prettier | 10.14.0 / 8.72.1 / 7.1.1 / 3.9.10 | 1.9 |
+| actions/setup-node | v7.1.0 (`949feb24…`) | 1.9 |
 
 ## Application
 | Tool | Why | ADR | Milestone |
@@ -47,7 +57,7 @@
 | PyJWT 2.15.1 (`[crypto]`, cryptography 50.0.2) + argon2-cffi 25.1.0 | ES256 access tokens, Argon2id password hashing (pinned in 1.4a; joserfc 1.8.0 skipped: 11 days old at the time) | 017 | M1 |
 | Authlib | OIDC SSO (Entra ID, Google) | 017 | M2 |
 | React 19, Vite, TypeScript, TanStack Router/Query, Tailwind | Dashboard and review queues | 016 | M1 |
-| openapi-typescript / orval | Generated typed API client | 015 | M1 |
+| openapi-typescript + openapi-fetch | Generated typed API client from the committed `frontend/src/api/openapi.json` (`make openapi`; a backend test and CI fail when it is stale). Chosen over orval: types only, no generated hooks to review | 015 | M1 |
 | ruff, mypy/pyright, pytest, testcontainers | Lint, types, tests against real Postgres and Kafka | — | M0 |
 
 ## Data and events
@@ -121,3 +131,6 @@
   - Start the 30-day Azure credit only when phases 6.7–6.8 are ready.
   - Full list: `docs/learn/05b_CLOUD_ARCHITECTURE.md`, part J.
 - **Employer GPU server:** client-only calls to its existing vLLM endpoint. Nothing is ever copied to or left on it (ADR-014 amendment).
+
+## Accepted audit findings
+- **minimatch 7.0–11.0, GHSA-g3hv-75wg-m249 (moderate, ReDoS in glob patterns)**, 16 Nov 2026: dev-only, via ESLint 10.14 / typescript-eslint 8.72.1. The only patterns are our own lint config, never user input; `npm audit --omit=dev` = 0. The fix needs releases under 14 days old. Re-check when ESLint ≥ 10.15 is 14 days old.
