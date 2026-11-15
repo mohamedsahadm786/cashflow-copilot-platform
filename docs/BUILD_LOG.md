@@ -836,3 +836,36 @@ unit 343 · integration 110 · Odoo 10 · mutation 6/6
 ```
 
 **Interview line:** "The sync is idempotent by construction: one upsert per record with `ON CONFLICT … DO UPDATE … WHERE IS DISTINCT FROM`, so an unchanged record isn't written and doesn't emit an event. Each batch commits its rows, events and cursor together, so a crash halfway is finished by the next run with no duplicates; I test exactly that. Mutation testing caught that `<>` would have silently missed values appearing from NULL."
+
+---
+
+## #016 · Phase 1.7 · Bank file parsers + loading · 15 Nov 2026
+
+**What was built:**
+- `bankfiles/`: `mt940.py` (✍️), `camt053.py` (via `defusedxml` 0.7.1), `csv_export.py` → one `StatementDTO` / `BankLineDTO`; the format detected from the content; `validate()` = the money check (opening + credits − debits = closing); errors name a position, never the content.
+- `storage/objects.py`: an `ObjectStore` interface; `S3ObjectStore` on boto3 1.43.123 (one code path for RustFS and S3, calls in `asyncio.to_thread`, keys refused outside `tenants/{t}/`); `MemoryObjectStore` for tests.
+- `bankfiles/ingest.py`: limits (10 MB, 99,999 lines, OK'd by the user with references) → SHA-256 → duplicate = return it, write nothing → parse → S3 → one transaction (statement `ON CONFLICT DO NOTHING`, lines, an `ar.bank_line.received` per credit, debits `ignored`, an audit row).
+- `S3_REGION` setting; CI's integration job now starts RustFS.
+
+**Problems → cause → fix:**
+1. **The corpus MT940 files weren't valid SWIFT.** The first parse failed on `:61:261104261104C…` (the entry date written as YYMMDD; SWIFT says MMDD), then on `D250,00MSCMISREF` (the type needs 4 characters: `NMSC`). The files were hand-written in 0.4/0.5, and `validate.py`'s regex was loose enough to accept both. Fix: the data, not the parser (53 lines in 7 files; `validate.py` still 0 errors). Lesson: a validator that shares the author's assumptions doesn't test the format; a strict parser does.
+2. **My first `ingest` used two transactions** (statement, then lines). A crash between them would leave a statement with no lines, and every retry would see "already loaded" and skip it forever. Caught in review before running; now one transaction, plus a test that breaks the last step, checks nothing is left, and checks the retry loads the file.
+3. **RustFS refused `CreateBucket` for `me-central-1`** ("location constraint does not match this server's region"). Uploads signed for any region work; only bucket creation checks. Fix: `S3_REGION=us-east-1` on the laptop and in CI (`.env.example`); `me-central-1` stays the cloud default. My config comment had claimed "RustFS accepts any region": wrong, corrected.
+4. **boto3 1.44.3 was 2 days old** when first added; the project skips releases under 14 days (a poisoned release is usually caught within days). Pinned boto3/botocore 1.43.123 (30 Oct) with a uv constraint, stubs to match.
+5. **Mutation testing: 11/12 parser mutants, then 4/6 ingest mutants caught at first.** Survivors: (a) without the `flush` at `:62F:`, a statement-level `:86:` after the closing is glued onto the last payment's text, which would put a stray invoice number into matching; (b) no test for the 99,999-line limit; (c) without the early SHA-256 look-up the DB still keeps one statement, but every duplicate is parsed and re-uploaded. A test for each → 18/18.
+
+**Proof** (15 Nov 2026):
+```
+corpus       13 files → 13 statements, 66 lines (39 credits new, 27 debits ignored), all balance
+events       39 ar.bank_line.received (credits only), key {tenant}:{statement id}
+S3           13 originals, byte-for-byte equal, under tenants/{t}/bank/{date}/{sha256}.{ext}
+dedupe       same file twice → 1 statement, 0 new events, 0 new audit rows, 0 S3 writes
+             same file at the same moment → 1 statement; renamed copy → same file
+refused      unbalanced, > 10 MB, > line limit → nothing in S3, nothing in the DB
+             billion laughs + XXE camt.053 → refused (DTD forbidden)
+crash        last step fails → 0 rows; the retry loads it
+property     Hypothesis: 150 random statements × 3 formats round-trip; any wrong closing refused
+unit 430 · integration 122 · mutation 18/18
+```
+
+**Interview line:** "A bank file is loaded exactly once, and only if the money adds up. I fingerprint the bytes, refuse anything that doesn't balance before storing it, write the original to S3 first, then the statement, lines and events in one transaction, so a crash leaves nothing a retry would mistake for a duplicate. Hypothesis generates thousands of statements in all three formats to prove the parsers round-trip, and the strict MT940 parser found that our own demo data wasn't valid SWIFT."

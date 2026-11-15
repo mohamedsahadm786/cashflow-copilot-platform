@@ -30,6 +30,8 @@
 | asyncpg | 0.32.0 | 1.1 |
 | redis (redis-py) | 8.1.0 | 1.1 |
 | httpx2 (tests; Starlette's TestClient deprecated plain httpx) | 2.16.0 | 1.1 |
+| defusedxml (+ types-defusedxml 0.7.0.20260504) | 0.7.1 | 1.7 |
+| boto3 / botocore (+ boto3-stubs[s3] 1.43.123, mypy-boto3-s3 1.43.106) | 1.43.123 (30 Oct 2026; 1.44.3 skipped: 2 days old) | 1.7 |
 | Node (laptop) | 22.19.0 | (1.9) |
 
 ## Application
@@ -40,6 +42,8 @@
 | SQLAlchemy 2 + Alembic | ORM and migrations | 003 | M1 |
 | Pydantic v2 + pydantic-settings | Validation, typed config, LLM output schemas | — | M1 |
 | Odoo 19 (`odoo:19.0-20261112`) + `postgres:17.12-alpine` | The demo ERP (`erp` profile); the connector speaks JSON-2 via `httpx2` 2.16 (now a runtime dependency) | 023 | M1 |
+| defusedxml 0.7.1 | Reads camt.053 (and later PINT AE / MLS) XML from outside without DTDs or entities: blocks XXE and "billion laughs" (BLUEPRINT 21) | — | M1 |
+| boto3 1.43.123 | The S3 client: the same code talks to RustFS on the laptop and S3 in the cloud (`storage/objects.py`, called via `asyncio.to_thread`) | 022 | M1 |
 | PyJWT 2.15.1 (`[crypto]`, cryptography 50.0.2) + argon2-cffi 25.1.0 | ES256 access tokens, Argon2id password hashing (pinned in 1.4a; joserfc 1.8.0 skipped: 11 days old at the time) | 017 | M1 |
 | Authlib | OIDC SSO (Entra ID, Google) | 017 | M2 |
 | React 19, Vite, TypeScript, TanStack Router/Query, Tailwind | Dashboard and review queues | 016 | M1 |

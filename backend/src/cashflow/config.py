@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     temporal_address: str = "localhost:7233"
     temporal_namespace: str = "default"
     s3_endpoint_url: str | None = None  # None = real AWS S3
+    s3_region: str = "me-central-1"  # AWS UAE; the laptop sets us-east-1 (RustFS)
     s3_bucket: str
     s3_access_key: SecretStr
     s3_secret_key: SecretStr

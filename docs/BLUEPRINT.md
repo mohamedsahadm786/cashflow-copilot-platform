@@ -124,6 +124,7 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `REDIS_URL` | `redis://localhost:6379/0` | api, workers |
 | `TEMPORAL_ADDRESS` / `TEMPORAL_NAMESPACE` | `localhost:7233` / `default` | api, workers, signaller |
 | `S3_ENDPOINT_URL` / `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `http://localhost:9000` / `cashflow-dev` | api, workers |
+| `S3_REGION` | `me-central-1` (default, AWS UAE); `us-east-1` on the laptop (RustFS refuses to create a bucket in any other region) | api, workers |
 | `EVENTS_BACKEND` | `postgres` or `kafka` | poller, consumers |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | consumers (kafka mode) |
 | `JWT_PRIVATE_KEY_PATH` / `JWT_PUBLIC_KEY_PATH` / `JWT_ISSUER` | `var/keys/jwt.pem` / `…pub` / `https://app.cashflow.local` | api, mcp |
@@ -259,6 +260,14 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 2. An allocation never takes an invoice's `open_amount` below 0.
 3. Applying is idempotent: applying an already `applied` proposal does nothing.
 
+**As built in 1.7** (`bankfiles/`, `storage/objects.py`; no migration):
+- **Parsers** `mt940.py`, `camt053.py`, `csv_export.py` → one `StatementDTO` with `BankLineDTO`s (amount > 0, 2 places, `direction`; balances signed). The format is detected from the **content**, not the file name. **One statement per file**, else refused.
+- **The money check:** opening + credits − debits = closing, else `BankFileError` and nothing is stored. CSV has no closing record, so every running balance is checked. Error messages name a position (`line 5: :61: unreadable`), never the content (account numbers stay out of logs).
+- **MT940:** opening `:60F:`/`:60M:`, closing `:62F:`/`:62M:`; `:61:` = value date YYMMDD, optional entry date MMDD, mark `C`/`D`/`RC`/`RD` (a reversal moves money the other way), optional funds code, amount (decimal comma), type `N|S|F`+3, customer ref (`NONREF` = none), `//`bank ref, optional supplementary line. A `:86:` belongs to the `:61:` above it; after the closing it is statement information. SWIFT blocks `{1:}{2:}{4:…-}` are stripped. MT940 has no payer field: `payer_name` is NULL and the name stays in `reference_text`.
+- **camt.053:** any `camt.053.001.xx`; parsed with `defusedxml` (`forbid_dtd=True`); opening `OPBD`/`PRCD`, closing `CLBD`; only `BOOK` entries become lines; `CdtDbtInd` is the real direction (no flip for `RvslInd`); a batch `Ntry` is one line, its texts joined; payer name/account only for credits.
+- **CSV:** the corpus layout (key,value header, then `Value Date, Description, Reference, Debit, Credit, Balance` read **by name**); DD/MM/YYYY; the `OPENING BALANCE` row is the opening; exactly one of Debit/Credit per row.
+- **`ingest_bank_file()`:** limits **10 MB** per file and **99,999 lines** (approved 15 Nov 2026; Sage allows 250 MB, SAP 99,999 items per statement) → SHA-256 → already loaded → return it, write nothing → parse → S3 (`tenants/{t}/bank/{statement date}/{sha256}.{mt940|xml|csv}`) → **one transaction**: `bank_statements` (`INSERT … ON CONFLICT (tenant_id, file_sha256) DO NOTHING`, so two uploads at the same moment give one row), all `bank_lines` (credits `new`, debits `ignored`, `unapplied_amount = amount`), one `ar.bank_line.received` per credit, audit `bank_statement.ingested`. S3 first: a failed transaction leaves an orphan object the retry overwrites, never a row without its file.
+
 ### 5.5 Credit notes, disputes, collections, messages
 | Table | Key columns | Notes |
 |---|---|---|
@@ -287,7 +296,7 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 | `inbox` | `consumer`, `event_id`, `processed_at` | `PK(consumer, event_id)`: a duplicate → skip |
 | `llm_usage` | `task`, `provider`, `model`, `tier`, `input_tokens`, `output_tokens`, `cached_tokens`, `cost_usd NUMERIC(12,6)`, `latency_ms`, `status`, `workflow_id`, `trace_id` | One row per LLM call |
 
-**Audit actions written so far (1.5):** `user.login`, `user.login_locked` (system), `user.refresh_token_reused` (system), `approval_limits.replaced` (details: the whole table before and after), `payment_proposal.approved` / `approved_step1` / `rejected` / `needs_manual_action`. Each is written in the **same transaction** as the change, after `pg_advisory_xact_lock(hashtextextended('audit:' || tenant))`. The hashed content is canonical JSON (sorted keys, no spaces, UTF-8 as is) of `tenant_id, occurred_at` (UTC, microseconds), `actor_type, actor_id, action, subject_type, subject_id, details`; amounts go in as strings. Not yet: the `audit.event` outbox row and the S3 archive (the external anchor), and auditing reads (support grants, M6).
+**Audit actions written so far (1.5):** `user.login`, `user.login_locked` (system), `user.refresh_token_reused` (system), `approval_limits.replaced` (details: the whole table before and after), `payment_proposal.approved` / `approved_step1` / `rejected` / `needs_manual_action`; `bank_statement.ingested` (1.7; details: format, sha256, statement date, line and credit counts, totals as strings). Each is written in the **same transaction** as the change, after `pg_advisory_xact_lock(hashtextextended('audit:' || tenant))`. The hashed content is canonical JSON (sorted keys, no spaces, UTF-8 as is) of `tenant_id, occurred_at` (UTC, microseconds), `actor_type, actor_id, action, subject_type, subject_id, details`; amounts go in as strings. Not yet: the `audit.event` outbox row and the S3 archive (the external anchor), and auditing reads (support grants, M6).
 
 ---
 
@@ -308,7 +317,7 @@ new ─▶ matching ─┬─▶ auto_applied                       (score ≥ t
                  ├─▶ review ─▶ approved ─▶ applied      (a human approved)
                  │      └────▶ rejected ─▶ review       (a human picks another match)
                  └─▶ unmatched ─▶ (a human matches manually) ─▶ applied
-debit lines: new ─▶ ignored
+debit lines: stored as ignored on arrival (1.7: they never go to matching)
 ```
 
 **`payment_allocations.status`** (all rows of one `proposal_id` move together)
@@ -521,7 +530,7 @@ Payloads are **"fat"** (they carry what consumers need, so consumers rarely quer
 |---|---|---|---|
 | `ar.invoice.synced` | `{t}:{invoice no}` | invoice id, number, customer, amounts, status, due date | Upsert changed something |
 | `ar.einvoice.status_changed` | `{t}:{invoice no}` | document, pint_ae_id, status, reason | MLS received |
-| `ar.bank_line.received` | `{t}:{statement id}` | line id, amount, value date, payer | Statement parsed |
+| `ar.bank_line.received` | `{t}:{statement id}` | `bank_line_id`, `statement_id`, `line_no`, `amount` (string), `currency`, `value_date`, `payer_name` | Statement parsed; **credit lines only** (debits never go to matching) |
 | `ar.payment.applied` | `{t}:{invoice no}` | proposal id, bank line, invoice(s), amounts, method, approved_by | Allocation applied |
 | `ar.credit_note.issued` | `{t}:{invoice no}` | credit note id, amount, erp id | Credit note created in the ERP |
 | `ar.dispute.opened` | `{t}:{invoice no}` | dispute id, claim type, amount | Dispute opened |
@@ -875,7 +884,7 @@ OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic c
 - [ ] CSP, HSTS, CORS allowlist, SameSite=Strict refresh cookie
 - [ ] Dependency + image scanning, SBOM, signed images, Kyverno (6.4)
 - [ ] No secrets in Git: pre-commit secret scan (0.1)
-- [ ] **XML from outside (camt.053, PINT AE, MLS) is parsed with `defusedxml`**, never the plain standard-library parser, to block XXE and "billion laughs" attacks (1.7, 4.3). Ruff rule S314 flags any plain `ET.parse`
+- [ ] **XML from outside (camt.053 ✅ 1.7, PINT AE, MLS) is parsed with `defusedxml`**, never the plain standard-library parser, to block XXE and "billion laughs" attacks (1.7, 4.3). Ruff rule S314 flags any plain `ET.parse`
 
 ---
 

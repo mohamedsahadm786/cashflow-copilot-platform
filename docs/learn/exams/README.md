@@ -12,7 +12,7 @@
 | [1.4b](1.4b_APPROVALS.md) | The approval algorithm (limits, maker–checker, manual action), idempotency, the token bucket | `backend/src/cashflow/auth/approvals.py`, `api/idempotency.py`, `ratelimit.py` | ⬜ not taken | — |
 | [1.5](1.5_AUDIT_LOG.md) | The hash-chained audit log: append, verify, the append-only trigger | `backend/src/cashflow/audit/log.py`, migration `0005` | ⬜ not taken | — |
 | [1.6](1.6_ERP_SYNC.md) | The idempotent ERP upsert + outbox row, the crash-safe cursor | `backend/src/cashflow/sync/erp.py` | ⬜ not taken | — |
-| 1.7 | The MT940 parser | (phase 1.7) | ⏳ | — |
+| [1.7](1.7_MT940_PARSER.md) | The MT940 parser: fields, `:61:` regex, `:86:` attachment, reversals, SWIFT blocks | `backend/src/cashflow/bankfiles/mt940.py` | ⬜ not taken | — |
 | 1.8 | Cash matching: cleaning, rules R1–R6, subset-sum | (phase 1.8) | ⏳ | — |
 
 Grades: ✅ same decision (or equally right) · ⚠️ works but weaker · ❌ a real bug. Each graded exam adds its ❌ items, with the fix, to the bottom of its exam file.

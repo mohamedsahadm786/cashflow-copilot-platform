@@ -128,18 +128,19 @@ Zayan has a shared mailbox like `ar@zayan.ae`. Customers write there with remitt
 **The file formats (from oldest to newest):**
 - **MT940**: an old text format from SWIFT, the global bank messaging network. It looks like code:
   ```
-  :61:2704220422C78500,00NTRFNONREF//TT TRF TECHMART
-  :86:INV-2026-0045 PART PAYMENT
+  :61:2611041104C42387,00NTRFNONREF//2611040001
+  :86:TT TRF - TechMart Electronics - INV-2026-0008
   ```
-  - `C` = Credit (money came in).
-  - `78500,00` = AED 78,500.
-  - The text after `//` is the only hint about who paid and why.
+  - `:61:` = one movement: `261104` value date (4 Nov 2026), `1104` entry date, `C` = Credit (money came in; `D` = money went out), `42387,00` = AED 42,387 (a decimal comma), `NTRF` = a transfer, `NONREF` = the customer gave no reference, `2611040001` after `//` = the **bank's own** id for the movement.
+  - `:86:` = the free text under it: the only hint about who paid and why. MT940 has no "payer name" field, so the name and the invoice number are somewhere in this text.
+  - Around the lines: `:60F:` = opening balance, `:62F:` = closing balance. Opening + credits − debits must equal closing, or the file is refused (phase 1.7).
+  - Every movement is a line, money out too: a statement with 8 lines may hold only 4 payments (Doubt 41).
 - **camt.053**: the newer XML format (the ISO 20022 standard). Same information, more structured.
 - **CSV or Excel**: many smaller companies just export a spreadsheet.
 
 **For our software:** we must read **all three** formats, because real UAE companies send all three. This is boring but valuable work. It's a big part of "real-world integration", which FDE interviews love.
 
-**Cost for us:** free. We have 7 sample MT940 files in `corpus/bank_statements/` and will add camt.053 and CSV samples.
+**Cost for us:** free. `corpus/bank_statements/` has 13 sample files: 7 MT940, 3 camt.053, 3 CSV (66 lines, 39 of them payments). Phase 1.7 reads all of them (`backend/src/cashflow/bankfiles/`).
 
 ---
 
