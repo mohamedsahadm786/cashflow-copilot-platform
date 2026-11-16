@@ -10,6 +10,9 @@ Claude Code reads `CLAUDE.md` by itself, and `CLAUDE.md` points here. If you wan
 
 ```text
 We are continuing the Cashflow Copilot project in this repo (a new chat; the last one filled up).
+0. **First, before reading anything else: check the laptop's RAM** (PowerShell, read-only:
+   free RAM, Claude/`node.exe`/VS Code/Docker processes) and tell me in 3 lines whether there
+   is room for what the next step needs (the demo needs ~1.6-1.8 GB free; I want 2.3 GB+).
 1. Read START_HERE.md and follow its read order: CHECKPOINT.md (incl. the 📌 PINNED list),
    CLAUDE.md, docs/learn/HOW_TO_TEACH_ME.md, the last 3 entries of docs/BUILD_LOG.md,
    BUILD_GUIDE Part A + the next phase's steps, and the BLUEPRINT sections that phase touches.
@@ -22,6 +25,8 @@ We are continuing the Cashflow Copilot project in this repo (a new chat; the las
    CI before merge; update CHECKPOINT after every step and the docs after every phase;
    teach me the HOW_TO_TEACH_ME way; everything stays as .md in this repo (no artifacts).
 5. Don't install anything or start coding until I say go.
+6. Be quick: short answers, few tool calls, small processes one at a time, nothing left
+   running in the background. I'm waiting to start other work.
 ```
 
 ---

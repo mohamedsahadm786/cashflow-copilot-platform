@@ -143,6 +143,12 @@ Last updated: 10 Nov 2026
 - Noticed: ~90 `node.exe` MCP helper processes from old Claude sessions on the 8 GB laptop; close old Claude windows or restart to free RAM.
 - Next: see CHECKPOINT.md → **1.10 Demo 1** (the 6-item plan).
 
+### Session 16-17 Nov 2026: phase 1.10 code
+- 1.10 code merged (PR #20, 4 CI jobs): controller inbox tab (the user's idea), tab badges, From/To value-date filter, upload a bank file, audit log screen, `make up-lite`, `make demo`, `docs/demo/DEMO_M1.md` + a demo bank file, README Demo 1. Frontend 16 · unit 489 · integration 149.
+- The laptop ran out of memory mid-check (3 Claude sessions + VS Code): Claude Code stopped the API and the dev server, Docker stopped. Nothing lost. After closing the extra sessions and Grammarly: 2.3 GB free.
+- The user wants every new session to **check RAM first** and to **work fast** (START_HERE prompt updated).
+- Next: restart → RAM check → Docker → `make up-lite` → `make demo` → api + web → the user's click-through → the 2-minute video → tag `m1-done` (M1 complete).
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
