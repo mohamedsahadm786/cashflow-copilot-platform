@@ -20,11 +20,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.9 frontend scaffold + cash review queue: **✅ done** (PR #18, merged on green CI) |
-| **Last finished step** | Phase 1.9 built: backend `api/cash.py` (invoices, bank lines, line detail, manual match), final approval → `apply_proposal()` in the same transaction, maker-checker for manual matches, `make openapi` (+ staleness test), `make seed-demo`; `frontend/` (Vite 8, React 19, TS 5.9, TanStack Router/Query, Tailwind 4, openapi-fetch): login, review queue, line detail (approve/reject), match by hand, invoices; CI job `frontend`. Live click-through + 7 screenshots (`docs/screenshots/1.9_*`). Frontend 11 tests · unit 489 · integration 143 · mutation 5/5 (BUILD_LOG #018). npm 11.21.1 via `make fe-install` (npm 10 crashes). Platform-admin tenant switcher deliberately not built (needs support grants, M6) |
-| **Next step** | Phase **1.10 Demo 1** (BUILD_GUIDE 1.10, steps 0–4). Build, in order: (1) **"Waiting for my approval"** tab, first, controllers only (awaiting_controller ∩ my limit ∩ not made by me); (2) **number badges** on every tab (one counts endpoint); (3) **From/To value-date filter** (no time: bank lines have none); (4) **upload a bank file** (`POST /bank-statements`, multipart, analyst+, same `ingest_bank_file` + then `match_new_lines`); (5) **audit screen** (`GET /audit`, controller/tenant_admin); (6) `make demo` (reset → seed → API + web) + the click-by-click video script for the user + README section + tag `m1-done`. Then the user records the 2-minute video, and shares the competition guidelines (M1 complete). Containers: none while writing code; Postgres + Redis (+ RustFS for the upload test) only during test runs |
+| **Current phase** | 1.10 Demo 1: **code built and tested, PR #20 open** (then: the user's live click-through + the 2-minute video + tag `m1-done`) |
+| **Last finished step** | Phase 1.10 code: the controller inbox tab, tab badges (`GET /bank-lines/counts`), From/To value-date filter, upload (`POST /bank-statements`, raw body, A3), audit screen (typed `/audit` + actor names), `make up-lite`, `make demo`, `docs/demo/DEMO_M1.md` + demo bank file, README Demo 1. Frontend 16 · unit 489 · integration 149 (BUILD_LOG #019) |
+| **Next step** | After a laptop restart (memory ran out): Docker Desktop → `make up-lite` → `make demo p=Demo-Rimalcrest-2026` → `make api` + `make web` → the user's click-through of the new screens (one step per reply, `docs/demo/DEMO_M1.md`) → the user records the 2-minute video → link it in README + proof tracker → tag `m1-done` → M1 complete: the user shares the competition guidelines |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 16 Nov 2026 (after phase 1.9 + the user's live walkthrough) |
+| **Last updated** | 16 Nov 2026 (phase 1.10 code) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -43,13 +43,13 @@
 | Docker Compose stack | ✅ `core` profile (`make up` / `make down`); volumes `cashflow_pgdata`, `cashflow_temporaldata`, `cashflow_s3data`. Temporal UI http://localhost:8233, RustFS console http://localhost:9001/rustfs/console/ |
 | `erp` profile (Odoo 19) | ✅ `make erp-up` / `make erp-down` (erp-up stops temporal + s3 for RAM; erp-down removes the containers, data stays in volumes). Volumes `cashflow_odoodata`, `cashflow_odoodbdata`. Databases `rimalcrest` (demo, seeded) and `rimalcrest_test` (contract tests). **Browser login:** http://localhost:8069/web/login?db=rimalcrest — user `admin`, password = `ODOO_ADMIN_PASSWORD` in `.env` (the database manager page is off, so plain `localhost:8069` shows "disabled" until the browser remembers the database). API keys in `.env` expire after 89 days (**rotate by ~11 Feb 2027**: empty the four ODOO_*API_KEY lines, run `make odoo-init` and `make odoo-init-test`) |
 | Tools | make 4.4.1, gh 2.103.3 (logged in as mohamedsahadm786; full path `C:\Program Files\GitHub CLI\gh.exe` until a new terminal is opened) |
-| Running containers for this project | **none** (all stopped 16 Nov 2026, also the API and the dev server). The dev DB holds the walkthrough's state: Al Noor 89,950 applied by Omar, INV-2026-0020 applied by Priya (79,775 left over as a task); `make db-downgrade db-upgrade` + `make seed-demo p=…` gives a fresh start. Both DBs at migration **0006** |
+| Running containers for this project | **none**: the laptop ran out of memory; Claude Code stopped the API and the dev server, and Docker Desktop is not running. The dev DB was last seeded with password `Demo-Rimalcrest-2026` (re-run `make demo` anyway) |
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ⬜ |
+| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 🔄 |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -96,6 +96,8 @@
 1.9 ✅ frontend: Vite 8 + React 19 + TS 5.9 + TanStack + Tailwind 4, typed client, 5 screens, 11 tests, CI job; npm 11.21.1 (npm 10 crashed: jsdom 30 needs Node 22.22.2)
 1.9 ✅ proof: live click-through (analyst step 1 → controller applies → maker-checker), 7 screenshots; unit 489 · integration 143 · mutation 5/5; docs + BUILD_LOG #018
 1.9 ✅ PR #18 → green CI (4 jobs) → merged
+1.10 ✅ code: inbox tab, badges, date filter, upload, audit screen, make up-lite / demo, DEMO_M1.md; frontend 16 · unit 489 · integration 149
+1.10 🔄 PR #20 → CI → merge; then live click-through + video + tag m1-done
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`

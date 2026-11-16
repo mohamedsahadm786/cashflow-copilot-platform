@@ -632,6 +632,14 @@ on error: retry 3× with backoff → DLQ / dead
 - **OpenAPI → the frontend:** `make openapi` writes `frontend/src/api/openapi.json` (built with throwaway settings, no services) and regenerates `schema.ts`. A backend test fails if the committed file is stale; CI regenerates `schema.ts` and fails on a diff. Every `/api/v1` route documents its 200 schema.
 - **Not built (by design):** the platform-admin tenant switcher. Platform users (`platform_users`) and their login come with support grants (M6); a platform admin may read tenant data only with a grant (12.4), so a switcher before that would be the wrong design.
 
+**As built in 1.10** (`api/cash.py`, `api/audit.py`, `frontend/`):
+- **The approval inbox** (the user's idea, Doubt 44): `GET /bank-lines?waiting_for=me` = lines whose proposal is `awaiting_controller`, whose total is within **my** payment limit, where I neither gave step 1 nor made the match. Empty for a role without a payment limit. The frontend shows it as the **first tab** for controllers and tenant admins only.
+- **Counts for the tab badges:** `GET /bank-lines/counts` → `waiting_for_me`, `review`, `unmatched`, `auto_applied`, `applied` (credit lines; same date range as the list). They refresh after each action or reload; live push is M2 (`/stream/queues`).
+- **Date filter:** `from` / `to` on the **value date** for the list and the counts (`from` after `to` → 422 `bad-date-range`). No time filter: bank statements carry dates only.
+- **`POST /bank-statements?file_name=…`** (analyst+, rate limit A3 30/hour/tenant): the file is the **raw request body** (`application/octet-stream`), not a multipart form: no form parser to trust (none is installed), and the 10 MB limit is checked while reading (413 `file-too-large`). Then `ingest_bank_file()` and `match_new_lines()`; the answer gives `created` and the auto-applied / review / unmatched counts. Same file twice → `created: false`, nothing new. A refused file → 422 `bad-bank-file` with the parser's message (a position, never content). The object store is created on first use from the settings.
+- **Audit screen:** `GET /audit` and `/audit/verify` now have typed responses; each entry carries `actor_name` (the user's display name). The page lists newest first and shows "Chain intact: N entries checked" or where it breaks.
+- **Demo:** `make up-lite` (Postgres + Redis + RustFS only), `make demo p=…` (empty the dev DB, migrate, seed), `make api` + `make web`; the 2-minute script is `docs/demo/DEMO_M1.md`, with a fresh bank file `docs/demo/statement_2026-11-11.mt940` (outside `corpus/`, so the 13-file proofs don't change). The seed refuses a password under 15 characters before writing anything.
+
 ### 11.3 Idempotency-Key, step by step
 1. The app creates a random key per user action (one click = one key; a retry reuses it).
 2. The API looks up `(tenant, user, key)` in `idempotency_keys`:

@@ -939,3 +939,36 @@ backend    unit 489 · integration 143 (cash API 11) · mutation 5/5
 ```
 
 **Interview line:** "The review queue is a thin client on a typed contract: the TypeScript types are generated from the FastAPI OpenAPI file, and CI fails if they drift. The access token lives only in memory, the refresh token in an HttpOnly cookie, and concurrent 401s share one refresh, because two refreshes with the same cookie would trip our own token-theft detection. Approving moves the money in the same transaction as the approval, so there's never an approved-but-not-applied state, and a person can't approve a match they made themselves."
+
+---
+
+## #019 · Phase 1.10 · Demo 1: inbox, badges, dates, upload, audit screen · 16 Nov 2026
+
+**What was built:**
+- From the user's live walkthrough (Doubt 44): a **"Waiting for my approval"** tab, first, for controllers (step 1 done ∩ within my limit ∩ not mine); **number badges** on every tab (`GET /bank-lines/counts`); a **From/To value-date filter**.
+- **Upload a bank file** in the queue (`POST /bank-statements`, raw body, A3 rate limit) → ingest → match at once → "4 payments → 1 applied automatically, 2 for review, 1 unmatched".
+- **Audit log screen** for controllers and admins: who / what / when / hash, plus the chain check.
+- `make up-lite`, `make demo`, the demo bank file, `docs/demo/DEMO_M1.md` (the click-by-click video script), the README "Demo 1" section.
+
+**Problems → cause → fix:**
+1. **Two `Depends` in one `Annotated`:** FastAPI uses only the last one, so the upload's "principal" was the rate limiter's `None` (500). The rate limit moved to the route's `dependencies=[…]`.
+2. **`.tuples()` on an async result** (deprecated in SQLAlchemy 2.1, seen before in #015) → unpack the rows directly.
+3. **No multipart parser installed:** instead of adding one, the upload takes the raw file body with the name in the query (one dependency fewer, and multipart parsers have had several CVEs).
+4. **The demo password `Demo-2026` was refused** by the 15-character policy (12.3), with a traceback after the reset. The seed now checks the password first and prints one line; the docs use `Demo-Rimalcrest-2026`.
+5. **My expected count was wrong** (30 lines for 1–10 Nov; it's 31: one CSV + 30 MT940). The test was right to fail.
+6. **`make up` starts Temporal too**, heavy on 8 GB and unused until M2 → `make up-lite`.
+7. **The laptop ran out of memory** during the live check: Claude Code stopped the API and the dev server, and Docker Desktop stopped. Nothing was lost (all on disk); the live click-through and the video are done after a restart. Lesson: on 8 GB, run one heavy thing at a time, and close old sessions (~90 leftover MCP `node` processes).
+
+**Proof** (16 Nov 2026):
+```
+api       counts 12/17/10/0; inbox: Priya step 1 → Omar sees 1, Priya 0; Omar's own match not in his inbox
+          dates: 8 Nov = 6 lines; from > to → 422
+          upload: new MT940 → created, 1 auto-applied (INV-2026-0001 paid); same bytes renamed → created false
+          refused: unbalanced 422, 10 MB + 1 byte 413, a bad file name 422
+frontend  16 tests (inbox tab only for controllers, upload sends the raw file, 10 MB refused before sending,
+          audit shows the name and "Chain intact")
+backend   unit 489 · integration 149
+live      to do after a restart: the click-through and the 2-minute video (docs/demo/DEMO_M1.md)
+```
+
+**Interview line:** "After clicking through the queue as a controller, the obvious gap was that a busy approver shouldn't scroll through everything, so the first tab is an inbox: only what's at step 1, within his own limit, and never his own work. The badges come from one count query, and the upload goes through the exact same ingest and matching code as the overnight bank feed, so the demo shows the real path, not a shortcut."

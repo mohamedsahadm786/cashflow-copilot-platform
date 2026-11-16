@@ -90,6 +90,117 @@
         "title": "AppliedOut",
         "type": "object"
       },
+      "AuditEntryOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "actor_type": {
+            "title": "Actor Type",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "hash": {
+            "title": "Hash",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "subject_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Id"
+          },
+          "subject_type": {
+            "title": "Subject Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "occurred_at",
+          "actor_type",
+          "actor_id",
+          "actor_name",
+          "action",
+          "subject_type",
+          "subject_id",
+          "details",
+          "hash"
+        ],
+        "title": "AuditEntryOut",
+        "type": "object"
+      },
+      "AuditPage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "next_before_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before Seq"
+          }
+        },
+        "required": [
+          "entries",
+          "next_before_seq"
+        ],
+        "title": "AuditPage",
+        "type": "object"
+      },
       "BankLineDetail": {
         "properties": {
           "amount": {
@@ -340,6 +451,60 @@
           "open"
         ],
         "title": "CandidateOut",
+        "type": "object"
+      },
+      "ChainCheckOut": {
+        "properties": {
+          "broken_at_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broken At Seq"
+          },
+          "head_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Hash"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rows_checked": {
+            "title": "Rows Checked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "rows_checked",
+          "broken_at_seq",
+          "reason",
+          "head_hash"
+        ],
+        "title": "ChainCheckOut",
         "type": "object"
       },
       "DecisionBody": {
@@ -850,6 +1015,40 @@
         "title": "ProposalOut",
         "type": "object"
       },
+      "QueueCounts": {
+        "description": "The number on each tab of the queue (for the same date range as the list).",
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "integer"
+          },
+          "auto_applied": {
+            "title": "Auto Applied",
+            "type": "integer"
+          },
+          "review": {
+            "title": "Review",
+            "type": "integer"
+          },
+          "unmatched": {
+            "title": "Unmatched",
+            "type": "integer"
+          },
+          "waiting_for_me": {
+            "title": "Waiting For Me",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "waiting_for_me",
+          "review",
+          "unmatched",
+          "auto_applied",
+          "applied"
+        ],
+        "title": "QueueCounts",
+        "type": "object"
+      },
       "Role": {
         "description": "Tenant roles (platform staff roles live in `platform_users`, phase 1.4+).",
         "enum": [
@@ -926,6 +1125,55 @@
           "expires_in"
         ],
         "title": "TokenResponse",
+        "type": "object"
+      },
+      "UploadResult": {
+        "properties": {
+          "auto_applied": {
+            "title": "Auto Applied",
+            "type": "integer"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "credit_count": {
+            "title": "Credit Count",
+            "type": "integer"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "line_count": {
+            "title": "Line Count",
+            "type": "integer"
+          },
+          "review": {
+            "title": "Review",
+            "type": "integer"
+          },
+          "statement_id": {
+            "format": "uuid",
+            "title": "Statement Id",
+            "type": "string"
+          },
+          "unmatched": {
+            "title": "Unmatched",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "statement_id",
+          "created",
+          "format",
+          "line_count",
+          "credit_count",
+          "auto_applied",
+          "review",
+          "unmatched"
+        ],
+        "title": "UploadResult",
         "type": "object"
       },
       "ValidationError": {
@@ -1148,9 +1396,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Audit Api V1 Audit Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/AuditPage"
                 }
               }
             },
@@ -1183,9 +1429,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Verify Api V1 Audit Verify Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ChainCheckOut"
                 }
               }
             },
@@ -1325,7 +1569,7 @@
     },
     "/api/v1/bank-lines": {
       "get": {
-        "description": "Payments (credit lines) oldest first. `status=review` is the review queue.",
+        "description": "Payments (credit lines) oldest first. `status=review` is the review queue;\n`waiting_for=me` is the caller's approval inbox; `from`/`to` filter the value date (a\nbank statement gives a date, never a time).",
         "operationId": "list_bank_lines_api_v1_bank_lines_get",
         "parameters": [
           {
@@ -1342,6 +1586,57 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "waiting_for",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "me",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Waiting For"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
             }
           },
           {
@@ -1402,6 +1697,78 @@
           }
         ],
         "summary": "List Bank Lines",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/api/v1/bank-lines/counts": {
+      "get": {
+        "operationId": "count_bank_lines_api_v1_bank_lines_counts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueCounts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Count Bank Lines",
         "tags": [
           "cash"
         ]
@@ -1525,6 +1892,68 @@
           }
         ],
         "summary": "Match Bank Line By Hand",
+        "tags": [
+          "cash"
+        ]
+      }
+    },
+    "/api/v1/bank-statements": {
+      "post": {
+        "description": "Upload one bank file (MT940, camt.053 or the bank's CSV) as the raw request body, then\nmatch its new payments at once. The same code path as the SFTP poll (2.x).\n\nThe body is the file itself (`Content-Type: application/octet-stream`), not a multipart\nform: no form parser to trust, and the 10 MB limit is checked while reading, before\nanything is parsed. The same file twice is loaded once (`created: false`).",
+        "operationId": "upload_bank_statement_api_v1_bank_statements_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "file_name",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[^/\\\\\\x00]+$",
+              "title": "File Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Bank Statement",
         "tags": [
           "cash"
         ]

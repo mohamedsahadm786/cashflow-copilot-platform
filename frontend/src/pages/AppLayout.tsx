@@ -13,8 +13,10 @@ export function useMe() {
 }
 
 const NAV = [
-  { to: "/queue", label: "Review queue" },
-  { to: "/invoices", label: "Invoices" },
+  { to: "/queue", label: "Review queue", roles: null },
+  { to: "/invoices", label: "Invoices", roles: null },
+  // The API refuses the audit log to other roles; the link is hidden to match.
+  { to: "/audit", label: "Audit log", roles: ["controller", "tenant_admin"] },
 ] as const;
 
 export function AppLayout() {
@@ -27,7 +29,11 @@ export function AppLayout() {
         <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3">
           <span className="font-semibold text-slate-900">Cashflow Copilot</span>
           <nav className="flex gap-4 text-sm">
-            {NAV.map((n) => (
+            {NAV.filter(
+              (n) =>
+                n.roles === null ||
+                (me.data !== undefined && (n.roles as readonly string[]).includes(me.data.role)),
+            ).map((n) => (
               <Link
                 key={n.to}
                 to={n.to}
