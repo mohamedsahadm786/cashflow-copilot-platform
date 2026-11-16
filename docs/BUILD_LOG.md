@@ -972,3 +972,26 @@ live      to do after a restart: the click-through and the 2-minute video (docs/
 ```
 
 **Interview line:** "After clicking through the queue as a controller, the obvious gap was that a busy approver shouldn't scroll through everything, so the first tab is an inbox: only what's at step 1, within his own limit, and never his own work. The badges come from one count query, and the upload goes through the exact same ingest and matching code as the overnight bank feed, so the demo shows the real path, not a shortcut."
+
+## #020 · Phase 1.10 · The live click-through (M1 done) · 17 Nov 2026
+
+**What happened:** after the laptop restart, the user ran the whole `docs/demo/DEMO_M1.md` script live, one step per reply. All 9 steps passed. The user chose to record the video after M4 (one stronger video instead of an M1-only one).
+
+**Problems → cause → fix:**
+1. **Only 1.0 GB free after the restart.** VS Code (1.7 GB, Claude runs inside it) and the Windows Copilot app (0.6 GB, 8 processes). Fix: the user ended Copilot (and Phone Link) → 2.0 GB.
+2. **Docker took it all back.** The WSL VM was allowed `memory=6GB` and held 1.9 GB right after start (boot cache + the containers' restart policy) → 0.5 GB free. Fix: `.wslconfig` `memory=2GB` + `autoMemoryReclaim=dropCache`, `wsl --shutdown`. The containers live inside the VM, so the demo can no longer push Windows into swap. Raise to 3GB for Odoo.
+3. **The demo password was refused.** The Makefile passed `--password '$(p)'`. On Windows, make runs recipes through `cmd.exe`, which does **not** strip single quotes, so the seeded password was `'Demo-Rimalcrest-2026'` (the seed's own output line showed the quotes). Fix: double quotes in `demo` and `seed-demo` (both cmd and sh strip them). Lesson: in a Makefile meant for Windows and Linux, quote with `"`, never `'`.
+4. **The failed tries tripped login limit L1** (5 failures per IP + email → 15 min). That is the limiter working. In the dev Redis only, the 4 `rl:login*` counters were deleted; L3 (the DB lock) was nowhere near 100.
+
+**Proof** (17 Nov 2026, the user's screenshots):
+```
+badges     17 review / 10 unmatched / 12 auto / 0 applied            = seed
+upload     statement_2026-11-11.mt940: 5 lines, 4 payments -> 1 auto, 2 review, 1 unmatched; badges 19/11/13
+dates      From 11-11-2026 -> 2 / 1 / 1 (only today's file)
+priya      22,485 (reference + amount, 0.950) -> approved and applied (within AED 25,000)
+           117,860 (multi reference, 0.970) -> "Step 1 recorded", nothing moved
+omar       "Waiting for my approval (1)" -> approve -> applied 69,410 + 48,450 = 117,860, unapplied 0.00
+audit      "Chain intact: 78 entries checked"; rows 72-78 = unmatched, approved, applied, step1, login, approved step 2, applied
+```
+
+**Interview line:** "The demo found a bug the 650 tests couldn't: the Makefile quoted the password with single quotes, and on Windows make runs recipes through cmd, which keeps them. The fix was one character, but it's why I click through the real path on the real machine before calling a milestone done."

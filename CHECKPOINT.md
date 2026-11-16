@@ -12,19 +12,20 @@
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
-> 5. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log), 1.6 (ERP sync) 1.7 (MT940 parser) and 1.8 (cash matching) are ready.
+> 5. **The demo video (deferred by the user, 17 Nov):** record it after M4, from `docs/demo/DEMO_M1.md` extended with the M2–M4 screens.
+> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log), 1.6 (ERP sync) 1.7 (MT940 parser) and 1.8 (cash matching) are ready.
 
 ## Now
 
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.10 Demo 1: **code built and tested, PR #20 merged on green CI (4 jobs)** (still to do: the user's live click-through + the 2-minute video + tag `m1-done`) |
-| **Last finished step** | Phase 1.10 code: the controller inbox tab, tab badges (`GET /bank-lines/counts`), From/To value-date filter, upload (`POST /bank-statements`, raw body, A3), audit screen (typed `/audit` + actor names), `make up-lite`, `make demo`, `docs/demo/DEMO_M1.md` + demo bank file, README Demo 1. Frontend 16 · unit 489 · integration 149 (BUILD_LOG #019) |
-| **Next step** | **0. RAM first** (the user restarted the laptop): a read-only PowerShell check of free RAM + Claude / `node.exe` / VS Code / Docker processes; report in 3 lines. The demo needs ~1.6-1.8 GB (Docker VM 0.7-0.9, containers 0.25, API 0.15, Vite 0.15, Chrome 0.3); want **2.3 GB+ free** (close VS Code, Grammarly, other Claude windows). **1.** The user starts Docker Desktop and waits for "Engine running". **2.** One at a time: `make up-lite` → `make demo p=Demo-Rimalcrest-2026` → `make api` and `make web` (≈ 2 min). **3.** The user's click-through of the 1.10 screens, one step per reply (`docs/demo/DEMO_M1.md`: inbox tab, badges, date filter, upload `docs/demo/statement_2026-11-11.mt940`, audit log). **4.** The user records the 2-minute video. **5.** Link it in README + proof tracker, tag `m1-done` → **M1 complete**; the user then shares the competition guidelines. **Work fast** (the user is waiting to start other work) |
+| **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` once the wind-up PR is merged) |
+| **Current phase** | 2.1 Gateway ⬜ (not started) |
+| **Last finished step** | Phase 1.10 live click-through, all 9 steps of `docs/demo/DEMO_M1.md` passed on 17 Nov (badges 17/10/12/0; upload 4 → 1/2/1; date filter; Priya approves 22,485; step 1 on 117,860; Omar inbox (1) → final approve, 69,410 + 48,450 applied; audit "Chain intact: 78 entries"). Makefile quoting bug fixed (BUILD_LOG #020). **The 2-minute video is deferred by the user until after M4** (one stronger video) |
+| **Next step** | **0. RAM check first** (3 lines). **1.** If the wind-up PR (Makefile fix + docs) is not merged: check CI, merge, `git tag m1-done && git push --tags`. **2.** Ask the user for the competition guidelines (pinned 1). **3.** Phase 2.1 Gateway (BUILD_GUIDE 2.1, BLUEPRINT §13.1): explain the concept the HOW_TO_TEACH_ME way, then build. Needs no Docker for the replay tests |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 17 Nov 2026 (1.10 code merged; the user is restarting the laptop) |
+| **Last updated** | 17 Nov 2026 (M1 click-through done; everything stopped) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -43,13 +44,14 @@
 | Docker Compose stack | ✅ `core` profile (`make up` / `make down`); volumes `cashflow_pgdata`, `cashflow_temporaldata`, `cashflow_s3data`. Temporal UI http://localhost:8233, RustFS console http://localhost:9001/rustfs/console/ |
 | `erp` profile (Odoo 19) | ✅ `make erp-up` / `make erp-down` (erp-up stops temporal + s3 for RAM; erp-down removes the containers, data stays in volumes). Volumes `cashflow_odoodata`, `cashflow_odoodbdata`. Databases `rimalcrest` (demo, seeded) and `rimalcrest_test` (contract tests). **Browser login:** http://localhost:8069/web/login?db=rimalcrest — user `admin`, password = `ODOO_ADMIN_PASSWORD` in `.env` (the database manager page is off, so plain `localhost:8069` shows "disabled" until the browser remembers the database). API keys in `.env` expire after 89 days (**rotate by ~11 Feb 2027**: empty the four ODOO_*API_KEY lines, run `make odoo-init` and `make odoo-init-test`) |
 | Tools | make 4.4.1, gh 2.103.3 (logged in as mohamedsahadm786; full path `C:\Program Files\GitHub CLI\gh.exe` until a new terminal is opened) |
-| Running containers for this project | **none**. Docker Desktop is off; the user is shutting down and restarting the laptop. On 16 Nov the laptop ran out of memory (3 Claude sessions open = ~30 `node.exe` helpers + VS Code); with 1 session, Grammarly closed: 2.3 GB free of 7.4. The dev DB holds the Rimalcrest seed (password `Demo-Rimalcrest-2026`); `make demo` re-seeds it anyway |
+| Running containers for this project | **none** (`make down` on 17 Nov after the click-through; Docker Desktop may still be open: quit it from the tray to get ~2 GB back). The dev DB volume holds the used demo data (re-seed with `make demo` before any demo; password `Demo-Rimalcrest-2026` once the Makefile fix is merged) |
+| WSL / Docker VM memory | `C:\Users\moham\.wslconfig` = `memory=2GB`, `swap=2GB`, `processors=2`, `[experimental] autoMemoryReclaim=dropCache` (the user set it 17 Nov; it was 6GB and the VM took 1.9 GB at boot). Enough for `up-lite`; **raise to 3GB for the `erp` profile (Odoo)**, then `wsl --shutdown` and restart Docker |
 | Cloud resources | none (nothing to destroy) |
 
 ## Phase tracker (✅ done · 🔄 in progress · ⬜ not started)
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
-| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 🔄 |
+| **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
 | **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
@@ -97,7 +99,8 @@
 1.9 ✅ proof: live click-through (analyst step 1 → controller applies → maker-checker), 7 screenshots; unit 489 · integration 143 · mutation 5/5; docs + BUILD_LOG #018
 1.9 ✅ PR #18 → green CI (4 jobs) → merged
 1.10 ✅ code: inbox tab, badges, date filter, upload, audit screen, make up-lite / demo, DEMO_M1.md; frontend 16 · unit 489 · integration 149
-1.10 ✅ PR #20 → green CI (4 jobs) → merged; still to do: live click-through + video + tag m1-done
+1.10 ✅ PR #20 → green CI (4 jobs) → merged
+1.10 ✅ live click-through 9/9 (17 Nov); video deferred to after M4; Makefile `p` quoting fix
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
