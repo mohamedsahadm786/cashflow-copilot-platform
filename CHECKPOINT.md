@@ -20,7 +20,7 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M1: Core slice (M0 ✅) |
-| **Current phase** | 1.10 Demo 1: **code built and tested, PR #20 open** (then: the user's live click-through + the 2-minute video + tag `m1-done`) |
+| **Current phase** | 1.10 Demo 1: **code built and tested, PR #20 merged on green CI (4 jobs)** (still to do: the user's live click-through + the 2-minute video + tag `m1-done`) |
 | **Last finished step** | Phase 1.10 code: the controller inbox tab, tab badges (`GET /bank-lines/counts`), From/To value-date filter, upload (`POST /bank-statements`, raw body, A3), audit screen (typed `/audit` + actor names), `make up-lite`, `make demo`, `docs/demo/DEMO_M1.md` + demo bank file, README Demo 1. Frontend 16 · unit 489 · integration 149 (BUILD_LOG #019) |
 | **Next step** | After a laptop restart (memory ran out): Docker Desktop → `make up-lite` → `make demo p=Demo-Rimalcrest-2026` → `make api` + `make web` → the user's click-through of the new screens (one step per reply, `docs/demo/DEMO_M1.md`) → the user records the 2-minute video → link it in README + proof tracker → tag `m1-done` → M1 complete: the user shares the competition guidelines |
 | **Waiting on** | The user: see the 📌 PINNED list above |
@@ -97,7 +97,7 @@
 1.9 ✅ proof: live click-through (analyst step 1 → controller applies → maker-checker), 7 screenshots; unit 489 · integration 143 · mutation 5/5; docs + BUILD_LOG #018
 1.9 ✅ PR #18 → green CI (4 jobs) → merged
 1.10 ✅ code: inbox tab, badges, date filter, upload, audit screen, make up-lite / demo, DEMO_M1.md; frontend 16 · unit 489 · integration 149
-1.10 🔄 PR #20 → CI → merge; then live click-through + video + tag m1-done
+1.10 ✅ PR #20 → green CI (4 jobs) → merged; still to do: live click-through + video + tag m1-done
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
 Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
