@@ -19,6 +19,7 @@ from sqlalchemy import text
 
 from cashflow.db.enums import Role
 from cashflow.matching.service import match_new_lines
+from cashflow.storage.objects import MemoryObjectStore
 from tests.integration.helpers import (
     REDIS_TEST_URL,
     bearer,
@@ -280,3 +281,100 @@ async def test_the_maker_may_withdraw_their_own_match(world: World) -> None:
     assert back.status_code == 200, back.text
     assert back.json()["outcome"] == "rejected"
     assert (await world.invoice("INV-2026-0088")).status == "open"
+
+
+# ========================================================== 1.10: inbox, badges, dates, upload
+
+NEW_FILE = (
+    b":20:UPLOAD0001\n:25:AE070330000110123456001/AED\n:28C:00099/00001\n"
+    b":60F:C261111AED1000,00\n"
+    b":61:2611111111C34392,00NTRFNONREF//UPL0001\n"
+    b":86:TT TRF - TechMart Electronics - INV-2026-0001\n"
+    b":62F:C261111AED35392,00\n-\n"
+)
+
+
+async def test_the_badges_count_each_tab(world: World) -> None:
+    counts = await _get(world, "/api/v1/bank-lines/counts")
+    assert counts == {
+        "waiting_for_me": 0,
+        "review": 17,
+        "unmatched": 10,
+        "auto_applied": 12,
+        "applied": 0,
+    }
+    november = await _get(world, "/api/v1/bank-lines/counts?from=2026-11-01&to=2026-11-10")
+    assert (
+        november["review"] + november["unmatched"] + november["auto_applied"] == 31
+    )  # 1 CSV + 30 MT940
+
+
+async def test_the_controllers_inbox(world: World) -> None:
+    pid = await world.proposal(AL_NOOR_BULK)
+    step1 = await _post(world, f"/api/v1/proposals/{pid}/approve", Role.ANALYST)
+    assert step1.json()["outcome"] == "awaiting_controller"
+
+    # Omar: it waits for him. Priya: not for her (she gave step 1, and it's over her limit).
+    omar = await _get(world, "/api/v1/bank-lines/counts", Role.CONTROLLER)
+    assert omar["waiting_for_me"] == 1
+    inbox = await _get(world, "/api/v1/bank-lines?waiting_for=me", Role.CONTROLLER)
+    assert [x["proposal"]["status"] for x in inbox["items"]] == ["awaiting_controller"]
+    assert (await _get(world, "/api/v1/bank-lines/counts"))["waiting_for_me"] == 0
+
+    done = await _post(world, f"/api/v1/proposals/{pid}/approve", Role.CONTROLLER)
+    assert done.json()["outcome"] == "approved"
+    assert (await _get(world, "/api/v1/bank-lines/counts", Role.CONTROLLER))["waiting_for_me"] == 0
+
+
+async def test_a_controllers_own_match_is_not_in_his_inbox(world: World) -> None:
+    line = await world.line(ONLY_PAYMENT)
+    inv = await world.scalar("SELECT id FROM invoices WHERE number = 'INV-2026-0088'")
+    body = {"allocations": [{"invoice_id": str(inv), "amount": "83100.00"}]}
+    r = await _post(world, f"/api/v1/bank-lines/{line.id}/match", Role.CONTROLLER, body)
+    pid = r.json()["proposal_id"]
+    # Priya gives step 1 (83,100 > her 25,000); Omar made the match, so it's not for him.
+    await _post(world, f"/api/v1/proposals/{pid}/approve", Role.ANALYST)
+    assert (await _get(world, "/api/v1/bank-lines/counts", Role.CONTROLLER))["waiting_for_me"] == 0
+
+
+async def test_the_date_filter(world: World) -> None:
+    page = await _get(world, "/api/v1/bank-lines?from=2026-11-08&to=2026-11-08&limit=200")
+    assert {x["value_date"] for x in page["items"]} == {"2026-11-08"}
+    assert len(page["items"]) == 6
+    async with client(world.app) as c:
+        r = await c.get(
+            "/api/v1/bank-lines?from=2026-11-09&to=2026-11-01", headers=_auth(world, Role.ANALYST)
+        )
+    _problem(r, 422, "bad-date-range")
+
+
+async def _upload(world: World, data: bytes, name: str = "statement_2026-11-11.mt940") -> Any:
+    headers = _auth(world, Role.ANALYST) | {"Content-Type": "application/octet-stream"}
+    async with client(world.app) as c:
+        return await c.post(
+            f"/api/v1/bank-statements?file_name={name}", headers=headers, content=data
+        )
+
+
+async def test_uploading_a_bank_file_matches_it_at_once(world: World) -> None:
+    world.app.state.object_store = MemoryObjectStore()
+    r = await _upload(world, NEW_FILE)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert (body["created"], body["format"], body["credit_count"], body["auto_applied"]) == (
+        True,
+        "mt940",
+        1,
+        1,
+    )
+    assert (await world.invoice("INV-2026-0001")).status == "paid"  # R1: number + amount + payer
+    again = (await _upload(world, NEW_FILE, "renamed.sta")).json()
+    assert (again["created"], again["auto_applied"]) == (False, 0)  # the same file: once
+
+
+async def test_bad_uploads_are_refused(world: World) -> None:
+    world.app.state.object_store = MemoryObjectStore()
+    unbalanced = NEW_FILE.replace(b"35392,00", b"35392,01")
+    _problem(await _upload(world, unbalanced), 422, "bad-bank-file")
+    _problem(await _upload(world, b"x" * (10 * 1024 * 1024 + 1)), 413, "file-too-large")
+    _problem(await _upload(world, NEW_FILE, "..%2Fetc"), 422, "validation")

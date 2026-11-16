@@ -137,9 +137,28 @@ export interface paths {
     };
     /**
      * List Bank Lines
-     * @description Payments (credit lines) oldest first. `status=review` is the review queue.
+     * @description Payments (credit lines) oldest first. `status=review` is the review queue;
+     *     `waiting_for=me` is the caller's approval inbox; `from`/`to` filter the value date (a
+     *     bank statement gives a date, never a time).
      */
     get: operations["list_bank_lines_api_v1_bank_lines_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bank-lines/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Count Bank Lines */
+    get: operations["count_bank_lines_api_v1_bank_lines_counts_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -180,6 +199,31 @@ export interface paths {
      *     person approves under the normal limits (maker-checker); no money moves here.
      */
     post: operations["match_bank_line_by_hand_api_v1_bank_lines__line_id__match_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bank-statements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload Bank Statement
+     * @description Upload one bank file (MT940, camt.053 or the bank's CSV) as the raw request body, then
+     *     match its new payments at once. The same code path as the SFTP poll (2.x).
+     *
+     *     The body is the file itself (`Content-Type: application/octet-stream`), not a multipart
+     *     form: no form parser to trust, and the 10 MB limit is checked while reading, before
+     *     anything is parsed. The same file twice is loaded once (`created: false`).
+     */
+    post: operations["upload_bank_statement_api_v1_bank_statements_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -337,6 +381,41 @@ export interface components {
       /** Unapplied Left */
       unapplied_left: string;
     };
+    /** AuditEntryOut */
+    AuditEntryOut: {
+      /** Action */
+      action: string;
+      /** Actor Id */
+      actor_id: string | null;
+      /** Actor Name */
+      actor_name: string | null;
+      /** Actor Type */
+      actor_type: string;
+      /** Details */
+      details: {
+        [key: string]: unknown;
+      };
+      /** Hash */
+      hash: string;
+      /**
+       * Occurred At
+       * Format: date-time
+       */
+      occurred_at: string;
+      /** Seq */
+      seq: number;
+      /** Subject Id */
+      subject_id: string | null;
+      /** Subject Type */
+      subject_type: string;
+    };
+    /** AuditPage */
+    AuditPage: {
+      /** Entries */
+      entries: components["schemas"]["AuditEntryOut"][];
+      /** Next Before Seq */
+      next_before_seq: number | null;
+    };
     /** BankLineDetail */
     BankLineDetail: {
       /** Amount */
@@ -432,6 +511,19 @@ export interface components {
       number: string;
       /** Open */
       open: string;
+    };
+    /** ChainCheckOut */
+    ChainCheckOut: {
+      /** Broken At Seq */
+      broken_at_seq: number | null;
+      /** Head Hash */
+      head_hash: string | null;
+      /** Ok */
+      ok: boolean;
+      /** Reason */
+      reason: string | null;
+      /** Rows Checked */
+      rows_checked: number;
     };
     /** DecisionBody */
     DecisionBody: {
@@ -614,6 +706,22 @@ export interface components {
       total: string;
     };
     /**
+     * QueueCounts
+     * @description The number on each tab of the queue (for the same date range as the list).
+     */
+    QueueCounts: {
+      /** Applied */
+      applied: number;
+      /** Auto Applied */
+      auto_applied: number;
+      /** Review */
+      review: number;
+      /** Unmatched */
+      unmatched: number;
+      /** Waiting For Me */
+      waiting_for_me: number;
+    };
+    /**
      * Role
      * @description Tenant roles (platform staff roles live in `platform_users`, phase 1.4+).
      * @enum {string}
@@ -646,6 +754,28 @@ export interface components {
        * @default Bearer
        */
       token_type: string;
+    };
+    /** UploadResult */
+    UploadResult: {
+      /** Auto Applied */
+      auto_applied: number;
+      /** Created */
+      created: boolean;
+      /** Credit Count */
+      credit_count: number;
+      /** Format */
+      format: string;
+      /** Line Count */
+      line_count: number;
+      /** Review */
+      review: number;
+      /**
+       * Statement Id
+       * Format: uuid
+       */
+      statement_id: string;
+      /** Unmatched */
+      unmatched: number;
     };
     /** ValidationError */
     ValidationError: {
@@ -772,9 +902,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["AuditPage"];
         };
       };
       /** @description Validation Error */
@@ -803,9 +931,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["ChainCheckOut"];
         };
       };
     };
@@ -907,6 +1033,9 @@ export interface operations {
     parameters: {
       query?: {
         status?: components["schemas"]["BankLineStatus"] | null;
+        waiting_for?: "me" | null;
+        from?: string | null;
+        to?: string | null;
         after?: string | null;
         limit?: number;
       };
@@ -923,6 +1052,38 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["BankLinePage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  count_bank_lines_api_v1_bank_lines_counts_get: {
+    parameters: {
+      query?: {
+        from?: string | null;
+        to?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QueueCounts"];
         };
       };
       /** @description Validation Error */
@@ -991,6 +1152,41 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MatchResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  upload_bank_statement_api_v1_bank_statements_post: {
+    parameters: {
+      query: {
+        file_name: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/octet-stream": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadResult"];
         };
       };
       /** @description Validation Error */

@@ -30,7 +30,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from cashflow.auth.approvals import seed_default_limits
-from cashflow.auth.passwords import hash_password
+from cashflow.auth.passwords import WeakPasswordError, hash_password
 from cashflow.bankfiles.ingest import ingest_bank_file
 from cashflow.config import REPO_ROOT, load_settings
 from cashflow.connectors.fake import FakeErpConnector
@@ -133,9 +133,17 @@ async def seed(password: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Load the Rimalcrest demo tenant")
-    parser.add_argument("--password", help="the demo users' password (default: a random one)")
+    parser.add_argument(
+        "--password", help="the demo users' password, 15+ characters (default: a random one)"
+    )
     args = parser.parse_args()
-    return asyncio.run(seed(args.password or secrets.token_urlsafe(12)))
+    password = args.password or secrets.token_urlsafe(16)
+    try:
+        hash_password(password)  # the password policy (12.3), before anything is written
+    except WeakPasswordError as exc:
+        print(f"refused: {exc}")
+        return 2
+    return asyncio.run(seed(password))
 
 
 if __name__ == "__main__":

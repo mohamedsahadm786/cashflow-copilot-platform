@@ -10,6 +10,7 @@ import {
 
 import { isSignedIn, refresh } from "./api/client";
 import { AppLayout } from "./pages/AppLayout";
+import { AuditPage } from "./pages/AuditPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { QueuePage } from "./pages/QueuePage";
@@ -64,8 +65,10 @@ const invoices = createRoute({
   component: InvoicesPage,
 });
 
+const audit = createRoute({ getParentRoute: () => app, path: "/audit", component: AuditPage });
+
 export const router = createRouter({
-  routeTree: root.addChildren([login, app.addChildren([home, queue, queueLine, invoices])]),
+  routeTree: root.addChildren([login, app.addChildren([home, queue, queueLine, invoices, audit])]),
   context: {},
 });
 

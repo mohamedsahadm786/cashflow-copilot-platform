@@ -22,7 +22,7 @@ export function fakeApi(routes: Record<string, Reply>) {
       method: req.method,
       path: url.pathname + url.search,
       headers: req.headers,
-      body: text ? (JSON.parse(text) as unknown) : undefined,
+      body: text ? parse(text) : undefined,
     };
     calls.push(call);
     const key = Object.keys(routes).find((k) => {
@@ -48,4 +48,13 @@ export function problem(status: number, slug: string, title: string, detail?: st
     status,
     body: { type: `https://cashflow.ae/errors/${slug}`, title, status, detail: detail ?? null },
   };
+}
+
+/** JSON bodies are parsed; anything else (an uploaded file) is kept as text. */
+function parse(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
 }

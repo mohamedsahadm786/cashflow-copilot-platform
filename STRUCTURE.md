@@ -57,6 +57,7 @@ CRM_ERP_Application/
 │   │   └── observability/       ← OTel setup, metrics, logging
 │   └── tests/                   ← unit, integration (testcontainers), RLS isolation tests
 │
+│   (docs/demo/ holds the Demo 1 script DEMO_M1.md and its bank file)
 │   (docs/learn/exams/ holds the closed-book exams for the ✍️ core pieces; answers go in exams/attempts/)
 │
 ├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind (1.9): src/api (client + generated schema.ts from openapi.json), src/pages (login, queue, line detail, reassign, invoices), src/test

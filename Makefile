@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: help install hooks lint format typecheck test seed-demo openapi fe-install fe-check web eval-cash test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -19,6 +19,7 @@ help:  ## List the available commands
 	@echo "corpus-check  validate the demo data + mypy + tests for the corpus tools"
 	@echo "corpus-repair Rename + re-date the demo corpus and rebuild master_data.json"
 	@echo "check      lint + typecheck + test + corpus-check (what CI runs)"
+	@echo "demo       Fresh demo data (reset + seed); then make api + make web (docs/demo/DEMO_M1.md)"
 	@echo "seed-demo  Load the Rimalcrest demo tenant: users, ERP, 13 bank files, matched"
 	@echo "openapi    Export the OpenAPI file and regenerate the frontend client types"
 	@echo "fe-install / fe-check / web   Frontend: install, check (what CI runs), dev server"
@@ -29,6 +30,7 @@ help:  ## List the available commands
 	@echo "db-revision m=\"...\" id=0002   Generate a migration from the models"
 	@echo "db-sql     Print the SQL that db-upgrade would run (for review)"
 	@echo "env        Create .env with random local secrets (once)"
+	@echo "up-lite    Only Postgres + Redis + RustFS (enough for the app and the demo)"
 	@echo "up / down  Start / stop the core Docker profile (Postgres, Redis, Temporal, S3)"
 	@echo "ps / logs  Container status / follow logs"
 	@echo "reset      Stop and DELETE the local Docker data volumes"
@@ -56,6 +58,11 @@ typecheck:
 
 test:  ## Unit + API tests (no Docker needed)
 	cd backend && uv run pytest -m "not integration and not odoo"
+
+demo:  ## Fresh demo data: empty the dev DB, migrate, seed Rimalcrest (make up first; p=... sets the password)
+	$(MAKE) db-downgrade db-upgrade
+	$(MAKE) seed-demo p='$(p)'
+	@echo "now run 'make api' and 'make web' in two terminals; the script is docs/demo/DEMO_M1.md"
 
 seed-demo:  ## Load the Rimalcrest demo tenant (Postgres + RustFS up; p=... sets the password)
 	cd backend && uv run python -m cashflow.demo.seed $(if $(p),--password '$(p)',)
@@ -125,6 +132,9 @@ env:
 
 up: env
 	$(COMPOSE) up -d --wait
+
+up-lite: env  ## Only Postgres + Redis + RustFS: enough for the app and the demo (lighter on 8 GB)
+	$(COMPOSE) up -d --wait postgres redis s3
 
 down:
 	$(COMPOSE) down

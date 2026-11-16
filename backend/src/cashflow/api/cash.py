@@ -4,6 +4,8 @@ GET  /api/v1/invoices?status=open&customer_id=…&after=…   every tenant role
 GET  /api/v1/bank-lines?status=review&after=…              the review queue
 GET  /api/v1/bank-lines/{id}                               the line, its proposals, its tasks
 POST /api/v1/bank-lines/{id}/match                         analyst, controller: a manual match
+GET  /api/v1/bank-lines/counts?from=…&to=…                 the number on each queue tab (1.10)
+POST /api/v1/bank-statements?file_name=…                   upload a bank file, then match it (1.10)
 
 Lists use a keyset cursor (`after` = the `next_after` of the previous page), at most 200 a
 page. Amounts are strings with 2 decimals, never floats. Approving and rejecting a proposal
@@ -16,22 +18,35 @@ import datetime as dt
 import uuid
 from collections import defaultdict
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cashflow.api import idempotency
-from cashflow.api.deps import Principal, TenantSession, require
+from cashflow.api.deps import Principal, TenantSession, rate_limit, require
 from cashflow.api.problems import ProblemError
+from cashflow.auth.approvals import limit_for
 from cashflow.auth.permissions import Permission
-from cashflow.db.enums import AllocationStatus, ArTaskKind, BankLineStatus, Direction, InvoiceStatus
+from cashflow.bankfiles import BankFileError
+from cashflow.bankfiles.ingest import MAX_FILE_BYTES, ingest_bank_file
+from cashflow.db.enums import (
+    ActionType,
+    ActorType,
+    AllocationStatus,
+    ArTaskKind,
+    BankLineStatus,
+    Direction,
+    InvoiceStatus,
+)
 from cashflow.db.models.cash import BankLine, BankStatement, PaymentAllocation
 from cashflow.db.models.customers import ArTask, Customer, Invoice
-from cashflow.matching.service import ApplyError, manual_match
+from cashflow.db.models.ledger import Approval
+from cashflow.matching.service import ApplyError, manual_match, match_new_lines
+from cashflow.storage.objects import ObjectStore, S3ObjectStore, object_store_from_settings
 
 router = APIRouter(prefix="/api/v1", tags=["cash"])
 Reader = Annotated[Principal, Depends(require(Permission.READ_DATA))]
@@ -240,17 +255,24 @@ async def list_bank_lines(
     principal: Reader,
     session: TenantSession,
     status: BankLineStatus | None = None,
+    waiting_for: Annotated[Literal["me"] | None, Query()] = None,
+    date_from: Annotated[dt.date | None, Query(alias="from")] = None,
+    date_to: Annotated[dt.date | None, Query(alias="to")] = None,
     after: Annotated[str | None, Query(max_length=64)] = None,
     limit: Limit = 50,
 ) -> BankLinePage:
-    """Payments (credit lines) oldest first. `status=review` is the review queue."""
+    """Payments (credit lines) oldest first. `status=review` is the review queue;
+    `waiting_for=me` is the caller's approval inbox; `from`/`to` filter the value date (a
+    bank statement gives a date, never a time)."""
     query = (
         select(BankLine, BankStatement.file_name)
         .join(BankStatement, BankStatement.id == BankLine.statement_id)
-        .where(BankLine.direction == Direction.CREDIT)
+        .where(BankLine.direction == Direction.CREDIT, *_dates(date_from, date_to))
     )
     if status is not None:
         query = query.where(BankLine.status == status)
+    if waiting_for == "me":
+        query = query.where(BankLine.id.in_(await _my_inbox(session, principal)))
     if after is not None:
         day, line_id = _parse_cursor(after)
         query = query.where(
@@ -265,6 +287,98 @@ async def list_bank_lines(
     proposals = await _proposals(session, [line.id for line, _ in rows])
     items = [_line_out(line, name, proposals.get(line.id, [])) for line, name in rows]
     return BankLinePage(items=items, next_after=_cursor(items[-1]) if len(items) == limit else None)
+
+
+# ------------------------------------------------------------------ the approval inbox
+
+
+def _dates(date_from: dt.date | None, date_to: dt.date | None) -> list[ColumnElement[bool]]:
+    if date_from and date_to and date_from > date_to:
+        raise ProblemError("bad-date-range", "'from' is after 'to'", 422)
+    out: list[ColumnElement[bool]] = []
+    if date_from is not None:
+        out.append(BankLine.value_date >= date_from)
+    if date_to is not None:
+        out.append(BankLine.value_date <= date_to)
+    return out
+
+
+async def _my_inbox(session: AsyncSession, principal: Principal) -> set[uuid.UUID]:
+    """Lines whose proposal waits for *this* person's final approval (Doubt 44): step 1 is
+    done (`awaiting_controller`), the amount is within my limit, and I'm neither the one who
+    gave step 1 nor the one who made the match (maker-checker). Empty if my role has no
+    payment limit."""
+    limit = await limit_for(session, principal.role, ActionType.PAYMENT_ALLOCATION)
+    if limit is None or limit.max_amount is None:
+        return set()
+    rows = (
+        await session.execute(
+            select(PaymentAllocation).where(
+                PaymentAllocation.status == AllocationStatus.AWAITING_CONTROLLER
+            )
+        )
+    ).scalars()
+    proposals: dict[uuid.UUID, list[PaymentAllocation]] = defaultdict(list)
+    for r in rows:
+        proposals[r.proposal_id].append(r)
+    if not proposals:
+        return set()
+    decided_by_me = set(
+        (
+            await session.scalars(
+                select(Approval.subject_id).where(
+                    Approval.subject_id.in_(list(proposals)), Approval.user_id == principal.user_id
+                )
+            )
+        ).all()
+    )
+    me = str(principal.user_id)
+    inbox = set()
+    for pid, parts in proposals.items():
+        made_by_me = any(c.get("by") == me for c in parts[0].citations if c.get("kind") == "manual")
+        total = sum((a.amount for a in parts), Decimal(0))
+        if pid not in decided_by_me and not made_by_me and total <= limit.max_amount:
+            inbox.add(parts[0].bank_line_id)
+    return inbox
+
+
+class QueueCounts(BaseModel):
+    """The number on each tab of the queue (for the same date range as the list)."""
+
+    waiting_for_me: int
+    review: int
+    unmatched: int
+    auto_applied: int
+    applied: int
+
+
+@router.get("/bank-lines/counts", response_model=QueueCounts)
+async def count_bank_lines(
+    principal: Reader,
+    session: TenantSession,
+    date_from: Annotated[dt.date | None, Query(alias="from")] = None,
+    date_to: Annotated[dt.date | None, Query(alias="to")] = None,
+) -> QueueCounts:
+    dates = _dates(date_from, date_to)
+    rows = await session.execute(
+        select(BankLine.status, func.count())
+        .where(BankLine.direction == Direction.CREDIT, *dates)
+        .group_by(BankLine.status)
+    )
+    by_status: dict[BankLineStatus, int] = {status: n for status, n in rows}
+    inbox = await _my_inbox(session, principal)
+    mine = 0
+    if inbox:
+        mine = (
+            await session.execute(select(func.count()).where(BankLine.id.in_(inbox), *dates))
+        ).scalar_one()
+    return QueueCounts(
+        waiting_for_me=mine,
+        review=by_status.get(BankLineStatus.REVIEW, 0),
+        unmatched=by_status.get(BankLineStatus.UNMATCHED, 0),
+        auto_applied=by_status.get(BankLineStatus.AUTO_APPLIED, 0),
+        applied=by_status.get(BankLineStatus.APPLIED, 0),
+    )
 
 
 @router.get("/bank-lines/{line_id}", response_model=BankLineDetail)
@@ -363,3 +477,99 @@ async def match_bank_line_by_hand(
         session, principal.tenant_id, principal.user_id, key, req_hash, 200, payload
     )
     return JSONResponse(payload)
+
+
+# ------------------------------------------------------------------ uploading a bank file
+
+
+class UploadResult(BaseModel):
+    statement_id: uuid.UUID
+    created: bool  # False = this exact file was already loaded: nothing changed
+    format: str
+    line_count: int
+    credit_count: int
+    auto_applied: int
+    review: int
+    unmatched: int
+
+
+Uploader = Annotated[Principal, Depends(require(Permission.UPLOAD_AND_MATCH))]
+
+
+def _store(request: Request) -> ObjectStore:
+    """The S3/RustFS store, made on first use (creating a boto3 client needs no network)."""
+    store: ObjectStore | None = getattr(request.app.state, "object_store", None)
+    if store is None:
+        store = request.app.state.object_store = object_store_from_settings(
+            request.app.state.settings
+        )
+    return store
+
+
+@router.post(
+    "/bank-statements",
+    response_model=UploadResult,
+    dependencies=[Depends(rate_limit(lambda r: r.upload, per="tenant"))],  # A3: 30/h per tenant
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+            },
+        }
+    },
+)
+async def upload_bank_statement(
+    request: Request,
+    principal: Uploader,
+    file_name: Annotated[str, Query(min_length=1, max_length=255, pattern=r"^[^/\\\x00]+$")],
+) -> UploadResult:
+    """Upload one bank file (MT940, camt.053 or the bank's CSV) as the raw request body, then
+    match its new payments at once. The same code path as the SFTP poll (2.x).
+
+    The body is the file itself (`Content-Type: application/octet-stream`), not a multipart
+    form: no form parser to trust, and the 10 MB limit is checked while reading, before
+    anything is parsed. The same file twice is loaded once (`created: false`)."""
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > MAX_FILE_BYTES:
+            raise ProblemError(
+                "file-too-large",
+                "The file is larger than 10 MB",
+                413,
+                detail=f"limit {MAX_FILE_BYTES} bytes",
+            )
+    store = _store(request)
+    if isinstance(store, S3ObjectStore):
+        await store.ensure_bucket()
+    sessions = request.app.state.sessionmaker
+    try:
+        result = await ingest_bank_file(
+            sessions,
+            store,
+            tenant_id=principal.tenant_id,
+            file_name=file_name,
+            data=bytes(data),
+            actor_type=ActorType.USER,
+            actor_id=principal.user_id,
+        )
+    except BankFileError as exc:
+        raise ProblemError(
+            "bad-bank-file", "The bank file was refused", 422, detail=str(exc)
+        ) from None
+    outcomes = await match_new_lines(sessions, principal.tenant_id) if result.created else []
+
+    def n(status: BankLineStatus) -> int:
+        return sum(o.status is status for o in outcomes)
+
+    return UploadResult(
+        statement_id=result.statement_id,
+        created=result.created,
+        format=result.format.value,
+        line_count=result.line_count,
+        credit_count=result.credit_count,
+        auto_applied=n(BankLineStatus.AUTO_APPLIED),
+        review=n(BankLineStatus.REVIEW),
+        unmatched=n(BankLineStatus.UNMATCHED),
+    )
