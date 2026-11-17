@@ -149,6 +149,11 @@ Last updated: 10 Nov 2026
 - The user wants every new session to **check RAM first** and to **work fast** (START_HERE prompt updated).
 - Next: restart → RAM check → Docker → `make up-lite` → `make demo` → api + web → the user's click-through → the 2-minute video → tag `m1-done` (M1 complete).
 
+### Session 17 Nov 2026: the M1 click-through (M1 done)
+- RAM: 1.0 GB free → ended the Windows Copilot app → 2.0 GB; Docker's VM then took 1.9 GB → `.wslconfig` capped at 2GB + dropCache.
+- Live click-through of `docs/demo/DEMO_M1.md`: 9/9 steps passed (BUILD_LOG #020). Bug found: the Makefile's single quotes reach the seed on Windows (cmd), so the password had quotes in it; fixed with double quotes.
+- The user deferred the video to after M4. M1 done; next: the competition guidelines, then M2 phase 2.1 Gateway.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

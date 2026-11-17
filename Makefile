@@ -61,11 +61,11 @@ test:  ## Unit + API tests (no Docker needed)
 
 demo:  ## Fresh demo data: empty the dev DB, migrate, seed Rimalcrest (make up first; p=... sets the password)
 	$(MAKE) db-downgrade db-upgrade
-	$(MAKE) seed-demo p='$(p)'
+	$(MAKE) seed-demo p="$(p)"
 	@echo "now run 'make api' and 'make web' in two terminals; the script is docs/demo/DEMO_M1.md"
 
 seed-demo:  ## Load the Rimalcrest demo tenant (Postgres + RustFS up; p=... sets the password)
-	cd backend && uv run python -m cashflow.demo.seed $(if $(p),--password '$(p)',)
+	cd backend && uv run python -m cashflow.demo.seed $(if $(p),--password "$(p)",)
 
 openapi:  ## Export the API's OpenAPI file and regenerate the frontend's typed client
 	cd backend && uv run python -m cashflow.api.openapi_export
