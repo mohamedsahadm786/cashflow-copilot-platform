@@ -64,3 +64,6 @@ desktop.ini
 
 # Playwright MCP browser logs
 .playwright-mcp/
+
+# The official competition PDF (35 MB): kept locally, extracted into docs/competition/00_OFFICIAL_GUIDE.md
+docs/competition/*.pdf

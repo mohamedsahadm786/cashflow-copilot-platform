@@ -22,6 +22,8 @@ from pydantic import Field, SecretStr, ValidationError, field_validator, model_v
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
+from cashflow.db.enums import LlmMode
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 # Roles that must never be used by the running application (BLUEPRINT §4.1).
@@ -37,12 +39,6 @@ class AppEnv(StrEnum):
 class EventsBackend(StrEnum):
     POSTGRES = "postgres"
     KAFKA = "kafka"
-
-
-class LlmMode(StrEnum):
-    REPLAY = "replay"
-    RECORD = "record"
-    LIVE = "live"
 
 
 class Settings(BaseSettings):
@@ -88,6 +84,7 @@ class Settings(BaseSettings):
 
     # --- LLM gateway
     llm_mode: LlmMode = LlmMode.REPLAY
+    llm_fixtures_dir: Path = REPO_ROOT / "backend" / "tests" / "fixtures" / "llm"
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     azure_openai_endpoint: str | None = None

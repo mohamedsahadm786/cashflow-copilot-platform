@@ -1,0 +1,324 @@
+"""The LLM gateway: the ONLY entry point to a language model (docs/BLUEPRINT.md section 13).
+
+`complete()` runs the steps of section 13.2 in order:
+
+    1. tenant policy     tier + daily budget (cached 60 s); a suspended tenant stops here
+    2. model class       task → small / mid (models.toml)
+    3. provider          the first provider allowed in the tier (fallback between several
+                         and circuit breakers arrive in phase 2.2); never one from another tier
+    4. budget            reserve the worst-case cost (budget.py), settle the real cost after
+    5. prompt            the versioned file, rendered with the variables (prompts.py)
+    6. answer            live: call · record: call + save · replay: read the saved answer
+    7. validate          parse into the schema; on failure ONE repair (the errors go back
+                         to the model); still invalid → SchemaError, a human reviews it
+    8. record            one `llm_usage` row per call, whatever the outcome
+
+The prompt is rendered before the budget step (a bad prompt is a bug, not spend). Steps
+6-7 make at most two model calls, each reserved and settled on its own. Tracing (OTel GenAI
+spans + Langfuse) joins step 8 in phase 2.5.
+
+Nothing here logs prompt text or answers: quarantined calls carry untrusted email text,
+and logs are not the place for it. Only names, counts, cost and status.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+import math
+import time
+import uuid
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Any, Protocol
+
+from pydantic import ValidationError
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from cashflow.config import Settings
+from cashflow.db.enums import LlmCallStatus, LlmMode, LlmTask, ResidencyTier
+from cashflow.llm.budget import RedisSpendCounter, SpendCounter
+from cashflow.llm.catalog import Catalog, ModelSpec, load_catalog
+from cashflow.llm.fixtures import FixtureKey, FixtureStore, Recording, fixture_key
+from cashflow.llm.prompts import PromptStore
+from cashflow.llm.providers import Message, Provider, ProviderRequest
+from cashflow.llm.types import (
+    AiSchema,
+    BudgetExceeded,
+    CallContext,
+    GatewayResult,
+    PromptRef,
+    ProviderError,
+    ProviderUnavailable,
+    SchemaError,
+    TenantPolicy,
+    Usage,
+)
+from cashflow.llm.usage import TenantPolicySource, UsageRecord, UsageStore
+
+log = logging.getLogger(__name__)
+
+# The repair turn. Its version is part of the fixture key: change the words, bump it.
+REPAIR_INSTRUCTION_VERSION = 1
+REPAIR_INSTRUCTION = (
+    "Your answer did not match the required JSON schema. Problems:\n{errors}\n"
+    "Reply again with only the corrected JSON object."
+)
+MAX_ERROR_TEXT = 2000
+# Worst-case token estimate for the reservation: 1 token per 2 characters. Real English
+# averages ~4 characters per token; Arabic and JSON use more tokens, so 2 stays on the safe
+# side. Too high only holds budget for the seconds of the call; too low could overspend.
+CHARS_PER_TOKEN_ESTIMATE = 2
+
+
+class PolicySource(Protocol):
+    async def get(self, tenant_id: uuid.UUID) -> TenantPolicy: ...
+
+
+class UsageSink(Protocol):
+    async def write(self, record: UsageRecord) -> None: ...
+
+
+def _utc_now() -> dt.datetime:
+    return dt.datetime.now(dt.UTC)
+
+
+def _error_summary(exc: ValidationError) -> str:
+    """Where and what, never the rejected values (they may be untrusted email text)."""
+    lines = [
+        f"- {'.'.join(str(p) for p in err['loc']) or '(root)'}: {err['msg']}"
+        for err in exc.errors(include_input=False, include_url=False)
+    ]
+    return "\n".join(lines)[:MAX_ERROR_TEXT]
+
+
+def estimate_cost(spec: ModelSpec, prompt_chars: int, max_output_tokens: int) -> Decimal:
+    input_tokens = math.ceil(prompt_chars / CHARS_PER_TOKEN_ESTIMATE)
+    return spec.cost(Usage(input_tokens=input_tokens, output_tokens=max_output_tokens))
+
+
+@dataclass(slots=True)
+class _Call:
+    """What one `complete()` has done so far; becomes the `llm_usage` row."""
+
+    tenant_id: uuid.UUID
+    task: LlmTask
+    prompt: PromptRef
+    tier: ResidencyTier
+    mode: LlmMode
+    ctx: CallContext
+    started: float = field(default_factory=time.perf_counter)
+    provider: str | None = None
+    model: str | None = None
+    usage: Usage = field(default_factory=Usage)
+    cost: Decimal = Decimal(0)
+
+    def record(self, status: LlmCallStatus) -> UsageRecord:
+        return UsageRecord(
+            tenant_id=self.tenant_id,
+            task=self.task,
+            prompt=self.prompt,
+            tier=self.tier,
+            mode=self.mode,
+            provider=self.provider,
+            model=self.model,
+            usage=self.usage,
+            cost_usd=self.cost,
+            latency_ms=round((time.perf_counter() - self.started) * 1000),
+            status=status,
+            quarantined=self.ctx.quarantined,
+            workflow_id=self.ctx.workflow_id,
+            trace_id=self.ctx.trace_id,
+        )
+
+
+class LlmGateway:
+    def __init__(
+        self,
+        *,
+        mode: LlmMode,
+        catalog: Catalog,
+        prompts: PromptStore,
+        fixtures: FixtureStore,
+        policies: PolicySource,
+        spend: SpendCounter,
+        usage: UsageSink,
+        providers: Mapping[str, Provider],
+        clock: Callable[[], dt.datetime] = _utc_now,
+    ) -> None:
+        self._mode = mode
+        self._catalog = catalog
+        self._prompts = prompts
+        self._fixtures = fixtures
+        self._policies = policies
+        self._spend = spend
+        self._usage = usage
+        self._providers = dict(providers)
+        self._clock = clock
+
+    def _pick_provider(self, tier: ResidencyTier) -> Provider:
+        for name in self._catalog.providers_for(tier):
+            provider = self._providers.get(name)
+            if provider is not None:
+                return provider
+        raise ProviderUnavailable(f"no provider available in the '{tier}' tier")
+
+    async def complete[T: AiSchema](
+        self,
+        *,
+        task: LlmTask,
+        tenant_id: uuid.UUID,
+        prompt: PromptRef,
+        variables: dict[str, Any],
+        schema: type[T],
+        ctx: CallContext,
+    ) -> GatewayResult[T]:
+        policy = await self._policies.get(tenant_id)  # 1
+        task_spec = self._catalog.tasks[task]  # 2
+        rendered = self._prompts.render(prompt, variables)  # 5 (before any spend)
+        call = _Call(tenant_id, task, prompt, policy.tier, self._mode, ctx)
+
+        provider: Provider | None = None
+        spec: ModelSpec | None = None
+        if self._mode is not LlmMode.REPLAY:
+            try:
+                provider = self._pick_provider(policy.tier)  # 3
+            except ProviderUnavailable:
+                await self._finish(call, LlmCallStatus.PROVIDER_ERROR)
+                raise
+            spec = self._catalog.model(provider.name, task_spec.model_class)
+            call.provider, call.model = provider.name, spec.model
+
+        messages: tuple[Message, ...] = (Message("user", rendered.user),)
+        repair_of: tuple[str, str, int] | None = None
+        for attempt in (1, 2):
+            key = fixture_key(
+                prompt=prompt,
+                variables=variables,
+                schema_name=schema.__name__,
+                schema_version=schema.schema_version,
+                model_class=task_spec.model_class,
+                repair_of=repair_of,
+            )
+            if provider is None or spec is None:
+                answer = self._fixtures.load(key)  # 6, replay (cost 0, no budget)
+                call.provider, call.model = answer.provider, answer.model
+                call.usage += answer.usage
+            else:
+                request = ProviderRequest(
+                    model=spec.model,
+                    system=rendered.system,
+                    messages=messages,
+                    json_schema=schema.model_json_schema(),
+                    max_output_tokens=task_spec.max_output_tokens,
+                    timeout_s=self._catalog.timeouts_s[task_spec.model_class],
+                )
+                answer = await self._call(call, policy, provider, spec, request, key)  # 4, 6
+
+            try:
+                value = schema.model_validate_json(answer.text)  # 7
+            except ValidationError as exc:
+                if attempt == 2:
+                    await self._finish(call, LlmCallStatus.SCHEMA_ERROR)
+                    raise SchemaError(f"{prompt}: answer still invalid after one repair") from None
+                errors = _error_summary(exc)
+                repair_of = (answer.text, errors, REPAIR_INSTRUCTION_VERSION)
+                messages = (
+                    *messages,
+                    Message("assistant", answer.text),
+                    Message("user", REPAIR_INSTRUCTION.format(errors=errors)),
+                )
+                continue
+            status = LlmCallStatus.OK if attempt == 1 else LlmCallStatus.REPAIRED
+            await self._finish(call, status)  # 8
+            return GatewayResult(
+                value=value,
+                provider=str(call.provider),  # set by step 3 or by the recording
+                model=str(call.model),
+                usage=call.usage,
+                cost_usd=call.cost,
+                status=status,
+                mode=self._mode,
+                tier=policy.tier,
+            )
+        raise AssertionError("unreachable: the loop returns or raises")  # pragma: no cover
+
+    async def _call(
+        self,
+        call: _Call,
+        policy: TenantPolicy,
+        provider: Provider,
+        spec: ModelSpec,
+        request: ProviderRequest,
+        key: FixtureKey,
+    ) -> Recording:
+        """One provider call, reserved before and settled after (steps 4 and 6)."""
+        chars = len(request.system) + sum(len(m.content) for m in request.messages)
+        reserved = estimate_cost(spec, chars, request.max_output_tokens)
+        day = self._clock().date()
+        try:
+            await self._spend.reserve(call.tenant_id, day, reserved, policy.daily_budget_usd)
+        except BudgetExceeded:
+            await self._finish(call, LlmCallStatus.BUDGET_EXCEEDED)
+            raise
+        try:
+            response = await provider.complete(request)
+        except BaseException as exc:
+            await self._spend.settle(call.tenant_id, day, reserved, Decimal(0))
+            if isinstance(exc, ProviderError):
+                await self._finish(call, LlmCallStatus.PROVIDER_ERROR)
+            raise
+        cost = spec.cost(response.usage)
+        await self._spend.settle(call.tenant_id, day, reserved, cost)
+        call.usage += response.usage
+        call.cost += cost
+        call.model = response.model
+        answer = Recording(response.text, provider.name, response.model, response.usage)
+        if self._mode is LlmMode.RECORD:
+            self._fixtures.save(key, answer, self._clock())
+        return answer
+
+    async def _finish(self, call: _Call, status: LlmCallStatus) -> None:
+        record = call.record(status)
+        log.info(
+            "llm call",
+            extra={
+                "task": record.task.value,
+                "prompt": str(record.prompt),
+                "tier": record.tier.value,
+                "mode": record.mode.value,
+                "provider": record.provider,
+                "model": record.model,
+                "input_tokens": record.usage.input_tokens,
+                "output_tokens": record.usage.output_tokens,
+                "cache_read_tokens": record.usage.cache_read_tokens,
+                "cost_usd": str(record.cost_usd),
+                "latency_ms": record.latency_ms,
+                "status": record.status.value,
+                "quarantined": record.quarantined,
+            },
+        )
+        await self._usage.write(record)
+
+
+def build_gateway(
+    settings: Settings,
+    sessionmaker: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    providers: Mapping[str, Provider],
+    prompts: PromptStore | None = None,
+) -> LlmGateway:
+    """The gateway as the app and the workers use it: Postgres + Redis + models.toml."""
+    usage = UsageStore(sessionmaker)
+    return LlmGateway(
+        mode=settings.llm_mode,
+        catalog=load_catalog(),
+        prompts=prompts or PromptStore(),
+        fixtures=FixtureStore(settings.llm_fixtures_dir),
+        policies=TenantPolicySource(sessionmaker, redis),
+        spend=RedisSpendCounter(redis, usage),
+        usage=usage,
+        providers=providers,
+    )
