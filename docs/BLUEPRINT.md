@@ -294,7 +294,7 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 | `outbox` | `id` (= `event_id`), `event_type`, `aggregate_type`, `aggregate_id`, `partition_key`, `payload jsonb`, `schema_version`, `occurred_at`, `dispatched_at` | Written in the same transaction as the change. Partial index `ix_outbox_undispatched (occurred_at) WHERE dispatched_at IS NULL` for the poller |
 | `event_deliveries` | `consumer`, `event_id`, `status` (`pending`/`done`/`dead`), `attempts`, `next_attempt_at`, `last_error` | **Postgres mode only**: one row per consumer per event (lesson 05a §4) |
 | `inbox` | `consumer`, `event_id`, `processed_at` | `PK(consumer, event_id)`: a duplicate → skip |
-| `llm_usage` | `task`, `provider`, `model`, `tier`, `input_tokens`, `output_tokens`, `cached_tokens`, `cost_usd NUMERIC(12,6)`, `latency_ms`, `status`, `workflow_id`, `trace_id` | One row per LLM call |
+| `llm_usage` | `task`, `prompt_name`, `prompt_version`, `tier`, `mode` (`replay`/`record`/`live`), `provider`, `model` (both NULL when refused before a provider was chosen), `input_tokens`, `output_tokens`, `cached_tokens` (cache reads), `cache_write_tokens`, `cost_usd NUMERIC(12,6)`, `latency_ms`, `status` (`ok`/`repaired`/`schema_error`/`provider_error`/`budget_exceeded`), `quarantined`, `workflow_id`, `trace_id` | One row per gateway call, whatever the outcome (a repaired answer = one row with both attempts' tokens). No prompt or answer text. `CHECK (mode <> 'replay' OR cost_usd = 0)`. Index `(tenant_id, created_at)` for "spent today". Migration 0007 (2.1a) |
 
 **Audit actions written so far (1.5):** `user.login`, `user.login_locked` (system), `user.refresh_token_reused` (system), `approval_limits.replaced` (details: the whole table before and after), `payment_proposal.approved` / `approved_step1` / `rejected` / `needs_manual_action`; `bank_statement.ingested` (1.7; details: format, sha256, statement date, line and credit counts, totals as strings); `payment_proposal.proposed`, `payment_proposal.applied`, `bank_line.unmatched` (1.8; system or the applying user; amounts as strings). Each is written in the **same transaction** as the change, after `pg_advisory_xact_lock(hashtextextended('audit:' || tenant))`. The hashed content is canonical JSON (sorted keys, no spaces, UTF-8 as is) of `tenant_id, occurred_at` (UTC, microseconds), `actor_type, actor_id, action, subject_type, subject_id, details`; amounts go in as strings. Not yet: the `audit.event` outbox row and the S3 archive (the external anchor), and auditing reads (support grants, M6).
 
@@ -722,14 +722,16 @@ async def complete(
 ) -> GatewayResult[T]:             # .value, .provider, .model, .usage, .cost_usd
 ```
 
+**As built in 2.1a:** `LlmGateway.complete(...)` with exactly these arguments (`cashflow/llm/gateway.py`, built once per process by `build_gateway()`). Schemas inherit `AiSchema` (extra fields forbidden, `schema_version` as a class constant). Models, prices, task → model class, answer caps and timeouts live in `cashflow/llm/models.toml`, checked at start. Errors: `TenantNotAllowed`, `PromptError`, `FixtureMissing` (bugs: fail loudly), `BudgetExceeded`, `ProviderUnavailable`, `ProviderError(retryable)` (retry later), `SchemaError` (a human reviews).
+
 ### 13.2 What it does, in order
 1. Load the tenant's `residency_tier` (cached 60 s).
 2. Map `task` → model class (`small` for extract/classify, `mid` for reason/draft).
-3. List the providers **allowed in that tier** and pick the first healthy one (circuit breaker closed). **Never** a provider from another tier.
-4. Budget check: Redis `t:{t}:llm:spend:{date}` + the estimated cost ≤ `daily_llm_budget_usd`, else `BudgetExceeded` (the workflow waits and alerts; it doesn't silently skip).
+3. List the providers **allowed in that tier** and pick the first healthy one (circuit breaker closed). **Never** a provider from another tier. (2.1a: the first one with an adapter; breakers and fallback are 2.2.)
+4. Budget: **reserve** the worst-case cost (prompt at 1 token per 2 characters + the full answer cap) in Redis `t:{t}:llm:spend:{date}`; if spent + reservation > `daily_llm_budget_usd` → `BudgetExceeded` (the workflow waits and alerts; it doesn't silently skip). After the call, **settle** to the real cost (0 if it failed). Each of the (at most two) calls is reserved on its own. Replay skips the budget: it costs nothing.
 5. Build the prompt from `llm/prompts/{name}/v{n}.md` (prompts are versioned files, not strings in code).
-6. Call (`LLM_MODE=live`), or read the fixture (`replay`), or call and save (`record`). Fixture key = sha256 of (prompt name, version, variables, schema version, model class).
-7. Parse into `schema`. On failure: **one repair attempt** (send the validation error back). Still invalid → `SchemaError` (non-retryable → human review).
+6. Call (`LLM_MODE=live`), or read the fixture (`replay`), or call and save (`record`). Fixture key = sha256 of canonical JSON of (prompt name, version, variables, schema name + version, model class, and for a repair: the rejected answer, the errors, the repair-text version). Not the provider or model id: a model change re-records on purpose. Files: `backend/tests/fixtures/llm/{prompt}/v{n}/{key}.json`.
+7. Parse into `schema`. On failure: **one repair attempt** (send the validation errors back: field paths and messages only, never the rejected values). Still invalid → `SchemaError` (non-retryable → human review).
 8. Write `llm_usage`, add to the Redis spend counter, emit an OTel GenAI span and a Langfuse trace (tenant as metadata, no raw email text in the trace for quarantined calls).
 
 ### 13.3 Providers per tier (model names live in config, not in code)
@@ -853,9 +855,9 @@ Buckets: block public access, server-side encryption (KMS), versioning on backup
 
 **Per tenant:** A1–A4 are defaults in settings; a per-tenant override (a bigger plan) comes later without a code change. **Edge (phase 6, not Python):** the cloud firewall allows 2,000 requests per 5 minutes per IP before traffic reaches us. **Daily totals** (separate, below): LLM USD 20 and 200 emails per tenant per day.
 | `t:{t}:email:{yyyy-mm-dd}` | counter | 48 h | Daily outbound email cap |
-| `t:{t}:llm:spend:{yyyy-mm-dd}` | float counter | 48 h | Fast budget check (truth = `llm_usage`) |
+| `t:{t}:llm:spend:{yyyy-mm-dd}` | integer, **micro-USD** (`INCRBY`, no float drift); UTC day | 48 h | Budget: reserve the worst case (one Lua script: check + add, atomic), settle the real cost after. Seeded from `llm_usage` when missing; Redis down → checked in Postgres (2.1a) |
 | `t:{t}:queues` | pub/sub channel | — | SSE fan-out across api pods |
-| `t:{t}:cache:tier` | string | 60 s | Tenant tier cache for the gateway |
+| `t:{t}:cache:tier` | JSON `{tier, budget}` | 60 s | Tenant AI policy cache for the gateway (a suspended tenant is never cached: refused) |
 
 **Redis is never the truth.** If Redis is empty after a restart, everything still works (counters rebuild from Postgres where it matters).
 

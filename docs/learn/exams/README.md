@@ -14,5 +14,6 @@
 | [1.6](1.6_ERP_SYNC.md) | The idempotent ERP upsert + outbox row, the crash-safe cursor | `backend/src/cashflow/sync/erp.py` | ⬜ not taken | — |
 | [1.7](1.7_MT940_PARSER.md) | The MT940 parser: fields, `:61:` regex, `:86:` attachment, reversals, SWIFT blocks | `backend/src/cashflow/bankfiles/mt940.py` | ⬜ not taken | — |
 | [1.8](1.8_CASH_MATCHING.md) | Cash matching: cleaning, rules R1–R6, the bounded subset-sum | `backend/src/cashflow/matching/clean.py`, `rules.py`, `subset_sum.py` | ⬜ not taken | — |
+| [2.1](2.1_LLM_GATEWAY.md) | The LLM gateway: tier → provider, the budget reservation (Lua), one-repair validation | `backend/src/cashflow/llm/gateway.py`, `budget.py` | ⬜ not taken | — |
 
 Grades: ✅ same decision (or equally right) · ⚠️ works but weaker · ❌ a real bug. Each graded exam adds its ❌ items, with the fix, to the bottom of its exam file.

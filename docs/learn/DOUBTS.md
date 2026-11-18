@@ -1530,3 +1530,45 @@ Each lock also mixes in a random number (the nonce), so locking the same key twi
 | a new bank file arrives while the page is open | the badges update after any action or a reload; live push comes in M2 (`/stream/queues`) |
 
 **Mind map:** `controller inbox = awaiting_controller ∩ my limit ∩ not mine; badges = counts per tab; filter = value date range`.
+
+## Doubt 45 (18 Nov 2026): "What is the LLM gateway, step by step?" (phase 2.1a)
+
+**Short answer:** one door for every AI call. It checks who is asking, which providers their data may go to, whether they can afford it, and whether the answer has the right shape, then writes down what it cost.
+
+**The cast**
+
+| Who / what | Value |
+|---|---|
+| Tenant | Rimalcrest, tier `global`, budget $5.00/day, spent today $4.20 |
+| The question | bank line "TECHMART PMT 1043/44 LESS CHG", AED 52,480: which invoices? |
+| Task → model class | `reason` → `mid` = `claude-sonnet-5-5` ($2 in, $10 out, $0.20 cached read, per 1M tokens) |
+| Prompt | `match_ambiguous` v2 = `llm/prompts/match_ambiguous/v2.md` |
+| Answer shape | `MatchVerdict`: invoice_ids, amounts, confidence, reason, evidence_ids |
+
+**The trace**
+
+| # | INPUT | OPERATION | OUTPUT |
+|---|---|---|---|
+| 1 | tenant id | read tier + budget (Redis cache 60 s, else Postgres under RLS) | `global`, $5.00 |
+| 2 | task `reason` | task → model class (`models.toml`) | `mid` |
+| 3 | tier `global` | first provider listed for the tier that has an adapter | Anthropic |
+| 4 | prompt ~4,000 chars + answer cap 2,048 | **reserve** the worst case: 2,000 tokens × $2 + 2,048 × $10, per 1M | $0.02448 held → counter $4.22448 ≤ $5.00 ✅ |
+| 5 | v2 file + variables | fill `$placeholders`; system part has none (cacheable) | the prompt |
+| 6 | prompt | live: call · record: call + save · replay: read the saved file | JSON text |
+| 7 | JSON text | validate as `MatchVerdict`; if wrong, ONE repair (field paths only) | invoice_ids [1043, 1044], confidence 0.91 |
+| 8 | 350 in + 120 out + 1,500 cached | real cost = (700 + 1,200 + 300) / 1M | **$0.0022**: settle → counter $4.2022; one `llm_usage` row |
+
+**The stored row:** `task=reason, prompt=match_ambiguous v2, tier=global, mode=live, provider=anthropic, model=claude-sonnet-5-5, input 350, output 120, cached 1500, cost 0.002200, status=ok, quarantined=false`.
+
+**What if**
+
+| Something happens | Result |
+|---|---|
+| spent $4.99 and the reservation is $0.024 | `BudgetExceeded` before any call; a row with status `budget_exceeded`, cost 0 |
+| the tenant is `uae_managed` | `ProviderUnavailable`: no UAE provider exists yet, and it never falls back to Anthropic |
+| the answer is wrong twice | `SchemaError` → a human reviews; both calls' cost is in the one row |
+| the provider fails | the reservation is released; row `provider_error` |
+| a test runs (replay) and nothing is recorded | `FixtureMissing`: it fails loudly, never calls the internet |
+| Redis is down | the budget is checked in Postgres (slower, still safe) |
+
+**Mind map:** one door → tier → model class → allowed provider → reserve → versioned prompt → call/replay → validate (+1 repair) → settle + cost row.

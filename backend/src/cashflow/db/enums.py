@@ -152,3 +152,30 @@ class ActorType(StrEnum):
     SYSTEM = "system"
     AGENT = "agent"
     PLATFORM = "platform"
+
+
+class LlmMode(StrEnum):
+    """How the gateway answers (section 13.2 step 6). Tests and CI always replay."""
+
+    REPLAY = "replay"  # read the saved answer; never touches the network
+    RECORD = "record"  # call the provider and save the answer as a fixture
+    LIVE = "live"  # call the provider (the only mode allowed in prod)
+
+
+class LlmTask(StrEnum):
+    """Task classes (section 13.1). The task, not the caller, picks the model class."""
+
+    EXTRACT = "extract"
+    CLASSIFY = "classify"
+    REASON = "reason"
+    DRAFT = "draft"
+
+
+class LlmCallStatus(StrEnum):
+    """How one gateway call ended (one `llm_usage` row each)."""
+
+    OK = "ok"
+    REPAIRED = "repaired"  # the first answer didn't fit the schema; the one repair did
+    SCHEMA_ERROR = "schema_error"  # still invalid after the repair: goes to a human
+    PROVIDER_ERROR = "provider_error"
+    BUDGET_EXCEEDED = "budget_exceeded"  # refused before any call; nothing was spent

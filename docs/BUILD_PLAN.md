@@ -43,7 +43,8 @@ Phases are units of work, not weeks. Progress is tracked in `progress.md`.
 ### M2 AI foundations: gateway, Temporal, observability, eval CI
 | # | Phase | Proof | Learn |
 |---|---|---|---|
-| 2.1 | LLM gateway: providers (Anthropic, OpenAI), task classes, structured output + repair, prompt caching, per-tenant metering, budgets, record/replay fixtures | Unit tests on replay, with no network | Provider APIs, caching |
+| 2.1a | LLM gateway core: task classes, tier → provider, versioned prompts, structured output + one repair, per-tenant metering (`llm_usage`), budgets (reserve/settle), record/replay fixtures | Unit tests on replay, with no network; the real Redis/Postgres stores in `test-int` | Gateway design, budgets |
+| 2.1b | Provider adapters (Anthropic, OpenAI) with structured output and prompt caching; first `record` run | A recorded call replays in CI; cache reads > 0 on the second call | Provider APIs, caching |
 | 2.2 | Circuit breakers and fallback within the tier; per-tenant daily caps | Simulated outage test | Resilience patterns |
 | 2.3 | Temporal: worker processes, `BankStatementIngest` and `CashApplication` workflows, approval as a Temporal signal | Kill the worker mid-run; the workflow resumes | Durable execution, signals, timers |
 | 2.4 | Cash matching v2: LLM for ambiguous references (remittance emails, fuzzy names), calibrated confidence | Eval: higher recall with precision ≥ 0.99 at auto-apply | Calibration, thresholds |

@@ -1,0 +1,47 @@
+# Which providers each residency tier may use, which model plays each class, and prices.
+# Config, not code (docs/BLUEPRINT.md section 13.3): a model change is a reviewed PR here.
+#
+# Rules (checked by cashflow.llm.catalog when it loads):
+# - A tier lists its providers in fallback order. A provider not listed for a tier is
+#   NEVER used for that tier's tenants, whatever happens.
+# - An empty list is honest: no provider exists yet for that tier, so its tenants get
+#   ProviderUnavailable instead of a call that leaves the country.
+# - Every listed provider has both model classes, with prices in USD per 1M tokens.
+#
+# Prices verified 18 Nov 2026 against Anthropic's model table (claude-api reference,
+# cached 6 Oct 2026). Haiku 5.5 prices are for prompts up to 100K tokens (ours are a few
+# thousand); above that it bills $0.50 / $2.50. Cache reads are 0.1x input, cache
+# writes (5-minute TTL) 1.25x input.
+# OpenAI joins `global` in phase 2.1b with its adapter; Azure OpenAI UAE North and Core42
+# join `uae_managed`, and vLLM `uae_selfhosted`, when their adapters are built.
+
+[tiers]
+global = ["anthropic"]
+uae_managed = []
+uae_selfhosted = []
+
+# Model classes per task (section 13.2 step 2), the answer size cap, and the timeout.
+# Timeouts: far below the SDK default of 10 minutes, and inside the 120 s activity timeout.
+[tasks]
+extract = { model_class = "small", max_output_tokens = 1024 }
+classify = { model_class = "small", max_output_tokens = 256 }
+reason = { model_class = "mid", max_output_tokens = 2048 }
+draft = { model_class = "mid", max_output_tokens = 2048 }
+
+[timeouts_s]
+small = 30
+mid = 60
+
+[providers.anthropic.small]
+model = "claude-haiku-5-5"
+input = "0.10"
+output = "0.50"
+cache_read = "0.01"
+cache_write = "0.125"
+
+[providers.anthropic.mid]
+model = "claude-sonnet-5-5"
+input = "2.00"
+output = "10.00"
+cache_read = "0.20"
+cache_write = "2.50"
