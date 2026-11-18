@@ -8,12 +8,12 @@
 ---
 
 > ## 📌 PINNED: waiting on the user (don't forget)
-> 1. **Competition decisions D1–D5** in `docs/competition/08_SUBMISSION_PLAN.md` §6 (the agent + competition cut, an always-on hosted judge demo, 6–8 user interviews, IP/contract check before 4 Dec, the competition video replaces the M1 video). Official guide received 17 Nov → `00_OFFICIAL_GUIDE.md`. **Deadline 4 Jan 2027; target 4 Dec 2026. D1 answered 18 Nov: no cut, build exactly as BUILD_PLAN (2.1 → 2.8 → M3), extend to 4 Jan if needed.**
+> 1. **Competition:** answers recorded in `docs/competition/08_SUBMISSION_PLAN.md` §6 (target 4 Dec, deadline 4 Jan; no cut: build exactly as BUILD_PLAN; cloud on free-credit Azure + AWS first). Interviews: the user does them later (still 20% of the score).
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
 > 5. **The demo video:** the M1-only video is dropped (if D5 = yes); the competition demo video (≤ 2 min, webcam overlay) is recorded 22–28 Dec.
-> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log), 1.6 (ERP sync) 1.7 (MT940 parser) and 1.8 (cash matching) are ready.
+> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log), 1.6 (ERP sync) 1.7 (MT940 parser) 1.8 (cash matching) and 2.1 (LLM gateway) are ready.
 
 ## Now
 
@@ -21,11 +21,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | 2.1 Gateway ⬜ (not started) |
-| **Last finished step** | Phase 1.10 live click-through, all 9 steps of `docs/demo/DEMO_M1.md` passed on 17 Nov (badges 17/10/12/0; upload 4 → 1/2/1; date filter; Priya approves 22,485; step 1 on 117,860; Omar inbox (1) → final approve, 69,410 + 48,450 applied; audit "Chain intact: 78 entries"). Makefile quoting bug fixed (BUILD_LOG #020). **The 2-minute video is deferred by the user until after M4** (one stronger video) |
-| **Next step** | **0. RAM check** (3 lines). **1.** Merge PR #23 (competition guide + plan + the user's answers). **2.** Phase **2.1 LLM gateway**: explain it the HOW_TO_TEACH_ME way, show the industry-standard values (budgets, retries, timeouts) for OK, then build (no Docker needed). **3.** Later: re-plan 08 §5 calendar for the full plan; `09_CANVAS_AND_AGENT_CARD.md` v0; cloud (Terraform + Helm on free-credit Azure + AWS) when BUILD_PLAN reaches it |
+| **Current phase** | 2.1a Gateway core ✅ (unit 543 + integration 159 green; PR open → merge on green CI). Next: **2.1b** provider adapters |
+| **Last finished step** | 2.1a proven on Docker 18 Nov: `make test-int` 159 passed (incl. `test_llm_stores.py`: 20 concurrent $1 vs $5 → exactly 5; migration 0007 up/down/up; RLS on `llm_usage`). Containers stopped (`make down`). BUILD_LOG #021, Doubt 45, 06_PROOF_TRACKER rows |
+| **Next step** | **0. RAM check.** **1.** If the 2.1a PR isn't merged yet: check CI → merge. **2.** Phase **2.1b**: the user puts `ANTHROPIC_API_KEY` + `OPENAI_API_KEY` in `.env` (never in chat); Claude checks the current SDK versions, builds the two adapters (structured output, prompt caching, error mapping), verifies OpenAI prices, adds `openai` to `global` in `models.toml`, then one deliberate `record` run (cents) |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 17 Nov 2026 (M1 click-through done; everything stopped) |
+| **Last updated** | 18 Nov 2026 (2.1a done; nothing running) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).

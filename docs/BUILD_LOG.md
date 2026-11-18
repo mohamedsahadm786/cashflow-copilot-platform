@@ -995,3 +995,31 @@ audit      "Chain intact: 78 entries checked"; rows 72-78 = unmatched, approved,
 ```
 
 **Interview line:** "The demo found a bug the 650 tests couldn't: the Makefile quoted the password with single quotes, and on Windows make runs recipes through cmd, which keeps them. The fix was one character, but it's why I click through the real path on the real machine before calling a milestone done."
+
+## #021 · Phase 2.1a · The LLM gateway core · 18 Nov 2026
+
+**What happened:** the plan's phase 2.1 was split in two (the user agreed): **2.1a** = everything that needs no API key (tiers, task classes, versioned prompts, schema + one repair, budgets, record/replay, `llm_usage`); **2.1b** = the Anthropic and OpenAI adapters with structured output and prompt caching. 2.1a is built and proven without any network.
+
+**Decisions → why:**
+1. **Reserve-then-settle budget**, not "check, then add". With check-then-add, 20 calls at $4.99 of $5.00 all pass. One Lua script reserves the worst case (prompt at 1 token / 2 chars + the full answer cap) atomically; after the call the reservation becomes the real cost. Proven: 20 concurrent $1 reservations against $5 → exactly 5 pass.
+2. **Micro-dollars in `INCRBY`**, not `INCRBYFLOAT`: integers can't drift. Rounding up when converting, so a reservation never undercounts.
+3. **Postgres is the truth.** A missing counter is seeded from `SUM(cost_usd)` today; with Redis down the check reads Postgres (a money guard degrades to slower, not to off). Settle on a vanished key does nothing, so a lone negative delta can't become the new total (found while writing settle; tested).
+4. **UAE tiers have no provider yet, on purpose.** `uae_managed = []` gives `ProviderUnavailable`, never a fallback to a US provider. Tested with Anthropic registered but not allowed.
+5. **The repair message carries field paths and messages only**, never the rejected values: an injected email can't ride the error message back into the next turn. Tested with "IGNORE PREVIOUS INSTRUCTIONS".
+6. **Fixture key without the provider/model id** (a model change re-records on purpose) but **with** the schema version and the repair-text version.
+7. **Replay rows are free by a database CHECK** (`mode <> 'replay' OR cost_usd = 0`), so test traffic can never inflate a cost report.
+8. Real prices from the claude-api reference: Haiku 5.5 $0.10 / $0.50, Sonnet 5.5 $2 / $10 per 1M (cache reads $0.20). The lesson's example cost becomes **$0.0022**, not the $0.0033 of the made-up prices.
+
+**Problems → cause → fix:**
+1. **The 35 MB competition PDF got staged** by `git add -A docs`. The `check-added-large-files` hook refused the commit (the hook working). Fix: unstaged; `docs/competition/*.pdf` in `.gitignore`.
+2. **A Decimal variable rendered with JSON quotes** (`"52480.00"`) in the prompt. Fix: plain scalars (str, Decimal, UUID, date) go in as text; lists, dicts and numbers as canonical JSON.
+
+**Proof** (18 Nov 2026):
+```
+unit (no network)     45 new tests; full suite 543 passed, 4 skipped
+integration (Docker)  159 passed, incl. test_llm_stores (10), migrations up/down/up + models == DB, RLS on llm_usage
+budget race           20 x $1.00 concurrent vs $5.00 -> exactly 5 reserved, counter = 5,000,000 micro-USD
+mypy --strict         clean, 130 files
+```
+
+**Interview line:** "The budget is reserve-then-settle in one Lua script, because check-then-add lets twenty concurrent calls all see $4.99 and all pass. I prove it with twenty concurrent reservations against a $5 budget: exactly five go through."

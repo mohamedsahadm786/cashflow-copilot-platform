@@ -29,5 +29,6 @@ A claim may appear in the deck, video or Q&A **only** when its row says ✅. Upd
 | AI matching recall improvement | Eval before/after | ⬜ | 2.4 |
 | Prompt-injection resistant | promptfoo red-team suite: 0 successful attacks (English + Arabic) | ⬜ | 3.8 |
 | Dispute agent cites contract clauses | `evals/disputes` + demo | ⬜ | 3.6 |
-| UAE data residency | Gateway routing tests ("never leaves its tier") | ⬜ | 2.1 / 8.1 |
+| UAE data residency | Gateway routing tests ("never leaves its tier") | ✅ gateway test (2.1a) / ⬜ a UAE provider + cloud (8.1) | 2.1 / 8.1 |
+| AI spend is capped per tenant | 20 concurrent $1 calls vs a $5 budget → exactly 5 pass (`test_llm_stores.py`) | ✅ (2.1a) | 2.1a |
 | Time saved for an AR team | **Only** from a design partner or a timed demo; otherwise "target" | ⬜ | Track B |
