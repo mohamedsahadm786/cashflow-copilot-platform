@@ -8,7 +8,7 @@
 ---
 
 > ## 📌 PINNED: waiting on the user (don't forget)
-> 1. **Competition decisions D1–D5** in `docs/competition/08_SUBMISSION_PLAN.md` §6 (the agent + competition cut, an always-on hosted judge demo, 6–8 user interviews, IP/contract check before 4 Dec, the competition video replaces the M1 video). Official guide received 17 Nov → `00_OFFICIAL_GUIDE.md`. **Deadline 4 Jan 2027; we submit 29 Dec.**
+> 1. **Competition decisions D1–D5** in `docs/competition/08_SUBMISSION_PLAN.md` §6 (the agent + competition cut, an always-on hosted judge demo, 6–8 user interviews, IP/contract check before 4 Dec, the competition video replaces the M1 video). Official guide received 17 Nov → `00_OFFICIAL_GUIDE.md`. **Deadline 4 Jan 2027; target 4 Dec 2026. D1 answered 18 Nov: no cut, build exactly as BUILD_PLAN (2.1 → 2.8 → M3), extend to 4 Jan if needed.**
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
@@ -23,7 +23,7 @@
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
 | **Current phase** | 2.1 Gateway ⬜ (not started) |
 | **Last finished step** | Phase 1.10 live click-through, all 9 steps of `docs/demo/DEMO_M1.md` passed on 17 Nov (badges 17/10/12/0; upload 4 → 1/2/1; date filter; Priya approves 22,485; step 1 on 117,860; Omar inbox (1) → final approve, 69,410 + 48,450 applied; audit "Chain intact: 78 entries"). Makefile quoting bug fixed (BUILD_LOG #020). **The 2-minute video is deferred by the user until after M4** (one stronger video) |
-| **Next step** | **0. RAM check** (3 lines). **1.** The user answers D1–D5 (`docs/competition/08_SUBMISSION_PLAN.md` §6). **2.** If D1 = yes: update BUILD_PLAN/BUILD_GUIDE with the competition cut (2.1 → 2.4 + caps → 2.6 → 3.2/3.3 → red-team subset → agent-run view → hosting; freeze 21 Dec), then phase 2.1 Gateway (explain the HOW_TO_TEACH_ME way, then build; no Docker needed). **3.** Draft `09_CANVAS_AND_AGENT_CARD.md` v0 |
+| **Next step** | **0. RAM check** (3 lines). **1.** Merge PR #23 (competition guide + plan + the user's answers). **2.** Phase **2.1 LLM gateway**: explain it the HOW_TO_TEACH_ME way, show the industry-standard values (budgets, retries, timeouts) for OK, then build (no Docker needed). **3.** Later: re-plan 08 §5 calendar for the full plan; `09_CANVAS_AND_AGENT_CARD.md` v0; cloud (Terraform + Helm on free-credit Azure + AWS) when BUILD_PLAN reaches it |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 17 Nov 2026 (M1 click-through done; everything stopped) |
 

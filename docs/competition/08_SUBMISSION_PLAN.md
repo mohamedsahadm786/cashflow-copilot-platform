@@ -77,6 +77,15 @@
 | D4 | Read the official IP terms and the employment contract **before 4 Dec** | **Yes** (already pinned) | Submitting is the point of no return |
 | D5 | Drop the "M1 video after M4" plan; the competition demo video (W6) replaces it | **Yes** | The rules fix its length and format anyway |
 
+### The user's answers (17 Nov 2026)
+| # | Answer |
+|---|---|
+| Timing | **Be ready by 4 Dec 2026.** On 4 Dec check whether the portal allows edits after submitting: if yes, submit that day and update later; if not, submit when everything meets the bar, before 4 Jan |
+| Cloud | **Mandatory, and a real deployment, not a throwaway demo.** First prove it end to end on the **free-credit accounts of both Azure and AWS** (Terraform + Helm). Only then buy **paid accounts on both**. The link judges get must point at an own domain, so moving accounts never changes it, and must not depend on credits that expire before 6 May 2027 |
+| Interviews | The user does them later; for now the focus is the build and the teaching. ⚠️ Still 20% of the score (slide 7): plan them before the deck is final |
+| Quality bar | "Built the way a frontier AI lab would build it": evals with sample sizes and CI gates, red-teaming, least privilege, tracing, versioned prompts, spend caps, SLOs + runbook, limits stated openly. Rigour, not extra components |
+| Scope (D1) | **No competition cut. Build exactly as BUILD_PLAN says, phase by phase, in order (2.1 → 2.8, then M3 …).** The entry shows whatever is ✅ in `06_PROOF_TRACKER.md` on the day we submit. If the full M2 + M3 isn't ready by 4 Dec, we use the time up to 4 Jan; we never skip a phase to hit a date |
+
 ## 7. Honesty rules for everything we submit (from the guide, applied to us)
 - Every number in the deck or videos must be ✅ in [06_PROOF_TRACKER.md](06_PROOF_TRACKER.md), with its **sample size**. Estimates (price, TAM, time saved) are labelled **"estimate"**.
 - On screen and in the deck: **"Sample data: Rimalcrest Distribution LLC is fictional"**; label any sped-up wait.
