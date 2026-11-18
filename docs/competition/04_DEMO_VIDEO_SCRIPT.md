@@ -1,4 +1,6 @@
-# Demo video script (target 3 minutes)
+# Demo video script (OUTDATED: rewrite in W5)
+
+> ⚠️ The official rules (17 Nov 2026, [00_OFFICIAL_GUIDE.md](00_OFFICIAL_GUIDE.md) §6–7): **max 2 minutes**, a screen recording of the real agent **with a corner webcam overlay**, following the 6-block 120-second storyboard, embedded in deck slide 4. The draft below (3 minutes) is kept only as scene ideas.
 
 Everything shown must run for real on the prototype (M3). Demo data = the fictional Rimalcrest Distribution LLC.
 

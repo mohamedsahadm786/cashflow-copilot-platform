@@ -1,16 +1,23 @@
 # Timeline and submission checklist
 
-Dates from public sources; **replace with the official dates** when the guidelines arrive.
+Official dates from the Submission Guide (17 Nov 2026).
 
 | When | What | Status |
 |---|---|---|
 | Early Nov 2026 | Registered on the official portal | ✅ |
-| Nov 2026 | Read the official guidelines: deadline, deck/video format, scoring, IP terms | ⬜ waiting on the user |
-| Nov 2026 | Check the employment contract (side projects / IP / competitions) | ⬜ the user |
-| ~Dec 2026 | Registration closes (public sources; one says Jan 2027) | ⬜ confirm |
-| Submission date (TBC) | Prototype + pitch deck + demo video | ⬜ |
-| May 2027 | Grand final in Dubai (in person) | ⬜ |
-| If we win | Dubai company with a trade licence needed to receive the prize | ⬜ |
+| 17 Nov 2026 | Official Submission Guide read → [00_OFFICIAL_GUIDE.md](00_OFFICIAL_GUIDE.md) + [08_SUBMISSION_PLAN.md](08_SUBMISSION_PLAN.md) | ✅ |
+| Before 4 Dec 2026 | Read the IP terms + check the employment contract | ⬜ the user |
+| **4 Dec 2026** | Submission portal opens (Canvas answers ready) | ⬜ |
+| 21 Dec 2026 | Feature freeze; hosted judge demo live | ⬜ |
+| 22–28 Dec 2026 | Deck, demo video (≤ 2 min), pitch video (≤ 6 min) | ⬜ |
+| **29 Dec 2026** | **Our submission date** (6 days of buffer) | ⬜ |
+| **4 Jan 2027** | **Official deadline** | ⬜ |
+| End of Jan 2027 | Semi-finalists announced | ⬜ |
+| March 2027 | Semi-final pitch days | ⬜ |
+| **6 May 2027** | Grand Finale in Dubai (the test link must work until then) | ⬜ |
+| If we win | Dubai company with a trade licence needed to receive the prize (public sources; confirm) | ⬜ |
+
+The week-by-week calendar is in [08_SUBMISSION_PLAN.md](08_SUBMISSION_PLAN.md) §5. The official final checklist is in [00_OFFICIAL_GUIDE.md](00_OFFICIAL_GUIDE.md) §13.
 
 ## Build milestones that feed the entry
 | Milestone | Gives the entry | Target |

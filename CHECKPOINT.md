@@ -8,11 +8,11 @@
 ---
 
 > ## 📌 PINNED: waiting on the user (don't forget)
-> 1. **Send the official competition guidelines** from the Create AI Agents portal (submission deadline, pitch-deck and video rules, scoring) → Claude sets the real dates in `docs/competition/07_TIMELINE_AND_CHECKLIST.md`. **The user has them and will share them after M1 is complete (said 15 Nov 2026); don't ask before then.**
+> 1. **Competition decisions D1–D5** in `docs/competition/08_SUBMISSION_PLAN.md` §6 (the agent + competition cut, an always-on hosted judge demo, 6–8 user interviews, IP/contract check before 4 Dec, the competition video replaces the M1 video). Official guide received 17 Nov → `00_OFFICIAL_GUIDE.md`. **Deadline 4 Jan 2027; target 4 Dec 2026. D1 answered 18 Nov: no cut, build exactly as BUILD_PLAN (2.1 → 2.8 → M3), extend to 4 Jan if needed.**
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
-> 5. **The demo video (deferred by the user, 17 Nov):** record it after M4, from `docs/demo/DEMO_M1.md` extended with the M2–M4 screens.
+> 5. **The demo video:** the M1-only video is dropped (if D5 = yes); the competition demo video (≤ 2 min, webcam overlay) is recorded 22–28 Dec.
 > 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log), 1.6 (ERP sync) 1.7 (MT940 parser) and 1.8 (cash matching) are ready.
 
 ## Now
@@ -20,10 +20,10 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` once the wind-up PR is merged) |
+| **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
 | **Current phase** | 2.1 Gateway ⬜ (not started) |
 | **Last finished step** | Phase 1.10 live click-through, all 9 steps of `docs/demo/DEMO_M1.md` passed on 17 Nov (badges 17/10/12/0; upload 4 → 1/2/1; date filter; Priya approves 22,485; step 1 on 117,860; Omar inbox (1) → final approve, 69,410 + 48,450 applied; audit "Chain intact: 78 entries"). Makefile quoting bug fixed (BUILD_LOG #020). **The 2-minute video is deferred by the user until after M4** (one stronger video) |
-| **Next step** | **0. RAM check first** (3 lines). **1.** If the wind-up PR (Makefile fix + docs) is not merged: check CI, merge, `git tag m1-done && git push --tags`. **2.** Ask the user for the competition guidelines (pinned 1). **3.** Phase 2.1 Gateway (BUILD_GUIDE 2.1, BLUEPRINT §13.1): explain the concept the HOW_TO_TEACH_ME way, then build. Needs no Docker for the replay tests |
+| **Next step** | **0. RAM check** (3 lines). **1.** Merge PR #23 (competition guide + plan + the user's answers). **2.** Phase **2.1 LLM gateway**: explain it the HOW_TO_TEACH_ME way, show the industry-standard values (budgets, retries, timeouts) for OK, then build (no Docker needed). **3.** Later: re-plan 08 §5 calendar for the full plan; `09_CANVAS_AND_AGENT_CARD.md` v0; cloud (Terraform + Helm on free-credit Azure + AWS) when BUILD_PLAN reaches it |
 | **Waiting on** | The user: see the 📌 PINNED list above |
 | **Last updated** | 17 Nov 2026 (M1 click-through done; everything stopped) |
 

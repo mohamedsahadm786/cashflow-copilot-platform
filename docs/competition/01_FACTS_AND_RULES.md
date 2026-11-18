@@ -1,6 +1,6 @@
 # Create AI Agents Championship (Dubai) — notes
 
-Found 11 Nov 2026. Sources: public announcements (the official portal needs a login). **Confirm every date and rule on the official learning platform / terms before acting.**
+Found 11 Nov 2026. Sources: public announcements (the official portal needs a login). **Since 17 Nov 2026 the official Submission Guide is in [00_OFFICIAL_GUIDE.md](00_OFFICIAL_GUIDE.md); where they differ, 00 wins** (deadline 4 Jan 2027, portal opens 4 Dec 2026, final 6 May 2027).
 
 ## Facts (from public sources)
 - **Organiser:** launched by Sheikh Hamdan; run with the Dubai Chamber of Digital Economy. Portal hosted on Howspace (`create-ai-agents-competition.in.howspace.com`).
