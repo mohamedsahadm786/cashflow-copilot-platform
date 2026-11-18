@@ -13,6 +13,7 @@
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
 > 5. **The demo video:** the M1-only video is dropped (if D5 = yes); the competition demo video (≤ 2 min, webcam overlay) is recorded 22–28 Dec.
+> 7. **OpenAI credit:** the key works but the account has $0 (`insufficient_quota`, 18 Nov). Add $5–10 at platform.openai.com → Settings → Billing before the 2.1b OpenAI record run. Anthropic key + credit ✅ (tested 18 Nov).
 > 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log), 1.6 (ERP sync) 1.7 (MT940 parser) 1.8 (cash matching) and 2.1 (LLM gateway) are ready.
 
 ## Now
@@ -21,11 +22,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | 2.1a Gateway core ✅ (unit 543 + integration 159 green; PR open → merge on green CI). Next: **2.1b** provider adapters |
+| **Current phase** | 2.1b Provider adapters: code + 64 LLM unit tests ✅ (branch `feat/2.1b-provider-adapters`); the real-call proof (`make llm-smoke`) ⬜ needs Docker |
 | **Last finished step** | 2.1a proven on Docker 18 Nov: `make test-int` 159 passed (incl. `test_llm_stores.py`: 20 concurrent $1 vs $5 → exactly 5; migration 0007 up/down/up; RLS on `llm_usage`). Containers stopped (`make down`). BUILD_LOG #021, Doubt 45, 06_PROOF_TRACKER rows |
-| **Next step** | **0. RAM check.** **1.** If the 2.1a PR isn't merged yet: check CI → merge. **2.** Phase **2.1b**: the user puts `ANTHROPIC_API_KEY` + `OPENAI_API_KEY` in `.env` (never in chat); Claude checks the current SDK versions, builds the two adapters (structured output, prompt caching, error mapping), verifies OpenAI prices, adds `openai` to `global` in `models.toml`, then one deliberate `record` run (cents) |
+| **Next step** | **0. RAM check.** **1.** On the user's go: `make up-lite` → `make llm-smoke` (Anthropic: record a fixture + a live call with cache read > 0) → replay test on the recorded fixture → `make down`. **2.** Docs (BLUEPRINT §13.3, BUILD_LOG #022, proof tracker) → PR → green CI → merge. **3.** OpenAI recording later, once the account has credit (`make llm-smoke provider=openai`) |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 18 Nov 2026 (2.1a done; nothing running) |
+| **Last updated** | 18 Nov 2026 (2.1b code done; nothing running) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).

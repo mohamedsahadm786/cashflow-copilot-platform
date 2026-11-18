@@ -212,8 +212,10 @@ class LlmGateway:
                     system=rendered.system,
                     messages=messages,
                     json_schema=schema.model_json_schema(),
+                    schema_name=schema.__name__,
                     max_output_tokens=task_spec.max_output_tokens,
                     timeout_s=self._catalog.timeouts_s[task_spec.model_class],
+                    effort=self._catalog.effort[task_spec.model_class],
                 )
                 answer = await self._call(call, policy, provider, spec, request, key)  # 4, 6
 

@@ -6,7 +6,8 @@ the same way for every provider. Retries on 408/409/429/5xx stay inside the offi
 (2 retries with backoff, `retry-after` honoured); an adapter raises `ProviderError` only
 after those are spent, with `retryable` saying whether trying later could help.
 
-The adapters themselves (Anthropic, OpenAI) arrive in phase 2.1b.
+Adapters: `anthropic.py`, `openai.py` (phase 2.1b); `registry.py` builds the ones whose
+API key is set.
 """
 
 from __future__ import annotations
@@ -14,7 +15,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
-from cashflow.llm.types import Usage
+from cashflow.llm.types import ProviderError, Usage
+
+# Worth trying again later: timeout, conflict, rate limit, and any server-side failure.
+RETRYABLE_STATUS = frozenset({408, 409, 429})
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,8 +33,10 @@ class ProviderRequest:
     system: str  # fixed text: the adapter marks it cacheable
     messages: tuple[Message, ...]
     json_schema: dict[str, Any]  # the answer must be one JSON object of this shape
-    max_output_tokens: int
+    schema_name: str  # OpenAI names the format; must match ^[A-Za-z0-9_-]{1,64}$
+    max_output_tokens: int  # includes thinking/reasoning tokens on both providers
     timeout_s: float
+    effort: str  # "low" | "medium" | "high", per model class in models.toml
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,3 +51,14 @@ class Provider(Protocol):
     name: str
 
     async def complete(self, request: ProviderRequest) -> ProviderResponse: ...
+
+    async def aclose(self) -> None: ...
+
+
+def error_from_status(provider: str, status: int, message: str) -> ProviderError:
+    """An HTTP error the SDK gave up on (after its own retries), as a ProviderError.
+
+    401/403/400 are ours to fix (key, permissions, request shape): retrying won't help.
+    """
+    retryable = status in RETRYABLE_STATUS or status >= 500
+    return ProviderError(provider, f"HTTP {status}: {message[:300]}", retryable=retryable)

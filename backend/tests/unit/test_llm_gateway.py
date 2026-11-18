@@ -107,6 +107,9 @@ class ScriptedProvider:
             raise step
         return ProviderResponse(text=step, model=request.model, usage=USAGE)
 
+    async def aclose(self) -> None:
+        return None
+
 
 # ---------------------------------------------------------------- setup
 @pytest.fixture
@@ -194,7 +197,8 @@ async def test_the_provider_gets_the_rendered_prompt_schema_and_limits(
         request.messages[0].content == "Bank line: TECHMART PMT 1043/44 LESS CHG\nAmount: 52480.00"
     )
     assert request.json_schema == Verdict.model_json_schema()
-    assert (request.max_output_tokens, request.timeout_s) == (2048, 60.0)
+    assert (request.max_output_tokens, request.timeout_s, request.effort) == (8192, 60.0, "medium")
+    assert request.schema_name == "Verdict"
 
 
 async def test_the_budget_ends_up_holding_the_real_cost_not_the_estimate(
