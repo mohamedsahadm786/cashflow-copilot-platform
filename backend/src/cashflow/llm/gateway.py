@@ -4,8 +4,10 @@
 
     1. tenant policy     tier + daily budget (cached 60 s); a suspended tenant stops here
     2. model class       task → small / mid (models.toml)
-    3. provider          the first provider allowed in the tier (fallback between several
-                         and circuit breakers arrive in phase 2.2); never one from another tier
+    3. provider          the tier's providers in order, skipping any whose circuit breaker
+                         is open (breaker.py); a retryable failure moves on to the next one
+                         IN THE SAME TIER; never one from another tier. Nobody left →
+                         ProviderUnavailable (the workflow retries later)
     4. budget            reserve the worst-case cost (budget.py), settle the real cost after
     5. prompt            the versioned file, rendered with the variables (prompts.py)
     6. answer            live: call · record: call + save · replay: read the saved answer
@@ -31,6 +33,7 @@ import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
+from functools import partial
 from typing import Any, Protocol
 
 from pydantic import ValidationError
@@ -39,8 +42,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cashflow.config import Settings
 from cashflow.db.enums import LlmCallStatus, LlmMode, LlmTask, ResidencyTier
+from cashflow.llm.breaker import CircuitBreaker
 from cashflow.llm.budget import RedisSpendCounter, SpendCounter
-from cashflow.llm.catalog import Catalog, ModelSpec, load_catalog
+from cashflow.llm.catalog import Catalog, ModelClass, ModelSpec, TaskSpec, load_catalog
 from cashflow.llm.fixtures import FixtureKey, FixtureStore, Recording, fixture_key
 from cashflow.llm.prompts import PromptStore
 from cashflow.llm.providers import Message, Provider, ProviderRequest
@@ -147,6 +151,7 @@ class LlmGateway:
         usage: UsageSink,
         providers: Mapping[str, Provider],
         clock: Callable[[], dt.datetime] = _utc_now,
+        monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
         self._mode = mode
         self._catalog = catalog
@@ -157,13 +162,15 @@ class LlmGateway:
         self._usage = usage
         self._providers = dict(providers)
         self._clock = clock
+        # One breaker per provider, shared by every tenant and tier in this process.
+        self.breakers = {
+            name: CircuitBreaker(name, catalog.breaker, monotonic) for name in self._providers
+        }
 
-    def _pick_provider(self, tier: ResidencyTier) -> Provider:
-        for name in self._catalog.providers_for(tier):
-            provider = self._providers.get(name)
-            if provider is not None:
-                return provider
-        raise ProviderUnavailable(f"no provider available in the '{tier}' tier")
+    def _candidates(self, tier: ResidencyTier) -> list[Provider]:
+        """The tier's providers that have an adapter, in fallback order."""
+        names = self._catalog.providers_for(tier)
+        return [self._providers[name] for name in names if name in self._providers]
 
     async def complete[T: AiSchema](
         self,
@@ -180,16 +187,12 @@ class LlmGateway:
         rendered = self._prompts.render(prompt, variables)  # 5 (before any spend)
         call = _Call(tenant_id, task, prompt, policy.tier, self._mode, ctx)
 
-        provider: Provider | None = None
-        spec: ModelSpec | None = None
+        candidates: list[Provider] = []
         if self._mode is not LlmMode.REPLAY:
-            try:
-                provider = self._pick_provider(policy.tier)  # 3
-            except ProviderUnavailable:
+            candidates = self._candidates(policy.tier)  # 3
+            if not candidates:
                 await self._finish(call, LlmCallStatus.PROVIDER_ERROR)
-                raise
-            spec = self._catalog.model(provider.name, task_spec.model_class)
-            call.provider, call.model = provider.name, spec.model
+                raise ProviderUnavailable(f"no provider available in the '{policy.tier}' tier")
 
         messages: tuple[Message, ...] = (Message("user", rendered.user),)
         repair_of: tuple[str, str, int] | None = None
@@ -202,22 +205,15 @@ class LlmGateway:
                 model_class=task_spec.model_class,
                 repair_of=repair_of,
             )
-            if provider is None or spec is None:
+            if not candidates:
                 answer = self._fixtures.load(key)  # 6, replay (cost 0, no budget)
                 call.provider, call.model = answer.provider, answer.model
                 call.usage += answer.usage
             else:
-                request = ProviderRequest(
-                    model=spec.model,
-                    system=rendered.system,
-                    messages=messages,
-                    json_schema=schema.model_json_schema(),
-                    schema_name=schema.__name__,
-                    max_output_tokens=task_spec.max_output_tokens,
-                    timeout_s=self._catalog.timeouts_s[task_spec.model_class],
-                    effort=self._catalog.effort[task_spec.model_class],
+                request_for = partial(self._request, rendered.system, messages, schema, task_spec)
+                answer = await self._call_tier(  # 3, 4, 6
+                    call, policy, candidates, task_spec.model_class, request_for, key
                 )
-                answer = await self._call(call, policy, provider, spec, request, key)  # 4, 6
 
             try:
                 value = schema.model_validate_json(answer.text)  # 7
@@ -247,6 +243,72 @@ class LlmGateway:
             )
         raise AssertionError("unreachable: the loop returns or raises")  # pragma: no cover
 
+    def _request(
+        self,
+        system: str,
+        messages: tuple[Message, ...],
+        schema: type[AiSchema],
+        task_spec: TaskSpec,
+        spec: ModelSpec,
+    ) -> ProviderRequest:
+        return ProviderRequest(
+            model=spec.model,
+            system=system,
+            messages=messages,
+            json_schema=schema.model_json_schema(),
+            schema_name=schema.__name__,
+            max_output_tokens=task_spec.max_output_tokens,
+            timeout_s=self._catalog.timeouts_s[task_spec.model_class],
+            effort=self._catalog.effort[task_spec.model_class],
+        )
+
+    async def _call_tier(
+        self,
+        call: _Call,
+        policy: TenantPolicy,
+        candidates: list[Provider],
+        model_class: ModelClass,
+        request_for: Callable[[ModelSpec], ProviderRequest],
+        key: FixtureKey,
+    ) -> Recording:
+        """Try the tier's providers in order; skip open breakers; fall back on outages."""
+        last: ProviderError | None = None
+        for provider in candidates:
+            breaker = self.breakers[provider.name]
+            if not breaker.allow():
+                continue
+            spec = self._catalog.model(provider.name, model_class)
+            call.provider, call.model = provider.name, spec.model
+            try:
+                answer = await self._call(call, policy, provider, spec, request_for(spec), key)
+            except ProviderError as exc:
+                if not exc.retryable:
+                    # It answered (bad request, refusal, cut-off): healthy, but another
+                    # provider would get the same request, so no fallback.
+                    breaker.record_success()
+                    await self._finish(call, LlmCallStatus.PROVIDER_ERROR)
+                    raise
+                breaker.record_failure()
+                log.warning(
+                    "llm provider failed; trying the next one in the tier",
+                    extra={
+                        "provider": provider.name,
+                        "tier": policy.tier.value,
+                        "breaker": breaker.state.value,
+                    },
+                )
+                last = exc
+                continue
+            except BaseException:
+                breaker.release()  # budget refused, cancelled: no verdict on its health
+                raise
+            breaker.record_success()
+            return answer
+        await self._finish(call, LlmCallStatus.PROVIDER_ERROR)
+        raise ProviderUnavailable(
+            f"every provider in the '{policy.tier}' tier is failing or paused"
+        ) from last
+
     async def _call(
         self,
         call: _Call,
@@ -267,10 +329,9 @@ class LlmGateway:
             raise
         try:
             response = await provider.complete(request)
-        except BaseException as exc:
+        except BaseException:
+            # The usage row is written by the caller: it may still fall back.
             await self._spend.settle(call.tenant_id, day, reserved, Decimal(0))
-            if isinstance(exc, ProviderError):
-                await self._finish(call, LlmCallStatus.PROVIDER_ERROR)
             raise
         cost = spec.cost(response.usage)
         await self._spend.settle(call.tenant_id, day, reserved, cost)

@@ -55,6 +55,12 @@ mid = 60
 [effort]
 small = "low"
 mid = "medium"
+[breaker]
+consecutive_failures = 5
+failure_rate = 0.5
+window_s = 30
+min_calls = 10
+open_s = 60
 [providers.p.small]
 model = "s"
 input = "1"
@@ -82,6 +88,10 @@ cache_write = "1"
         (("mid = 60", "mid = 600"), "timeouts_s.mid"),
         (('model_class = "mid"', 'model_class = "huge"'), "model_class"),
         (('mid = "medium"', 'mid = "max"'), "effort.mid"),
+        (("consecutive_failures = 5", "consecutive_failures = 0"), "consecutive_failures"),
+        (("consecutive_failures = 5", "consecutive_failures = 2.5"), "consecutive_failures"),
+        (("failure_rate = 0.5", "failure_rate = 50"), "failure_rate"),
+        (("open_s = 60\n", ""), "open_s"),
     ],
 )
 def test_a_broken_catalog_stops_the_start(

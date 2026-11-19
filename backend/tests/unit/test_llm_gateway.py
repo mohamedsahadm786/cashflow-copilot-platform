@@ -18,6 +18,7 @@ from typing import ClassVar
 import pytest
 
 from cashflow.db.enums import LlmCallStatus, LlmMode, LlmTask, ResidencyTier
+from cashflow.llm.breaker import BreakerState
 from cashflow.llm.budget import from_micros, to_micros
 from cashflow.llm.catalog import load_catalog
 from cashflow.llm.fixtures import FixtureStore
@@ -296,12 +297,167 @@ async def test_a_provider_failure_releases_the_reservation(
     rig = make_rig(
         tmp_path, prompts_dir, LlmMode.LIVE, ProviderError("anthropic", "529", retryable=True)
     )
-    with pytest.raises(ProviderError):
+    with pytest.raises(ProviderUnavailable):  # the only provider in the tier failed
         await ask(rig)
 
     assert rig.spend.spent == 0
     [row] = rig.usage.rows
     assert row.status is LlmCallStatus.PROVIDER_ERROR and row.cost_usd == 0
+
+
+# ---------------------------------------------------------------- outages (phase 2.2)
+@dataclass
+class FakeMonotonic:
+    now: float = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+@dataclass
+class TwoProviders:
+    gateway: LlmGateway
+    anthropic: ScriptedProvider
+    openai: ScriptedProvider
+    usage: FakeUsage
+    spend: FakeSpend
+    policies: FakePolicies
+    clock: FakeMonotonic
+
+
+def breaker_state(rig: TwoProviders, name: str) -> BreakerState:
+    return rig.gateway.breakers[name].state
+
+
+def outage(n: int) -> list[str | Exception]:
+    return [ProviderError("x", "529 overloaded", retryable=True) for _ in range(n)]
+
+
+def two_providers(
+    tmp_path: Path,
+    prompts_dir: Path,
+    anthropic: list[str | Exception],
+    openai: list[str | Exception],
+) -> TwoProviders:
+    a = ScriptedProvider("anthropic", deque(anthropic))
+    o = ScriptedProvider("openai", deque(openai))
+    usage, spend, policies, clock = FakeUsage(), FakeSpend(), FakePolicies(), FakeMonotonic()
+    gateway = LlmGateway(
+        mode=LlmMode.LIVE,
+        catalog=load_catalog(),
+        prompts=PromptStore(prompts_dir),
+        fixtures=FixtureStore(tmp_path / "fixtures"),
+        policies=policies,
+        spend=spend,
+        usage=usage,
+        providers={"anthropic": a, "openai": o},
+        clock=lambda: NOW,
+        monotonic=clock,
+    )
+    return TwoProviders(gateway, a, o, usage, spend, policies, clock)
+
+
+async def ask_gateway(gateway: LlmGateway) -> GatewayResult[Verdict]:
+    return await gateway.complete(
+        task=LlmTask.REASON,
+        tenant_id=TENANT,
+        prompt=PROMPT,
+        variables=VARIABLES,
+        schema=Verdict,
+        ctx=CTX,
+    )
+
+
+async def test_simulated_outage_opens_the_breaker_falls_back_then_recovers(
+    tmp_path: Path, prompts_dir: Path
+) -> None:
+    """The 2.2 proof: Anthropic down → 5 failures → OpenAI only → 60 s → one trial → back."""
+    rig = two_providers(tmp_path, prompts_dir, outage(5), [GOOD] * 20)
+
+    results = [await ask_gateway(rig.gateway) for _ in range(20)]
+
+    assert {r.provider for r in results} == {"openai"}  # every request still got an answer
+    assert len(rig.anthropic.requests) == 5  # calls 6-20 never touched it
+    assert len(rig.openai.requests) == 20
+    assert breaker_state(rig, "anthropic") is BreakerState.OPEN
+    assert {row.provider for row in rig.usage.rows} == {"openai"}
+    assert {row.status for row in rig.usage.rows} == {LlmCallStatus.OK}
+
+    rig.clock.now += 60
+    rig.anthropic.script.append(GOOD)  # Anthropic is back
+    trial = await ask_gateway(rig.gateway)
+    assert (trial.provider, trial.model) == ("anthropic", "claude-sonnet-5-5")
+    assert breaker_state(rig, "anthropic") is BreakerState.CLOSED
+    assert len(rig.openai.requests) == 20
+
+
+async def test_a_failed_trial_falls_back_in_the_same_request_and_waits_again(
+    tmp_path: Path, prompts_dir: Path
+) -> None:
+    rig = two_providers(tmp_path, prompts_dir, outage(6), [GOOD] * 7)
+    for _ in range(5):
+        await ask_gateway(rig.gateway)
+
+    rig.clock.now += 60
+    result = await ask_gateway(rig.gateway)  # the trial fails → OpenAI answers this request
+    assert result.provider == "openai" and len(rig.anthropic.requests) == 6
+    assert breaker_state(rig, "anthropic") is BreakerState.OPEN
+
+    rig.clock.now += 30
+    await ask_gateway(rig.gateway)
+    assert len(rig.anthropic.requests) == 6  # still paused
+
+
+async def test_a_uae_tenant_never_falls_back_to_a_global_provider_during_an_outage(
+    tmp_path: Path, prompts_dir: Path
+) -> None:
+    rig = two_providers(tmp_path, prompts_dir, outage(5), [GOOD] * 6)
+    for _ in range(5):
+        await ask_gateway(rig.gateway)  # global tenants: Anthropic opens, OpenAI answers
+
+    rig.policies.tier = ResidencyTier.UAE_MANAGED
+    with pytest.raises(ProviderUnavailable):
+        await ask_gateway(rig.gateway)
+    assert len(rig.openai.requests) == 5  # the healthy global provider was NOT used
+    assert rig.usage.rows[-1].tier is ResidencyTier.UAE_MANAGED
+
+
+async def test_when_every_provider_in_the_tier_is_down_calls_stop_at_once(
+    tmp_path: Path, prompts_dir: Path
+) -> None:
+    rig = two_providers(tmp_path, prompts_dir, outage(5), outage(5))
+    for _ in range(5):
+        with pytest.raises(ProviderUnavailable):
+            await ask_gateway(rig.gateway)
+    assert {b.state for b in rig.gateway.breakers.values()} == {BreakerState.OPEN}
+
+    with pytest.raises(ProviderUnavailable, match="failing or paused"):
+        await ask_gateway(rig.gateway)
+    assert (len(rig.anthropic.requests), len(rig.openai.requests)) == (5, 5)  # no 6th call
+    assert rig.spend.spent == 0  # every reservation was released
+    assert rig.usage.rows[-1].status is LlmCallStatus.PROVIDER_ERROR
+
+
+async def test_a_bad_request_is_not_an_outage_no_fallback_breaker_stays_closed(
+    tmp_path: Path, prompts_dir: Path
+) -> None:
+    bad = ProviderError("anthropic", "HTTP 400: bad schema", retryable=False)
+    rig = two_providers(tmp_path, prompts_dir, [bad] * 5, [GOOD])
+    for _ in range(5):  # enough to open it, if a 400 were wrongly counted as an outage
+        with pytest.raises(ProviderError, match="400"):
+            await ask_gateway(rig.gateway)
+    assert rig.openai.requests == []  # OpenAI would get the same bad request
+    assert breaker_state(rig, "anthropic") is BreakerState.CLOSED
+
+
+async def test_a_budget_refusal_is_not_an_outage(tmp_path: Path, prompts_dir: Path) -> None:
+    rig = two_providers(tmp_path, prompts_dir, [], [])
+    rig.policies.budget = Decimal(0)
+    for _ in range(6):
+        with pytest.raises(BudgetExceeded):
+            await ask_gateway(rig.gateway)
+    assert breaker_state(rig, "anthropic") is BreakerState.CLOSED
+    assert rig.openai.requests == []  # no fallback: the budget covers every provider
 
 
 async def test_quarantined_calls_are_marked_in_the_usage_row(

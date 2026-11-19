@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from cashflow.db.enums import LlmTask, ResidencyTier
+from cashflow.llm.breaker import BreakerSettings
 from cashflow.llm.types import Usage
 
 DEFAULT_CATALOG = Path(__file__).with_name("models.toml")
@@ -61,6 +62,7 @@ class Catalog:
     timeouts_s: dict[ModelClass, float]
     effort: dict[ModelClass, str]
     models: dict[tuple[str, ModelClass], ModelSpec]
+    breaker: BreakerSettings
 
     def providers_for(self, tier: ResidencyTier) -> tuple[str, ...]:
         return self.tiers[tier]
@@ -148,4 +150,28 @@ def load_catalog(path: Path = DEFAULT_CATALOG) -> Catalog:
             raise CatalogError(f"effort.{mc.value} must be one of {sorted(EFFORT_LEVELS)}")
         effort[mc] = level
 
-    return Catalog(tiers=tiers, tasks=tasks, timeouts_s=timeouts, effort=effort, models=models)
+    return Catalog(
+        tiers=tiers,
+        tasks=tasks,
+        timeouts_s=timeouts,
+        effort=effort,
+        models=models,
+        breaker=_breaker(raw.get("breaker", {})),
+    )
+
+
+def _breaker(raw: dict[str, Any]) -> BreakerSettings:
+    def number(name: str, low: float, high: float, *, whole: bool) -> Any:
+        value = raw.get(name)
+        kind = int if whole else int | float
+        if isinstance(value, bool) or not isinstance(value, kind) or not low <= value <= high:
+            raise CatalogError(f"breaker.{name} must be in [{low}, {high}]")
+        return value
+
+    return BreakerSettings(
+        consecutive_failures=number("consecutive_failures", 1, 100, whole=True),
+        failure_rate=float(number("failure_rate", 0.01, 1, whole=False)),
+        window_s=float(number("window_s", 1, 3600, whole=False)),
+        min_calls=number("min_calls", 1, 10_000, whole=True),
+        open_s=float(number("open_s", 1, 3600, whole=False)),
+    )
