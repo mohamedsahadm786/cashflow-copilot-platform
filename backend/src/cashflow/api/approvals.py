@@ -88,9 +88,10 @@ async def _decide(
         raise ProblemError(exc.slug, exc.title, exc.status, detail=exc.detail) from None
     payload = result.as_json()
     if result.outcome is Outcome.APPROVED:
-        # The final approval moves the money in the same transaction (1.9; from 2.3 the
-        # CashApplication workflow does it on the approval signal). If the money can't move
-        # (an invoice changed meanwhile), the approval is rolled back with it.
+        # The final approval moves the money in the same transaction (option A, kept in 2.3:
+        # the books are right the moment the person clicks). The CashApplication workflow
+        # only hears about it afterwards (the outbox → signal relay, 2.3b). If the money
+        # can't move (an invoice changed meanwhile), the approval is rolled back with it.
         try:
             applied = await apply_proposal(
                 session,

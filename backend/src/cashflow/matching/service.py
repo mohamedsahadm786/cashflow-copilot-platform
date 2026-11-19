@@ -111,22 +111,23 @@ def _aed(amount: Decimal) -> str:
 
 
 async def match_new_lines(
-    sessionmaker: async_sessionmaker[AsyncSession], tenant_id: uuid.UUID
+    sessionmaker: async_sessionmaker[AsyncSession],
+    tenant_id: uuid.UUID,
+    statement_id: uuid.UUID | None = None,
 ) -> list[LineOutcome]:
-    """Match every `new` credit line, in value-date order (an earlier payment changes what is
-    open for a later one). One transaction per line: one bad line doesn't block the rest."""
+    """Match every `new` credit line (only those of one statement, if given), in value-date
+    order (an earlier payment changes what is open for a later one). One transaction per
+    line: one bad line doesn't block the rest."""
+    query = (
+        select(BankLine.id)
+        .join(BankStatement, BankStatement.id == BankLine.statement_id)
+        .where(BankLine.status == BankLineStatus.NEW, BankLine.direction == Direction.CREDIT)
+        .order_by(BankLine.value_date, BankStatement.file_name, BankLine.line_no)
+    )
+    if statement_id is not None:
+        query = query.where(BankLine.statement_id == statement_id)
     async with tenant_transaction(sessionmaker, tenant_id) as s:
-        ids = (
-            await s.scalars(
-                select(BankLine.id)
-                .join(BankStatement, BankStatement.id == BankLine.statement_id)
-                .where(
-                    BankLine.status == BankLineStatus.NEW,
-                    BankLine.direction == Direction.CREDIT,
-                )
-                .order_by(BankLine.value_date, BankStatement.file_name, BankLine.line_no)
-            )
-        ).all()
+        ids = (await s.scalars(query)).all()
     out = []
     for line_id in ids:
         try:

@@ -1,0 +1,90 @@
+"""The `worker-workflows` process (BLUEPRINT 9.1): polls the `wf` and `io` task queues.
+
+    make worker        (= uv run python -m cashflow.workflows.worker)
+
+One process, two Temporal workers sharing one client and one database pool:
+- `wf`: workflow code. It holds no connections and does no I/O; a workflow task is replayed
+  from history, so this worker can die at any moment and another one carries on.
+- `io`: the activities that touch Postgres. `max_concurrent_activities` caps how many run at
+  once, so a big file can't open more database connections than the pool holds.
+The `llm` queue gets its own process (`worker-agents`) in 2.4, so slow model calls never hold
+up database work and each fleet can be scaled on its own.
+
+Stops cleanly on Ctrl+C / SIGTERM: Temporal hands any unfinished activity to the next worker.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import signal
+from contextlib import AsyncExitStack, suppress
+
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+from cashflow.config import Settings, load_settings
+from cashflow.observability.logs import configure_logging
+from cashflow.workflows.activities import BankActivities
+from cashflow.workflows.bank import BankStatementIngest, CashApplication
+from cashflow.workflows.policies import IO_QUEUE, WF_QUEUE
+
+log = logging.getLogger(__name__)
+
+IO_CONCURRENCY = 8  # = the pool below: one connection per running activity
+
+
+async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
+    engine = create_async_engine(
+        settings.database_url.get_secret_value(),
+        pool_size=IO_CONCURRENCY,
+        max_overflow=0,
+        pool_pre_ping=True,
+        connect_args={"timeout": 5},
+    )
+    try:
+        client = await Client.connect(
+            settings.temporal_address, namespace=settings.temporal_namespace
+        )
+        activities = BankActivities(async_sessionmaker(engine, expire_on_commit=False))
+        async with AsyncExitStack() as stack:
+            await stack.enter_async_context(
+                Worker(
+                    client, task_queue=WF_QUEUE, workflows=[BankStatementIngest, CashApplication]
+                )
+            )
+            await stack.enter_async_context(
+                Worker(
+                    client,
+                    task_queue=IO_QUEUE,
+                    activities=activities.all(),
+                    max_concurrent_activities=IO_CONCURRENCY,
+                )
+            )
+            log.info("worker started", extra={"queues": [WF_QUEUE, IO_QUEUE]})
+            await stop.wait()
+            log.info("worker stopping")
+    finally:
+        await engine.dispose()
+
+
+def main() -> None:
+    settings = load_settings()
+    configure_logging(settings.log_level, "worker-workflows")
+    stop = asyncio.Event()
+
+    async def run() -> None:
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            # Windows has no add_signal_handler: Ctrl+C raises KeyboardInterrupt instead.
+            with suppress(NotImplementedError):
+                loop.add_signal_handler(sig, stop.set)
+        await run_worker(settings, stop)
+
+    with suppress(KeyboardInterrupt):
+        asyncio.run(run())
+
+
+if __name__ == "__main__":
+    main()

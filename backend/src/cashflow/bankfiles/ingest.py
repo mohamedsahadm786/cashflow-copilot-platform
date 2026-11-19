@@ -62,6 +62,7 @@ class IngestResult:
     line_count: int
     credit_count: int
     object_key: str
+    sha256: str  # names the BankStatementIngest workflow: `{t}:bank:{sha256}`
 
 
 def object_key(tenant_id: uuid.UUID, stmt: StatementDTO, sha256: str) -> str:
@@ -124,7 +125,9 @@ async def ingest_bank_file(
         if found is None:  # pragma: no cover - the winner's row is committed by now
             raise RuntimeError("the statement vanished after a conflict")
         return found
-    return IngestResult(statement_id, True, stmt.format, len(stmt.lines), _credits(stmt), key)
+    return IngestResult(
+        statement_id, True, stmt.format, len(stmt.lines), _credits(stmt), key, sha256
+    )
 
 
 async def _audit(
@@ -179,7 +182,9 @@ async def _existing(
                 )
             ).all()
         )
-        return IngestResult(row.id, False, row.format, row.line_count, credits, row.object_key)
+        return IngestResult(
+            row.id, False, row.format, row.line_count, credits, row.object_key, sha256
+        )
 
 
 async def _write_lines(

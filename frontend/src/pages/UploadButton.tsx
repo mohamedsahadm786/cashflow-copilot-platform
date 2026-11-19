@@ -7,6 +7,11 @@ const MAX_BYTES = 10 * 1024 * 1024; // the API refuses more (BLUEPRINT 5.4, appr
 
 function summary(r: Schemas["UploadResult"]): string {
   if (!r.created) return "This exact file was already loaded: nothing changed.";
+  if (r.matching === "running")
+    return (
+      `Loaded ${r.format.toUpperCase()}: ${r.line_count} lines, ${r.credit_count} payments. ` +
+      "Matching is still running: the payments appear in the queue as they are decided."
+    );
   return (
     `Loaded ${r.format.toUpperCase()}: ${r.line_count} lines, ${r.credit_count} payments → ` +
     `${r.auto_applied} applied automatically, ${r.review} for review, ${r.unmatched} unmatched.`

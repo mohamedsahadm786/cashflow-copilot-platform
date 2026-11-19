@@ -1648,3 +1648,83 @@ Each lock also mixes in a random number (the nonce), so locking the same key twi
 | 3 API pods | each pod opens its own breaker after its own 5 failures (in-memory, like resilience4j/Polly): at most 15 slow failures in total, acceptable at our traffic |
 
 **Mind map:** 5 failures (or ≥ 50%) → open → next provider **in the same tier** → 60 s → 1 real trial → closed again, or wait another 60 s → nobody left → `ProviderUnavailable` → rules + humans continue, AI retries later.
+
+## Doubt 48 (19 Nov 2026): "In the finished, large-scale system, how does a payment flow end to end, and where is Temporal? Who applies the payment after approval? Is 800 lines one payment? Can one big file block 1,000 tenants? Does everything go to the analyst first?" (phase 2.3)
+
+**Short answer:** a bank file is **one account's whole day** (every line is one payment). Temporal is the **coordinator that survives crashes**: it remembers which step each job reached and hands the next step to a worker; workers do the work. The **click** moves the money in one transaction (option A); workflows deal with waiting, reminders and outside systems. One big file can't block others because the limit is on the **work** (worker slots, per-tenant fairness), not on lines that wait. Approvals are routed **by amount**, and an analyst's approval above their limit becomes **step 1 of 2**.
+
+### Part 1: two things arrive, from two places
+
+| What | From | Format | Who reads it |
+|---|---|---|---|
+| **The money** ("AED 52,480 from Oasis, ref TT TRF OASIS 0090") | the **bank**: SFTP / host-to-host / bank API | MT940, camt.053, CSV (structured text, never PDF) | our parsers (1.7), no LLM |
+| **The explanation** ("pays INV-0090 52,980 less 500 discount") | the **customer**, by email, often a **PDF** | free text, Arabic or English | the **quarantined** LLM extractor (M3) |
+
+**A statement = one account, one day, every movement.** ENBD account `AE07…1234` on 19 Nov: 09:12 +52,480 (Oasis), 10:40 +10,500 (Al Noor), 13:05 −30,000 (a supplier), 16:00 −25 (a fee). At 23:59 the bank closes the day and writes `ENBD_19NOV.mt940` (opening balance, 4 lines, closing balance); at 06:00 it is on SFTP. We check opening + lines = closing, and only the **2 credits** go to matching. A busy account can have hundreds of lines a day; our corpus has 7–9. Faster formats exist (MT942 / camt.052 intraday, camt.054 per transaction); the pipeline is the same, with smaller files more often.
+
+### Part 2: the trace (finished system)
+
+**The cast:** 300 tenants, 1,200 bank accounts; Rimalcrest's ENBD file; L2 = AED 52,480 from Oasis; worker fleets `io` (DB, S3, SFTP, ERP), `llm` (model calls), `wf` (workflow code).
+
+| # | Who (queue) | INPUT | OPERATION | OUTPUT |
+|---|---|---|---|---|
+| 1 | Temporal **schedule**, one per bank connection | 06:10 tick | starts `BankStatementPoll` | a workflow run |
+| 2 | `io`: `list_new_files` | SFTP credentials from the vault | lists the folder, skips names already seen | 1 new file |
+| 3 | `io`: `store_file` | the file name | streams SFTP → SHA-256 → S3 → statement + lines + outbox (one transaction) | an id and an **S3 key** (never the bytes: Temporal messages stay small) |
+| 4 | the poll workflow | the statement id | starts `BankStatementIngest` (`{t}:bank:{sha}`) | — |
+| 5 | `io`: `match_statement` | the statement id | rules R1–R6 over its credit lines, **in one activity** (milliseconds) | exact matches auto-applied; L2: no rule fits |
+| 6 | ingest workflow | the open lines | one `CashApplication` per line left for a person | `{t}:bankline:L2` |
+| 7 | `llm`: `ai_score` (2.4) | **validated fields only** | gateway → Haiku (tier, budget, breaker, cache) | "INV-0090, 0.86, reason" |
+| 8 | `io`: `create_proposal` | the AI answer | proposal P-77 `pending_review` | in the review queue |
+| 9 | CashApplication L2 | — | **waits** for `line_changed` (costs nothing; reminder after 3 days, then daily) | waiting |
+| 10 | Omar, API | Approve | **one transaction**: approve + apply + outbox (option A) | books correct at once |
+| 11 | outbox relay (2.3b) | the event | signal → the workflow re-reads L2 → `applied` → it ends; `ErpSync` posts the receipt into the ERP with retries | done |
+
+The remittance email runs in parallel (fetch → PDF to text → quarantined extractor → validated fields) and joins at step 7: with "52,980 − 500 = 52,480 for INV-0090" the match is much stronger. A prompt injection in the PDF can't act: only validated fields leave the extractor.
+
+### Part 3: who applies the payment (option A, chosen)
+
+"Apply" has **two parts**: (a) **our books** (INV-0090 open 52,480 → 0, L2 `applied`): our Postgres, lockable, one transaction; (b) **the customer's ERP**: someone else's system over the network, can be slow or down.
+
+| | **A (chosen): the click does (a), the workflow does (b)** | B: the workflow does (a) after a signal |
+|---|---|---|
+| Books right the moment a person approves | ✅ | ❌ minutes or hours later (a gap) |
+| Two approvers click at once | the database lock decides; the second sees "already applied" | extra handling in the workflow |
+| 09:00 rush, 3,000 approvals | only the ERP posting queues | our own books queue, so aging and dunning use wrong numbers |
+| Workers down for an hour | books still right | every approval stuck "approved, not applied" |
+
+### Part 4: can one big file block 1,000 tenants?
+
+"20 at a time" is a **sliding window**, not batches: when one finishes, one more starts, so tenant A never has more than its share queued and tenant B's work slots in between. At 1,000 tenants it takes five things together: (1) rules in a batch first (far fewer AI calls); (2) the per-file window; (3) **per-tenant fairness** (Temporal fairness keys = round-robin by tenant, or our own Redis counter: to check before relying on it); (4) **autoscaling** on queue wait time; (5) a dedicated queue for a very large tenant. The real ceiling on the `llm` fleet is the provider's rate limit, which is why it is a separate, size-capped fleet.
+
+**Built in 2.3a (correction found while building):** a line waiting days for a person costs nothing, so the "20" now limits how many children are *started* at once, and the throttle sits on the **work**: `io` workers run at most 8 activities (their DB pool); `llm` gets its own limit in 2.4.
+
+### Part 5: does everything go to the analyst first? (corrected)
+
+My first answer ("one approval, routed by amount; Sara gets 403 on 52,480") was **wrong**: the 1.4b algorithm (§7) is what you described.
+
+| Proposal | Who clicks | Result |
+|---|---|---|
+| P-60, AED 3,000 | Sara (analyst, limit 25,000) | within her limit → **final**, money moves |
+| P-77, AED 52,480 | Sara | above her limit, within the controller's → **step 1 of 2**, status `awaiting_controller` |
+| P-77 | Omar (controller, 250,000) | **step 2, final** → money moves (one transaction) |
+| P-77 at step 2 | another analyst | 403: two small limits never add up to a big one |
+| P-90, AED 400,000 | anyone | above every limit → `needs_manual_action`: a task to do it in the ERP |
+| Sara's own manual match | Sara | 403 maker-checker: a second person must approve |
+
+Omar may also approve P-77 directly (it is within his limit). The live test of 2.3a ran into exactly this: the line it first picked was above every limit and correctly became a manual task.
+
+**The stored row** (step 10): `payment_allocations … status=applied, approved_by=Omar` + `approvals (step 2, is_final=true)` + `ar.payment.applied` in the outbox, all in one commit.
+
+**What if**
+
+| Something happens | Result |
+|---|---|
+| a worker dies mid-step | Temporal gives the step to another worker; the step is safe to run twice (SHA dedupe, "only `new` lines", one reminder per number) |
+| a worker dies while a line waits | nothing is lost: the wait is a row in Temporal; a new worker rebuilds it from history (the 2.3a proof: 10.6 s, no step redone) |
+| the signal arrives twice | its id was seen: ignored |
+| the signal is lost | the books are already right; the daily reminder re-reads the line and sees it applied |
+| the ERP is down at posting time | `ErpSync` retries 2 s → 4 s → … up to 5 min, 10 attempts, then an alert; our books stay right |
+| the same file is dropped twice | SHA dedupe + the workflow id `bank:{sha}` |
+
+**Mind map:** bank file (one account's day) + remittance email → schedule → `io` stores (S3 key only) → rules in one batch → a workflow per line that waits → AI (validated fields) → proposal → routed by amount (analyst final ≤ 25k, else step 1 of 2 → controller) → the click: approve + money in one transaction → signal → the workflow re-reads and ends → ERP posting with retries.

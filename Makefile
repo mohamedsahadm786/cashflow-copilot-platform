@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker workflow-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -24,6 +24,7 @@ help:  ## List the available commands
 	@echo "openapi    Export the OpenAPI file and regenerate the frontend client types"
 	@echo "fe-install / fe-check / web   Frontend: install, check (what CI runs), dev server"
 	@echo "llm-smoke  2 real model calls through the gateway (record + live, cache check; costs cents)"
+	@echo "worker     The Temporal worker (queues wf + io); workflow-proof = the 2.3 kill-the-worker proof"
 	@echo "eval-cash  Cash matching eval vs evals/cash/golden.json (w=1 saves the baseline)"
 	@echo "test-int   Integration tests against the Docker stack (make up first)"
 	@echo "api        Run the API on http://localhost:8000 (make up first)"
@@ -83,6 +84,12 @@ web:  ## Frontend dev server on http://localhost:5173 (make api in another termi
 
 eval-cash:  ## Cash matching eval: precision/recall per threshold (w=1 saves the baseline)
 	cd backend && uv run python ../evals/cash/run.py $(if $(w),--write,)
+
+worker:  ## The Temporal worker: queues wf + io (make up first; WORKFLOWS_BACKEND=temporal sends uploads to it)
+	cd backend && uv run python -m cashflow.workflows.worker
+
+workflow-proof:  ## 2.3 proof: kill the worker mid-workflow, a new one finishes it (make up + make demo first)
+	cd backend && uv run python -m cashflow.workflows.proof
 
 llm-smoke:  ## Real model calls through the gateway: record a fixture, then check the cache (make up-lite + make demo first)
 	cd backend && uv run python -m cashflow.llm.smoke $(if $(provider),--provider $(provider),)

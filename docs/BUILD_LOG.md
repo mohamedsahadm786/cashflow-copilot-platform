@@ -1084,3 +1084,33 @@ unit               582 passed, 4 skipped (19 new) · mutation 8/8 · mypy strict
 ```
 
 **Interview line:** "The breaker opens on five failures in a row or half failing over thirty seconds, then lets one real request through after sixty seconds. Fallback never leaves the tenant's residency tier: a UAE tenant gets 'unavailable, retry later', never a US provider."
+
+## #024 · Phase 2.3a · Temporal: worker, BankStatementIngest + CashApplication · 19 Nov 2026
+
+**What happened:** `cashflow/workflows/` (types, policies, activities, bank, runner, worker, proof). The bank flow now runs as workflows when `WORKFLOWS_BACKEND=temporal`; `inline` (the default) keeps the 1.9 behaviour so the demo and `up-lite` don't need Temporal. Before building, the user asked how the finished, large-scale system works end to end (Doubt 48); the answers changed the design.
+
+**Decisions → why:**
+1. **Option A: the approval click moves the money; the workflow only follows.** Our own rows can be locked and changed in one transaction at the moment of the decision; an outside system (the ERP) can't, so that part gets durable retries. Option B (the workflow applies after the signal) leaves an "approved but not applied" gap that grows exactly when the system is busiest.
+2. **Rules in one batch activity; a workflow only per line that waits.** Rules take milliseconds; a workflow per line would add cost and history for nothing.
+3. **Throttle the work, not the waiting.** "At most 20 children" now limits how many are *started* at once; the real limit is the `io` worker's 8 concurrent activities (its DB pool). Per-tenant fairness (Temporal fairness keys or a Redis counter) is planned for the cloud phase.
+4. **Signals mean "look again".** The workflow re-reads the line; duplicate ids are ignored. The database is the truth, so a lost or late signal can't corrupt anything.
+5. **Bounded retries (§9.2), not Temporal's unlimited default,** so a bug fails visibly instead of retrying forever.
+6. **`temporalio==1.35.0`**: 1.36.x was under 14 days old (our supply-chain rule).
+
+**Problems → cause → fix:**
+1. **A unit test hung after "stopping" worker A.** Cause: Temporal sends a cached workflow's next task to that worker's *sticky* queue; with the worker gone, the time-skipping test server never moved it on. Fix: the restart test runs both workers with `max_cached_workflows=0` (every step rebuilt from history: also the stricter proof). On the real server the sticky queue times out, which is the 10.6 s in the live proof.
+2. **"A second start joins the first" was only half true.** `USE_EXISTING` joins a *running* workflow; once finished, the same id starts a new run. Harmless here (the API starts a file once; the rules skip lines that aren't `new`), and the tests now say exactly that.
+3. **The live test's approval didn't approve.** The line it picked was above every limit (> AED 250,000), so the approval correctly became a manual ERP task. Fix: pick a line within the controller's limit. It also showed that a mid-size amount approved by an analyst becomes **step 1 of 2** (§7), which corrected an answer given to the user (Doubt 48).
+4. **`env.sleep(3 days)` with real DB activities hit a client RPC timeout** on the test server. The timer is proven with fakes in the unit tests; the live test checks what needs Postgres: the reminder is written once, even when sent twice.
+
+**Proof** (19 Nov 2026):
+```
+make workflow-proof   worker A killed while the line waits → no worker → Omar approves AED 200,000 (one transaction) → signal
+                      worker B (fresh process) → 'applied' after 10.6 s; history: activities ['line_state', 'line_state'], 1 signal → PROOF OK
+unit                  592 passed (10 new on the time-skipping server: batches of children, duplicate signal, reminders 3 days then daily,
+                      a stopped worker's workflow finished by a new one, saved histories replay, API runner done/running)
+integration           159 passed + the new test fixed and passing on its own (CI runs all; the new test: the real activities against Postgres: only this file matched, approve + signal → applied, reminder once)
+frontend              fe-check green (an upload still matching says so instead of showing zeros)
+```
+
+**Interview line:** "I killed the worker while a payment was waiting for approval, approved it with no worker running, and a fresh worker finished it from the history without redoing a single step. The click moves the money in one transaction; the workflow only follows, so the books are never wrong while workers are down."
