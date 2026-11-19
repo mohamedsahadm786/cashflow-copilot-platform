@@ -727,7 +727,7 @@ async def complete(
 ### 13.2 What it does, in order
 1. Load the tenant's `residency_tier` (cached 60 s).
 2. Map `task` → model class (`small` for extract/classify, `mid` for reason/draft).
-3. List the providers **allowed in that tier** and pick the first healthy one (circuit breaker closed). **Never** a provider from another tier. (2.1a: the first one with an adapter; breakers and fallback are 2.2.)
+3. List the providers **allowed in that tier** and pick the first healthy one (circuit breaker closed). **Never** a provider from another tier. A retryable failure (timeout, 429, 5xx) moves on to the next provider **in the same tier** within the same request; nobody left → `ProviderUnavailable` (built in 2.2).
 4. Budget: **reserve** the worst-case cost (prompt at 1 token per 2 characters + the full answer cap) in Redis `t:{t}:llm:spend:{date}`; if spent + reservation > `daily_llm_budget_usd` → `BudgetExceeded` (the workflow waits and alerts; it doesn't silently skip). After the call, **settle** to the real cost (0 if it failed). Each of the (at most two) calls is reserved on its own. Replay skips the budget: it costs nothing.
 5. Build the prompt from `llm/prompts/{name}/v{n}.md` (prompts are versioned files, not strings in code).
 6. Call (`LLM_MODE=live`), or read the fixture (`replay`), or call and save (`record`). Fixture key = sha256 of canonical JSON of (prompt name, version, variables, schema name + version, model class, and for a repair: the rejected answer, the errors, the repair-text version). Not the provider or model id: a model change re-records on purpose. Files: `backend/tests/fixtures/llm/{prompt}/v{n}/{key}.json`.
@@ -756,6 +756,20 @@ async def complete(
 Errors map to `ProviderError(retryable)`: 408/409/429/5xx and connection errors retry; 400/401/403, a refusal, and an answer cut at the cap do not. Usage: OpenAI's `input_tokens` includes cached ones, so the adapter subtracts them. Measured (19 Nov, `make llm-smoke`): the `bank_reference` v1 prefix is 1,711 tokens on Haiku; call 1 wrote it ($0.000262), call 2 read it ($0.000056).
 
 **Circuit breaker (per provider, v1):** opens after 5 failures in a row or more than 50% errors over 30 s; after 60 s, one trial call (half-open); success closes it. State is kept in the pod's memory (simple; each pod learns on its own).
+
+**As built in 2.2:** `cashflow/llm/breaker.py`, values in `models.toml [breaker]` (checked at start), agreed 19 Nov 2026:
+
+| Setting | Value | Reference defaults |
+|---|---|---|
+| Failures in a row | 5 | — |
+| Failure rate over the window | ≥ 50% over 30 s, once ≥ 10 calls are in it | resilience4j 50% / min 100 · Hystrix 50% over 10 s / min 20 · Polly v8 10% over 30 s / min 100 |
+| Open for | 60 s | resilience4j 60 s · Hystrix, Polly 5 s |
+| Half-open | 1 real call is the trial; other callers keep skipping until it ends | Polly, Hystrix 1 · resilience4j 10 |
+
+- **Counts as a failure:** only `ProviderError(retryable=True)`, i.e. a call that still failed after the SDK's 2 retries.
+- **Counts as a success:** a 400/401/403, a refusal or a cut-off answer. The provider is up; it raises at once with **no fallback**, since another provider would get the same bad request.
+- **No verdict:** `BudgetExceeded` and cancellation free the trial slot (`release()`) and change nothing.
+- **One breaker per provider per process**, shared by every tenant; `LlmGateway.breakers` exposes them for health checks and tests. The usage row names the provider that actually answered.
 
 ### 13.4 AI output schemas (Pydantic, `schema_version` on each)
 | Schema | Fields |

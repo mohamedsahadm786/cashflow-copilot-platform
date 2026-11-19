@@ -1055,4 +1055,32 @@ total spend on testing so far: about $0.0003
 
 **Lesson:** "OS environment variables beat `.env`" is a feature (production injects secrets that way) and a laptop trap. Tests must say which secrets they see, not inherit them.
 
-**Interview line:** "The second call read 1,711 cached tokens at a tenth of the price. That works because the system part of every prompt is a versioned file with no variables, so the prefix is byte-identical call to call."
+**Interview line (2.1b):** "The second call read 1,711 cached tokens at a tenth of the price. That works because the system part of every prompt is a versioned file with no variables, so the prefix is byte-identical call to call."
+
+## #023 · Phase 2.2 · Circuit breakers + fallback within the tier · 19 Nov 2026
+
+**What happened:** one circuit breaker per provider (`llm/breaker.py`) and a gateway loop that walks the tier's providers in order, skipping open breakers and falling back on outages. The values were shown with library references and agreed with the user before building. The per-tenant daily caps in this BUILD_PLAN row were already built in 2.1a.
+
+**Decisions → why:**
+1. **Two opening rules.** "5 in a row" fires at our low traffic; "≥ 50% over 30 s, min 10 calls" catches flapping outages where failures never line up 5 in a row. The library minimum (100 calls) would never trip at tens of calls an hour.
+2. **60 s open, not 5 s.** LLM overloads (529) last minutes; probing every 5 s only adds slow failed calls.
+3. **The trial is a real request, and a failed trial still falls back in the same request**, so the user never pays for the probe.
+4. **Only retryable errors count.** A 400, a refusal or a cut-off proves the provider is up, so it counts as a success and raises without fallback (the next provider would get the same bad request). Budget refusals and cancellations give no verdict.
+5. **"Everyone in the tier failed" is `ProviderUnavailable`**, the existing "retry later" error, not the last provider's error: the workflow treats it the same whatever the cause.
+6. **The usage row is written by the tier loop, not by the single call**, so a fallback that succeeds leaves one `ok` row naming the provider that answered.
+
+**Problems → cause → fix:**
+1. **A mutant survived (7/8):** counting a 400 as an outage went unnoticed, because the test sent one bad request and one failure doesn't open the breaker. Fix: the test sends 5. Now 8/8.
+2. **mypy `comparison-overlap`** on `assert b.state is OPEN` after `assert b.state is CLOSED`: mypy keeps the narrowed value of a property across method calls. Fix: read the state through a tiny helper function in the tests.
+
+**Proof** (19 Nov 2026, no network, no Docker):
+```
+simulated outage   Anthropic 529 x5 → breaker open → calls 6-20 only OpenAI (Anthropic requests: 5, all 20 answered)
+                   +60 s → 1 trial to Anthropic → closed → back to Anthropic
+failed trial       falls back to OpenAI in the same request; paused another 60 s
+uae_managed        same outage, OpenAI healthy → ProviderUnavailable, OpenAI never called
+both down          after 5 calls both open → 6th call: no request at all, spend 0
+unit               582 passed, 4 skipped (19 new) · mutation 8/8 · mypy strict · ruff clean
+```
+
+**Interview line:** "The breaker opens on five failures in a row or half failing over thirty seconds, then lets one real request through after sixty seconds. Fallback never leaves the tenant's residency tier: a UAE tenant gets 'unavailable, retry later', never a US provider."

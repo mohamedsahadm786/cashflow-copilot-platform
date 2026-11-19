@@ -42,6 +42,19 @@ mid = 60
 small = "low"
 mid = "medium"
 
+# Circuit breaker per provider (cashflow.llm.breaker; agreed with the user 19 Nov 2026).
+# Opens on 5 failures in a row, or >= 50% failures over 30 s once 10 calls fall in it;
+# stays open 60 s, then one real call is the trial. References: resilience4j defaults
+# 50% / min 100 calls / 60 s open; Hystrix 50% over 10 s / min 20 / 5 s; Polly v8 10% over
+# 30 s / min 100 / 5 s. Our minimum is lower (tens of calls an hour, not thousands) and the
+# open time longer (LLM overloads last minutes).
+[breaker]
+consecutive_failures = 5
+failure_rate = 0.5
+window_s = 30
+min_calls = 10
+open_s = 60
+
 [providers.anthropic.small]
 model = "claude-haiku-5-5"
 input = "0.10"

@@ -159,6 +159,7 @@ Last updated: 10 Nov 2026
 - 2.1b adapters: Anthropic + OpenAI built; tests now ignore `.env` and OS keys (an old Windows `OPENAI_API_KEY` was found and deleted by the user; duplicate empty key lines removed from `.env`).
 - First real calls (Haiku): cache write then cache read of 1,711 tokens; total test spend about $0.0003. OpenAI has no credit yet; its recording waits.
 - The user's questions on caching, effort, "don't store" and untrusted bank text → Doubt 46.
+- 2.1b merged (PR #25; gitleaks allowlist for fixture keys). Phase 2.2: breaker values agreed with references, built, simulated-outage proof, mutation 8/8; the user's fallback questions → Doubt 47; exam 2.2 added.
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
