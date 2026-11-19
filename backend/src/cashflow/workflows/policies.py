@@ -1,0 +1,54 @@
+"""Task queues, timeouts and retries (BLUEPRINT 9.1, 9.2; approved 19 Nov 2026).
+
+| Activity kind              | Start-to-close | Retry                                      |
+|----------------------------|----------------|--------------------------------------------|
+| DB / S3 (`io`)             | 30 s           | 1 s, x2, max 60 s, 6 attempts              |
+| Connector (Odoo, SFTP, ...) | 60 s           | 2 s, x2, max 5 min, 10 attempts            |
+| LLM (`llm`)                | 120 s          | 3 attempts (the gateway retries inside)    |
+
+Why not Temporal's defaults (1 s, x2, max 100 s, **unlimited** attempts, no timeout of their
+own)? An activity that can never succeed (a bug, a deleted row) would retry forever and hide
+the problem. A bounded count fails the workflow visibly; the error then shows in the UI and
+the logs, and someone fixes the cause.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from temporalio.common import RetryPolicy
+
+WF_QUEUE = "wf"  # workflow code (deterministic)
+IO_QUEUE = "io"  # activities that touch Postgres, S3, Odoo, mail, SFTP
+LLM_QUEUE = "llm"  # activities that call the gateway (2.4)
+
+# Errors that retrying can't fix: fail at once (class names, as Temporal matches them).
+NON_RETRYABLE = ["ValidationError", "PermanentConnectorError", "TenantSuspended"]
+
+IO_TIMEOUT = timedelta(seconds=30)
+IO_RETRY = RetryPolicy(
+    initial_interval=timedelta(seconds=1),
+    backoff_coefficient=2.0,
+    maximum_interval=timedelta(seconds=60),
+    maximum_attempts=6,
+    non_retryable_error_types=NON_RETRYABLE,
+)
+
+CONNECTOR_TIMEOUT = timedelta(seconds=60)
+CONNECTOR_RETRY = RetryPolicy(
+    initial_interval=timedelta(seconds=2),
+    backoff_coefficient=2.0,
+    maximum_interval=timedelta(minutes=5),
+    maximum_attempts=10,
+    non_retryable_error_types=NON_RETRYABLE,
+)
+
+LLM_TIMEOUT = timedelta(seconds=120)
+LLM_RETRY = RetryPolicy(maximum_attempts=3, non_retryable_error_types=NON_RETRYABLE)
+
+# CashApplication: the first reminder after 3 days without a decision, then one a day.
+FIRST_REMINDER = timedelta(days=3)
+NEXT_REMINDER = timedelta(days=1)
+
+# BankStatementIngest starts its CashApplication children in batches of this size.
+CHILD_BATCH = 20

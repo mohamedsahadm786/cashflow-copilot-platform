@@ -60,6 +60,31 @@ describe("uploading a bank file", () => {
     expect(post?.headers.get("Content-Type")).toBe("application/octet-stream");
   });
 
+  it("says so when the matching workflow is still running", async () => {
+    fakeApi({
+      "POST /api/v1/bank-statements": {
+        body: {
+          statement_id: "s",
+          created: true,
+          format: "mt940",
+          line_count: 8,
+          credit_count: 4,
+          auto_applied: 0,
+          review: 0,
+          unmatched: 0,
+          matching: "running",
+          workflow_id: "t:bank:a3f9",
+        },
+      },
+    });
+    wrap(<UploadButton />);
+    const file = new File([":20:X\n"], "statement_2026-11-12.mt940", { type: "" });
+    await userEvent.upload(screen.getByLabelText("Bank file"), file);
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("Matching is still running");
+    expect(status).not.toHaveTextContent("0 applied automatically");
+  });
+
   it("explains a refused file", async () => {
     fakeApi({
       "POST /api/v1/bank-statements": problem(

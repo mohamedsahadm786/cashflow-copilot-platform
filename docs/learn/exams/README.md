@@ -16,5 +16,6 @@
 | [1.8](1.8_CASH_MATCHING.md) | Cash matching: cleaning, rules R1–R6, the bounded subset-sum | `backend/src/cashflow/matching/clean.py`, `rules.py`, `subset_sum.py` | ⬜ not taken | — |
 | [2.1](2.1_LLM_GATEWAY.md) | The LLM gateway: tier → provider, the budget reservation (Lua), one-repair validation | `backend/src/cashflow/llm/gateway.py`, `budget.py` | ⬜ not taken | — |
 | [2.2](2.2_CIRCUIT_BREAKER.md) | Circuit breaker (3 states, 2 opening rules, 1 trial) + fallback within the tier | `backend/src/cashflow/llm/breaker.py`, `gateway.py` | ⬜ not taken | — |
+| [2.3](2.3_TEMPORAL.md) | The bank workflows: ingest + per-line wait, signals, reminders, activities safe to run twice | `backend/src/cashflow/workflows/bank.py`, `activities.py` | ⬜ not taken | — |
 
 Grades: ✅ same decision (or equally right) · ⚠️ works but weaker · ❌ a real bug. Each graded exam adds its ❌ items, with the fix, to the bottom of its exam file.

@@ -41,6 +41,17 @@ class EventsBackend(StrEnum):
     KAFKA = "kafka"
 
 
+class WorkflowsBackend(StrEnum):
+    """Who runs a bank file's matching after the upload (BLUEPRINT 9).
+
+    inline   = the API request itself (no Temporal needed: tests, `make up-lite`, the demo)
+    temporal = the `BankStatementIngest` workflow on the workers (`make up` + `make worker`)
+    """
+
+    INLINE = "inline"
+    TEMPORAL = "temporal"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
@@ -61,6 +72,7 @@ class Settings(BaseSettings):
     redis_url: SecretStr
     temporal_address: str = "localhost:7233"
     temporal_namespace: str = "default"
+    workflows_backend: WorkflowsBackend = WorkflowsBackend.INLINE
     s3_endpoint_url: str | None = None  # None = real AWS S3
     s3_region: str = "me-central-1"  # AWS UAE; the laptop sets us-east-1 (RustFS)
     s3_bucket: str

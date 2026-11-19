@@ -22,11 +22,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | 2.2 Circuit breakers + fallback ✅ built and proven (branch `feat/2.2-circuit-breakers`); PR → green CI → merge ⬜. (2.1 ✅: PRs #24, #25) |
-| **Last finished step** | `make llm-smoke` on Haiku: record (cache write 1,711, $0.000262) + live (cache read 1,711, $0.000056); fixture committed; replay test added; unit 563 passed; mypy/ruff clean; `make down`. Dev DB now at migration 0007. Docs: BLUEPRINT §13.3/13.4, BUILD_LOG #022, INTERVIEW_PREP ×3, Doubt 46, proof tracker row |
-| **Next step** | **1.** PR for 2.2 → green CI → merge. **2.** Phase 2.3 (the next BUILD_PLAN row): RAM check, show the plan and any values, get the OK. **Later:** OpenAI recording once the account has credit (`make llm-smoke provider=openai`) |
+| **Current phase** | **2.3a Temporal** on branch `feat/2.3a-temporal` (not merged). Decided 19 Nov: option A (approve + money in one API transaction; the workflow only waits, re-reads, reminds); rules run in one batch activity, a `CashApplication` only for lines left for a person; §9.2 values; `temporalio==1.35.0`. 2.3b next: outbox→signal relay, `ErpSync`, `BankStatementPoll` + schedules |
+| **Last finished step** | 2.3a built and proven: `make workflow-proof` PROOF OK (worker killed mid-wait → approved with no worker → fresh worker finished it in 10.6 s, no step redone). Unit 592; integration: 159 + the new live test (passing alone; CI runs all); fe-check green. Docs: BLUEPRINT §9.4 "As built in 2.3a", BUILD_LOG #024, Doubt 48, exam 2.3, INTERVIEW_PREP ×3, proof tracker, 05c trace fixed to option A, BUILD_GUIDE split. Docker stopped |
+| **Next step** | **0. RAM check.** **1.** PR for `feat/2.3a-temporal` → green CI → merge (manually, no `--auto`). **2.** Phase 2.3b: show the plan (outbox → signal relay, `ErpSync` workflow, `BankStatementPoll` + schedules 9.3) with values, get the OK, build. **Later:** OpenAI recording once credit is added |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 19 Nov 2026 (2.1b proven; nothing running) |
+| **Last updated** | 19 Nov 2026 (2.3a proven; PR open; nothing running) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -53,7 +53,7 @@
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
-| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 🔄 (PR) · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
+| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |

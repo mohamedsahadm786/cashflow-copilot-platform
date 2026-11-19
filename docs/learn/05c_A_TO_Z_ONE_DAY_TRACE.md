@@ -289,14 +289,19 @@ Inside **api pod #2**, in order:
    ```
    INSERT approvals (who: priya, what: allocation 30, amount 4,200, role analyst, decision approved, time)
    UPDATE payment_allocations SET status = 'approved'
+   -- and the money moves in the SAME transaction (option A, decided in 2.3):
+   UPDATE invoices SET open_amount = 0, status = 'paid'
+   UPDATE bank_lines SET status = 'applied', unapplied_amount = 0
+   UPDATE payment_allocations SET status = 'applied'
    INSERT audit_log
    INSERT outbox (ar.approval.recorded, key '<tenant id>:<proposal id>')
+   INSERT outbox (ar.payment.applied, one per invoice)
    COMMIT
    ```
-3. Answers `200 OK` → the screen shows ✓ immediately.
-4. The **approval signaller** consumer reads `ar.approval.recorded` and sends the **signal** `approval(approved, by priya)` to Temporal workflow `zayan:bankline:30`.
+3. Answers `200 OK` → the screen shows "Applied ✓" immediately: the books are already right.
+4. The **approval signaller** consumer reads `ar.approval.recorded` and sends the **signal** `line_changed` (with the event id) to Temporal workflow `zayan:bankline:30`.
    *Why not signal Temporal directly from the API?* That would be a **dual write** (DB + Temporal), the same problem as lesson 05a. If the API crashed between the commit and the signal, the workflow would wait forever. Through the outbox, the signal is guaranteed. The workflow ignores an approval ID it has already received, so a duplicate signal is harmless.
-5. The workflow wakes up → activity `apply_payment` (the same transaction as Scene 4c step 9, `approved_by = priya`) → outbox `ar.payment.applied` → Kafka → ERP writer → **Odoo** shows it paid → SSE updates Priya's screen to "Applied ✓". Total ~1–2 seconds.
+5. The workflow wakes up → re-reads line 30 → `applied` → it stops its reminders and ends. It **never moves money**: if workers are down for an hour, the books are still right (Doubt 48). Separately, `ar.payment.applied` → Kafka → ERP writer → **Odoo** shows it paid (with retries if Odoo is down). Total ~1–2 seconds.
 
 **9b. The big one: line 23, AED 78,500 (Al Noor) → Approve**
 6. Same request, but the **limit check** fails: 78,500 > 25,000. The API doesn't refuse; it records **Priya's approval as the first signature** (status `awaiting_controller`) and outbox `ar.approval.recorded` with `needs_role: controller`. A second **analyst** can't finish it either: two AED 25,000 limits never add up to 78,500.
@@ -314,7 +319,7 @@ Inside **api pod #2**, in order:
 2. She clicks **"Agree, send to controller"** → `approvals` row (analyst, agreed) → outbox → notifications consumer → email to Omar.
 3. **08:40, Omar** is in a meeting. On his phone: link → same SSO login (Microsoft, MFA) → JWT with `role: controller` → he sees **two** items: the AED 78,500 match and the AED 14,286 credit note.
 4. He approves both. The API checks: controller, payment limit 250,000 ≥ 78,500 ✅, credit-note limit 50,000 ≥ 14,286 ✅, and not the same person as the first approver ✅.
-5. **The 78,500 match:** signal → apply → Odoo (same as 9a).
+5. **The 78,500 match:** Omar's final approval + the money in one transaction → signal → the workflow ends → Odoo (same as 9a).
 6. **The credit note is a saga** (lesson 05a: dependent steps, each with a compensation):
 
 | Step | Activity | If it fails temporarily | If it fails for good |
@@ -408,7 +413,7 @@ This is your side (the engineer), happening while Zayan works.
 | 02:15 | Child workflow | Worker → PageIndex + hybrid search → LLM (reason) | `disputes`, `dispute_evidence` | `ar.dispute.opened` |
 | 02:30 | Daily schedule | Worker → LLM (draft) | `outbound_messages` (drafts) | — |
 | 07:55 | Priya's browser | DNS → TLS → ALB → web → SSO → api | `refresh_tokens` | — |
-| 08:05 | Priya approves | api → outbox → signaller → Temporal → worker → Odoo | `approvals`, `audit_log`, `payment_allocations` | `ar.approval.recorded`, `ar.payment.applied` |
+| 08:05 | Priya approves | api (approve + apply, one transaction) → outbox → ERP writer → Odoo; signaller → Temporal (the workflow ends) | `approvals`, `audit_log`, `payment_allocations` | `ar.approval.recorded`, `ar.payment.applied` |
 | 08:35 | Reminders approved | worker → allowlist → cap → Graph API | `outbound_messages` (sent) | `ar.message.sent` |
 | 08:40 | Omar approves | api → signaller → saga → Odoo → ASP | `approvals`, `credit_notes` | `ar.credit_note.issued`, `ar.dispute.resolved` |
 | 09:00 | Rashid | api (viewer) / MCP → read-only queries | — | — |

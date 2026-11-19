@@ -217,7 +217,8 @@ export interface paths {
     /**
      * Upload Bank Statement
      * @description Upload one bank file (MT940, camt.053 or the bank's CSV) as the raw request body, then
-     *     match its new payments at once. The same code path as the SFTP poll (2.x).
+     *     match its new payments: in this request, or (WORKFLOWS_BACKEND=temporal) through the
+     *     `BankStatementIngest` workflow, the same path as the SFTP poll (2.3b).
      *
      *     The body is the file itself (`Content-Type: application/octet-stream`), not a multipart
      *     form: no form parser to trust, and the 10 MB limit is checked while reading, before
@@ -767,6 +768,12 @@ export interface components {
       format: string;
       /** Line Count */
       line_count: number;
+      /**
+       * Matching
+       * @default done
+       * @enum {string}
+       */
+      matching: "done" | "running";
       /** Review */
       review: number;
       /**
@@ -776,6 +783,8 @@ export interface components {
       statement_id: string;
       /** Unmatched */
       unmatched: number;
+      /** Workflow Id */
+      workflow_id?: string | null;
     };
     /** ValidationError */
     ValidationError: {

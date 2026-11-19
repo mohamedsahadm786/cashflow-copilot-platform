@@ -33,6 +33,7 @@ from cashflow.auth.approvals import limit_for
 from cashflow.auth.permissions import Permission
 from cashflow.bankfiles import BankFileError
 from cashflow.bankfiles.ingest import MAX_FILE_BYTES, ingest_bank_file
+from cashflow.config import WorkflowsBackend
 from cashflow.db.enums import (
     ActionType,
     ActorType,
@@ -45,8 +46,9 @@ from cashflow.db.enums import (
 from cashflow.db.models.cash import BankLine, BankStatement, PaymentAllocation
 from cashflow.db.models.customers import ArTask, Customer, Invoice
 from cashflow.db.models.ledger import Approval
-from cashflow.matching.service import ApplyError, manual_match, match_new_lines
+from cashflow.matching.service import ApplyError, manual_match
 from cashflow.storage.objects import ObjectStore, S3ObjectStore, object_store_from_settings
+from cashflow.workflows.runner import BankMatcher, InlineMatcher, MatchCounts, TemporalMatcher
 
 router = APIRouter(prefix="/api/v1", tags=["cash"])
 Reader = Annotated[Principal, Depends(require(Permission.READ_DATA))]
@@ -491,6 +493,9 @@ class UploadResult(BaseModel):
     auto_applied: int
     review: int
     unmatched: int
+    # "running": the workflow didn't answer within 20 s; the counts come later (the queue)
+    matching: Literal["done", "running"] = "done"
+    workflow_id: str | None = None  # BankStatementIngest, when WORKFLOWS_BACKEND=temporal
 
 
 Uploader = Annotated[Principal, Depends(require(Permission.UPLOAD_AND_MATCH))]
@@ -504,6 +509,23 @@ def _store(request: Request) -> ObjectStore:
             request.app.state.settings
         )
     return store
+
+
+async def _matcher(request: Request) -> BankMatcher:
+    """Inline in this request, or the `BankStatementIngest` workflow (WORKFLOWS_BACKEND).
+    The Temporal client is made on first use and kept for the life of the app."""
+    settings = request.app.state.settings
+    if settings.workflows_backend is not WorkflowsBackend.TEMPORAL:
+        return InlineMatcher(request.app.state.sessionmaker)
+    matcher: BankMatcher | None = getattr(request.app.state, "temporal_matcher", None)
+    if matcher is None:
+        from temporalio.client import Client  # only the temporal backend needs it
+
+        client = await Client.connect(
+            settings.temporal_address, namespace=settings.temporal_namespace
+        )
+        matcher = request.app.state.temporal_matcher = TemporalMatcher(client)
+    return matcher
 
 
 @router.post(
@@ -525,7 +547,8 @@ async def upload_bank_statement(
     file_name: Annotated[str, Query(min_length=1, max_length=255, pattern=r"^[^/\\\x00]+$")],
 ) -> UploadResult:
     """Upload one bank file (MT940, camt.053 or the bank's CSV) as the raw request body, then
-    match its new payments at once. The same code path as the SFTP poll (2.x).
+    match its new payments: in this request, or (WORKFLOWS_BACKEND=temporal) through the
+    `BankStatementIngest` workflow, the same path as the SFTP poll (2.3b).
 
     The body is the file itself (`Content-Type: application/octet-stream`), not a multipart
     form: no form parser to trust, and the 10 MB limit is checked while reading, before
@@ -558,18 +581,20 @@ async def upload_bank_statement(
         raise ProblemError(
             "bad-bank-file", "The bank file was refused", 422, detail=str(exc)
         ) from None
-    outcomes = await match_new_lines(sessions, principal.tenant_id) if result.created else []
-
-    def n(status: BankLineStatus) -> int:
-        return sum(o.status is status for o in outcomes)
-
+    counts = (
+        await (await _matcher(request)).match(principal.tenant_id, result)
+        if result.created
+        else MatchCounts("done")
+    )
     return UploadResult(
         statement_id=result.statement_id,
         created=result.created,
         format=result.format.value,
         line_count=result.line_count,
         credit_count=result.credit_count,
-        auto_applied=n(BankLineStatus.AUTO_APPLIED),
-        review=n(BankLineStatus.REVIEW),
-        unmatched=n(BankLineStatus.UNMATCHED),
+        auto_applied=counts.auto_applied,
+        review=counts.review,
+        unmatched=counts.unmatched,
+        matching=counts.matching,
+        workflow_id=counts.workflow_id,
     )

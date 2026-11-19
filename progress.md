@@ -161,6 +161,11 @@ Last updated: 10 Nov 2026
 - The user's questions on caching, effort, "don't store" and untrusted bank text → Doubt 46.
 - 2.1b merged (PR #25; gitleaks allowlist for fixture keys). Phase 2.2: breaker values agreed with references, built, simulated-outage proof, mutation 8/8; the user's fallback questions → Doubt 47; exam 2.2 added.
 
+### Session 19 Nov 2026 (cont.): phase 2.3a Temporal
+- Before building, the user asked how the finished large-scale system works (bank file = one account's day; two inputs: bank file + remittance email; Temporal's role; who applies; fairness at 1,000 tenants; approval routing) → Doubt 48. Decided: option A, rules in one batch activity, a workflow only per waiting line, §9.2 values, `temporalio==1.35.0`.
+- Built `cashflow/workflows/`, `WORKFLOWS_BACKEND`, `make worker`, `make workflow-proof`. Correction found while building: an analyst's approval above their limit is step 1 of 2 (already built in 1.4b); Doubt 48 corrects the earlier answer.
+- Proof: worker killed mid-wait, approved with no worker, fresh worker finished it in 10.6 s with no step redone. Auto-compact turned off by the user (manual /context checks).
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

@@ -32,5 +32,6 @@ A claim may appear in the deck, video or Q&A **only** when its row says ✅. Upd
 | UAE data residency | Gateway routing tests ("never leaves its tier") | ✅ gateway test (2.1a) / ⬜ a UAE provider + cloud (8.1) | 2.1 / 8.1 |
 | AI spend is capped per tenant | 20 concurrent $1 calls vs a $5 budget → exactly 5 pass (`test_llm_stores.py`) | ✅ (2.1a) | 2.1a |
 | Survives a provider outage without leaving the tenant's residency tier | Simulated outage (`test_llm_gateway.py`): Anthropic down → breaker opens → OpenAI answers all 20; recovers after 60 s; a `uae_managed` tenant gets "retry later", never OpenAI | ✅ (2.2) | 2.2 |
+| A payment waiting for approval survives the worker dying | `make workflow-proof`: worker hard-killed while the line waits → approved with no worker running → a fresh worker finishes it (`applied`, 10.6 s), no step redone (BUILD_LOG #024) | ✅ (2.3a) | 2.3 |
 | Real model calls are tested for free in CI; prompt caching works | `make llm-smoke` (19 Nov): call 2 read 1,711 cached tokens ($0.000056 vs $0.000262); the recorded answer replays in CI with no key | ✅ (2.1b) | 2.1b |
 | Time saved for an AR team | **Only** from a design partner or a timed demo; otherwise "target" | ⬜ | Track B |
