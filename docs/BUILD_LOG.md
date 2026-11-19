@@ -1041,6 +1041,7 @@ mypy --strict         clean, 130 files
 3. **Empty `ANTHROPIC_API_KEY=` / `OPENAI_API_KEY=` lines further down `.env`** overrode the real keys (the last line wins). Removed.
 4. **`relation "llm_usage" does not exist`** on the first smoke run: the dev volume predated migration 0007. It failed at the budget check, before any provider call, so it cost nothing. Fix: `make db-upgrade`.
 5. **mypy call-overload errors on the SDK calls:** built the arguments as the SDKs' own TypedDicts (`OutputConfigParam`, `ResponseTextConfigParam`…).
+6. **gitleaks blocked the fixture commit** (`generic-api-key`): it saw `"key": "<64 hex>"`, but that's the fixture's own SHA-256 name. Fix: `.gitleaks.toml` allowlists only that exact line and only under `backend/tests/fixtures/llm/` (condition AND), so a real secret in a recording is still caught.
 
 **Proof** (19 Nov 2026):
 ```
