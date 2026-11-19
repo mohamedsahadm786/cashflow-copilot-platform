@@ -1142,3 +1142,31 @@ migration 0008      down and up clean on the dev database
 ```
 
 **Interview line:** "Approvals write an outbox row in the same transaction; a poller using SKIP LOCKED fans it out to consumers, and the signaller wakes the workflow with the event id. I killed the bus mid-flow and approved a payment while it was down: on restart the workflow finished, with exactly one delivery and one inbox row per event."
+
+## #026 · Phase 2.3c · Schedules: BankStatementPoll + ErpSync · 20 Nov 2026
+
+**What happened:** the folder bank source (`connectors/bank/folder.py`, the laptop's SFTP), `workflows/intake.py` (`BankStatementPoll`, `ErpSync`), `workflows/schedules.py` (`make schedules`), poll and ERP activities, `make intake-proof`. Work now starts on a timer: a file dropped for a tenant is loaded and matched with nobody clicking.
+
+**Decisions → why:**
+1. **One schedule per tenant and job**, not one cron over all tenants: one tenant's slow ERP can't delay the rest, and each has its own history.
+2. **Skip / 10-min catch-up / 60-s jitter** (agreed 19 Nov): no overlapping runs, no backlog replay after an outage (Temporal's default catch-up is 1 year), no thundering herd at :00.
+3. **The poll reads file bytes inside the activity** and passes ids and hashes only; it **moves** a loaded file to `processed/` (rejected ones to `rejected/`), the usual SFTP practice, with the SHA-256 dedupe covering a crash between loading and moving.
+4. **`ErpSync` = one activity with a heartbeat per batch** instead of the agreed "one activity per batch". Each batch already commits with its cursor, so a retry resumes there; a per-batch activity would need a batch limit, which can loop forever when more than 50 records share one `write_date` second. Flagged to the user before merging.
+5. **`ensure_schedules` also deletes stale schedules** (found during the proof: `make demo` recreates the tenant with a new id; the old schedules would fire for nothing). Only ids shaped `{tenant uuid}:sched:…` are touched.
+
+**Problems → cause → fix:**
+1. **The new ERP activity never closed the Odoo client.** mypy caught it: the `ErpConnector` protocol had no `aclose`, so nothing forced the call. Fix: `aclose` added to the protocol (both connectors already had it) and called in a `finally`.
+2. **The proof's first run failed on `i.total`**: the column is `total_amount`. The schedules it had already created were simply updated by the rerun, which also proved `ensure_schedules` is safe to repeat.
+
+**Proof** (20 Nov 2026):
+```
+make intake-proof   schedules created, then updated on the rerun
+                    proof_….mt940 (AED 34,392.00, 'TT TRF - TechMart Electronics LLC - INV-2026-0001') dropped
+                    bank-poll schedule triggered → loaded + moved to processed/ in 6 s → auto-applied, invoice paid, 1 s later
+                    erp-sync schedule triggered → ErpSync run completed in 2 s → PROOF OK
+pruning             a schedule for a missing tenant → deleted by ensure_schedules (live)
+integration         168 passed (2 new: drop → loaded/duplicate/rejected + moved; ERP sync on fake://, fake refused in prod)
+unit                620 passed (15 new: folder source incl. path escapes, poll + ERP workflows, schedule values, poll history replay)
+```
+
+**Interview line:** "Every tenant has its own schedules with skip, a short catch-up window and jitter. I dropped a statement in a tenant's folder and six seconds later it was loaded, matched and the invoice marked paid, with nobody clicking anything."

@@ -486,6 +486,13 @@ All values are **(v1)**. The eval suite `evals/cash/` decides the final numbers.
 
 Overlap policy: **skip** (if the last run is still going, don't start another).
 
+**As built in 2.3c** (`workflows/intake.py`, `schedules.py`, `connectors/bank/folder.py`; values agreed 19 Nov 2026):
+- **Every schedule:** overlap **skip**, catch-up window **10 min** (Temporal's default is 1 year: after a long outage it would make up every missed tick), jitter **up to 60 s** (1,000 tenants must not all hit the bank and the ERP at :00:00). The ERP schedule is per connection: `{t}:sched:erp-sync:{connection id}`.
+- **`make schedules` / `ensure_schedules`:** creates what is missing, updates what exists, and **deletes** our per-tenant schedules that are no longer wanted (an offboarded tenant, a removed connection, the demo tenant recreated with a new id). Safe to run again; run it after `make demo`.
+- **`BankStatementPoll`:** `list_bank_files` (at most 100 per run) → for each, `store_bank_file` reads the bytes **inside the activity** (never in the history), loads it (1.7) and moves it to `processed/`, or to `rejected/` when it can't be read → a `BankStatementIngest` child per new file. Connector timeout and retry (60 s; 2 s ×2, max 5 min, 10 attempts). On the laptop the drop is `var/bank_drop/{slug}/` (§2.3); SFTP in M6.
+- **`ErpSync`: one activity for the whole sync, kept alive by a heartbeat after each committed batch of 50** (heartbeat timeout 60 s, start-to-close 15 min). Changed from the agreed "one activity per batch": each batch already commits with its cursor, so a retry resumes at the last batch anyway, and splitting it would have needed a batch limit that can loop forever when more than 50 records share one `write_date` second. The demo's `fake://corpus` connection is allowed only outside production.
+- **Proof (20 Nov 2026):** `make intake-proof`: a new MT940 dropped in `var/bank_drop/rimalcrest/`, the bank-poll schedule triggered (the action its timer runs) → loaded and moved in 6 s → auto-applied 1 s later (INV-2026-0001 paid) → the ERP-sync schedule's run completed in 2 s. A stale schedule of a missing tenant was deleted by `ensure_schedules`.
+
 ### 9.4 Every workflow
 | Workflow | ID | Started by | Steps (activities in order) | Waits for |
 |---|---|---|---|---|
@@ -509,7 +516,7 @@ Overlap policy: **skip** (if the last run is still going, don't start another).
 - **`WORKFLOWS_BACKEND`:** `inline` (default: tests, `make up-lite`, the demo; matching inside the upload request) or `temporal` (the upload API starts `BankStatementIngest` and waits up to 20 s for its summary; if no worker answers it replies `matching: "running"` and the work runs when a worker is free; a second start of the same file while it runs joins the first).
 - **Worker:** `make worker` = one process polling `wf` and `io` (`worker-workflows`, 9.1). `continue_as_new` when Temporal suggests it (a line waiting for months).
 - **Proof (19 Nov 2026):** `make workflow-proof`: worker A hard-killed while a line waits; with no worker running Omar approves (AED 200,000) and the signal is sent; worker B, a fresh process, finishes it (`applied`) 10.6 s later (the server first waits for A's "sticky" queue, then gives the task to B). The history shows `line_state` twice: A's step was not redone. Saved histories in `tests/fixtures/workflow_histories/` are replayed by a unit test (versioning, above).
-- **2.3b** ✅ the outbox → signal relay (Postgres mode, §10.3 "As built in 2.3b"). **2.3c:** `ErpSync` as a workflow, `BankStatementPoll` + the schedules (9.3; catch-up window 10 min, jitter up to 60 s, agreed 19 Nov 2026).
+- **2.3b** ✅ the outbox → signal relay (Postgres mode, §10.3 "As built in 2.3b"). **2.3c** ✅ `ErpSync` and `BankStatementPoll` + the schedules (§9.3 "As built in 2.3c").
 
 **`CollectionCase` stages.** These follow the dunning rubric (`corpus/dpo_data/dpo_rubric.md`), which the 300 training pairs and the dunning evals are built on. Aligned in phase 0.5.
 | Days overdue | Bucket | Tone | Signed by | Next check |

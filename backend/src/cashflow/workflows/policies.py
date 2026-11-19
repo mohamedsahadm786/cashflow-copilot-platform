@@ -23,7 +23,7 @@ IO_QUEUE = "io"  # activities that touch Postgres, S3, Odoo, mail, SFTP
 LLM_QUEUE = "llm"  # activities that call the gateway (2.4)
 
 # Errors that retrying can't fix: fail at once (class names, as Temporal matches them).
-NON_RETRYABLE = ["ValidationError", "PermanentConnectorError", "TenantSuspended"]
+NON_RETRYABLE = ["ValidationError", "PermanentConnectorError", "TenantSuspended", "SyncError"]
 
 IO_TIMEOUT = timedelta(seconds=30)
 IO_RETRY = RetryPolicy(
@@ -52,3 +52,14 @@ NEXT_REMINDER = timedelta(days=1)
 
 # BankStatementIngest starts its CashApplication children in batches of this size.
 CHILD_BATCH = 20
+
+# ErpSync: one activity for the whole incremental sync, alive as long as it heartbeats (one
+# heartbeat per committed batch of 50). A crash resumes from the cursor of the last batch.
+ERP_SYNC_TIMEOUT = timedelta(minutes=15)  # = the schedule's interval
+ERP_HEARTBEAT = timedelta(seconds=60)
+
+# Schedules (BLUEPRINT 9.3; agreed 19 Nov 2026).
+ERP_SYNC_EVERY = timedelta(minutes=15)
+BANK_POLL_EVERY = timedelta(minutes=10)
+CATCHUP_WINDOW = timedelta(minutes=10)  # Temporal's default is 1 year: no backlog after an outage
+JITTER = timedelta(seconds=60)  # 1,000 tenants must not all start at :00

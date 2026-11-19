@@ -53,3 +53,44 @@ class LineChanged:
 class Reminder:
     line: LineRef
     number: int  # 1 = the first reminder (after 3 days), 2 = a day later, ...
+
+
+# ------------------------------------------------------------------ scheduled intake (2.3c)
+
+
+@dataclass(frozen=True)
+class PollRef:
+    tenant_id: str
+    tenant_slug: str  # names the bank folder (laptop) or the SFTP account (M6)
+
+
+@dataclass(frozen=True)
+class FileRef:
+    tenant_id: str
+    tenant_slug: str
+    name: str
+    size: int
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    name: str
+    outcome: str  # loaded | duplicate (this exact file was loaded before) | rejected
+    statement_id: str | None = None
+    sha256: str | None = None
+    error: str | None = None  # why it was rejected (the parser's message: a position, no content)
+
+
+@dataclass(frozen=True)
+class ErpSyncRef:
+    tenant_id: str
+    connection_id: str
+
+
+@dataclass(frozen=True)
+class ErpSyncSummary:
+    customers_created: int
+    customers_updated: int
+    invoices_created: int
+    invoices_updated: int
+    events: int
