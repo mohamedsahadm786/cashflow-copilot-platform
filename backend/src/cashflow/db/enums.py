@@ -179,3 +179,11 @@ class LlmCallStatus(StrEnum):
     SCHEMA_ERROR = "schema_error"  # still invalid after the repair: goes to a human
     PROVIDER_ERROR = "provider_error"
     BUDGET_EXCEEDED = "budget_exceeded"  # refused before any call; nothing was spent
+
+
+class DeliveryStatus(StrEnum):
+    """Section 10.3 (Postgres mode): one `event_deliveries` row per consumer per event."""
+
+    PENDING = "pending"
+    DONE = "done"
+    DEAD = "dead"  # failed 3 times: the Postgres version of a dead-letter queue

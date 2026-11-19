@@ -165,6 +165,7 @@ Last updated: 10 Nov 2026
 - Before building, the user asked how the finished large-scale system works (bank file = one account's day; two inputs: bank file + remittance email; Temporal's role; who applies; fairness at 1,000 tenants; approval routing) → Doubt 48. Decided: option A, rules in one batch activity, a workflow only per waiting line, §9.2 values, `temporalio==1.35.0`.
 - Built `cashflow/workflows/`, `WORKFLOWS_BACKEND`, `make worker`, `make workflow-proof`. Correction found while building: an analyst's approval above their limit is step 1 of 2 (already built in 1.4b); Doubt 48 corrects the earlier answer.
 - Proof: worker killed mid-wait, approved with no worker, fresh worker finished it in 10.6 s with no step redone. Auto-compact turned off by the user (manual /context checks).
+- 2.3a merged (PR #27). 2.3b agreed (poller 500 ms/100, retries 2 s/10 s/dead, lease 60 s; split 2.3b events / 2.3c schedules) and built: migration 0008, poller, consumer runner, signaller. Integration 166 passed; `make events-proof` PROOF OK (1.2 s; bus killed and restarted: 3.5 s, nothing lost or doubled).
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).

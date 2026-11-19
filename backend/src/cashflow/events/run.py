@@ -1,0 +1,109 @@
+"""Run the Postgres-mode event bus: the outbox poller and the consumers (BLUEPRINT 3, 10.3).
+
+    make events                                         poller + every consumer, one process
+    uv run python -m cashflow.events.run --poller       only the poller (`outbox-poller`)
+    uv run python -m cashflow.events.run --consumer signaller
+
+On the laptop one process runs everything (8 GB). In production each is its own process and
+can be scaled on its own: two pollers or two signallers never take the same rows
+(`FOR UPDATE SKIP LOCKED`). Only for `EVENTS_BACKEND=postgres`; with Kafka, Debezium does the
+poller's job.
+
+Each loop works without pause while there is work, and sleeps 500 ms when there isn't
+(BLUEPRINT 10.3). Ctrl+C / SIGTERM stops it; an unfinished delivery is simply claimed again
+after its lease.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import logging
+import signal
+import sys
+from collections.abc import Awaitable, Callable
+from contextlib import suppress
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from temporalio.client import Client
+
+from cashflow.config import EventsBackend, Settings, load_settings
+from cashflow.events.bus import CLAIM_BATCH, CONSUMERS, DISPATCH_BATCH, consume_once, dispatch_once
+from cashflow.events.signaller import Signaller
+from cashflow.observability.logs import configure_logging
+
+log = logging.getLogger(__name__)
+
+IDLE_S = 0.5
+ERROR_PAUSE_S = 5.0  # the database or Temporal is down: don't spin
+
+
+async def loop(
+    name: str, step: Callable[[], Awaitable[int]], full: int, stop: asyncio.Event
+) -> None:
+    """Call `step` until stopped; no pause after a full batch (more is waiting)."""
+    while not stop.is_set():
+        try:
+            n = await step()
+        except Exception:
+            log.exception("event loop step failed", extra={"loop": name})
+            n, pause = 0, ERROR_PAUSE_S
+        else:
+            pause = 0.0 if n >= full else IDLE_S
+        if pause:
+            with suppress(TimeoutError):
+                await asyncio.wait_for(stop.wait(), pause)
+
+
+async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyncio.Event) -> None:
+    engine = create_async_engine(
+        settings.database_url.get_secret_value(), pool_size=2 + len(consumers), max_overflow=2
+    )
+    sessions: async_sessionmaker[AsyncSession] = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        tasks = []
+        if poller:
+            tasks.append(loop("poller", lambda: dispatch_once(sessions), DISPATCH_BATCH, stop))
+        if "signaller" in consumers:
+            client = await Client.connect(
+                settings.temporal_address, namespace=settings.temporal_namespace
+            )
+            signaller = Signaller(client)
+            tasks.append(
+                loop("signaller", lambda: consume_once(sessions, signaller), CLAIM_BATCH, stop)
+            )
+        log.info("event bus started", extra={"poller": poller, "consumers": consumers})
+        await asyncio.gather(*tasks)
+    finally:
+        await engine.dispose()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--poller", action="store_true", help="run the outbox poller")
+    parser.add_argument("--consumer", action="append", choices=sorted(CONSUMERS), default=[])
+    args = parser.parse_args()
+    everything = not args.poller and not args.consumer
+    poller = args.poller or everything
+    consumers = sorted(CONSUMERS) if everything else args.consumer
+
+    settings = load_settings()
+    configure_logging(settings.log_level, "events")
+    if settings.events_backend is not EventsBackend.POSTGRES:
+        sys.exit("EVENTS_BACKEND is not 'postgres': with Kafka, Debezium publishes the outbox")
+    stop = asyncio.Event()
+
+    async def go() -> None:
+        loop_ = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            # Windows has no add_signal_handler: Ctrl+C raises KeyboardInterrupt instead.
+            with suppress(NotImplementedError):
+                loop_.add_signal_handler(sig, stop.set)
+        await run(settings, poller, consumers, stop)
+
+    with suppress(KeyboardInterrupt):
+        asyncio.run(go())
+
+
+if __name__ == "__main__":
+    main()
