@@ -1,0 +1,156 @@
+"""The Postgres-mode event bus (`EVENTS_BACKEND=postgres`, BLUEPRINT 10.3; approved 19 Nov 2026).
+
+    dispatch_once(sessionmaker)            the outbox poller's step: events → deliveries
+    consume_once(sessionmaker, handler)    one consumer's step: deliveries → its handler
+
+**Who gets what:** `CONSUMERS` names each consumer and the event types it wants. The poller
+writes one `event_deliveries` row per (consumer, event); an event nobody wants is just marked
+dispatched. In Kafka mode (cloud) topics and consumer groups do the same, and the handlers
+are the same code.
+
+**A delivery's life** (values approved 19 Nov 2026):
+1. claimed by its consumer: `attempts + 1`, leased for 60 s (`next_attempt_at = now + 60 s`);
+2. handled in **one tenant transaction**: `inbox` insert first (already there → a duplicate:
+   skip the work), the handler, `status = done`;
+3. on an error: the transaction rolls back; a new one records it. After attempt 1 wait 2 s,
+   after attempt 2 wait 10 s, after attempt 3 the row is `dead` (logged as an error);
+4. a consumer that dies mid-way: the lease runs out and the row is claimed again.
+
+Handlers that call outside systems (Temporal, Odoo) must be safe to repeat: the call can
+succeed and the commit still fail. The signaller's signal carries the event id, and the
+workflow ignores an id it has seen.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import uuid
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any, Protocol
+
+from sqlalchemy import func, text, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from cashflow.db.enums import DeliveryStatus
+from cashflow.db.models.ledger import EventDelivery, Inbox
+from cashflow.tenancy.context import tenant_transaction
+
+log = logging.getLogger(__name__)
+
+# consumer name → the event types it handles (BLUEPRINT 10.5). Built so far:
+CONSUMERS: dict[str, frozenset[str]] = {
+    "signaller": frozenset({"ar.payment.applied"}),
+}
+
+DISPATCH_BATCH = 100  # outbox rows per poller step (BLUEPRINT 10.3)
+CLAIM_BATCH = 20  # deliveries per consumer step
+LEASE_S = 60  # a claimed delivery is hidden this long; a handler must finish well before
+MAX_ATTEMPTS = 3
+RETRY_WAITS = (timedelta(seconds=2), timedelta(seconds=10))  # after attempt 1, after 2
+
+
+def routes() -> dict[str, list[str]]:
+    """event type → the consumers that want it (the poller's `p_routes`)."""
+    out: dict[str, list[str]] = {}
+    for consumer, types in sorted(CONSUMERS.items()):
+        for t in types:
+            out.setdefault(t, []).append(consumer)
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class Event:
+    event_id: uuid.UUID
+    tenant_id: uuid.UUID
+    event_type: str
+    payload: dict[str, Any]
+    attempt: int  # 1 = the first try
+
+
+class Handler(Protocol):
+    name: str
+
+    async def handle(self, s: AsyncSession, event: Event) -> None:
+        """Do the work inside the event's tenant transaction (the inbox row is already in)."""
+
+
+async def dispatch_once(
+    sessionmaker: async_sessionmaker[AsyncSession], limit: int = DISPATCH_BATCH
+) -> int:
+    """Turn up to `limit` undispatched events into deliveries; returns how many events."""
+    async with sessionmaker() as s, s.begin():
+        n = await s.scalar(
+            text("SELECT outbox_dispatch(:n, CAST(:routes AS jsonb))"),
+            {"n": limit, "routes": json.dumps(routes())},
+        )
+    return int(n or 0)
+
+
+async def consume_once(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    handler: Handler,
+    limit: int = CLAIM_BATCH,
+    lease_s: int = LEASE_S,
+) -> int:
+    """Claim and handle up to `limit` due deliveries; returns how many were claimed."""
+    async with sessionmaker() as s, s.begin():
+        rows = (
+            await s.execute(
+                text("SELECT * FROM event_deliveries_claim(:c, :n, :l)"),
+                {"c": handler.name, "n": limit, "l": lease_s},
+            )
+        ).all()
+    for r in rows:
+        event = Event(r.event_id, r.tenant_id, r.event_type, r.payload, r.attempts)
+        try:
+            await _handle(sessionmaker, handler, event)
+        except Exception as exc:  # any failure is recorded, then retried or dead
+            await _failed(sessionmaker, handler.name, event, exc)
+    return len(rows)
+
+
+def _this(consumer: str, event_id: uuid.UUID) -> Any:
+    return (EventDelivery.consumer == consumer) & (EventDelivery.event_id == event_id)
+
+
+async def _handle(
+    sessionmaker: async_sessionmaker[AsyncSession], handler: Handler, event: Event
+) -> None:
+    async with tenant_transaction(sessionmaker, event.tenant_id) as s:
+        fresh = await s.scalar(
+            insert(Inbox)
+            .values(tenant_id=event.tenant_id, consumer=handler.name, event_id=event.event_id)
+            .on_conflict_do_nothing()
+            .returning(Inbox.event_id)
+        )
+        if fresh is not None:  # None: already handled once (a redelivery): skip the work
+            await handler.handle(s, event)
+        await s.execute(
+            update(EventDelivery)
+            .where(_this(handler.name, event.event_id))
+            .values(status=DeliveryStatus.DONE, done_at=func.now(), last_error=None)
+        )
+
+
+async def _failed(
+    sessionmaker: async_sessionmaker[AsyncSession], consumer: str, event: Event, exc: Exception
+) -> None:
+    # The class and a short message only: payloads never hold secrets, but errors from
+    # outside libraries can quote anything.
+    error = f"{type(exc).__name__}: {exc}"[:500]
+    dead = event.attempt >= MAX_ATTEMPTS
+    values: dict[str, Any] = {"last_error": error}
+    if dead:
+        values["status"] = DeliveryStatus.DEAD
+    else:
+        values["next_attempt_at"] = func.now() + RETRY_WAITS[event.attempt - 1]
+    async with tenant_transaction(sessionmaker, event.tenant_id) as s:
+        await s.execute(update(EventDelivery).where(_this(consumer, event.event_id)).values(values))
+    extra = {"consumer": consumer, "event": str(event.event_id), "attempt": event.attempt}
+    if dead:
+        log.error("event delivery dead", extra=extra | {"error": error})
+    else:
+        log.warning("event delivery failed, will retry", extra=extra | {"error": error})

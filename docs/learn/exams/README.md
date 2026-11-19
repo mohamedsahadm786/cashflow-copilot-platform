@@ -17,5 +17,6 @@
 | [2.1](2.1_LLM_GATEWAY.md) | The LLM gateway: tier → provider, the budget reservation (Lua), one-repair validation | `backend/src/cashflow/llm/gateway.py`, `budget.py` | ⬜ not taken | — |
 | [2.2](2.2_CIRCUIT_BREAKER.md) | Circuit breaker (3 states, 2 opening rules, 1 trial) + fallback within the tier | `backend/src/cashflow/llm/breaker.py`, `gateway.py` | ⬜ not taken | — |
 | [2.3](2.3_TEMPORAL.md) | The bank workflows: ingest + per-line wait, signals, reminders, activities safe to run twice | `backend/src/cashflow/workflows/bank.py`, `activities.py` | ⬜ not taken | — |
+| [2.3b](2.3b_EVENT_BUS.md) | The event bus: SKIP LOCKED fan-out, claim + lease, inbox, retries, the signaller | migration `0008_event_deliveries.py`, `backend/src/cashflow/events/bus.py`, `signaller.py` | ⬜ not taken | — |
 
 Grades: ✅ same decision (or equally right) · ⚠️ works but weaker · ❌ a real bug. Each graded exam adds its ❌ items, with the fix, to the bottom of its exam file.

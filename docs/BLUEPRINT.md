@@ -181,7 +181,7 @@ Some requests arrive without a tenant: a login, an SSO callback, a Graph webhook
 | `hook_find_subscription(provider, external_id)` | e.g. Graph `subscriptionId` | `tenant_id, connection_id, client_state_hash` |
 | `hook_find_asp_tenant(asp_account_id)` | the ASP's account ID for this tenant | `tenant_id, connection_id` |
 | `platform_list_active_tenants()` | — | `tenant_id, slug` (for creating schedules). **Built in 1.3** |
-| `outbox_claim_batch(n)` / `outbox_mark_dispatched(ids)` | batch size / event ids | the undispatched events of **all** tenants (`FOR UPDATE SKIP LOCKED`) / nothing. The Postgres-mode poller reads across tenants **only** through these; built with the poller |
+| `outbox_dispatch(limit, routes)` / `event_deliveries_claim(consumer, limit, lease_s)` | batch size + `{event type: [consumers]}` / consumer name, batch size, lease seconds | the number of events dispatched / the claimed deliveries with their event. The Postgres-mode poller and consumers read across tenants **only** through these (`FOR UPDATE SKIP LOCKED`, column grants only). Built in 2.3b (migration 0008); one statement each, so nothing stays locked between round trips |
 
 Each one is unit-tested, and the test checks it returns **only** those columns.
 
@@ -509,7 +509,7 @@ Overlap policy: **skip** (if the last run is still going, don't start another).
 - **`WORKFLOWS_BACKEND`:** `inline` (default: tests, `make up-lite`, the demo; matching inside the upload request) or `temporal` (the upload API starts `BankStatementIngest` and waits up to 20 s for its summary; if no worker answers it replies `matching: "running"` and the work runs when a worker is free; a second start of the same file while it runs joins the first).
 - **Worker:** `make worker` = one process polling `wf` and `io` (`worker-workflows`, 9.1). `continue_as_new` when Temporal suggests it (a line waiting for months).
 - **Proof (19 Nov 2026):** `make workflow-proof`: worker A hard-killed while a line waits; with no worker running Omar approves (AED 200,000) and the signal is sent; worker B, a fresh process, finishes it (`applied`) 10.6 s later (the server first waits for A's "sticky" queue, then gives the task to B). The history shows `line_state` twice: A's step was not redone. Saved histories in `tests/fixtures/workflow_histories/` are replayed by a unit test (versioning, above).
-- **2.3b:** the outbox → signal relay (Postgres mode), `ErpSync` as a workflow, `BankStatementPoll` + the schedules (9.3).
+- **2.3b** ✅ the outbox → signal relay (Postgres mode, §10.3 "As built in 2.3b"). **2.3c:** `ErpSync` as a workflow, `BankStatementPoll` + the schedules (9.3; catch-up window 10 min, jitter up to 60 s, agreed 19 Nov 2026).
 
 **`CollectionCase` stages.** These follow the dunning rubric (`corpus/dpo_data/dpo_rubric.md`), which the 300 training pairs and the dunning evals are built on. Aligned in phase 0.5.
 | Days overdue | Bucket | Tone | Signed by | Next check |
@@ -566,6 +566,13 @@ Payloads are **"fat"** (they carry what consumers need, so consumers rarely quer
 ### 10.3 Postgres mode (`EVENTS_BACKEND=postgres`, the default on the laptop)
 - `outbox-poller`, every 500 ms: take up to 100 rows with `dispatched_at IS NULL … FOR UPDATE SKIP LOCKED` → one `event_deliveries` row per consumer → set `dispatched_at`.
 - Each consumer takes its own `pending` rows with `SKIP LOCKED`. 3 failed attempts → `dead` (the Postgres version of a DLQ).
+
+**As built in 2.3b** (`events/bus.py`, `signaller.py`, `run.py`, migration 0008; approved 19 Nov 2026):
+- **Routing lives in code:** `CONSUMERS = {consumer: {event types}}`; the poller passes it to `outbox_dispatch`, which in **one statement** locks up to 100 undispatched rows (`SKIP LOCKED`), inserts one delivery per interested consumer (`ON CONFLICT DO NOTHING`) and sets `dispatched_at`. An event nobody wants is just marked dispatched. Two pollers never deliver an event twice (tested with 150 events).
+- **Claim = attempt + lease:** `event_deliveries_claim` adds 1 to `attempts` and hides the row for 60 s. The handler then runs in **one tenant transaction**: `inbox` insert first (a duplicate → skip the work), the handler, `status = done`. On an error a new transaction records it: wait 2 s after attempt 1, 10 s after attempt 2, `dead` after attempt 3 (logged as an error). A consumer that dies holding a row loses nothing: the lease runs out.
+- **Handlers that call outside systems must be safe to repeat** (the call can succeed and the commit fail). The `signaller` handles `ar.payment.applied` → `line_changed(event_id)` to `{t}:bankline:{line}`; Temporal NOT_FOUND (auto-applied line, inline mode, workflow already ended) counts as done; Temporal down → retried.
+- **Processes:** `make events` runs the poller and every consumer in one process (laptop); `--poller` / `--consumer signaller` run them apart (production). Idle 500 ms, no pause after a full batch, 5 s pause after an error.
+- **Proof (20 Nov 2026):** `make events-proof`: line 1 approved with **no manual signal** → its workflow ended by itself in 1.2 s. The bus hard-killed, line 2 approved while it was down → still RUNNING 3 s later → a new bus → ended in 3.5 s. Every `ar.payment.applied` of both: one `done` delivery (attempts 1) and one inbox row.
 
 ### 10.4 Kafka mode (`EVENTS_BACKEND=kafka`)
 - Debezium Postgres connector + the **outbox event router**: route by `event_type` → topic, key = `partition_key`, value = envelope.

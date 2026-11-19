@@ -30,7 +30,14 @@ from cashflow.db.base import (
     UuidPk,
     db_enum,
 )
-from cashflow.db.enums import ActionType, ActorType, ApprovalSubject, Decision, Role
+from cashflow.db.enums import (
+    ActionType,
+    ActorType,
+    ApprovalSubject,
+    Decision,
+    DeliveryStatus,
+    Role,
+)
 
 SHA256_HEX = "'^[0-9a-f]{64}$'"
 
@@ -128,6 +135,42 @@ class Outbox(TenantFk, Base):
     schema_version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
     occurred_at: Mapped[Timestamp] = mapped_column(server_default=text("now()"))
     dispatched_at: Mapped[Timestamp | None]
+
+
+class EventDelivery(TenantFk, Base):
+    """Postgres mode only (`EVENTS_BACKEND=postgres`, BLUEPRINT 10.3): one row per consumer
+    per event, written by the outbox poller. A consumer claims its `pending` rows; each claim
+    counts as an attempt and leases the row until `next_attempt_at`, so a consumer that dies
+    mid-way loses nothing (the lease runs out and the row is claimed again). After 3 failed
+    attempts the row is `dead`. With Kafka, consumer groups and the DLQ do this instead."""
+
+    __tablename__ = "event_deliveries"
+    __table_args__ = (
+        PrimaryKeyConstraint("consumer", "event_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "event_id"], ["outbox.tenant_id", "outbox.id"], ondelete="CASCADE"
+        ),
+        Index(None, "tenant_id", "event_id"),
+        # A consumer's query: its pending rows that are due. Partial: done rows drop out.
+        Index(
+            "ix_event_deliveries_due",
+            "consumer",
+            "next_attempt_at",
+            postgresql_where=text("status = 'pending'"),
+        ),
+        CheckConstraint("attempts >= 0", name="attempts_not_negative"),
+    )
+
+    consumer: Mapped[str] = mapped_column(Text)
+    event_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    status: Mapped[DeliveryStatus] = mapped_column(
+        db_enum(DeliveryStatus, "delivery_status"), server_default=DeliveryStatus.PENDING.value
+    )
+    attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    next_attempt_at: Mapped[Timestamp] = mapped_column(server_default=text("now()"))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[Timestamp] = mapped_column(server_default=text("now()"))
+    done_at: Mapped[Timestamp | None]
 
 
 class Inbox(TenantFk, Base):

@@ -1114,3 +1114,31 @@ frontend              fe-check green (an upload still matching says so instead o
 ```
 
 **Interview line:** "I killed the worker while a payment was waiting for approval, approved it with no worker running, and a fresh worker finished it from the history without redoing a single step. The click moves the money in one transaction; the workflow only follows, so the books are never wrong while workers are down."
+
+## #025 · Phase 2.3b · The Postgres-mode event bus: poller, consumers, signaller · 20 Nov 2026
+
+**What happened:** migration 0008 (`event_deliveries` + two SECURITY DEFINER functions), `events/bus.py` (dispatch, claim, handle, retry), `events/signaller.py`, `events/run.py` (`make events`), `events/proof.py` (`make events-proof`). An approval now reaches its waiting `CashApplication` with nobody signalling by hand. Values agreed with the user on 19 Nov before building.
+
+**Decisions → why:**
+1. **One function per step, one statement each** (`outbox_dispatch`, `event_deliveries_claim`) instead of the planned claim + mark pair: the lock is taken and released inside one statement, so a slow or dead process never holds rows between round trips.
+2. **Routing in code, passed to the function as JSON.** One source of truth for "who wants what"; the database only does the fan-out.
+3. **A claim is an attempt plus a 60 s lease**, not a held lock: a consumer that dies loses nothing, and a dead-on-arrival handler still runs out of attempts.
+4. **Inbox first, in the same transaction as the work.** A redelivered event skips the work; a failed attempt rolls its inbox row back, so the retry really runs.
+5. **NOT_FOUND from Temporal is success** for the signaller (no workflow to wake); any other Temporal error is retried, then `dead`.
+6. **The cross-tenant role gets column grants only** (no `payload` write, no other tables); `cashflow_app` still has no BYPASSRLS, and a test checks it sees no deliveries without a tenant.
+
+**Problems → cause → fix:**
+1. **`make demo` didn't test the new migration's downgrade:** the dev database was still at 0007, so the downgrade started there. Fix: an explicit `make db-downgrade` + `make db-upgrade` after it: 0008 → 0007 → 0008 both clean.
+
+**Proof** (20 Nov 2026):
+```
+make events-proof   line 1 approved, no manual signal → workflow ended by itself in 1.2 s
+                    bus hard-killed → line 2 approved → still RUNNING 3 s later → new bus → ended in 3.5 s
+                    both events: delivery done, attempts 1, inbox rows 1 → PROOF OK
+integration         166 passed (6 new: routing, 2 pollers x 150 events exactly once, inbox dedupe,
+                    2 s → 10 s → dead, lease expiry, RLS without a tenant)
+unit                605 passed (5 new: the signaller with a fake Temporal client, routing)
+migration 0008      down and up clean on the dev database
+```
+
+**Interview line:** "Approvals write an outbox row in the same transaction; a poller using SKIP LOCKED fans it out to consumers, and the signaller wakes the workflow with the event id. I killed the bus mid-flow and approved a payment while it was down: on restart the workflow finished, with exactly one delivery and one inbox row per event."
