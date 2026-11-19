@@ -24,6 +24,7 @@ from cashflow.llm.fixtures import FixtureStore
 from cashflow.llm.gateway import LlmGateway, estimate_cost
 from cashflow.llm.prompts import PromptStore
 from cashflow.llm.providers import ProviderRequest, ProviderResponse
+from cashflow.llm.schemas import BankReferenceFacts
 from cashflow.llm.types import (
     AiSchema,
     BudgetExceeded,
@@ -38,6 +39,7 @@ from cashflow.llm.types import (
     Usage,
 )
 from cashflow.llm.usage import UsageRecord
+from tests.conftest import make_settings
 
 TENANT = uuid.UUID("00000000-0000-7000-8000-000000000001")
 NOW = dt.datetime(2026, 11, 18, 9, 30, tzinfo=dt.UTC)
@@ -339,6 +341,49 @@ async def test_replay_with_nothing_recorded_fails_loudly(tmp_path: Path, prompts
     with pytest.raises(FixtureMissing, match="LLM_MODE=record"):
         await ask(rig)
     assert rig.usage.rows == []
+
+
+async def test_the_committed_real_recording_replays_with_no_key_and_no_network() -> None:
+    """The 2.1b proof that CI can test an AI feature for free.
+
+    `make llm-smoke` recorded a real Haiku answer into backend/tests/fixtures/llm/; this
+    replays it through the real prompt file and the real fixture folder. If the prompt,
+    the schema or the key recipe changes, the key no longer matches and this fails loudly.
+    """
+    provider = ScriptedProvider()  # an empty script: any call to it would raise
+    usage = FakeUsage()
+    gateway = LlmGateway(
+        mode=LlmMode.REPLAY,
+        catalog=load_catalog(),
+        prompts=PromptStore(),
+        fixtures=FixtureStore(make_settings().llm_fixtures_dir),
+        policies=FakePolicies(),
+        spend=FakeSpend(),
+        usage=usage,
+        providers={"anthropic": provider},
+        clock=lambda: NOW,
+    )
+    result = await gateway.complete(
+        task=LlmTask.EXTRACT,
+        tenant_id=TENANT,
+        prompt=PromptRef("bank_reference", 1),
+        variables={
+            "pattern": r"INV-\d{4}-\d{4}",
+            "reference": "BULK PYMT AL NOOR MEDICAL SUPPLIES INV-2026-0081 INV-2026-0082",
+        },
+        schema=BankReferenceFacts,
+        ctx=CallContext(workflow_id="llm-smoke", quarantined=True),
+    )
+    assert result.value == BankReferenceFacts(
+        invoice_refs=["INV-2026-0081", "INV-2026-0082"],
+        payer_name="AL NOOR MEDICAL SUPPLIES",
+        mentions_bank_charges=False,
+        language="en",
+    )
+    assert (result.provider, result.model) == ("anthropic", "claude-haiku-5-5")
+    assert provider.requests == [] and result.cost_usd == 0
+    [row] = usage.rows
+    assert row.usage == Usage(100, 77, 0, 1711)  # what the real call reported
 
 
 # ---------------------------------------------------------------- estimate

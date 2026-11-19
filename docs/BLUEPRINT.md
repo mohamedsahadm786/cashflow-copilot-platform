@@ -742,6 +742,19 @@ async def complete(
 | `uae_selfhosted` | vLLM in the tenant's or our UAE cluster → `onprem_vllm` (benchmarks only, synthetic data) |
 | BYOK | The tenant's own key from `connections` (kind `llm_byok`), **only if** that provider is allowed in the tenant's tier |
 
+**As built in 2.1b:** adapters in `cashflow/llm/providers/` (SDKs pinned: `anthropic==2.5.0`, `openai==3.45.0`), built only for providers whose key is set (`registry.py`). Everything per call comes from `models.toml`, never from the model: task → class → model id, answer cap, timeout (small 30 s, mid 60 s) and **effort** (small `low`, mid `medium`), sent as an API parameter, not prompt text.
+
+| | Anthropic (Messages API) | OpenAI (Responses API) |
+|---|---|---|
+| Models | small `claude-haiku-5-5`, mid `claude-sonnet-5-5` | small `gpt-5.4-mini`, mid `gpt-5.4` |
+| Structured output | `output_config.format` json_schema (`transform_schema`) | `text.format` json_schema, `strict: true` (`strict_schema()` closes every object, requires every field) |
+| Effort | `output_config.effort` | `reasoning.effort` |
+| Caching | `cache_control: ephemeral` on the system block; 5 min TTL refreshed on each hit; write 1.25×, read 0.1× input; min 512 tokens on 5.5 models | automatic from 1,024 tokens, no write premium |
+| Storage | no stored-response feature | `store: false` (no stored response for later retrieval) |
+| Retries | SDK, 2, with backoff | SDK, 2, with backoff |
+
+Errors map to `ProviderError(retryable)`: 408/409/429/5xx and connection errors retry; 400/401/403, a refusal, and an answer cut at the cap do not. Usage: OpenAI's `input_tokens` includes cached ones, so the adapter subtracts them. Measured (19 Nov, `make llm-smoke`): the `bank_reference` v1 prefix is 1,711 tokens on Haiku; call 1 wrote it ($0.000262), call 2 read it ($0.000056).
+
 **Circuit breaker (per provider, v1):** opens after 5 failures in a row or more than 50% errors over 30 s; after 60 s, one trial call (half-open); success closes it. State is kept in the pod's memory (simple; each pod learns on its own).
 
 ### 13.4 AI output schemas (Pydantic, `schema_version` on each)
@@ -752,6 +765,7 @@ async def complete(
 | `MatchVerdict` | `invoice_ids[]`, `amounts[]`, `confidence`, `reason` (≤ 400 chars), `evidence_ids[]` |
 | `DisputeRecommendation` | `action` (`reject_claim`/`full_credit`/`partial_credit`/`request_evidence`/`escalate`), `amount`, `rationale`, `claims[]` each with `text` + `evidence_id` |
 | `DunningDraft` | `subject`, `body`, `language`, `tone`, `mentions_invoice_ids[]` |
+| `BankReferenceFacts` (quarantined; built 2.1b, prompt `bank_reference` v1) | `invoice_refs[]` (≤ 20, canonical form), `payer_name` (≤ 200 or null), `mentions_bank_charges`, `language` (`en`/`ar`/`mixed`) |
 
 **Checks after validation (code, not AI):** amounts ≤ the invoice open amount; every `evidence_id` exists in `dispute_evidence` for this dispute; every invoice ID belongs to this tenant and customer; the draft mentions only that customer's invoices.
 

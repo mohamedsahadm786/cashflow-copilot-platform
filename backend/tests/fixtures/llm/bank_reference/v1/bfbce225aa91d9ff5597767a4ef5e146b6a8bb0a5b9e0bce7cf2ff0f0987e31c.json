@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[\"INV-2026-0081\",\"INV-2026-0082\"],\"payer_name\":\"AL NOOR MEDICAL SUPPLIES\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 1711,
+      "input_tokens": 100,
+      "output_tokens": 77
+    }
+  },
+  "format": 1,
+  "key": "bfbce225aa91d9ff5597767a4ef5e146b6a8bb0a5b9e0bce7cf2ff0f0987e31c",
+  "recorded_at": "2026-11-19T10:43:06.857665+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "BULK PYMT AL NOOR MEDICAL SUPPLIES INV-2026-0081 INV-2026-0082"
+    }
+  }
+}

@@ -154,6 +154,12 @@ Last updated: 10 Nov 2026
 - Live click-through of `docs/demo/DEMO_M1.md`: 9/9 steps passed (BUILD_LOG #020). Bug found: the Makefile's single quotes reach the seed on Windows (cmd), so the password had quotes in it; fixed with double quotes.
 - The user deferred the video to after M4. M1 done; next: the competition guidelines, then M2 phase 2.1 Gateway.
 
+### Session 18-19 Nov 2026: phase 2.1 LLM gateway (2.1a + 2.1b)
+- 2.1a gateway core merged (PR #24): tiers, budgets (reserve/settle, exactly 5 of 20), prompts, one repair, record/replay, `llm_usage`.
+- 2.1b adapters: Anthropic + OpenAI built; tests now ignore `.env` and OS keys (an old Windows `OPENAI_API_KEY` was found and deleted by the user; duplicate empty key lines removed from `.env`).
+- First real calls (Haiku): cache write then cache read of 1,711 tokens; total test spend about $0.0003. OpenAI has no credit yet; its recording waits.
+- The user's questions on caching, effort, "don't store" and untrusted bank text → Doubt 46.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
