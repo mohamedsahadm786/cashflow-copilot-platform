@@ -45,6 +45,9 @@ def settings_for_tests(**update: object) -> Settings:
     values = {
         "database_url": SecretStr(url.render_as_string(hide_password=False)),
         "redis_url": SecretStr(REDIS_TEST_URL),
+        # The laptop .env holds real provider keys; tests never call a real model.
+        "anthropic_api_key": None,
+        "openai_api_key": None,
     } | update
     return base.model_copy(update=values)
 

@@ -20,6 +20,7 @@ from cashflow.llm.types import Usage
 DEFAULT_CATALOG = Path(__file__).with_name("models.toml")
 MILLION = Decimal(1_000_000)
 MICRO = Decimal("0.000001")  # cost precision: NUMERIC(12, 6) in llm_usage
+EFFORT_LEVELS = frozenset({"low", "medium", "high"})  # the levels both providers accept
 
 
 class ModelClass(StrEnum):
@@ -58,6 +59,7 @@ class Catalog:
     tiers: dict[ResidencyTier, tuple[str, ...]]
     tasks: dict[LlmTask, TaskSpec]
     timeouts_s: dict[ModelClass, float]
+    effort: dict[ModelClass, str]
     models: dict[tuple[str, ModelClass], ModelSpec]
 
     def providers_for(self, tier: ResidencyTier) -> tuple[str, ...]:
@@ -139,4 +141,11 @@ def load_catalog(path: Path = DEFAULT_CATALOG) -> Catalog:
             raise CatalogError(f"timeouts_s.{mc.value} must be in (0, 110]")
         timeouts[mc] = float(seconds)
 
-    return Catalog(tiers=tiers, tasks=tasks, timeouts_s=timeouts, models=models)
+    effort: dict[ModelClass, str] = {}
+    for mc in ModelClass:
+        level = raw.get("effort", {}).get(mc.value)
+        if level not in EFFORT_LEVELS:
+            raise CatalogError(f"effort.{mc.value} must be one of {sorted(EFFORT_LEVELS)}")
+        effort[mc] = level
+
+    return Catalog(tiers=tiers, tasks=tasks, timeouts_s=timeouts, effort=effort, models=models)

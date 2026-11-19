@@ -1023,3 +1023,36 @@ mypy --strict         clean, 130 files
 ```
 
 **Interview line:** "The budget is reserve-then-settle in one Lua script, because check-then-add lets twenty concurrent calls all see $4.99 and all pass. I prove it with twenty concurrent reservations against a $5 budget: exactly five go through."
+
+## #022 · Phase 2.1b · Provider adapters + the first real call · 18–19 Nov 2026
+
+**What happened:** Anthropic and OpenAI adapters (structured output, effort, caching, error mapping), the first real prompt (`bank_reference` v1 → `BankReferenceFacts`), and `make llm-smoke`, which sends two real calls through the whole gateway (tier, budget, `llm_usage`, validation). Testing used Anthropic only; the OpenAI adapter is built and tested against a fake HTTP server, and its recording waits for account credit.
+
+**Decisions → why:**
+1. **Adapters tested through the real SDKs over `httpx2.MockTransport`**, not hand-made fakes: the SDK builds and parses every request, so a wrong parameter name fails the test.
+2. **Effort and model are config, not the model's choice.** The developer picks the task; `models.toml` turns it into class → model, cap, timeout, effort. Cost stays predictable (the budget needs the price before the call), and the bank text can't push us onto a pricier model.
+3. **A cut-off answer is not retried** (`max_tokens` / `incomplete`): asking again with the same cap gets the same cut. A refusal isn't retried either.
+4. **OpenAI's strict mode needs every field required and every object closed**, so `strict_schema()` rewrites the Pydantic schema; Pydantic still checks lengths in the gateway.
+5. **`store: false` on OpenAI**: its Responses API keeps answers for later retrieval by default; we never need that.
+
+**Problems → cause → fix:**
+1. **Unit tests could read the real API keys.** `Settings.model_validate` still reads `.env`, and pydantic-settings also reads OS environment variables. Fix: the test helper passes `_env_file=None` and blanks every outside secret; a test asserts the keys are `None`.
+2. **An old Windows user environment variable `OPENAI_API_KEY`** (a different, older key) was shadowing the `.env` one, because OS variables beat `.env`. The user deleted it; a running VS Code keeps the old copy until it is fully restarted.
+3. **Empty `ANTHROPIC_API_KEY=` / `OPENAI_API_KEY=` lines further down `.env`** overrode the real keys (the last line wins). Removed.
+4. **`relation "llm_usage" does not exist`** on the first smoke run: the dev volume predated migration 0007. It failed at the budget check, before any provider call, so it cost nothing. Fix: `make db-upgrade`.
+5. **mypy call-overload errors on the SDK calls:** built the arguments as the SDKs' own TypedDicts (`OutputConfigParam`, `ResponseTextConfigParam`…).
+6. **gitleaks blocked the fixture commit** (`generic-api-key`): it saw `"key": "<64 hex>"`, but that's the fixture's own SHA-256 name. Fix: `.gitleaks.toml` allowlists only that exact line and only under `backend/tests/fixtures/llm/` (condition AND), so a real secret in a recording is still caught.
+
+**Proof** (19 Nov 2026):
+```
+make llm-smoke (Haiku 5.5, real API)
+  record  in 100, out 77, cache read 0,    cache write 1711, $0.000262  -> INV-2026-0081 + 0082, AL NOOR MEDICAL SUPPLIES
+  live    in 86,  out 60, cache read 1711, cache write 0,    $0.000056  -> "2026 0090" -> INV-2026-0090, LESS CHG -> charges true
+replay  the committed recording replays through the real prompt file: no key, no network, $0
+unit    563 passed, 4 skipped · mypy strict clean · ruff clean
+total spend on testing so far: about $0.0003
+```
+
+**Lesson:** "OS environment variables beat `.env`" is a feature (production injects secrets that way) and a laptop trap. Tests must say which secrets they see, not inherit them.
+
+**Interview line:** "The second call read 1,711 cached tokens at a tenth of the price. That works because the system part of every prompt is a versioned file with no variables, so the prefix is byte-identical call to call."

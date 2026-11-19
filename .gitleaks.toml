@@ -1,0 +1,14 @@
+# gitleaks (pre-commit + CI): the default rules, plus narrow exceptions for known false positives.
+
+[extend]
+useDefault = true
+
+# LLM record/replay fixtures store their own name, a SHA-256 of the request, as "key".
+# The generic-api-key rule sees 64 hex characters after "key" and flags it. Only that
+# exact line, only in that folder: any other secret in a fixture is still caught.
+[[allowlists]]
+description = "LLM fixture key = sha256 of the request, not a secret"
+condition = "AND"
+paths = ['''^backend/tests/fixtures/llm/.+\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"key": "[0-9a-f]{64}",?\s*$''']

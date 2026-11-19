@@ -34,10 +34,32 @@ VALID_ENV = {
 }
 
 
+# Every optional outside secret, set to "none" so the laptop's .env and environment can't
+# leak in (an OS-level OPENAI_API_KEY did, 18 Nov 2026).
+NO_OUTSIDE_SECRETS: dict[str, Any] = {
+    "anthropic_api_key": None,
+    "openai_api_key": None,
+    "azure_openai_endpoint": None,
+    "azure_openai_api_key": None,
+    "langfuse_public_key": None,
+    "langfuse_secret_key": None,
+    "langfuse_host": None,
+    "oidc_entra_client_id": None,
+    "oidc_entra_client_secret": None,
+    "oidc_google_client_id": None,
+    "oidc_google_client_secret": None,
+}
+
+
 def make_settings(**overrides: Any) -> Settings:
     """Settings from plain values: no environment, no .env file."""
-    values: dict[str, Any] = {k.lower(): v for k, v in VALID_ENV.items()} | overrides
-    return Settings.model_validate(values)
+    values: dict[str, Any] = (
+        {k.lower(): v for k, v in VALID_ENV.items()} | NO_OUTSIDE_SECRETS | overrides
+    )
+    # `_env_file=None`: model_validate() would still read the repo's .env, which holds real
+    # API keys on the laptop. Explicit values (above) also beat Windows environment
+    # variables. A unit test must never be able to reach a real key.
+    return Settings(_env_file=None, **values)  # type: ignore[call-arg]
 
 
 @pytest.fixture

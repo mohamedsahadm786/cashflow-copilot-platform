@@ -52,6 +52,9 @@ draft = { model_class = "mid", max_output_tokens = 10 }
 [timeouts_s]
 small = 30
 mid = 60
+[effort]
+small = "low"
+mid = "medium"
 [providers.p.small]
 model = "s"
 input = "1"
@@ -78,6 +81,7 @@ cache_write = "1"
         (('input = "1"', 'input = "cheap"'), "not a decimal"),
         (("mid = 60", "mid = 600"), "timeouts_s.mid"),
         (('model_class = "mid"', 'model_class = "huge"'), "model_class"),
+        (('mid = "medium"', 'mid = "max"'), "effort.mid"),
     ],
 )
 def test_a_broken_catalog_stops_the_start(

@@ -12,25 +12,35 @@
 # cached 6 Oct 2026). Haiku 5.5 prices are for prompts up to 100K tokens (ours are a few
 # thousand); above that it bills $0.50 / $2.50. Cache reads are 0.1x input, cache
 # writes (5-minute TTL) 1.25x input.
-# OpenAI joins `global` in phase 2.1b with its adapter; Azure OpenAI UAE North and Core42
-# join `uae_managed`, and vLLM `uae_selfhosted`, when their adapters are built.
+# OpenAI prices verified 18 Nov 2026 on developers.openai.com/api/docs/pricing (standard
+# tier; no cache-write surcharge listed, so writes are billed as plain input).
+# Azure OpenAI UAE North and Core42 join `uae_managed`, and vLLM `uae_selfhosted`, when
+# their adapters are built.
 
 [tiers]
-global = ["anthropic"]
+global = ["anthropic", "openai"]
 uae_managed = []
 uae_selfhosted = []
 
 # Model classes per task (section 13.2 step 2), the answer size cap, and the timeout.
+# The cap includes thinking/reasoning tokens on both providers, so it is well above the
+# JSON's own size: an answer cut off at the cap fails instead of being repaired.
 # Timeouts: far below the SDK default of 10 minutes, and inside the 120 s activity timeout.
 [tasks]
-extract = { model_class = "small", max_output_tokens = 1024 }
-classify = { model_class = "small", max_output_tokens = 256 }
-reason = { model_class = "mid", max_output_tokens = 2048 }
-draft = { model_class = "mid", max_output_tokens = 2048 }
+extract = { model_class = "small", max_output_tokens = 2048 }
+classify = { model_class = "small", max_output_tokens = 1024 }
+reason = { model_class = "mid", max_output_tokens = 8192 }
+draft = { model_class = "mid", max_output_tokens = 8192 }
 
 [timeouts_s]
 small = 30
 mid = 60
+
+# How hard the model thinks: Anthropic `output_config.effort`, OpenAI `reasoning.effort`.
+# Low for reading and sorting, medium for judgment (the Sonnet 5.5 default is high).
+[effort]
+small = "low"
+mid = "medium"
 
 [providers.anthropic.small]
 model = "claude-haiku-5-5"
@@ -44,4 +54,18 @@ model = "claude-sonnet-5-5"
 input = "2.00"
 output = "10.00"
 cache_read = "0.20"
+cache_write = "2.50"
+
+[providers.openai.small]
+model = "gpt-5.4-mini"
+input = "0.75"
+output = "4.50"
+cache_read = "0.075"
+cache_write = "0.75"
+
+[providers.openai.mid]
+model = "gpt-5.4"
+input = "2.50"
+output = "15.00"
+cache_read = "0.25"
 cache_write = "2.50"

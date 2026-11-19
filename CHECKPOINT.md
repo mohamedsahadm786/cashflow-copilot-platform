@@ -13,6 +13,7 @@
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
 > 5. **The demo video:** the M1-only video is dropped (if D5 = yes); the competition demo video (≤ 2 min, webcam overlay) is recorded 22–28 Dec.
+> 7. **OpenAI credit:** the key works but the account has $0 (`insufficient_quota`, 18 Nov). Add $5–10 at platform.openai.com → Settings → Billing before the 2.1b OpenAI record run. Anthropic key + credit ✅ (tested 18 Nov).
 > 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Exams 1.2 (models), 1.3 (RLS), 1.4a (auth), 1.4b (approvals), 1.5 (audit log), 1.6 (ERP sync) 1.7 (MT940 parser) 1.8 (cash matching) and 2.1 (LLM gateway) are ready.
 
 ## Now
@@ -21,11 +22,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | 2.1a Gateway core ✅ (unit 543 + integration 159 green; PR open → merge on green CI). Next: **2.1b** provider adapters |
-| **Last finished step** | 2.1a proven on Docker 18 Nov: `make test-int` 159 passed (incl. `test_llm_stores.py`: 20 concurrent $1 vs $5 → exactly 5; migration 0007 up/down/up; RLS on `llm_usage`). Containers stopped (`make down`). BUILD_LOG #021, Doubt 45, 06_PROOF_TRACKER rows |
-| **Next step** | **0. RAM check.** **1.** If the 2.1a PR isn't merged yet: check CI → merge. **2.** Phase **2.1b**: the user puts `ANTHROPIC_API_KEY` + `OPENAI_API_KEY` in `.env` (never in chat); Claude checks the current SDK versions, builds the two adapters (structured output, prompt caching, error mapping), verifies OpenAI prices, adds `openai` to `global` in `models.toml`, then one deliberate `record` run (cents) |
+| **Current phase** | 2.1b Provider adapters ✅ proven 19 Nov (branch `feat/2.1b-provider-adapters`); PR → green CI → merge ⬜ |
+| **Last finished step** | `make llm-smoke` on Haiku: record (cache write 1,711, $0.000262) + live (cache read 1,711, $0.000056); fixture committed; replay test added; unit 563 passed; mypy/ruff clean; `make down`. Dev DB now at migration 0007. Docs: BLUEPRINT §13.3/13.4, BUILD_LOG #022, INTERVIEW_PREP ×3, Doubt 46, proof tracker row |
+| **Next step** | **1.** Push, PR, green CI, merge (2.1b). **2.** Phase 2.2 (the next BUILD_PLAN row). **Later:** OpenAI recording once the account has credit (`make llm-smoke provider=openai`) |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 18 Nov 2026 (2.1a done; nothing running) |
+| **Last updated** | 19 Nov 2026 (2.1b proven; nothing running) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -52,7 +53,7 @@
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
-| **M2** | 2.1 ⬜ · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
+| **M2** | 2.1a ✅ · 2.1b 🔄 (PR) · 2.2 ⬜ · 2.3 ⬜ · 2.4 ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
