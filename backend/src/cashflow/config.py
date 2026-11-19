@@ -97,6 +97,8 @@ class Settings(BaseSettings):
     # --- LLM gateway
     llm_mode: LlmMode = LlmMode.REPLAY
     llm_fixtures_dir: Path = REPO_ROOT / "backend" / "tests" / "fixtures" / "llm"
+    # The laptop's stand-in for bank SFTP (BLUEPRINT 2.3): one folder per tenant slug.
+    bank_drop_dir: Path = REPO_ROOT / "var" / "bank_drop"
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     azure_openai_endpoint: str | None = None

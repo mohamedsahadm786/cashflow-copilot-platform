@@ -30,7 +30,7 @@ import datetime as dt
 import logging
 import re
 import uuid
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, cast
 
@@ -302,7 +302,10 @@ async def run_erp_sync(
     tenant_id: uuid.UUID,
     connection_id: uuid.UUID,
     connector: ErpConnector,
+    on_batch: Callable[[], None] | None = None,
 ) -> SyncReport:
+    """`on_batch` is called after each committed batch (the ErpSync activity heartbeats
+    there, so Temporal knows a long sync is alive and a retry resumes from the cursor)."""
     async with tenant_transaction(sm, tenant_id) as s:
         cursor: dict[str, str] = (
             await s.execute(select(Connection.cursor).where(Connection.id == connection_id))
@@ -314,10 +317,14 @@ async def run_erp_sync(
             async with tenant_transaction(sm, tenant_id) as s:
                 await _upsert_customers(s, tenant_id, batch, report)
                 await _save_cursor(s, connection_id, "customers", batch[-1].updated_at)
+            if on_batch is not None:
+                on_batch()
         async for invoices in _batches(connector.fetch_invoices(since.get("invoices"))):
             async with tenant_transaction(sm, tenant_id) as s:
                 await _upsert_invoices(s, tenant_id, invoices, report)
                 await _save_cursor(s, connection_id, "invoices", invoices[-1].updated_at)
+            if on_batch is not None:
+                on_batch()
     except (PermanentConnectorError, SyncError) as exc:
         # Retrying won't help: mark the connection, keep what was committed, tell the caller.
         async with tenant_transaction(sm, tenant_id) as s:

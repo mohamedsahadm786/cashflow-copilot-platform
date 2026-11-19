@@ -116,3 +116,6 @@ class ErpConnector(Protocol):
     def fetch_invoices(self, since: dt.datetime | None) -> AsyncIterator[InvoiceDTO]: ...
 
     async def register_payment(self, payment: PaymentDTO, ref: str) -> ErpRef: ...
+
+    async def aclose(self) -> None:
+        """Close the network client (every connector holds one; the fake holds nothing)."""

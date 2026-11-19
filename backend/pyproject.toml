@@ -76,6 +76,8 @@ select = [
 "**/cashflow/llm/smoke.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/workflows/proof.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/events/proof.py" = ["T201"]   # a command-line tool: printing is its output
+"**/cashflow/workflows/schedules.py" = ["T201"]   # a command-line tool: printing is its output
+"**/cashflow/workflows/intake_proof.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/api/openapi_export.py" = ["T201"]   # a command-line tool: printing is its output   # eval runners: printing the report is their output
 
 # ---------------------------------------------------------------- mypy

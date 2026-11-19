@@ -12,7 +12,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from cashflow.connectors.base import PermanentConnectorError
+from cashflow.connectors.base import ErpConnector, PermanentConnectorError
+from cashflow.connectors.fake import FakeErpConnector
 from cashflow.connectors.odoo import OdooConnector
 from cashflow.db.enums import ConnectionKind, ConnectionStatus
 from cashflow.db.models.integrations import Connection
@@ -57,8 +58,14 @@ def read_secret(kms: Kms, connection: Connection) -> str:
     return open_sealed(kms, sealed, context_for(connection.tenant_id, connection.kind.value))
 
 
-async def open_erp_connector(s: AsyncSession, kms: Kms, connection_id: uuid.UUID) -> OdooConnector:
-    """Build the ERP connector for a connection (RLS: only the session's tenant can see it)."""
+async def open_erp_connector(
+    s: AsyncSession, kms: Kms, connection_id: uuid.UUID, *, allow_fake: bool = False
+) -> ErpConnector:
+    """Build the ERP connector for a connection (RLS: only the session's tenant can see it).
+
+    `fake://corpus` is the demo tenant's ERP (the corpus in memory, `FakeErpConnector`), so
+    the scheduled sync runs on a laptop with no Odoo. It is refused unless `allow_fake`
+    (the worker passes `app_env != prod`)."""
     connection = (
         await s.execute(select(Connection).where(Connection.id == connection_id))
     ).scalar_one_or_none()
@@ -68,6 +75,9 @@ async def open_erp_connector(s: AsyncSession, kms: Kms, connection_id: uuid.UUID
         raise PermanentConnectorError(f"connection {connection_id} is disabled")
     if connection.kind is not ConnectionKind.ODOO:
         raise PermanentConnectorError(f"connection {connection_id} is not an ERP")
-    return OdooConnector.connect(
-        connection.config["url"], connection.config["database"], read_secret(kms, connection)
-    )
+    url = connection.config["url"]
+    if url.startswith("fake://"):
+        if not allow_fake:
+            raise PermanentConnectorError("a fake ERP connection outside dev/test")
+        return FakeErpConnector()
+    return OdooConnector.connect(url, connection.config["database"], read_secret(kms, connection))

@@ -170,6 +170,9 @@ class CrashAfter:
     async def register_payment(self, payment: PaymentDTO, ref: str) -> Any:
         return await self.inner.register_payment(payment, ref)
 
+    async def aclose(self) -> None:
+        await self.inner.aclose()
+
 
 async def test_crash_halfway_is_finished_by_the_next_run(setup: Setup) -> None:
     erp = FakeErpConnector(clock=Clock())

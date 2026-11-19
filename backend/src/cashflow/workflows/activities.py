@@ -1,4 +1,4 @@
-"""The `io` activities of the bank flow: every step that reads or writes Postgres.
+"""The `io` activities: every step that reads or writes Postgres, S3, the bank drop or the ERP.
 
 Each one is **safe to run twice** (Temporal retries an activity whose worker died before it
 reported back, so a step can run again after its work was already committed):
@@ -6,7 +6,10 @@ reported back, so a step can run again after its work was already committed):
   back from the database, so a second run reports exactly what the first one did;
 - `match_line` leaves a line that isn't `new` alone;
 - `line_state` only reads;
-- `remind_review` writes its audit row once per reminder number.
+- `remind_review` writes its audit row once per reminder number;
+- `store_bank_file` loads a file (SHA-256 dedupe) and only then moves it out of the drop, so
+  a crash in between means the next poll loads it again as a no-op;
+- `erp_sync` resumes from the cursor committed with the last batch.
 
 The tenant comes from the workflow input (never from a bank file or a model) and every query
 runs inside `tenant_transaction`, so RLS applies here exactly as it does in the API.
@@ -16,6 +19,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, select
@@ -24,12 +28,30 @@ from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
 from cashflow.audit import log as audit
+from cashflow.bankfiles import BankFileError
+from cashflow.bankfiles.ingest import MAX_FILE_BYTES, ingest_bank_file
+from cashflow.connectors.bank.folder import FolderBankSource, RemoteFile
 from cashflow.db.enums import ActorType, BankLineStatus, Direction
 from cashflow.db.models.cash import BankLine, BankStatement
 from cashflow.db.models.ledger import AuditLog
 from cashflow.matching.service import match_bank_line, match_new_lines
+from cashflow.security.envelope import Kms
+from cashflow.storage.objects import ObjectStore
+from cashflow.sync.connections import open_erp_connector
+from cashflow.sync.erp import run_erp_sync
 from cashflow.tenancy.context import tenant_transaction
-from cashflow.workflows.types import LineRef, LineState, MatchSummary, Reminder, StatementRef
+from cashflow.workflows.types import (
+    ErpSyncRef,
+    ErpSyncSummary,
+    FileRef,
+    LineRef,
+    LineState,
+    MatchSummary,
+    PollRef,
+    Reminder,
+    StatementRef,
+    StoredFile,
+)
 
 FINAL = frozenset({BankLineStatus.APPLIED, BankLineStatus.AUTO_APPLIED, BankLineStatus.IGNORED})
 REMINDER_ACTION = "bank_line.review_reminder"
@@ -135,3 +157,87 @@ class BankActivities:
 
     def all(self) -> list[Callable[..., Any]]:
         return [self.match_statement, self.line_state, self.match_line, self.remind_review]
+
+
+POLL_LIMIT = 100  # files per poll run; more wait for the next run (keeps the history small)
+
+
+class PollActivities:
+    """The bank drop: a folder per tenant on the laptop (`var/bank_drop/{slug}/`), SFTP in M6."""
+
+    def __init__(
+        self, sessionmaker: async_sessionmaker[AsyncSession], store: ObjectStore, root: Path
+    ) -> None:
+        self._sessions, self._store, self._root = sessionmaker, store, root
+
+    @activity.defn(name="list_bank_files")
+    async def list_bank_files(self, ref: PollRef) -> list[FileRef]:
+        files = await FolderBankSource(self._root, ref.tenant_slug).list_files()
+        return [FileRef(ref.tenant_id, ref.tenant_slug, f.name, f.size) for f in files][:POLL_LIMIT]
+
+    @activity.defn(name="store_bank_file")
+    async def store_bank_file(self, ref: FileRef) -> StoredFile:
+        """Read the file **here** (the bytes never enter Temporal's history), load it (S3 +
+        rows, 1.7), then move it to `processed/`; a file that can't be read → `rejected/`."""
+        source = FolderBankSource(self._root, ref.tenant_slug)
+        f = RemoteFile(ref.name, ref.size)
+        if ref.size > MAX_FILE_BYTES:
+            await source.finish(f, "rejected")
+            return StoredFile(ref.name, "rejected", error="the file is larger than 10 MB")
+        try:
+            loaded = await ingest_bank_file(
+                self._sessions,
+                self._store,
+                tenant_id=uuid.UUID(ref.tenant_id),
+                file_name=ref.name,
+                data=await source.download(f),
+                actor_type=ActorType.SYSTEM,
+                actor_id=None,
+            )
+        except BankFileError as exc:
+            await source.finish(f, "rejected")
+            return StoredFile(ref.name, "rejected", error=str(exc))
+        await source.finish(f, "processed")
+        return StoredFile(
+            ref.name,
+            "loaded" if loaded.created else "duplicate",
+            str(loaded.statement_id),
+            loaded.sha256,
+        )
+
+    def all(self) -> list[Callable[..., Any]]:
+        return [self.list_bank_files, self.store_bank_file]
+
+
+class ErpActivities:
+    def __init__(
+        self, sessionmaker: async_sessionmaker[AsyncSession], kms: Kms, *, allow_fake: bool
+    ) -> None:
+        self._sessions, self._kms, self._allow_fake = sessionmaker, kms, allow_fake
+
+    @activity.defn(name="erp_sync")
+    async def erp_sync(self, ref: ErpSyncRef) -> ErpSyncSummary:
+        """One incremental sync (1.6b). Each batch of 50 commits with its cursor and sends a
+        heartbeat; a retry after a crash resumes from the last committed batch. A wrong
+        password or bad ERP data (`PermanentConnectorError`, `SyncError`) is not retried."""
+        tenant_id, connection_id = uuid.UUID(ref.tenant_id), uuid.UUID(ref.connection_id)
+        async with tenant_transaction(self._sessions, tenant_id) as s:
+            connector = await open_erp_connector(
+                s, self._kms, connection_id, allow_fake=self._allow_fake
+            )
+        try:
+            report = await run_erp_sync(
+                self._sessions, tenant_id, connection_id, connector, on_batch=activity.heartbeat
+            )
+        finally:
+            await connector.aclose()
+        return ErpSyncSummary(
+            report.customers_created,
+            report.customers_updated,
+            report.invoices_created,
+            report.invoices_updated,
+            report.events,
+        )
+
+    def all(self) -> list[Callable[..., Any]]:
+        return [self.erp_sync]

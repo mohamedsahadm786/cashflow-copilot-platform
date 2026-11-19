@@ -24,10 +24,13 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from temporalio.client import Client
 from temporalio.worker import Worker
 
-from cashflow.config import Settings, load_settings
+from cashflow.config import AppEnv, Settings, load_settings
 from cashflow.observability.logs import configure_logging
-from cashflow.workflows.activities import BankActivities
+from cashflow.security.envelope import kms_from_settings
+from cashflow.storage.objects import object_store_from_settings
+from cashflow.workflows.activities import BankActivities, ErpActivities, PollActivities
 from cashflow.workflows.bank import BankStatementIngest, CashApplication
+from cashflow.workflows.intake import BankStatementPoll, ErpSync
 from cashflow.workflows.policies import IO_QUEUE, WF_QUEUE
 
 log = logging.getLogger(__name__)
@@ -47,18 +50,31 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
         client = await Client.connect(
             settings.temporal_address, namespace=settings.temporal_namespace
         )
-        activities = BankActivities(async_sessionmaker(engine, expire_on_commit=False))
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+        store = object_store_from_settings(settings)
+        await store.ensure_bucket()
+        activities = [
+            *BankActivities(sessions).all(),
+            *PollActivities(sessions, store, settings.bank_drop_dir).all(),
+            *ErpActivities(
+                sessions,
+                kms_from_settings(settings),
+                allow_fake=settings.app_env is not AppEnv.PROD,
+            ).all(),
+        ]
         async with AsyncExitStack() as stack:
             await stack.enter_async_context(
                 Worker(
-                    client, task_queue=WF_QUEUE, workflows=[BankStatementIngest, CashApplication]
+                    client,
+                    task_queue=WF_QUEUE,
+                    workflows=[BankStatementIngest, CashApplication, BankStatementPoll, ErpSync],
                 )
             )
             await stack.enter_async_context(
                 Worker(
                     client,
                     task_queue=IO_QUEUE,
-                    activities=activities.all(),
+                    activities=activities,
                     max_concurrent_activities=IO_CONCURRENCY,
                 )
             )

@@ -1,0 +1,675 @@
+{
+  "events": [
+    {
+      "eventId": "1",
+      "eventTime": "2026-11-19T20:22:02.447Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_STARTED",
+      "workflowExecutionStartedEventAttributes": {
+        "workflowType": {
+          "name": "BankStatementPoll"
+        },
+        "taskQueue": {
+          "name": "wf"
+        },
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJ0ZW5hbnRfaWQiOiI3ZDNjMGM3ZS0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJ0ZW5hbnRfc2x1ZyI6InJpbWFsY3Jlc3QifQ=="
+            }
+          ]
+        },
+        "workflowExecutionTimeout": "315360000s",
+        "workflowRunTimeout": "315360000s",
+        "workflowTaskTimeout": "10s",
+        "originalExecutionRunId": "34612164-9fb2-43d7-ab02-6f6d5aeed8e4",
+        "identity": "13388@SAHAD-PC",
+        "firstExecutionRunId": "34612164-9fb2-43d7-ab02-6f6d5aeed8e4",
+        "attempt": 1,
+        "firstWorkflowTaskBackoff": "0s",
+        "priority": {}
+      }
+    },
+    {
+      "eventId": "2",
+      "eventTime": "2026-11-19T20:22:02.447Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "wf"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "3",
+      "eventTime": "2026-11-19T20:22:02.453Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "2",
+        "identity": "13388@SAHAD-PC",
+        "historySizeBytes": "311"
+      }
+    },
+    {
+      "eventId": "4",
+      "eventTime": "2026-11-19T20:22:02.533Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "2",
+        "identity": "13388@SAHAD-PC",
+        "binaryChecksum": "7bcee4d8fb32443312ba9a0611f42da6",
+        "sdkMetadata": {
+          "coreUsedFlags": [
+            3,
+            2,
+            4,
+            1
+          ],
+          "sdkName": "temporal-python",
+          "sdkVersion": "1.35.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "5",
+      "eventTime": "2026-11-19T20:22:02.533Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "1",
+        "activityType": {
+          "name": "list_bank_files"
+        },
+        "taskQueue": {
+          "name": "io",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJ0ZW5hbnRfaWQiOiI3ZDNjMGM3ZS0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJ0ZW5hbnRfc2x1ZyI6InJpbWFsY3Jlc3QifQ=="
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "315360000s",
+        "scheduleToStartTimeout": "315360000s",
+        "startToCloseTimeout": "60s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "3",
+        "retryPolicy": {
+          "initialInterval": "2s",
+          "backoffCoefficient": 2.0,
+          "maximumInterval": "300s",
+          "maximumAttempts": 10,
+          "nonRetryableErrorTypes": [
+            "ValidationError",
+            "PermanentConnectorError",
+            "TenantSuspended",
+            "SyncError"
+          ]
+        },
+        "priority": {}
+      }
+    },
+    {
+      "eventId": "6",
+      "eventTime": "2026-11-19T20:22:02.533Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "5",
+        "identity": "13388@SAHAD-PC",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "7",
+      "eventTime": "2026-11-19T20:22:02.543Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "activityTaskCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "W3sibmFtZSI6ImEubXQ5NDAiLCJzaXplIjoxMCwidGVuYW50X2lkIjoiN2QzYzBjN2UtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwidGVuYW50X3NsdWciOiJyaW1hbGNyZXN0In0seyJuYW1lIjoiYi5tdDk0MCIsInNpemUiOjEwLCJ0ZW5hbnRfaWQiOiI3ZDNjMGM3ZS0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJ0ZW5hbnRfc2x1ZyI6InJpbWFsY3Jlc3QifSx7Im5hbWUiOiJjLmNzdiIsInNpemUiOjEwLCJ0ZW5hbnRfaWQiOiI3ZDNjMGM3ZS0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJ0ZW5hbnRfc2x1ZyI6InJpbWFsY3Jlc3QifV0="
+            }
+          ]
+        },
+        "scheduledEventId": "5",
+        "startedEventId": "6",
+        "identity": "13388@SAHAD-PC"
+      }
+    },
+    {
+      "eventId": "8",
+      "eventTime": "2026-11-19T20:22:02.543Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "wf"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "9",
+      "eventTime": "2026-11-19T20:22:02.543Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "8",
+        "identity": "13388@SAHAD-PC",
+        "historySizeBytes": "1207"
+      }
+    },
+    {
+      "eventId": "10",
+      "eventTime": "2026-11-19T20:22:02.549Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "8",
+        "identity": "13388@SAHAD-PC",
+        "binaryChecksum": "7bcee4d8fb32443312ba9a0611f42da6",
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "11",
+      "eventTime": "2026-11-19T20:22:02.549Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "2",
+        "activityType": {
+          "name": "store_bank_file"
+        },
+        "taskQueue": {
+          "name": "io",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJuYW1lIjoiYS5tdDk0MCIsInNpemUiOjEwLCJ0ZW5hbnRfaWQiOiI3ZDNjMGM3ZS0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJ0ZW5hbnRfc2x1ZyI6InJpbWFsY3Jlc3QifQ=="
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "315360000s",
+        "scheduleToStartTimeout": "315360000s",
+        "startToCloseTimeout": "60s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "9",
+        "retryPolicy": {
+          "initialInterval": "2s",
+          "backoffCoefficient": 2.0,
+          "maximumInterval": "300s",
+          "maximumAttempts": 10,
+          "nonRetryableErrorTypes": [
+            "ValidationError",
+            "PermanentConnectorError",
+            "TenantSuspended",
+            "SyncError"
+          ]
+        },
+        "priority": {}
+      }
+    },
+    {
+      "eventId": "12",
+      "eventTime": "2026-11-19T20:22:02.549Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "11",
+        "identity": "13388@SAHAD-PC",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "13",
+      "eventTime": "2026-11-19T20:22:02.555Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "activityTaskCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJlcnJvciI6bnVsbCwibmFtZSI6ImEubXQ5NDAiLCJvdXRjb21lIjoibG9hZGVkIiwic2hhMjU2Ijoic2hhLWEubXQ5NDAiLCJzdGF0ZW1lbnRfaWQiOiJiZGU2OWQ2ZC03ZjM2LTRkODgtYTVkYy03YTVjZjZiMDcxODEifQ=="
+            }
+          ]
+        },
+        "scheduledEventId": "11",
+        "startedEventId": "12",
+        "identity": "13388@SAHAD-PC"
+      }
+    },
+    {
+      "eventId": "14",
+      "eventTime": "2026-11-19T20:22:02.555Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "wf"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "15",
+      "eventTime": "2026-11-19T20:22:02.555Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "14",
+        "identity": "13388@SAHAD-PC",
+        "historySizeBytes": "1907"
+      }
+    },
+    {
+      "eventId": "16",
+      "eventTime": "2026-11-19T20:22:02.561Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "14",
+        "identity": "13388@SAHAD-PC",
+        "binaryChecksum": "7bcee4d8fb32443312ba9a0611f42da6",
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "17",
+      "eventTime": "2026-11-19T20:22:02.561Z",
+      "eventType": "EVENT_TYPE_START_CHILD_WORKFLOW_EXECUTION_INITIATED",
+      "startChildWorkflowExecutionInitiatedEventAttributes": {
+        "namespace": "default",
+        "workflowId": "7d3c0c7e-0000-4000-8000-000000000001:bank:sha-a.mt940",
+        "workflowType": {
+          "name": "BankStatementIngest"
+        },
+        "taskQueue": {
+          "name": "wf",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJzdGF0ZW1lbnRfaWQiOiJiZGU2OWQ2ZC03ZjM2LTRkODgtYTVkYy03YTVjZjZiMDcxODEiLCJ0ZW5hbnRfaWQiOiI3ZDNjMGM3ZS0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEifQ=="
+            }
+          ]
+        },
+        "workflowExecutionTimeout": "0s",
+        "workflowRunTimeout": "0s",
+        "workflowTaskTimeout": "10s",
+        "parentClosePolicy": "PARENT_CLOSE_POLICY_ABANDON",
+        "workflowTaskCompletedEventId": "15",
+        "workflowIdReusePolicy": "WORKFLOW_ID_REUSE_POLICY_ALLOW_DUPLICATE",
+        "header": {},
+        "memo": {},
+        "priority": {}
+      }
+    },
+    {
+      "eventId": "18",
+      "eventTime": "2026-11-19T20:22:02.566Z",
+      "eventType": "EVENT_TYPE_CHILD_WORKFLOW_EXECUTION_STARTED",
+      "childWorkflowExecutionStartedEventAttributes": {
+        "namespace": "default",
+        "initiatedEventId": "17",
+        "workflowExecution": {
+          "workflowId": "7d3c0c7e-0000-4000-8000-000000000001:bank:sha-a.mt940",
+          "runId": "f9acaa57-cb90-4fcc-9815-6895ec1af514"
+        },
+        "workflowType": {
+          "name": "BankStatementIngest"
+        }
+      }
+    },
+    {
+      "eventId": "19",
+      "eventTime": "2026-11-19T20:22:02.566Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "wf"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "20",
+      "eventTime": "2026-11-19T20:22:02.566Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "19",
+        "identity": "13388@SAHAD-PC",
+        "historySizeBytes": "2484"
+      }
+    },
+    {
+      "eventId": "21",
+      "eventTime": "2026-11-19T20:22:02.581Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "19",
+        "identity": "13388@SAHAD-PC",
+        "binaryChecksum": "7bcee4d8fb32443312ba9a0611f42da6",
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "22",
+      "eventTime": "2026-11-19T20:22:02.581Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "3",
+        "activityType": {
+          "name": "store_bank_file"
+        },
+        "taskQueue": {
+          "name": "io",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJuYW1lIjoiYi5tdDk0MCIsInNpemUiOjEwLCJ0ZW5hbnRfaWQiOiI3ZDNjMGM3ZS0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJ0ZW5hbnRfc2x1ZyI6InJpbWFsY3Jlc3QifQ=="
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "315360000s",
+        "scheduleToStartTimeout": "315360000s",
+        "startToCloseTimeout": "60s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "20",
+        "retryPolicy": {
+          "initialInterval": "2s",
+          "backoffCoefficient": 2.0,
+          "maximumInterval": "300s",
+          "maximumAttempts": 10,
+          "nonRetryableErrorTypes": [
+            "ValidationError",
+            "PermanentConnectorError",
+            "TenantSuspended",
+            "SyncError"
+          ]
+        },
+        "priority": {}
+      }
+    },
+    {
+      "eventId": "23",
+      "eventTime": "2026-11-19T20:22:02.581Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "22",
+        "identity": "13388@SAHAD-PC",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "24",
+      "eventTime": "2026-11-19T20:22:02.588Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "activityTaskCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJlcnJvciI6bnVsbCwibmFtZSI6ImIubXQ5NDAiLCJvdXRjb21lIjoiZHVwbGljYXRlIiwic2hhMjU2Ijoic2hhLWIubXQ5NDAiLCJzdGF0ZW1lbnRfaWQiOiIwZWY3ZjkxYy02NmEwLTQ4ZDUtYjU5OS1iMTBhMjEyMTA1OTYifQ=="
+            }
+          ]
+        },
+        "scheduledEventId": "22",
+        "startedEventId": "23",
+        "identity": "13388@SAHAD-PC"
+      }
+    },
+    {
+      "eventId": "25",
+      "eventTime": "2026-11-19T20:22:02.588Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "wf"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "26",
+      "eventTime": "2026-11-19T20:22:02.588Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "25",
+        "identity": "13388@SAHAD-PC",
+        "historySizeBytes": "3188"
+      }
+    },
+    {
+      "eventId": "27",
+      "eventTime": "2026-11-19T20:22:02.609Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "25",
+        "identity": "13388@SAHAD-PC",
+        "binaryChecksum": "7bcee4d8fb32443312ba9a0611f42da6",
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "28",
+      "eventTime": "2026-11-19T20:22:02.609Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "4",
+        "activityType": {
+          "name": "store_bank_file"
+        },
+        "taskQueue": {
+          "name": "io",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJuYW1lIjoiYy5jc3YiLCJzaXplIjoxMCwidGVuYW50X2lkIjoiN2QzYzBjN2UtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwidGVuYW50X3NsdWciOiJyaW1hbGNyZXN0In0="
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "315360000s",
+        "scheduleToStartTimeout": "315360000s",
+        "startToCloseTimeout": "60s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "26",
+        "retryPolicy": {
+          "initialInterval": "2s",
+          "backoffCoefficient": 2.0,
+          "maximumInterval": "300s",
+          "maximumAttempts": 10,
+          "nonRetryableErrorTypes": [
+            "ValidationError",
+            "PermanentConnectorError",
+            "TenantSuspended",
+            "SyncError"
+          ]
+        },
+        "priority": {}
+      }
+    },
+    {
+      "eventId": "29",
+      "eventTime": "2026-11-19T20:22:02.609Z",
+      "eventType": "EVENT_TYPE_CHILD_WORKFLOW_EXECUTION_COMPLETED",
+      "childWorkflowExecutionCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJhdXRvX2FwcGxpZWQiOjIsImZvbGxvd191cCI6W10sInJldmlldyI6MSwidW5tYXRjaGVkIjowfQ=="
+            }
+          ]
+        },
+        "namespace": "default",
+        "workflowExecution": {
+          "workflowId": "7d3c0c7e-0000-4000-8000-000000000001:bank:sha-a.mt940",
+          "runId": "f9acaa57-cb90-4fcc-9815-6895ec1af514"
+        },
+        "workflowType": {
+          "name": "BankStatementIngest"
+        },
+        "initiatedEventId": "17",
+        "startedEventId": "18"
+      }
+    },
+    {
+      "eventId": "30",
+      "eventTime": "2026-11-19T20:22:02.609Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "wf"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 2
+      }
+    },
+    {
+      "eventId": "31",
+      "eventTime": "2026-11-19T20:22:02.609Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "30",
+        "identity": "13388@SAHAD-PC",
+        "historySizeBytes": "3885"
+      }
+    },
+    {
+      "eventId": "32",
+      "eventTime": "2026-11-19T20:22:02.614Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "30",
+        "identity": "13388@SAHAD-PC",
+        "binaryChecksum": "7bcee4d8fb32443312ba9a0611f42da6",
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "33",
+      "eventTime": "2026-11-19T20:22:02.609Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "28",
+        "identity": "13388@SAHAD-PC",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "34",
+      "eventTime": "2026-11-19T20:22:02.614Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "activityTaskCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJlcnJvciI6ImxpbmUgMzogbm90IGEgYmFuayBmaWxlIiwibmFtZSI6ImMuY3N2Iiwib3V0Y29tZSI6InJlamVjdGVkIiwic2hhMjU2IjpudWxsLCJzdGF0ZW1lbnRfaWQiOm51bGx9"
+            }
+          ]
+        },
+        "scheduledEventId": "28",
+        "startedEventId": "32",
+        "identity": "13388@SAHAD-PC"
+      }
+    },
+    {
+      "eventId": "35",
+      "eventTime": "2026-11-19T20:22:02.614Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "wf"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "36",
+      "eventTime": "2026-11-19T20:22:02.614Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "35",
+        "identity": "13388@SAHAD-PC",
+        "historySizeBytes": "4254"
+      }
+    },
+    {
+      "eventId": "37",
+      "eventTime": "2026-11-19T20:22:02.619Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "35",
+        "identity": "13388@SAHAD-PC",
+        "binaryChecksum": "7bcee4d8fb32443312ba9a0611f42da6",
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "38",
+      "eventTime": "2026-11-19T20:22:02.619Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED",
+      "workflowExecutionCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "W3siZXJyb3IiOm51bGwsIm5hbWUiOiJhLm10OTQwIiwib3V0Y29tZSI6ImxvYWRlZCIsInNoYTI1NiI6InNoYS1hLm10OTQwIiwic3RhdGVtZW50X2lkIjoiYmRlNjlkNmQtN2YzNi00ZDg4LWE1ZGMtN2E1Y2Y2YjA3MTgxIn0seyJlcnJvciI6bnVsbCwibmFtZSI6ImIubXQ5NDAiLCJvdXRjb21lIjoiZHVwbGljYXRlIiwic2hhMjU2Ijoic2hhLWIubXQ5NDAiLCJzdGF0ZW1lbnRfaWQiOiIwZWY3ZjkxYy02NmEwLTQ4ZDUtYjU5OS1iMTBhMjEyMTA1OTYifSx7ImVycm9yIjoibGluZSAzOiBub3QgYSBiYW5rIGZpbGUiLCJuYW1lIjoiYy5jc3YiLCJvdXRjb21lIjoicmVqZWN0ZWQiLCJzaGEyNTYiOm51bGwsInN0YXRlbWVudF9pZCI6bnVsbH1d"
+            }
+          ]
+        },
+        "workflowTaskCompletedEventId": "36"
+      }
+    }
+  ]
+}

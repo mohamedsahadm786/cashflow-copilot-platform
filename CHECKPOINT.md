@@ -22,11 +22,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | **2.3b events** on branch `feat/2.3b-events` (not merged). Agreed 19 Nov: poller 500 ms / 100 rows, 2 SECURITY DEFINER functions (`outbox_dispatch`, `event_deliveries_claim`), consumer retries 3 (2 s, 10 s → dead), lease 60 s; split 2.3b events / 2.3c schedules (ErpSync + BankStatementPoll, catch-up 10 min, jitter 60 s) |
-| **Last finished step** | 2.3b built and proven: `make events-proof` PROOF OK (1.2 s with no manual signal; bus killed + restarted: 3.5 s, one delivery + one inbox row per event). Integration 166, unit 605, migration 0008 down/up clean. Docs: BLUEPRINT §10.3 + §4.3, BUILD_LOG #025, exam 2.3b, INTERVIEW_PREP ×2, proof tracker, progress. Docker stopped |
-| **Next step** | **0. RAM check.** **1.** PR for `feat/2.3b-events` → green CI → merge (manually). **2.** Phase 2.3c: `ErpSync` workflow (an activity per batch of 50), `BankStatementPoll` (folder source `var/bank_drop/{slug}/`), schedules (15 / 10 min, overlap skip, catch-up 10 min, jitter 60 s), `make schedules`: values already agreed 19 Nov; build, prove (drop a file → matched with no click), PR |
+| **Current phase** | **2.3c schedules** on branch `feat/2.3c-schedules` (PR to open). 2.3a ✅ (#27), 2.3b ✅ (#28). One change from the agreed values: `ErpSync` is one heartbeating activity, not one per batch (reason in BLUEPRINT §9.3): the user is asked before merging |
+| **Last finished step** | 2.3c built and proven: `make intake-proof` PROOF OK (drop → loaded 6 s → auto-applied 1 s; ERP sync 2 s); stale-schedule pruning tested live. Integration 168, unit 620. Docs: BLUEPRINT §9.3, BUILD_LOG #026, exam 2.3c, INTERVIEW_PREP ×2, proof tracker, progress. Docker stopped. Temporal's volume keeps the demo's schedules (they fire only while Temporal + `make worker` run; `make schedules` after `make demo`) |
+| **Next step** | **0. RAM check.** **1.** User OK on the ErpSync change → merge the 2.3c PR (green CI). **2.** Phase 2.3 done → M2 next phase **2.4** (AI scoring of unclear bank lines: `ai_score` on the `llm` queue, eval-gated calibration): show plan + values first. **Later:** OpenAI recording once credit is added |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 20 Nov 2026 (2.3b proven; PR next; nothing running) |
+| **Last updated** | 20 Nov 2026 (2.3c proven; PR pending OK; nothing running) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).

@@ -36,6 +36,7 @@ from cashflow.workflows.bank import (
     line_workflow_id,
     statement_workflow_id,
 )
+from cashflow.workflows.intake import BankStatementPoll, ErpSync
 from cashflow.workflows.runner import TemporalMatcher
 from cashflow.workflows.types import (
     LineChanged,
@@ -271,7 +272,9 @@ async def test_the_saved_histories_still_replay() -> None:
     `workflow.patched(...)` instead of editing the old path."""
     files = sorted(HISTORIES.glob("*.json"))
     assert files, "no saved workflow histories"
-    replayer = Replayer(workflows=[BankStatementIngest, CashApplication])
+    replayer = Replayer(
+        workflows=[BankStatementIngest, CashApplication, BankStatementPoll, ErpSync]
+    )
     for f in files:
         history = WorkflowHistory.from_json(f.stem, f.read_text(encoding="utf-8"))
         await replayer.replay_workflow(history)
