@@ -23,7 +23,7 @@ from temporalio.workflow import ParentClosePolicy
 
 with workflow.unsafe.imports_passed_through():
     from cashflow.workflows import policies as p
-    from cashflow.workflows.activities import ErpActivities, PollActivities
+    from cashflow.workflows.activities import BankActivities, ErpActivities, PollActivities
     from cashflow.workflows.bank import BankStatementIngest, statement_workflow_id
     from cashflow.workflows.types import (
         ErpSyncRef,
@@ -31,6 +31,7 @@ with workflow.unsafe.imports_passed_through():
         PollRef,
         StatementRef,
         StoredFile,
+        TenantRef,
     )
 
 
@@ -72,7 +73,7 @@ class BankStatementPoll:
 class ErpSync:
     @workflow.run
     async def run(self, ref: ErpSyncRef) -> ErpSyncSummary:
-        return await workflow.execute_activity_method(
+        summary = await workflow.execute_activity_method(
             ErpActivities.erp_sync,
             ref,
             task_queue=p.IO_QUEUE,
@@ -80,3 +81,14 @@ class ErpSync:
             heartbeat_timeout=p.ERP_HEARTBEAT,
             retry_policy=p.CONNECTOR_RETRY,
         )
+        # 2.4a: new or changed invoices can decide payments that arrived before them.
+        new_invoices = summary.invoices_created + summary.invoices_updated
+        if new_invoices and workflow.patched("rematch-2.4a"):
+            await workflow.execute_activity_method(
+                BankActivities.rematch_unmatched,
+                TenantRef(ref.tenant_id),
+                task_queue=p.IO_QUEUE,
+                start_to_close_timeout=p.IO_TIMEOUT,
+                retry_policy=p.IO_RETRY,
+            )
+        return summary

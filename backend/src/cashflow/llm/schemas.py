@@ -26,3 +26,25 @@ class BankReferenceFacts(AiSchema):
     payer_name: str | None = Field(max_length=200)
     mentions_bank_charges: bool
     language: Literal["en", "ar", "mixed"]
+
+
+class MatchAllocation(AiSchema):
+    invoice_number: str = Field(max_length=40)
+    amount: str = Field(pattern=r"^\d{1,13}\.\d{2}$")  # exact money as text, never a float
+
+
+class MatchVerdict(AiSchema):
+    """Which invoices one ambiguous payment pays (prompt `match_ambiguous`, task `reason`).
+
+    Not quarantined: it never sees the raw bank reference, only the facts the quarantined
+    `bank_reference` extractor returned and the tenant's own candidate invoices (ADR-008).
+    Code checks every answer (`matching/ai.py`): each invoice must be a candidate, each
+    amount at most its open amount, the total at most the payment. No allocations = "I can't
+    tell", which is a valid, often correct, answer.
+    """
+
+    schema_version: ClassVar[int] = 1
+
+    allocations: list[MatchAllocation] = Field(max_length=10)
+    confidence: float = Field(ge=0.0, le=1.0)
+    reason: str = Field(max_length=400)

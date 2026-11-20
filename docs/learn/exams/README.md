@@ -19,5 +19,6 @@
 | [2.3](2.3_TEMPORAL.md) | The bank workflows: ingest + per-line wait, signals, reminders, activities safe to run twice | `backend/src/cashflow/workflows/bank.py`, `activities.py` | ⬜ not taken | — |
 | [2.3b](2.3b_EVENT_BUS.md) | The event bus: SKIP LOCKED fan-out, claim + lease, inbox, retries, the signaller | migration `0008_event_deliveries.py`, `backend/src/cashflow/events/bus.py`, `signaller.py` | ⬜ not taken | — |
 | [2.3c](2.3c_SCHEDULES.md) | Schedules (skip, catch-up, jitter, reconcile), the bank poll, the heartbeating ERP sync | `backend/src/cashflow/workflows/intake.py`, `schedules.py` | ⬜ not taken | — |
+| [2.4a](2.4a_AI_MATCH.md) | The AI step: quarantine boundary, candidates, the code check, review-only | `backend/src/cashflow/matching/ai.py`, `service.py` (`ai_match_line`) | ⬜ not taken | — |
 
 Grades: ✅ same decision (or equally right) · ⚠️ works but weaker · ❌ a real bug. Each graded exam adds its ❌ items, with the fix, to the bottom of its exam file.

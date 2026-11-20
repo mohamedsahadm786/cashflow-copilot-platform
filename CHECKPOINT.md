@@ -22,11 +22,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | **2.3 ✅ complete incl. 2.3d** (2.3a #27, 2.3b #28, 2.3c #29, 2.3d #30 merged 20 Nov). Next: **2.4** AI for ambiguous references (calibrated) |
-| **Last finished step** | 2.3d built and proven: real Odoo got the payment once, even with our inbox emptied (`make test-odoo` 11 passed); integration 169, unit 620. Docs: BLUEPRINT §10.5, BUILD_PLAN row 2.3d, BUILD_LOG #027, exam 2.3b Part 5, INTERVIEW_PREP, proof tracker, progress. Docker stopped |
-| **Next step** | **0. RAM check.** **1.** Phase 2.4: show the plan + values (prompt, candidates, calibration method, threshold, eval set) with references, get the OK, build. **2.4 also includes re-matching `unmatched` lines after an ERP sync** (user, 20 Nov). Planned later: **3.7b** tenant settings tab with optional dual approval above a tenant-chosen amount. **After M2 (before M3): the learning pass** (memory `project-learning-pass-after-m2`). **Later:** OpenAI recording once credit is added |
+| **Current phase** | **2.4a AI step + re-matching** on branch `feat/2.4a-ai-match` (not merged). Agreed 20 Nov: AI review-only until 2.4b calibration; two calls (quarantined `bank_reference` extract → `match_ambiguous` on checked facts only); `worker-agents` on the `llm` queue (4 at once); eval cap $10; 2.4b = ~300 synthetic lines, isotonic calibration, lower-95% precision ≥ 0.99 or stay review-only |
+| **Last finished step** | 2.4a built and proven: AI eval recorded ($0.029) → 3 found, 5 honest no, 1 missed, 1 wrong (the trap, at 0.85 like a correct answer); replayed free in CI. Unit 636, integration 172. Docs: BLUEPRINT 8.3 + 13.4, BUILD_LOG #028, exam 2.4a, INTERVIEW_PREP ×2, proof tracker, progress |
+| **Next step** | **0. RAM check.** **1.** PR for `feat/2.4a-ai-match` → green CI → merge. **2.** Phase 2.4b: synthetic ~300-line eval generator (from master_data), isotonic calibration (60/40), reliability chart, lower-95% precision ≥ 0.99 or stay review-only; Haiku vs Sonnet measured; recording needs the user's OK (cap $10). **After M2: the learning pass** |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 20 Nov 2026 (2.3d merged; nothing running) |
+| **Last updated** | 20 Nov 2026 (2.4a proven; PR next; nothing running) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).

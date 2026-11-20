@@ -27,6 +27,7 @@ from cashflow.workflows.types import (
     FileRef,
     PollRef,
     StoredFile,
+    TenantRef,
 )
 from tests.unit.test_workflows_bank import TENANT, FakeBank
 
@@ -36,10 +37,12 @@ HISTORIES = Path(__file__).resolve().parents[1] / "fixtures" / "workflow_histori
 class FakeIntake:
     """`list_bank_files`, `store_bank_file`, `erp_sync` by their real names."""
 
-    def __init__(self) -> None:
+    def __init__(self, changed: int = 100) -> None:
         self.files = {"a.mt940": "loaded", "b.mt940": "duplicate", "c.csv": "rejected"}
         self.stored: list[str] = []
         self.syncs = 0
+        self.changed = changed
+        self.rematches = 0
 
     @activity.defn(name="list_bank_files")
     async def list_bank_files(self, ref: PollRef) -> list[FileRef]:
@@ -56,10 +59,20 @@ class FakeIntake:
     @activity.defn(name="erp_sync")
     async def erp_sync(self, ref: ErpSyncRef) -> ErpSyncSummary:
         self.syncs += 1
-        return ErpSyncSummary(10, 0, 100, 0, 110)
+        return ErpSyncSummary(10, 0, self.changed, 0, 10 + self.changed)
+
+    @activity.defn(name="rematch_unmatched")
+    async def rematch_unmatched(self, ref: TenantRef) -> int:
+        self.rematches += 1
+        return 1
 
     def all(self) -> list[Callable[..., Any]]:
-        return [self.list_bank_files, self.store_bank_file, self.erp_sync]
+        return [
+            self.list_bank_files,
+            self.store_bank_file,
+            self.erp_sync,
+            self.rematch_unmatched,
+        ]
 
 
 @pytest.fixture
@@ -71,6 +84,8 @@ async def env() -> AsyncIterator[WorkflowEnvironment]:
 @asynccontextmanager
 async def workers(env: WorkflowEnvironment, intake: FakeIntake) -> AsyncIterator[None]:
     bank = FakeBank({}, follow_up=[])
+    # FakeBank also has rematch_unmatched: register only the intake's one.
+    bank_acts = [a for a in bank.all() if a.__name__ != "rematch_unmatched"]
     async with AsyncExitStack() as stack:
         await stack.enter_async_context(
             Worker(
@@ -80,7 +95,7 @@ async def workers(env: WorkflowEnvironment, intake: FakeIntake) -> AsyncIterator
             )
         )
         await stack.enter_async_context(
-            Worker(env.client, task_queue=p.IO_QUEUE, activities=[*intake.all(), *bank.all()])
+            Worker(env.client, task_queue=p.IO_QUEUE, activities=[*intake.all(), *bank_acts])
         )
         yield
 
@@ -130,6 +145,19 @@ async def test_erp_sync_runs_one_sync_and_returns_its_summary(env: WorkflowEnvir
         )
     assert summary == ErpSyncSummary(10, 0, 100, 0, 110)
     assert intake.syncs == 1
+    assert intake.rematches == 1  # new invoices: unmatched payments get the rules again
+
+
+async def test_a_sync_that_changed_no_invoice_rematches_nothing(env: WorkflowEnvironment) -> None:
+    intake = FakeIntake(changed=0)
+    async with workers(env, intake):
+        await env.client.execute_workflow(
+            ErpSync.run,
+            ErpSyncRef(TENANT, str(uuid.uuid4())),
+            id=f"{TENANT}:erp-sync-quiet",
+            task_queue=p.WF_QUEUE,
+        )
+    assert intake.rematches == 0
 
 
 # ------------------------------------------------------------------ the schedules' values

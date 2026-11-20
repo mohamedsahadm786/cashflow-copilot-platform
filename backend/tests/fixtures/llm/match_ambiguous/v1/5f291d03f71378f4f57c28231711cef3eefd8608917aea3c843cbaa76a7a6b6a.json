@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0062\",\"amount\":\"186540.00\"}],\"confidence\":0.85,\"reason\":\"INV-2026-0062 (Sharjah Industrial Supplies) has an open amount of 186540.00, exactly the payment, and the payer name SHARJAH IND SUP matches the customer. The other candidate is a different customer with a different amount.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 229,
+      "output_tokens": 134
+    }
+  },
+  "format": 1,
+  "key": "5f291d03f71378f4f57c28231711cef3eefd8608917aea3c843cbaa76a7a6b6a",
+  "recorded_at": "2026-11-20T13:06:17.088464+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "186540.00",
+      "candidates": "- INV-2026-0062 | Sharjah Industrial Supplies | issued 2026-09-08 | due 2026-10-23 | open 186540.00 AED\n- INV-2026-0025 | Al Rahma Foodstuff LLC | issued 2026-10-30 | due 2026-11-29 | open 187899.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: SHARJAH IND SUP\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-27"
+    }
+  }
+}

@@ -8,4 +8,4 @@ are in `cashflow/llm/prompts.py`.
 - The `<!-- system -->` part has no variables, so providers can cache it.
 - The `<!-- user -->` part uses `$name` placeholders; `$$` is a literal `$`.
 
-The first real prompt arrives with phase 2.4 (`match_ambiguous`).
+Prompts: `bank_reference` (2.1b, quarantined extract), `match_ambiguous` (2.4a, decides on checked facts only).

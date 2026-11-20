@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The reference names no invoice and no payer, and no customer is recognised. The only candidate, INV-2026-0055, has 95340.00 open, which does not match the 95000.00 payment, so it cannot be decided.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 162,
+      "output_tokens": 92
+    }
+  },
+  "format": 1,
+  "key": "f60e21a871c8c59c84d4c4bb21ba6f3fed7b29b0ebb25d286a78ec5e3fe5adfd",
+  "recorded_at": "2026-11-20T13:06:24.798234+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "95000.00",
+      "candidates": "- INV-2026-0055 | Sharjah Industrial Supplies | issued 2026-11-03 | due 2026-12-18 | open 95340.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-05"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"DFM\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 64,
+      "output_tokens": 43
+    }
+  },
+  "format": 1,
+  "key": "ba5f08a2c42499f0a48a8f23df321fb85ca424f70e3a3f6d7c0a4b4f416a40ac",
+  "recorded_at": "2026-11-20T13:06:29.084090+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PYMT DFM"
+    }
+  }
+}

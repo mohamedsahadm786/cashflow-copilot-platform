@@ -1,0 +1,86 @@
+"""The `worker-agents` process (BLUEPRINT 9.1): polls only the `llm` task queue.
+
+    make agents        (= uv run python -m cashflow.workflows.agents_worker)
+
+A separate process from `worker-workflows` on purpose: model calls take seconds and are
+limited by the provider, database work takes milliseconds. Kept apart, a slow or rate-limited
+provider never holds up database work, and each fleet is sized on its own:
+`LLM_CONCURRENCY` (4) model calls at once here, whatever the `io` fleet does.
+
+The gateway is the only way to a model (CLAUDE.md): tiers, budgets, breakers, record/replay
+and `llm_usage` all apply. `LLM_MODE` decides replay (tests, CI), record or live.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import signal
+from contextlib import suppress
+
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+from cashflow.config import Settings, load_settings
+from cashflow.llm.gateway import build_gateway
+from cashflow.llm.providers.registry import providers_from_settings
+from cashflow.observability.logs import configure_logging
+from cashflow.workflows.activities import AiActivities
+from cashflow.workflows.policies import LLM_CONCURRENCY, LLM_QUEUE
+
+log = logging.getLogger(__name__)
+
+
+async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
+    engine = create_async_engine(
+        settings.database_url.get_secret_value(),
+        pool_size=LLM_CONCURRENCY,
+        max_overflow=2,  # the usage rows of the gateway share it
+        pool_pre_ping=True,
+        connect_args={"timeout": 5},
+    )
+    redis = Redis.from_url(settings.redis_url.get_secret_value())
+    providers = providers_from_settings(settings)
+    try:
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+        gateway = build_gateway(settings, sessions, redis, providers)
+        client = await Client.connect(
+            settings.temporal_address, namespace=settings.temporal_namespace
+        )
+        async with Worker(
+            client,
+            task_queue=LLM_QUEUE,
+            activities=AiActivities(sessions, gateway).all(),
+            max_concurrent_activities=LLM_CONCURRENCY,
+        ):
+            log.info("agents worker started", extra={"queue": LLM_QUEUE, "mode": settings.llm_mode})
+            await stop.wait()
+            log.info("agents worker stopping")
+    finally:
+        for p in providers.values():
+            await p.aclose()
+        await redis.aclose()
+        await engine.dispose()
+
+
+def main() -> None:
+    settings = load_settings()
+    configure_logging(settings.log_level, "worker-agents")
+    stop = asyncio.Event()
+
+    async def run() -> None:
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            # Windows has no add_signal_handler: Ctrl+C raises KeyboardInterrupt instead.
+            with suppress(NotImplementedError):
+                loop.add_signal_handler(sig, stop.set)
+        await run_agents(settings, stop)
+
+    with suppress(KeyboardInterrupt):
+        asyncio.run(run())
+
+
+if __name__ == "__main__":
+    main()

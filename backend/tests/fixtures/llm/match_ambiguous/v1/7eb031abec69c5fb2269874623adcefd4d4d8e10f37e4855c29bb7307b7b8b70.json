@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Invoice INV-2026-0087 open amount 134700.00 equals the payment, but no invoice is named and no payer is recognised; \\\"OASIS BLDG\\\" only resembles \\\"Oasis Building Materials\\\", so the payer is not confirmed.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 164,
+      "output_tokens": 107
+    }
+  },
+  "format": 1,
+  "key": "7eb031abec69c5fb2269874623adcefd4d4d8e10f37e4855c29bb7307b7b8b70",
+  "recorded_at": "2026-11-20T13:06:28.098527+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "134700.00",
+      "candidates": "- INV-2026-0087 | Oasis Building Materials | issued 2026-06-29 | due 2026-08-28 | open 134700.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: OASIS BLDG\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-06"
+    }
+  }
+}

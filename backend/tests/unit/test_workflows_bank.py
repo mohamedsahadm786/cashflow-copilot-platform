@@ -24,6 +24,7 @@ from typing import Any
 import pytest
 from temporalio import activity
 from temporalio.client import WorkflowExecutionStatus, WorkflowHandle, WorkflowHistory
+from temporalio.exceptions import ApplicationError
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Replayer, Worker
 
@@ -45,6 +46,7 @@ from cashflow.workflows.types import (
     MatchSummary,
     Reminder,
     StatementRef,
+    TenantRef,
 )
 
 TENANT = "7d3c0c7e-0000-4000-8000-000000000001"
@@ -82,8 +84,34 @@ class FakeBank:
         self.reminders.append(reminder.number)
         return True
 
+    @activity.defn(name="rematch_unmatched")
+    async def rematch_unmatched(self, ref: TenantRef) -> int:
+        return 0
+
     def all(self) -> list[Callable[..., Any]]:
-        return [self.match_statement, self.line_state, self.match_line, self.remind_review]
+        return [
+            self.match_statement,
+            self.line_state,
+            self.match_line,
+            self.remind_review,
+            self.rematch_unmatched,
+        ]
+
+
+class FakeAi:
+    """The `llm` queue's `ai_suggest`: turns an unmatched line into `review` (a proposal for
+    a person), or fails like an outage that outlasts the retries."""
+
+    def __init__(self, bank: FakeBank, fail: bool = False) -> None:
+        self.bank, self.fail, self.calls = bank, fail, 0
+
+    @activity.defn(name="ai_suggest")
+    async def ai_suggest(self, ref: LineRef) -> LineState:
+        self.calls += 1
+        if self.fail:
+            raise ApplicationError("provider unavailable", non_retryable=True)
+        self.bank.statuses[ref.bank_line_id] = "review"
+        return LineState("review", False)
 
 
 @pytest.fixture
@@ -94,7 +122,7 @@ async def env() -> AsyncIterator[WorkflowEnvironment]:
 
 @asynccontextmanager
 async def workers(
-    env: WorkflowEnvironment, fake: FakeBank, *, cache: bool = True
+    env: WorkflowEnvironment, fake: FakeBank, *, cache: bool = True, ai: FakeAi | None = None
 ) -> AsyncIterator[None]:
     """The two queues of `make worker`: `wf` (workflow code) and `io` (the fakes).
     `cache=False`: the worker keeps no workflow in memory, so every step is rebuilt from the
@@ -110,6 +138,9 @@ async def workers(
         )
         await stack.enter_async_context(
             Worker(env.client, task_queue=p.IO_QUEUE, activities=fake.all())
+        )
+        await stack.enter_async_context(
+            Worker(env.client, task_queue=p.LLM_QUEUE, activities=[(ai or FakeAi(fake)).ai_suggest])
         )
         yield
 
@@ -226,6 +257,31 @@ async def test_a_line_left_new_gets_the_rules_again(env: WorkflowEnvironment) ->
         handle = await start_line(env, "L3")
         await waiting(handle)
     assert fake.calls == ["line_state:L3", "match_line:L3"]
+
+
+async def test_an_unmatched_line_gets_the_ai_step_once_on_the_llm_queue(
+    env: WorkflowEnvironment,
+) -> None:
+    fake = FakeBank({"L6": "unmatched"})
+    ai = FakeAi(fake)
+    async with workers(env, fake, ai=ai):
+        handle = await start_line(env, "L6")
+        await waiting(handle)  # now "review": a proposal waits for a person
+    assert ai.calls == 1
+
+
+async def test_when_the_ai_step_fails_the_line_still_waits_for_a_person(
+    env: WorkflowEnvironment,
+) -> None:
+    fake = FakeBank({"L7": "unmatched"})
+    ai = FakeAi(fake, fail=True)
+    async with workers(env, fake, ai=ai):
+        handle = await start_line(env, "L7")
+        await waiting(handle, "unmatched")
+        fake.statuses["L7"] = "applied"  # a person matched it by hand
+        await handle.signal(CashApplication.line_changed, LineChanged("ev-manual"))
+        assert await handle.result() == "applied"
+    assert ai.calls == 1
 
 
 async def test_reminders_after_3_days_then_daily(env: WorkflowEnvironment) -> None:

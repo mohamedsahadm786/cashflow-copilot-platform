@@ -34,7 +34,14 @@ from cashflow.connectors.bank.folder import FolderBankSource, RemoteFile
 from cashflow.db.enums import ActorType, BankLineStatus, Direction
 from cashflow.db.models.cash import BankLine, BankStatement
 from cashflow.db.models.ledger import AuditLog
-from cashflow.matching.service import match_bank_line, match_new_lines
+from cashflow.llm.gateway import LlmGateway
+from cashflow.llm.types import LlmError, ProviderError, ProviderUnavailable
+from cashflow.matching.service import (
+    ai_match_line,
+    match_bank_line,
+    match_new_lines,
+    rematch_unmatched,
+)
 from cashflow.security.envelope import Kms
 from cashflow.storage.objects import ObjectStore
 from cashflow.sync.connections import open_erp_connector
@@ -51,6 +58,7 @@ from cashflow.workflows.types import (
     Reminder,
     StatementRef,
     StoredFile,
+    TenantRef,
 )
 
 FINAL = frozenset({BankLineStatus.APPLIED, BankLineStatus.AUTO_APPLIED, BankLineStatus.IGNORED})
@@ -155,8 +163,19 @@ class BankActivities:
             )
         return True
 
+    @activity.defn(name="rematch_unmatched")
+    async def rematch_unmatched(self, ref: TenantRef) -> int:
+        """The rules again over the tenant's unmatched lines; how many got a proposal."""
+        return len(await rematch_unmatched(self._sessions, uuid.UUID(ref.tenant_id)))
+
     def all(self) -> list[Callable[..., Any]]:
-        return [self.match_statement, self.line_state, self.match_line, self.remind_review]
+        return [
+            self.match_statement,
+            self.line_state,
+            self.match_line,
+            self.remind_review,
+            self.rematch_unmatched,
+        ]
 
 
 POLL_LIMIT = 100  # files per poll run; more wait for the next run (keeps the history small)
@@ -241,3 +260,37 @@ class ErpActivities:
 
     def all(self) -> list[Callable[..., Any]]:
         return [self.erp_sync]
+
+
+class AiActivities:
+    """The `llm` queue (the `worker-agents` process): the AI step for unmatched lines."""
+
+    def __init__(self, sessionmaker: async_sessionmaker[AsyncSession], gateway: LlmGateway) -> None:
+        self._sessions, self._gateway = sessionmaker, gateway
+
+    @activity.defn(name="ai_suggest")
+    async def ai_suggest(self, ref: LineRef) -> LineState:
+        """Ask the model about one unmatched line; a usable answer becomes a proposal for a
+        person. A refusal of the gateway (budget spent, an answer that never fits the
+        schema) is no reason to retry: the line simply stays for a person. An outage
+        (`ProviderUnavailable`) is raised, so Temporal retries it."""
+        tenant_id, line_id = uuid.UUID(ref.tenant_id), uuid.UUID(ref.bank_line_id)
+        try:
+            outcome = await ai_match_line(
+                self._sessions, self._gateway, tenant_id, line_id, activity.info().workflow_id
+            )
+        except LlmError as exc:
+            if isinstance(exc, ProviderUnavailable) or (
+                isinstance(exc, ProviderError) and exc.retryable
+            ):
+                raise
+            activity.logger.warning("AI step skipped", extra={"why": type(exc).__name__})
+            async with tenant_transaction(self._sessions, tenant_id) as s:
+                status = await s.scalar(select(BankLine.status).where(BankLine.id == line_id))
+            if status is None:
+                raise _not_found("bank line") from exc
+            return _state(status)
+        return _state(outcome.status)
+
+    def all(self) -> list[Callable[..., Any]]:
+        return [self.ai_suggest]

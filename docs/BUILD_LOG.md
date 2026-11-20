@@ -1195,3 +1195,33 @@ unit             620 passed
 ```
 
 **Interview line:** "Every payment we apply is posted to the customer's ERP through the outbox, with our event id as the ERP reference. I emptied our own duplicate table on purpose and redelivered: the real Odoo still had exactly one payment."
+
+## #028 · Phase 2.4a · The AI step for ambiguous payments + re-matching · 20 Nov 2026
+
+**What happened:** `matching/ai.py`, prompt `match_ambiguous` v1, `MatchVerdict`, `ai_match_line` and `rematch_unmatched` (with a shared `_store_proposal` for rules, re-matching and AI), `AiActivities` + the `worker-agents` process (`make agents`), the CashApplication AI step and the ErpSync re-match behind `workflow.patched`, `llm/offline.py` (the gateway with in-memory stores, for evals), `evals/cash/run_ai.py`. Values agreed with the user before building; the recording was approved separately and cost $0.029.
+
+**Decisions → why:**
+1. **Two calls, not one.** CLAUDE.md: untrusted text only reaches the quarantined extractor. So the deciding prompt sees checked facts (pattern-valid invoice numbers, a plain-character payer name) and the tenant's own invoices, never the raw reference. Tested.
+2. **Review-only.** BLUEPRINT 8.3 says so until calibration; the eval showed why (below).
+3. **Candidates capped at 20, most telling first** (named, the payers', same amount, within 1%): a small prompt and a model that can only choose from the tenant's real open invoices.
+4. **The model never runs inside a database transaction.** Read in one, call the model, store in a second one after checking the line is still unmatched (a person may have matched it meanwhile).
+5. **AI failure never blocks a line:** budget, schema errors and missing fixtures skip the step; an outage is retried, then the line waits for a person.
+6. **Re-matching changes only lines the rules can now decide**, so a sync every 15 minutes doesn't recreate tasks.
+7. **Old workflows keep their path:** both new steps are behind `workflow.patched`; the saved histories still replay.
+
+**Problems → cause → fix:**
+1. **The eval read `.env` even in replay mode**, which CI doesn't have. Fix: settings (the API key) load only when recording.
+2. **Two heredoc scripts were rejected by the shell before running** (nothing written). Fix: put larger edit scripts in files.
+
+**Proof** (20 Nov 2026):
+```
+run_ai.py --mode record   10 hard lines: found 3 · honest_none 5 · missed 1 · wrong 1 (the planted double-payment trap)
+                          wrong answer stated at 0.85 = a correct answer's 0.85 → stated confidence can't gate auto-apply
+                          cost $0.028796; replay: same results, $0 (CI test)
+unit                      636 passed (28 new: candidates, quarantine boundary, the check, raw text never reaches the
+                          matcher, AI step once on the llm queue, AI failure → line waits, re-match on sync, replayed eval)
+integration               172 passed (3 new: AI answer → review even at 0.99; invented invoice rejected; payment before
+                          its invoice is auto-applied after the sync, task closed, no churn)
+```
+
+**Interview line:** "The model only decides on facts that code has already checked, picks only from the tenant's real open invoices, and a person approves its answer. On the hardest lines it found 3, honestly said 'can't tell' on 5, and its one mistake, a planted double payment, came at 0.85 confidence, the same as a correct answer. That's why the threshold is calibrated, not trusted."

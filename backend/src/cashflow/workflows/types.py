@@ -94,3 +94,8 @@ class ErpSyncSummary:
     invoices_created: int
     invoices_updated: int
     events: int
+
+
+@dataclass(frozen=True)
+class TenantRef:
+    tenant_id: str
