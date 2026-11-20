@@ -169,6 +169,7 @@ Last updated: 10 Nov 2026
 - 2.3b merged (PR #28). 2.3c built: folder bank source, `BankStatementPoll`, `ErpSync` (one heartbeating activity: changed from "one per batch", reason in BLUEPRINT 9.3), schedules with skip / 10-min catch-up / 60-s jitter and pruning of stale ones. Integration 168, unit 620, `make intake-proof` PROOF OK (6 s load, 1 s match, ERP sync 2 s).
 - 2.3c merged (PR #29; the user OK'd the ErpSync change). Gap found: payment write-back to the ERP had no phase → **2.3d** `erp-writer` built: real Odoo got one payment even with our inbox emptied. The user's plan: after M2, a full learning pass before M3 (memory note).
 - 2.4a built (the user's OK on values and on the $0.03 recording): AI step for unmatched lines (quarantined extract → `match_ambiguous` on checked facts), review-only; re-matching after ERP sync; `worker-agents`. Eval: 3 found / 5 honest no / 1 missed / 1 wrong (the trap, at 0.85 like a right answer). Unit 636, integration 172.
+- 2.4a merged (PR #32). Session wind-up 20 Nov: next chat starts at 2.4b (calibration), then 2.5–2.8, then the learning pass before M3.
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
