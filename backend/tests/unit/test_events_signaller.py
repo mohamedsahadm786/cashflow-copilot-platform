@@ -69,5 +69,5 @@ async def test_other_events_are_ignored() -> None:
 
 
 def test_routes_list_each_consumer_under_its_event_types() -> None:
-    assert routes() == {"ar.payment.applied": ["signaller"]}
+    assert routes() == {"ar.payment.applied": ["erp-writer", "signaller"]}
     assert all(name == name.lower() for name in CONSUMERS)

@@ -27,10 +27,12 @@ from contextlib import suppress
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from temporalio.client import Client
 
-from cashflow.config import EventsBackend, Settings, load_settings
+from cashflow.config import AppEnv, EventsBackend, Settings, load_settings
 from cashflow.events.bus import CLAIM_BATCH, CONSUMERS, DISPATCH_BATCH, consume_once, dispatch_once
+from cashflow.events.erp_writer import ErpWriter, connection_opener
 from cashflow.events.signaller import Signaller
 from cashflow.observability.logs import configure_logging
+from cashflow.security.envelope import kms_from_settings
 
 log = logging.getLogger(__name__)
 
@@ -64,6 +66,15 @@ async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyn
         tasks = []
         if poller:
             tasks.append(loop("poller", lambda: dispatch_once(sessions), DISPATCH_BATCH, stop))
+        if "erp-writer" in consumers:
+            writer = ErpWriter(
+                connection_opener(
+                    kms_from_settings(settings), allow_fake=settings.app_env is not AppEnv.PROD
+                )
+            )
+            tasks.append(
+                loop("erp-writer", lambda: consume_once(sessions, writer), CLAIM_BATCH, stop)
+            )
         if "signaller" in consumers:
             client = await Client.connect(
                 settings.temporal_address, namespace=settings.temporal_namespace

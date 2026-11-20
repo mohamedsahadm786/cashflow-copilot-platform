@@ -105,7 +105,7 @@ async def test_the_poller_routes_each_event_to_its_consumers_once(bus: Bus) -> N
     await bus.drain()
     deliveries = await bus.rows("SELECT consumer, event_id, status FROM event_deliveries")
     assert sorted((d.consumer, d.event_id, d.status) for d in deliveries) == sorted(
-        ("signaller", e, "pending") for e in wanted
+        (c, e, "pending") for e in wanted for c in ("erp-writer", "signaller")
     )
     undispatched = await bus.rows("SELECT id FROM outbox WHERE dispatched_at IS NULL")
     assert undispatched == []
@@ -115,7 +115,7 @@ async def test_the_poller_routes_each_event_to_its_consumers_once(bus: Bus) -> N
 async def test_two_pollers_at_the_same_moment_never_deliver_twice(bus: Bus) -> None:
     events = await bus.emit("ar.payment.applied", 150)
     await asyncio.gather(*(bus.drain() for _ in range(2)))
-    rows = await bus.rows("SELECT event_id FROM event_deliveries")
+    rows = await bus.rows("SELECT event_id FROM event_deliveries WHERE consumer = 'signaller'")
     assert sorted(r.event_id for r in rows) == sorted(events)  # each exactly once
 
 
@@ -129,7 +129,9 @@ async def test_a_delivery_is_handled_once_and_a_redelivery_is_skipped(bus: Bus) 
     assert await consume_once(bus.sessions, handler) >= 1
     assert handler.calls.count(event) == 1
     [row] = await bus.rows(
-        "SELECT status, attempts FROM event_deliveries WHERE event_id = :e", e=event
+        "SELECT status, attempts FROM event_deliveries"
+        " WHERE event_id = :e AND consumer = 'signaller'",
+        e=event,
     )
     assert (row.status, row.attempts) == ("done", 1)
     # The same event delivered again (e.g. a replayed outbox): the inbox stops the work.
@@ -147,7 +149,7 @@ async def test_a_failing_handler_is_retried_after_2_s_and_10_s_then_dead(bus: Bu
     query = (
         "SELECT status, attempts, last_error,"
         " round(extract(epoch FROM next_attempt_at - now())) AS wait_s"
-        " FROM event_deliveries WHERE event_id = :e"
+        " FROM event_deliveries WHERE event_id = :e AND consumer = 'signaller'"
     )
     waits = []
     for _ in range(3):
@@ -180,7 +182,9 @@ async def test_a_consumer_that_dies_holding_a_delivery_loses_nothing(bus: Bus) -
     await consume_once(bus.sessions, handler)
     assert handler.calls.count(event) == 1
     [row] = await bus.rows(
-        "SELECT status, attempts FROM event_deliveries WHERE event_id = :e", e=event
+        "SELECT status, attempts FROM event_deliveries"
+        " WHERE event_id = :e AND consumer = 'signaller'",
+        e=event,
     )
     assert (row.status, row.attempts) == ("done", 2)
 

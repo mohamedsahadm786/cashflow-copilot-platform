@@ -594,6 +594,12 @@ Payloads are **"fat"** (they carry what consumers need, so consumers rarely quer
 | `audit` | `audit.event` | Copies to the long-term audit store (S3) | object key = event_id |
 | `analytics` | all `ar.*` | Appends to Iceberg (milestone 7) | Iceberg upsert on event_id |
 
+**As built in 2.3d** (`events/erp_writer.py`; added to the plan 20 Nov 2026: the payment write-back had no phase):
+- `erp-writer` takes every `ar.payment.applied` (rules and approvals alike) → `register_payment(invoice erp id, amount, the bank line's value date, memo = the bank reference cut to 200 characters, ref = event_id)` on the tenant's ERP connection (v1: its oldest connection not disabled; none → nothing to write).
+- **Safe to repeat twice over:** our inbox skips a redelivered event, and the connector looks the payment up by its ref before creating one, so even with the inbox emptied the real Odoo kept one payment (tested).
+- **The ERP refuses** (`PermanentConnectorError`: the invoice was paid, credited or cancelled there, or the amount is more than it owes) → the delivery is done and a `manual_action` task goes to a controller: our books and the ERP disagree, a person decides. **The ERP is down** (`TransientConnectorError`) → retried 2 s, 10 s, then `dead`.
+- Audit: `erp.payment_registered` (with the ERP's payment id and `created`) or `erp.payment_refused` (with the task).
+
 **Every consumer's handler:**
 ```
 begin transaction

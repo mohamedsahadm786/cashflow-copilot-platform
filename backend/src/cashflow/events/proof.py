@@ -10,7 +10,7 @@
    in the outbox, nothing is lost.
 4. Start a new event bus: it picks up the waiting events and line 2's workflow ends too.
 5. Check: every `ar.payment.applied` of the two proposals has exactly one `done` delivery
-   and one inbox row (nothing doubled).
+   and one inbox row **per consumer** (signaller, erp-writer): nothing doubled.
 
 It changes the demo data (two lines approved and applied); `make demo` resets it.
 """
@@ -136,8 +136,9 @@ async def main() -> None:
             rows = (
                 await s.execute(
                     text(
-                        "SELECT o.id, d.status, d.attempts,"
-                        " (SELECT count(*) FROM inbox i WHERE i.event_id = o.id) AS inbox"
+                        "SELECT o.id, d.consumer, d.status, d.attempts,"
+                        " (SELECT count(*) FROM inbox i"
+                        "  WHERE i.event_id = o.id AND i.consumer = d.consumer) AS inbox"
                         " FROM outbox o JOIN event_deliveries d ON d.event_id = o.id"
                         " WHERE o.event_type = 'ar.payment.applied'"
                         " AND o.payload->>'proposal_id' IN (:p1, :p2)"

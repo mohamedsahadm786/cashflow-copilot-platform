@@ -1170,3 +1170,28 @@ unit                620 passed (15 new: folder source incl. path escapes, poll +
 ```
 
 **Interview line:** "Every tenant has its own schedules with skip, a short catch-up window and jitter. I dropped a statement in a tenant's folder and six seconds later it was loaded, matched and the invoice marked paid, with nobody clicking anything."
+
+## #027 · Phase 2.3d · Payment write-back to the ERP (`erp-writer`) · 20 Nov 2026
+
+**What happened:** while explaining the three data flows to the user (Doubt-style answer, 20 Nov), the write-back of payments to the ERP turned out to have no phase in BUILD_PLAN (3.7 covers credit notes only). Added as 2.3d with the user's OK and built: `events/erp_writer.py`, registered in `CONSUMERS`, run by `make events`.
+
+**Decisions → why:**
+1. **One road for every payment:** rules and approvals both write `ar.payment.applied`, so one consumer covers both.
+2. **Two independent duplicate guards:** our inbox, and the ERP ref (= event id) looked up before creating. Either alone would do; both together survive a lost inbox row or a retry after a commit failure.
+3. **A permanent refusal is a task, not a retry:** if the ERP already shows the invoice paid, retrying can't help; a controller decides which side is right.
+4. **v1 picks the tenant's oldest ERP connection.** Invoices don't record which connection they came from yet; a second ERP per tenant would need that column.
+
+**Problems → cause → fix:**
+1. **A redelivery test that tested nothing.** Setting a delivery back to `pending` didn't make it due: the claim had leased it for 60 s. The real-Odoo test caught it (the audit showed one write, not two); the fake-ERP test had passed silently. Fix: the tests also set `next_attempt_at = now()` and now assert the delivery was really claimed again (attempts 3).
+2. **Two bus tests assumed one consumer per event.** With `erp-writer` added, each payment event has two deliveries; the tests now scope to the signaller.
+
+**Proof** (20 Nov 2026):
+```
+make test-odoo   11 passed: AED 1.00 recorded on a real Odoo invoice (ref = event id); delivered again with our inbox
+                 emptied → Odoo's ref check → still one payment; audit created true, then false
+integration      169 passed (new: ERP down → every delivery pending attempt 1; back up, one invoice paid in the ERP meanwhile
+                 → one manual_action task, the rest registered; delivered again → done, attempts 3, nothing doubled)
+unit             620 passed
+```
+
+**Interview line:** "Every payment we apply is posted to the customer's ERP through the outbox, with our event id as the ERP reference. I emptied our own duplicate table on purpose and redelivered: the real Odoo still had exactly one payment."
