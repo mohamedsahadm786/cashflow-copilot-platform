@@ -370,6 +370,8 @@ requested ─▶ created_in_erp ─▶ e_invoice_submitted ─▶ accepted
 1. Limits are **per tenant, per role, per action type** (§5.1).
 2. **Maker–checker:** when two signatures are needed, the final approver must be a different person from the first. The AI/system is the "maker" for its own suggestions, so a single human approval under the limit is a valid check.
 3. Above the highest limit (e.g. a payment over AED 250,000), nobody approves in our app. The item becomes an `ar_tasks` row of kind `manual_action` (handled in Odoo by their own process).
+
+**Today one approval is enough when it is within the approver's limit** (a controller may approve a large payment directly, without an analyst's step 1; a limit is a ceiling, not a floor). **Planned (phase 3.7b, the user's decision 20 Nov 2026): optional dual approval, per tenant.** In a settings tab, the tenant's admin sets an amount (empty = off); above it, the first approval is always step 1 (`awaiting_controller`, even from a controller) and a **different** person with a high enough limit must finish it. Some companies require two signatures on large payments ("four eyes"); others don't, so it is the company's choice, not ours.
 4. Rules are enforced **in the API**. The UI hiding a button is only a convenience.
 
 **The algorithm (`auth/approvals.py`, one transaction):**
