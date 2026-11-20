@@ -22,11 +22,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | **2.3d erp-writer** on branch `feat/2.3d-erp-writer` (PR to open). 2.3a–c ✅ (#27–#29). Next: 2.4 (AI for ambiguous lines) |
+| **Current phase** | **2.3 ✅ complete incl. 2.3d** (2.3a #27, 2.3b #28, 2.3c #29, 2.3d #30 merged 20 Nov). Next: **2.4** AI for ambiguous references (calibrated) |
 | **Last finished step** | 2.3d built and proven: real Odoo got the payment once, even with our inbox emptied (`make test-odoo` 11 passed); integration 169, unit 620. Docs: BLUEPRINT §10.5, BUILD_PLAN row 2.3d, BUILD_LOG #027, exam 2.3b Part 5, INTERVIEW_PREP, proof tracker, progress. Docker stopped |
-| **Next step** | **0. RAM check.** **1.** PR for `feat/2.3d-erp-writer` → green CI → merge. **2.** Phase 2.4 (AI for ambiguous references, calibrated): plan + values first. **After M2 (before M3): the learning pass** (memory `project-learning-pass-after-m2`). **Later:** OpenAI recording once credit is added |
+| **Next step** | **0. RAM check.** **1.** Phase 2.4: show the plan + values (prompt, candidates, calibration method, threshold, eval set) with references, get the OK, build. **2.4 also includes re-matching `unmatched` lines after an ERP sync** (user, 20 Nov). Planned later: **3.7b** tenant settings tab with optional dual approval above a tenant-chosen amount. **After M2 (before M3): the learning pass** (memory `project-learning-pass-after-m2`). **Later:** OpenAI recording once credit is added |
 | **Waiting on** | The user: see the 📌 PINNED list above |
-| **Last updated** | 20 Nov 2026 (2.3d proven; nothing running) |
+| **Last updated** | 20 Nov 2026 (2.3d merged; nothing running) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).

@@ -48,7 +48,7 @@ Phases are units of work, not weeks. Progress is tracked in `progress.md`.
 | 2.2 | Circuit breakers and fallback within the tier; per-tenant daily caps | Simulated outage test | Resilience patterns |
 | 2.3 | Temporal: worker processes, `BankStatementIngest` and `CashApplication` workflows, approval as a Temporal signal | Kill the worker mid-run; the workflow resumes | Durable execution, signals, timers |
 | 2.3d | **Payment write-back to the ERP** (`erp-writer` consumer: `ar.payment.applied` → `register_payment`, ref = event id; a refusal → a controller task) | A real Odoo invoice gets the payment once, even when delivered twice | At-least-once + idempotent writes |
-| 2.4 | Cash matching v2: LLM for ambiguous references (remittance emails, fuzzy names), calibrated confidence | Eval: higher recall with precision ≥ 0.99 at auto-apply | Calibration, thresholds |
+| 2.4 | Cash matching v2: LLM for ambiguous references (remittance emails, fuzzy names), calibrated confidence. **Plus re-matching** (user, 20 Nov 2026): after an `ErpSync` brings new or changed invoices, the rules run again over the tenant's `unmatched` lines (a payment that arrived before its invoice was synced) | Eval: higher recall with precision ≥ 0.99 at auto-apply; a line unmatched before the sync is matched after it | Calibration, thresholds |
 | 2.5 | OpenTelemetry (GenAI semconv) + Langfuse traces for every LLM call | Trace screenshot: request → workflow → LLM | Tracing |
 | 2.6 | **Eval harness + CI gate:** golden-set format, runner, report (quality, cost, latency); a PR that regresses fails | Failing PR screenshot | Eval design |
 | 2.7 | OIDC SSO login (Entra ID, Google) | Login works with a test tenant | OIDC flows |
@@ -64,6 +64,7 @@ Phases are units of work, not weeks. Progress is tracked in `progress.md`.
 | 3.5 | PageIndex trees for 10 MSAs + 3 policies, stored in Postgres | "TechMart damage window" returns §7.3 | Vectorless retrieval |
 | 3.6 | Dispute agent (LangGraph inside a Temporal activity): tools = invoice/e-invoice status, clause lookup, similar cases, parent exposure (recursive CTE); output = recommendation with citations | `evals/disputes` baseline | Agent design, tool schemas |
 | 3.7 | Approval flow: analyst/controller limits; on approve, credit note + ERP write-back + reply draft | End-to-end test | Sagas, compensation |
+| 3.7b | **Tenant settings tab** (tenant_admin): approval limits per role (the 1.4b API, now with a screen) and the optional **dual approval** rule: above an amount the tenant picks, two different people must approve, whatever the first one's limit (user, 20 Nov 2026) | A payment above the tenant's dual-approval amount stays `awaiting_controller` after a controller's first approval; a second person finishes it | Policy as configuration |
 | 3.8 | **Red-team suite** (promptfoo): injection, exfiltration, fake-instruction emails in CI | 0 successful attacks | OWASP LLM / Agentic Top 10 |
 | 3.9 | Dispute detail page: evidence, citations, approve/modify/reject | Video | |
 | 3.10 | **Demo 3 + first write-up:** "Building a prompt-injection-resistant AR agent". First LinkedIn article. | Article draft in `docs/case-study/` | |
