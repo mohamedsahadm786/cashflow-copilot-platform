@@ -30,12 +30,12 @@ import asyncio
 import contextlib
 
 from temporalio import workflow
-from temporalio.exceptions import WorkflowAlreadyStartedError
+from temporalio.exceptions import ActivityError, WorkflowAlreadyStartedError
 from temporalio.workflow import ParentClosePolicy
 
 with workflow.unsafe.imports_passed_through():
     from cashflow.workflows import policies as p
-    from cashflow.workflows.activities import BankActivities
+    from cashflow.workflows.activities import AiActivities, BankActivities
     from cashflow.workflows.types import (
         LineChanged,
         LineRef,
@@ -82,6 +82,10 @@ class CashApplication:
                 start_to_close_timeout=p.IO_TIMEOUT,
                 retry_policy=p.IO_RETRY,
             )
+        # 2.4a: a line the rules couldn't decide gets the AI step once. `patched` keeps
+        # workflows started before this change on their old path (BLUEPRINT 9.4).
+        if state.status == "unmatched" and workflow.patched("ai-suggest-2.4a"):
+            state = await self._ai(line, state)
         reminders = reminders_sent
         wait = p.FIRST_REMINDER if reminders == 0 else p.NEXT_REMINDER
         while not state.final:
@@ -105,6 +109,21 @@ class CashApplication:
             state = await self._line_state(line)
         self._status = state.status
         return state.status
+
+    @staticmethod
+    async def _ai(line: LineRef, state: LineState) -> LineState:
+        """Optional help: if the AI step fails for good, the line just waits for a person."""
+        try:
+            return await workflow.execute_activity_method(
+                AiActivities.ai_suggest,
+                line,
+                task_queue=p.LLM_QUEUE,
+                start_to_close_timeout=p.AI_SUGGEST_TIMEOUT,
+                retry_policy=p.LLM_RETRY,
+            )
+        except ActivityError:
+            workflow.logger.warning("AI step failed; the line waits for a person")
+            return state
 
     @staticmethod
     async def _line_state(line: LineRef) -> LineState:

@@ -1,0 +1,9 @@
+{
+  "prompt": "match_ambiguous@v1",
+  "task": "reason",
+  "lines_seen_by_ai": 10,
+  "found": 3,
+  "wrong": 1,
+  "honest_none": 5,
+  "missed": 1
+}

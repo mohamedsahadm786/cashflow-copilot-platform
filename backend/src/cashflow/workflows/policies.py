@@ -63,3 +63,7 @@ ERP_SYNC_EVERY = timedelta(minutes=15)
 BANK_POLL_EVERY = timedelta(minutes=10)
 CATCHUP_WINDOW = timedelta(minutes=10)  # Temporal's default is 1 year: no backlog after an outage
 JITTER = timedelta(seconds=60)  # 1,000 tenants must not all start at :00
+
+# The AI step makes two model calls (extract, then match): twice the LLM timeout.
+AI_SUGGEST_TIMEOUT = 2 * LLM_TIMEOUT
+LLM_CONCURRENCY = 4  # model calls at once per worker-agents process (provider rate limits)

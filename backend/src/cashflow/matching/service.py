@@ -57,6 +57,8 @@ from cashflow.db.models.access import Tenant
 from cashflow.db.models.cash import BankLine, BankStatement, PaymentAllocation
 from cashflow.db.models.customers import ArTask, Customer, Invoice
 from cashflow.events.outbox import add_event
+from cashflow.llm.gateway import LlmGateway
+from cashflow.matching import ai
 from cashflow.matching.clean import CustomerNames, find_invoice_refs, find_payer
 from cashflow.matching.rules import (
     OPEN_STATUSES,
@@ -158,7 +160,16 @@ async def match_bank_line(s: AsyncSession, tenant_id: uuid.UUID, line_id: uuid.U
     if isinstance(decision, NoMatch):
         return await _unmatched(s, tenant_id, line, decision)
 
-    auto = decision.confidence >= tenant.auto_apply_threshold
+    return await _store_proposal(
+        s, tenant_id, line, decision, auto=decision.confidence >= tenant.auto_apply_threshold
+    )
+
+
+async def _store_proposal(
+    s: AsyncSession, tenant_id: uuid.UUID, line: BankLine, decision: Proposal, *, auto: bool
+) -> LineOutcome:
+    """One proposal for a locked line: rows, audit, then applied at once (`auto`) or left for
+    a person (`review`). Shared by the rules, re-matching and the AI step."""
     proposal_id = uuid.uuid4()
     for a in decision.allocations:
         s.add(
@@ -320,6 +331,182 @@ async def _facts(s: AsyncSession, tenant: Tenant, line: BankLine) -> MatchFacts:
         same_amount=tuple(same_amount),
         unresolved_refs=tuple(unresolved),
     )
+
+
+async def _close_unmatched_task(s: AsyncSession, line_id: uuid.UUID) -> None:
+    """The line now has a proposal: its "unmatched payment" to-do is done."""
+    await s.execute(
+        update(ArTask)
+        .where(
+            ArTask.kind == ArTaskKind.UNMATCHED_CASH,
+            ArTask.status == ArTaskStatus.OPEN,
+            ArTask.details["bank_line_id"].astext == str(line_id),
+            ArTask.details["proposal_id"].astext.is_(None),  # not an overpayment's leftover
+        )
+        .values(status=ArTaskStatus.DONE)
+    )
+    await s.flush()
+
+
+async def _locked_line(s: AsyncSession, line_id: uuid.UUID) -> BankLine | None:
+    return (
+        await s.execute(
+            select(BankLine)
+            .where(BankLine.id == line_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+
+
+# ------------------------------------------------------------------ re-matching (2.4a)
+
+
+async def rematch_unmatched(
+    sessionmaker: async_sessionmaker[AsyncSession], tenant_id: uuid.UUID
+) -> list[LineOutcome]:
+    """The rules again over every `unmatched` credit line (after an ERP sync brought new or
+    changed invoices: a payment can arrive before its invoice is synced). Only a line the
+    rules can now decide changes; the others keep their status and their open task, so a
+    sync every 15 minutes doesn't churn tasks."""
+    async with tenant_transaction(sessionmaker, tenant_id) as s:
+        ids = (
+            await s.scalars(
+                select(BankLine.id)
+                .where(
+                    BankLine.status == BankLineStatus.UNMATCHED,
+                    BankLine.direction == Direction.CREDIT,
+                )
+                .order_by(BankLine.value_date, BankLine.line_no)
+            )
+        ).all()
+    out = []
+    for line_id in ids:
+        try:
+            async with tenant_transaction(sessionmaker, tenant_id) as s:
+                line = await _locked_line(s, line_id)
+                if line is None or line.status is not BankLineStatus.UNMATCHED:
+                    continue
+                tenant = (
+                    await s.execute(select(Tenant).where(Tenant.id == tenant_id))
+                ).scalar_one()
+                decision = decide(await _facts(s, tenant, line))
+                if isinstance(decision, NoMatch):
+                    continue
+                await _close_unmatched_task(s, line.id)
+                out.append(
+                    await _store_proposal(
+                        s,
+                        tenant_id,
+                        line,
+                        decision,
+                        auto=decision.confidence >= tenant.auto_apply_threshold,
+                    )
+                )
+        except ApplyError as e:  # an invoice changed under us: try again after the next sync
+            log.warning("re-match skipped", extra={"line": str(line_id), "why": e.slug})
+    return out
+
+
+# ------------------------------------------------------------------ the AI step (2.4a)
+
+
+async def _ai_context(
+    s: AsyncSession, tenant: Tenant, line: BankLine, facts: MatchFacts
+) -> ai.Context:
+    customers = (await s.execute(select(Customer.id, Customer.name, Customer.aliases))).all()
+    payer = find_payer(
+        line.reference_text,
+        line.payer_name,
+        [CustomerNames.of(c.id, c.name, c.aliases) for c in customers],
+    )
+    possible = ([payer.exact] if payer.exact else []) + [
+        c for c in payer.candidates if c != payer.exact
+    ]
+    payer_invoices = (
+        await _invoices(
+            s,
+            _open()
+            .where(Invoice.customer_id.in_(possible))
+            .order_by(Invoice.issue_date, Invoice.number)
+            .limit(ai.MAX_CANDIDATES),
+        )
+        if possible
+        else []
+    )
+    near = await _invoices(
+        s,
+        _open()
+        .where(
+            Invoice.open_amount.between(
+                line.amount * (1 - ai.NEAR_AMOUNT), line.amount * (1 + ai.NEAR_AMOUNT)
+            )
+        )
+        .order_by(Invoice.issue_date, Invoice.number)
+        .limit(ai.MAX_CANDIDATES),
+    )
+    ids = {
+        i.id
+        for i in (*facts.referenced, *facts.payer_open, *payer_invoices, *facts.same_amount, *near)
+    }
+    due = {
+        row.id: row.due_date
+        for row in (
+            await s.execute(select(Invoice.id, Invoice.due_date).where(Invoice.id.in_(ids)))
+        ).all()
+    }
+    return ai.Context(
+        invoice_pattern=tenant.invoice_number_pattern,
+        customer_names={c.id: c.name for c in customers},
+        possible_payers=possible,
+        payer_invoices=payer_invoices,
+        near_amount=near,
+        due_dates=due,
+    )
+
+
+async def ai_match_line(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    gateway: LlmGateway,
+    tenant_id: uuid.UUID,
+    line_id: uuid.UUID,
+    workflow_id: str | None = None,
+) -> LineOutcome:
+    """The AI step for one `unmatched` line (8.3). The model is called **outside** any
+    database transaction (seconds, not milliseconds); the answer is then stored in a new
+    one, after checking the line is still unmatched (a person may have matched it
+    meanwhile). An AI proposal is never auto-applied until 2.4b proves calibration."""
+    async with tenant_transaction(sessionmaker, tenant_id) as s:
+        line = await s.get(BankLine, line_id)
+        if line is None:
+            raise ApplyError("not-found", "Bank line not found", 404)
+        if line.status is not BankLineStatus.UNMATCHED:
+            return LineOutcome(line.id, line.status)
+        tenant = (await s.execute(select(Tenant).where(Tenant.id == tenant_id))).scalar_one()
+        facts = await _facts(s, tenant, line)
+        context = await _ai_context(s, tenant, line, facts)
+        payment = ai.Payment(line.amount, line.currency, line.value_date, line.reference_text or "")
+    decision = await ai.suggest(gateway, tenant_id, payment, facts, context, workflow_id)
+    async with tenant_transaction(sessionmaker, tenant_id) as s:
+        locked = await _locked_line(s, line_id)
+        if locked is None or locked.status is not BankLineStatus.UNMATCHED:
+            return LineOutcome(
+                line_id, BankLineStatus.UNMATCHED if locked is None else locked.status
+            )
+        if isinstance(decision, NoMatch):
+            await audit.append(
+                s,
+                tenant_id=tenant_id,
+                actor_type=ActorType.SYSTEM,
+                actor_id=None,
+                action="bank_line.ai_no_match",
+                subject_type="bank_line",
+                subject_id=locked.id,
+                details={"reason": decision.reason[:400], "prompt": str(ai.MATCH_PROMPT)},
+            )
+            return LineOutcome(locked.id, locked.status, reason=decision.reason)
+        await _close_unmatched_task(s, locked.id)
+        return await _store_proposal(s, tenant_id, locked, decision, auto=False)
 
 
 # ------------------------------------------------------------------ applying
@@ -570,17 +757,7 @@ async def manual_match(
             )
         )
     line.status = BankLineStatus.REVIEW
-    await s.execute(
-        update(ArTask)
-        .where(
-            ArTask.kind == ArTaskKind.UNMATCHED_CASH,
-            ArTask.status == ArTaskStatus.OPEN,
-            ArTask.details["bank_line_id"].astext == str(line.id),
-            ArTask.details["proposal_id"].astext.is_(None),  # not an overpayment's leftover
-        )
-        .values(status=ArTaskStatus.DONE)
-    )
-    await s.flush()
+    await _close_unmatched_task(s, line.id)
     await audit.append(
         s,
         tenant_id=tenant_id,
