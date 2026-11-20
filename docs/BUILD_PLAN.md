@@ -47,6 +47,7 @@ Phases are units of work, not weeks. Progress is tracked in `progress.md`.
 | 2.1b | Provider adapters (Anthropic, OpenAI) with structured output and prompt caching; first `record` run | A recorded call replays in CI; cache reads > 0 on the second call | Provider APIs, caching |
 | 2.2 | Circuit breakers and fallback within the tier; per-tenant daily caps | Simulated outage test | Resilience patterns |
 | 2.3 | Temporal: worker processes, `BankStatementIngest` and `CashApplication` workflows, approval as a Temporal signal | Kill the worker mid-run; the workflow resumes | Durable execution, signals, timers |
+| 2.3d | **Payment write-back to the ERP** (`erp-writer` consumer: `ar.payment.applied` → `register_payment`, ref = event id; a refusal → a controller task) | A real Odoo invoice gets the payment once, even when delivered twice | At-least-once + idempotent writes |
 | 2.4 | Cash matching v2: LLM for ambiguous references (remittance emails, fuzzy names), calibrated confidence | Eval: higher recall with precision ≥ 0.99 at auto-apply | Calibration, thresholds |
 | 2.5 | OpenTelemetry (GenAI semconv) + Langfuse traces for every LLM call | Trace screenshot: request → workflow → LLM | Tracing |
 | 2.6 | **Eval harness + CI gate:** golden-set format, runner, report (quality, cost, latency); a PR that regresses fails | Failing PR screenshot | Eval design |
