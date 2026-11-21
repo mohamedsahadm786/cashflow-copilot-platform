@@ -1240,6 +1240,7 @@ integration               172 passed (3 new: AI answer → review even at 0.99; 
 
 **Problems → cause → fix:**
 1. **11 Sonnet answers went missing in replay.** Cause: both models share the quarantined extract call (same fixture key); the Haiku recording asked it again, got slightly different facts, and saved them over the Sonnet run's, so 11 Sonnet match keys no longer existed. It also overwrote one 2.4a fixture. Fix: `offline_gateway(..., keep_recorded=True)`, a record mode that answers from an existing recording and calls the provider only for what is missing (like VCR's "new episodes"); the 2.4a fixture restored from Git; the 11 calls re-recorded. Lesson: record runs must be additive when steps are shared.
+3. **CI's integration job failed once:** a second fake gateway result (`test_ai_match_live.py`) had no `model`. Fix: it names `claude-sonnet-5-5`, whose committed map is synthetic, so the test now also proves a real map file keeps the gate closed. Lesson: grep every fake of a changed interface, unit *and* integration.
 2. **The isotonic fit split equal scores.** Hypothesis found `[(0.0, 1), (0.05, 0), (0.05, 1)]`: after a merge, the second 0.05 started a new block. Fix: group ties before pooling; a regression test keeps the example.
 
 **Proof** (21 Nov 2026):
@@ -1258,7 +1259,7 @@ unit                         598 passed (23 new: PAV incl. a Hypothesis property
                              the gate x6, every line undecided by the rules, the split, the replayed eval = baseline)
 corpus-check                 validate.py 0 errors; 17 tool tests (2 new: the set regenerates identically, the mix)
 mutation                     calibration.py 8/9 caught; the survivor is equivalent (no model → no file → closed)
-integration                  not run locally (0.8 GB free RAM); CI runs it
+integration                  CI green (PR #34) after the fix in problem 3; not run locally (0.8 GB free RAM)
 ```
 
 **Interview line:** "I calibrated the model's confidence with isotonic regression on a held-out split and it worked: calibration error fell from 0.21 to 0.02. But I also did the arithmetic: proving 99% precision with a 95% lower bound takes 299 right answers in a row, and the best threshold proved only 0.93. So the AI stays review-only, the gate only opens on real labelled corrections for that exact prompt and model, and the eval found the one trap both models fall for: a refund whose amount happens to equal an invoice."
