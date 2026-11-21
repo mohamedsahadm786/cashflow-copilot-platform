@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name DEWA matches no known customer and no invoice number is named. INV-2026-0058 (Sharjah Industrial Supplies, 116660.00) fits the amount, but nothing links this payer to that customer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 164,
+      "output_tokens": 95
+    }
+  },
+  "format": 1,
+  "key": "6cb195f9363f5df619d2e2df8f8c409bea23bd18fa140bc98005a178e7738c96",
+  "recorded_at": "2026-11-21T06:04:00.844436+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "116660.00",
+      "candidates": "- INV-2026-0058 | Sharjah Industrial Supplies | issued 2026-06-29 | due 2026-08-13 | open 116660.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: DEWA\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-08"
+    }
+  }
+}

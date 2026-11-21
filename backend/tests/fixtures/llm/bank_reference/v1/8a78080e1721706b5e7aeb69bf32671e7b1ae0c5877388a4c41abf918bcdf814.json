@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[\"INV-2026-0074\"],\"payer_name\":\"Abu Dhabi Hospitality Group\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 87,
+      "output_tokens": 64
+    }
+  },
+  "format": 1,
+  "key": "8a78080e1721706b5e7aeb69bf32671e7b1ae0c5877388a4c41abf918bcdf814",
+  "recorded_at": "2026-11-21T06:01:33.630284+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PAYMENT INV-2026-0074 Abu Dhabi Hospitality Group"
+    }
+  }
+}

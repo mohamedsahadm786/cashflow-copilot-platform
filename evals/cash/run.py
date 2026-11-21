@@ -30,7 +30,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-import math
 import sys
 import uuid
 from dataclasses import dataclass
@@ -40,6 +39,7 @@ from typing import Any
 
 from cashflow.bankfiles import parse_bank_file
 from cashflow.db.enums import Direction, InvoiceStatus
+from cashflow.matching.calibration import lower_bound_95
 from cashflow.matching.clean import CustomerNames, find_invoice_refs, find_payer
 from cashflow.matching.rules import InvoiceFacts, MatchFacts, NoMatch, Proposal, decide
 
@@ -119,25 +119,6 @@ class Book:
             self.invoices[number] = InvoiceFacts(
                 inv.id, inv.number, inv.customer_id, inv.currency, inv.issue_date, left, status
             )
-
-
-def lower_bound_95(correct: int, total: int) -> float:
-    """Exact one-sided 95% Clopper-Pearson lower bound for a proportion correct/total."""
-    if total == 0 or correct == 0:
-        return 0.0
-    if correct == total:
-        return float(0.05 ** (1 / total))
-
-    def tail(p: float) -> float:  # P(X >= correct) for X ~ Binomial(total, p)
-        return sum(
-            math.comb(total, k) * p**k * (1 - p) ** (total - k) for k in range(correct, total + 1)
-        )
-
-    lo, hi = 0.0, 1.0
-    for _ in range(60):  # bisection: tail() grows with p
-        mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if tail(mid) < 0.05 else (lo, mid)
-    return lo
 
 
 def _lines() -> list[tuple[str, Any]]:

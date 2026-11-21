@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[\"INV-2026-0059\"],\"payer_name\":\"Sharjah Industrial Supplies\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 84,
+      "output_tokens": 62
+    }
+  },
+  "format": 1,
+  "key": "31b8bb1e234abbb26a82612a1edeace79d60f5530930e12d2dd1ebe89cfac241",
+  "recorded_at": "2026-11-21T06:01:40.834251+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "IB TRF INV-2026-0059 Sharjah Industrial Supplies"
+    }
+  }
+}

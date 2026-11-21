@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice is named and no combination of open invoices adds up to 499775.00. The closest is INV-2026-0043 at 499800.00, which is 25.00 more, but no bank charges were reported, so this cannot be decided.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 933,
+      "output_tokens": 341
+    }
+  },
+  "format": 1,
+  "key": "3ed040fe0c06155eee2874d2e6124600fbeafa45701738301381b22acc585636",
+  "recorded_at": "2026-11-21T05:57:38.638971+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "499775.00",
+      "candidates": "- INV-2026-0033 | Dubai Fashion Mart | issued 2026-05-20 | due 2026-07-04 | open 149760.00 AED\n- INV-2026-0044 | Dubai Fashion Mart | issued 2026-06-19 | due 2026-08-03 | open 449280.00 AED\n- INV-2026-0042 | Dubai Fashion Mart | issued 2026-07-07 | due 2026-08-21 | open 246840.00 AED\n- INV-2026-0048 | Dubai Fashion Mart | issued 2026-07-19 | due 2026-09-02 | open 292320.00 AED\n- INV-2026-0039 | Dubai Fashion Mart | issued 2026-07-23 | due 2026-09-06 | open 108000.00 AED\n- INV-2026-0047 | Dubai Fashion Mart | issued 2026-08-17 | due 2026-10-01 | open 145200.00 AED\n- INV-2026-0046 | Dubai Fashion Mart | issued 2026-08-26 | due 2026-10-10 | open 313200.00 AED\n- INV-2026-0043 | Dubai Fashion Mart | issued 2026-08-27 | due 2026-10-11 | open 499800.00 AED\n- INV-2026-0045 | Dubai Fashion Mart | issued 2026-09-03 | due 2026-10-18 | open 430320.00 AED\n- INV-2026-0049 | Dubai Fashion Mart | issued 2026-09-24 | due 2026-11-08 | open 428220.00 AED\n- INV-2026-0036 | Dubai Fashion Mart | issued 2026-10-03 | due 2026-11-17 | open 204660.00 AED\n- INV-2026-0037 | Dubai Fashion Mart | issued 2026-10-03 | due 2026-11-17 | open 280320.00 AED\n- INV-2026-0035 | Dubai Fashion Mart | issued 2026-10-07 | due 2026-11-21 | open 409680.00 AED\n- INV-2026-0041 | Dubai Fashion Mart | issued 2026-10-16 | due 2026-11-30 | open 165780.00 AED\n- INV-2026-0034 | Dubai Fashion Mart | issued 2026-10-26 | due 2026-12-10 | open 459240.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: DUBAI FASHION MRT\n- bank charges deducted: no",
+      "payers": "- Dubai Fashion Mart",
+      "value_date": "2026-10-23"
+    }
+  }
+}

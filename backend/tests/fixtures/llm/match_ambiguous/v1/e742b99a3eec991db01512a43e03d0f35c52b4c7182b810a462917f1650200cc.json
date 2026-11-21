@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice number, payer name or bank charge facts were given, and no customer was recognised. The only candidate, INV-2026-0036 (open 204660.00 AED), does not match the payment of 203614.25 AED, and no combination of candidates fits, so the payment cannot be matched.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 160,
+      "output_tokens": 115
+    }
+  },
+  "format": 1,
+  "key": "e742b99a3eec991db01512a43e03d0f35c52b4c7182b810a462917f1650200cc",
+  "recorded_at": "2026-11-21T06:01:45.995883+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "203614.25",
+      "candidates": "- INV-2026-0036 | Dubai Fashion Mart | issued 2026-10-03 | due 2026-11-17 | open 204660.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-10"
+    }
+  }
+}

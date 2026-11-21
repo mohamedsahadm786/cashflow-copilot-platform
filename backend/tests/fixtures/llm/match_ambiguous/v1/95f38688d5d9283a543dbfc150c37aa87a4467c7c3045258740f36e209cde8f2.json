@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0084\",\"amount\":\"140220.00\"}],\"confidence\":0.8,\"reason\":\"Payment 140220.00 equals the open amount of INV-2026-0084 exactly. The reference names no invoice or payer; INV-2026-0092 (140300.00) does not fit the amount, and both invoices are the same customer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 210,
+      "output_tokens": 128
+    }
+  },
+  "format": 1,
+  "key": "95f38688d5d9283a543dbfc150c37aa87a4467c7c3045258740f36e209cde8f2",
+  "recorded_at": "2026-11-21T06:04:01.101781+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "140220.00",
+      "candidates": "- INV-2026-0084 | Oasis Building Materials | issued 2026-09-17 | due 2026-11-16 | open 140220.00 AED\n- INV-2026-0092 | Oasis Building Materials | issued 2026-09-05 | due 2026-11-04 | open 140300.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-09"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0097\",\"amount\":\"70200.00\"},{\"invoice_number\":\"INV-2026-0099\",\"amount\":\"48450.00\"}],\"confidence\":0.85,\"reason\":\"Payer name NOVA LOGISTIC matches the only candidate customer, Nova Logistics FZE. Its open invoices INV-2026-0097 (70200.00) and INV-2026-0099 (48450.00) add up exactly to the 118650.00 payment, and no other combination of its open invoices fits. Confidence is not higher because the match rests on the amount alone and no invoice is named in the reference.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 549,
+      "output_tokens": 742
+    }
+  },
+  "format": 1,
+  "key": "a2d105af6104f0d36bebeb6c9e8a9f56cb0bb1e6aec0756982315420e9322569",
+  "recorded_at": "2026-11-21T06:00:56.409723+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "118650.00",
+      "candidates": "- INV-2026-0100 | Nova Logistics FZE | issued 2026-06-03 | due 2026-07-03 | open 61740.00 AED\n- INV-2026-0096 | Nova Logistics FZE | issued 2026-07-01 | due 2026-07-31 | open 52020.00 AED\n- INV-2026-0097 | Nova Logistics FZE | issued 2026-08-21 | due 2026-09-20 | open 70200.00 AED\n- INV-2026-0099 | Nova Logistics FZE | issued 2026-09-04 | due 2026-10-04 | open 48450.00 AED\n- INV-2026-0095 | Nova Logistics FZE | issued 2026-10-08 | due 2026-11-07 | open 69410.00 AED\n- INV-2026-0098 | Nova Logistics FZE | issued 2026-10-26 | due 2026-11-25 | open 66950.00 AED\n- INV-2026-0094 | Oasis Building Materials | issued 2026-07-22 | due 2026-09-20 | open 118980.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: NOVA LOGISTIC\n- bank charges deducted: no",
+      "payers": "- Nova Logistics FZE",
+      "value_date": "2026-11-06"
+    }
+  }
+}

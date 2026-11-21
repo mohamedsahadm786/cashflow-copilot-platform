@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"ALNOOR MED SUPPLIES\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 78,
+      "output_tokens": 55
+    }
+  },
+  "format": 1,
+  "key": "3988b43fbcaacd9ce4e11fd64a4a9249d62172adca6d7310ea3ae08a9813c2c7",
+  "recorded_at": "2026-11-21T06:02:00.126856+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PAYMENT ALNOOR MED SUPPLIES"
+    }
+  }
+}

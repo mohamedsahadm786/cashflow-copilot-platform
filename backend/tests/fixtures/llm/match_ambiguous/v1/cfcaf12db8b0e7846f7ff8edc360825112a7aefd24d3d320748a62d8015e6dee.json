@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0058\",\"amount\":\"116607.50\"}],\"confidence\":0.8,\"reason\":\"The payer name SHARJAH INDSTRL SUPP closely matches the customer Sharjah Industrial Supplies, the only candidate. The payment is 116607.50 against an open 116660.00, a 52.50 shortfall consistent with the bank charges deducted. The payer list shows no recognised customer, so a person should confirm the payer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 177,
+      "output_tokens": 417
+    }
+  },
+  "format": 1,
+  "key": "cfcaf12db8b0e7846f7ff8edc360825112a7aefd24d3d320748a62d8015e6dee",
+  "recorded_at": "2026-11-21T06:00:32.513032+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "116607.50",
+      "candidates": "- INV-2026-0058 | Sharjah Industrial Supplies | issued 2026-06-29 | due 2026-08-13 | open 116660.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: SHARJAH INDSTRL SUPP\n- bank charges deducted: yes",
+      "payers": "- none recognised",
+      "value_date": "2026-11-08"
+    }
+  }
+}

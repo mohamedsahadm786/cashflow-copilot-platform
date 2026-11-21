@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0021\",\"amount\":\"74300.00\"},{\"invoice_number\":\"INV-2026-0020\",\"amount\":\"15225.00\"},{\"invoice_number\":\"INV-2026-0019\",\"amount\":\"22485.00\"}],\"confidence\":0.8,\"reason\":\"No invoice numbers named, but INV-2026-0021 (74300.00) + INV-2026-0020 (15225.00) + INV-2026-0019 (22485.00) total exactly 112010.00. This is the only combination of Gulf Stars Trading Co. open invoices that fits, and the payer name resembles that one customer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 571,
+      "output_tokens": 811
+    }
+  },
+  "format": 1,
+  "key": "f606b41f6dcb1b20dd437c47c1673f45a09afdbd0a7e97c41fc7e261e8badd38",
+  "recorded_at": "2026-11-21T05:58:13.259646+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "112010.00",
+      "candidates": "- INV-2026-0015 | Gulf Stars Trading Co. | issued 2026-06-04 | due 2026-07-19 | open 63680.00 AED\n- INV-2026-0021 | Gulf Stars Trading Co. | issued 2026-07-07 | due 2026-08-21 | open 74300.00 AED\n- INV-2026-0020 | Gulf Stars Trading Co. | issued 2026-07-16 | due 2026-08-30 | open 15225.00 AED\n- INV-2026-0019 | Gulf Stars Trading Co. | issued 2026-07-29 | due 2026-09-12 | open 22485.00 AED\n- INV-2026-0017 | Gulf Stars Trading Co. | issued 2026-09-06 | due 2026-10-21 | open 71030.00 AED\n- INV-2026-0018 | Gulf Stars Trading Co. | issued 2026-09-09 | due 2026-10-24 | open 79695.00 AED\n- INV-2026-0022 | Gulf Stars Trading Co. | issued 2026-09-21 | due 2026-11-05 | open 76940.00 AED\n- INV-2026-0016 | Gulf Stars Trading Co. | issued 2026-10-05 | due 2026-11-19 | open 24050.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: GLF STARS TRADING\n- bank charges deducted: no",
+      "payers": "- Gulf Stars Trading Co.",
+      "value_date": "2026-11-05"
+    }
+  }
+}

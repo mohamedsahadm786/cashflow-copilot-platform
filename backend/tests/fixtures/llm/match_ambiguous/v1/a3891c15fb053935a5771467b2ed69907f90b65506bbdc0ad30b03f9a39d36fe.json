@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0009\",\"amount\":\"68784.00\"}],\"confidence\":0.6,\"reason\":\"INV-2026-0009 has an open amount of 68784.00 AED, exactly equal to the payment, and it is the only candidate that matches. No invoice number or payer name was given, so the match rests on the amount alone and should be checked by a person.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 267,
+      "output_tokens": 131
+    }
+  },
+  "format": 1,
+  "key": "a3891c15fb053935a5771467b2ed69907f90b65506bbdc0ad30b03f9a39d36fe",
+  "recorded_at": "2026-11-21T06:00:26.426528+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "68784.00",
+      "candidates": "- INV-2026-0009 | TechMart Electronics LLC | issued 2026-08-24 | due 2026-10-23 | open 68784.00 AED\n- INV-2026-0013 | TechMart Electronics LLC | issued 2026-09-02 | due 2026-11-01 | open 69369.00 AED\n- INV-2026-0095 | Nova Logistics FZE | issued 2026-10-08 | due 2026-11-07 | open 69410.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-25"
+    }
+  }
+}

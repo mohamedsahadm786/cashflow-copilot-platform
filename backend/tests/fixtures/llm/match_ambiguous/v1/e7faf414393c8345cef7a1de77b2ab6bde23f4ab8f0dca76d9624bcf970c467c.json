@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0022\",\"amount\":\"76940.00\"}],\"confidence\":0.8,\"reason\":\"The only candidate, INV-2026-0022 (Gulf Stars Trading Co., open 76940.00 AED), matches the payment amount exactly. The payer name GULFSTAR TRADING CO differs only in spacing and punctuation, but the possible-payers list shows none recognised, so a person should confirm the payer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 173,
+      "output_tokens": 376
+    }
+  },
+  "format": 1,
+  "key": "e7faf414393c8345cef7a1de77b2ab6bde23f4ab8f0dca76d9624bcf970c467c",
+  "recorded_at": "2026-11-21T06:00:27.147064+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "76940.00",
+      "candidates": "- INV-2026-0022 | Gulf Stars Trading Co. | issued 2026-09-21 | due 2026-11-05 | open 76940.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: GULFSTAR TRADING CO\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-31"
+    }
+  }
+}

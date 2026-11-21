@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"النور للمستلزمات الطبية\",\"mentions_bank_charges\":false,\"language\":\"ar\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 86,
+      "output_tokens": 246
+    }
+  },
+  "format": 1,
+  "key": "9943c60c6631ccf6e90237e791387c3523ade91060afd89cd83f5d97913d8e23",
+  "recorded_at": "2026-11-21T06:01:29.518643+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "دفعة من النور للمستلزمات الطبية فاتورة رقم 0081"
+    }
+  }
+}

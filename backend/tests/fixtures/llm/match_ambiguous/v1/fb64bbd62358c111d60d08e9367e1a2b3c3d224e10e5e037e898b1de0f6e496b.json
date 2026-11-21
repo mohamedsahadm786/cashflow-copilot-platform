@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0076\",\"amount\":\"24085.00\"}],\"confidence\":0.9,\"reason\":\"Payer name closely matches Al Noor Medical Supplies, the only possible payer. INV-2026-0076 for that customer has an open amount of exactly 24085.00, equal to the payment. No other combination was checked.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 623,
+      "output_tokens": 124
+    }
+  },
+  "format": 1,
+  "key": "fb64bbd62358c111d60d08e9367e1a2b3c3d224e10e5e037e898b1de0f6e496b",
+  "recorded_at": "2026-11-21T05:56:45.468542+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "24085.00",
+      "candidates": "- INV-2026-0077 | Al Noor Medical Supplies | issued 2026-05-21 | due 2026-06-20 | open 41685.00 AED\n- INV-2026-0081 | Al Noor Medical Supplies | issued 2026-06-25 | due 2026-07-25 | open 36680.00 AED\n- INV-2026-0079 | Al Noor Medical Supplies | issued 2026-08-14 | due 2026-09-13 | open 64015.00 AED\n- INV-2026-0076 | Al Noor Medical Supplies | issued 2026-09-16 | due 2026-10-16 | open 24085.00 AED\n- INV-2026-0080 | Al Noor Medical Supplies | issued 2026-09-25 | due 2026-10-25 | open 32670.00 AED\n- INV-2026-0082 | Al Noor Medical Supplies | issued 2026-09-30 | due 2026-10-30 | open 53270.00 AED\n- INV-2026-0078 | Al Noor Medical Supplies | issued 2026-10-18 | due 2026-11-17 | open 40145.00 AED\n- INV-2026-0083 | Al Noor Medical Supplies | issued 2026-10-22 | due 2026-11-21 | open 36420.00 AED\n- INV-2026-0016 | Gulf Stars Trading Co. | issued 2026-10-05 | due 2026-11-19 | open 24050.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: AL NOOR MEDICL SUPP\n- bank charges deducted: no",
+      "payers": "- Al Noor Medical Supplies",
+      "value_date": "2026-11-07"
+    }
+  }
+}

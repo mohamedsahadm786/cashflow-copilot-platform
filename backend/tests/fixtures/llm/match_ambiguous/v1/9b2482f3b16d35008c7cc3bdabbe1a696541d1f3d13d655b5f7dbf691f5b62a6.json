@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The reference names INV-2026-0031, which is not among the candidates. No single Al Rahma invoice or combination of them adds up to 142076.00, and the close Sharjah invoice INV-2026-0057 (141960.00) belongs to a different customer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 657,
+      "output_tokens": 330
+    }
+  },
+  "format": 1,
+  "key": "9b2482f3b16d35008c7cc3bdabbe1a696541d1f3d13d655b5f7dbf691f5b62a6",
+  "recorded_at": "2026-11-21T05:58:37.687717+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "142076.00",
+      "candidates": "- INV-2026-0023 | Al Rahma Foodstuff LLC | issued 2026-05-23 | due 2026-06-22 | open 168696.00 AED\n- INV-2026-0024 | Al Rahma Foodstuff LLC | issued 2026-10-03 | due 2026-11-02 | open 191012.00 AED\n- INV-2026-0025 | Al Rahma Foodstuff LLC | issued 2026-10-30 | due 2026-11-29 | open 187899.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED\n- INV-2026-0027 | Al Rahma Foodstuff LLC | issued 2026-10-10 | due 2026-11-09 | open 40760.00 AED\n- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED\n- INV-2026-0029 | Al Rahma Foodstuff LLC | issued 2026-08-07 | due 2026-09-06 | open 41968.00 AED\n- INV-2026-0030 | Al Rahma Foodstuff LLC | issued 2026-06-07 | due 2026-07-07 | open 127214.00 AED\n- INV-2026-0057 | Sharjah Industrial Supplies | issued 2026-06-11 | due 2026-07-26 | open 141960.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: INV-2026-0031\n- payer name: Al Rahma Foodstuff LLC\n- bank charges deducted: no",
+      "payers": "- Al Rahma Foodstuff LLC",
+      "value_date": "2026-10-24"
+    }
+  }
+}

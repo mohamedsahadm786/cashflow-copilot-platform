@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0062\",\"amount\":\"186540.00\"}],\"confidence\":0.8,\"reason\":\"INV-2026-0062 (Sharjah Industrial Supplies) has an open amount of 186540.00, exactly the payment. No other combination of candidate invoices sums to it, but the reference gives no invoice number or payer name.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 565,
+      "output_tokens": 476
+    }
+  },
+  "format": 1,
+  "key": "a66c34dde1d039ee6aed21a58da3339371aab3ce9ffd00d783680a341cb1541a",
+  "recorded_at": "2026-11-21T05:57:03.680166+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "186540.00",
+      "candidates": "- INV-2026-0057 | Sharjah Industrial Supplies | issued 2026-06-11 | due 2026-07-26 | open 141960.00 AED\n- INV-2026-0058 | Sharjah Industrial Supplies | issued 2026-06-29 | due 2026-08-13 | open 116660.00 AED\n- INV-2026-0056 | Sharjah Industrial Supplies | issued 2026-07-05 | due 2026-08-19 | open 109150.00 AED\n- INV-2026-0061 | Sharjah Industrial Supplies | issued 2026-08-19 | due 2026-10-03 | open 37380.00 AED\n- INV-2026-0062 | Sharjah Industrial Supplies | issued 2026-09-08 | due 2026-10-23 | open 186540.00 AED\n- INV-2026-0063 | Sharjah Industrial Supplies | issued 2026-09-15 | due 2026-10-30 | open 86150.00 AED\n- INV-2026-0055 | Sharjah Industrial Supplies | issued 2026-11-03 | due 2026-12-18 | open 95340.00 AED\n- INV-2026-0025 | Al Rahma Foodstuff LLC | issued 2026-10-30 | due 2026-11-29 | open 187899.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- Sharjah Industrial Supplies",
+      "value_date": "2026-11-02"
+    }
+  }
+}

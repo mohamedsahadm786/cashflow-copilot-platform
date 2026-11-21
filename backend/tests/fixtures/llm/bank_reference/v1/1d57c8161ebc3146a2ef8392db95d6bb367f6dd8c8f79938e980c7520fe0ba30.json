@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"الشارقة للتجهيزات الصناعية\",\"mentions_bank_charges\":false,\"language\":\"ar\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 90,
+      "output_tokens": 58
+    }
+  },
+  "format": 1,
+  "key": "1d57c8161ebc3146a2ef8392db95d6bb367f6dd8c8f79938e980c7520fe0ba30",
+  "recorded_at": "2026-11-21T06:01:25.433266+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "دفعة من الشارقة للتجهيزات الصناعية فاتورة رقم 0057"
+    }
+  }
+}

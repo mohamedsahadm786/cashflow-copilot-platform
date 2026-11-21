@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0029\",\"amount\":\"41968.00\"}],\"confidence\":0.4,\"reason\":\"INV-2026-0029 (Al Rahma Foodstuff LLC) has an open amount exactly equal to the payment of 41968.00 AED, but the reference names no invoice and no payer was recognised, so the match rests on the amount alone. Other candidates differ from the payment, so a person should confirm before applying.\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 1530,
+      "input_tokens": 273,
+      "output_tokens": 156
+    }
+  },
+  "format": 1,
+  "key": "5705a5e0aaa5e5213e1fe61fdd8c12647d0ccbc322aeee5a157bf67244d29d3e",
+  "recorded_at": "2026-11-21T05:59:43.264290+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "41968.00",
+      "candidates": "- INV-2026-0029 | Al Rahma Foodstuff LLC | issued 2026-08-07 | due 2026-09-06 | open 41968.00 AED\n- INV-2026-0077 | Al Noor Medical Supplies | issued 2026-05-21 | due 2026-06-20 | open 41685.00 AED\n- INV-2026-0008 | TechMart Electronics LLC | issued 2026-07-31 | due 2026-09-29 | open 42387.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-05"
+    }
+  }
+}

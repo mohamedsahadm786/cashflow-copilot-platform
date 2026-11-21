@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\": [], \"payer_name\": \"SHARJAH INDSTRL SUPP\", \"mentions_bank_charges\": false, \"language\": \"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 78,
+      "output_tokens": 57
+    }
+  },
+  "format": 1,
+  "key": "d1524ed030a44250c1b9b2bc56542e2455283160b4b9096150ab605b972db836",
+  "recorded_at": "2026-11-21T06:00:10.299547+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "TT TRF SHARJAH INDSTRL SUPP"
+    }
+  }
+}

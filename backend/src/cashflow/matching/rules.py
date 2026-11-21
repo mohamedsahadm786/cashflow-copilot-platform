@@ -88,6 +88,7 @@ class Proposal:
     method: str
     allocations: tuple[Allocation, ...]
     reason: str
+    model: str | None = None  # the AI model that answered (2.4b's gate needs it); rules: None
 
     @property
     def total(self) -> Decimal:

@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"AL NUR MEDICAL SUPPLIES\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 82,
+      "output_tokens": 58
+    }
+  },
+  "format": 1,
+  "key": "f236d0b23dfd4aa26a792f16fc322894764b2c2b6bcc6e35c5bcb3dc9e063e0a",
+  "recorded_at": "2026-11-21T06:00:20.831203+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "REMITTANCE AL NUR MEDICAL SUPPLIES"
+    }
+  }
+}

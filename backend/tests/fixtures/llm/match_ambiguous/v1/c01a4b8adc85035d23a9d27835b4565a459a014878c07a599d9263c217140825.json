@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0005\",\"amount\":\"191799.00\"}],\"confidence\":0.95,\"reason\":\"The reference names INV-2026-0005, and its open amount of 191799.00 equals the payment exactly. No other candidate invoice matches the amount, and no charges were deducted.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 337,
+      "output_tokens": 110
+    }
+  },
+  "format": 1,
+  "key": "c01a4b8adc85035d23a9d27835b4565a459a014878c07a599d9263c217140825",
+  "recorded_at": "2026-11-21T05:56:32.589583+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "191799.00",
+      "candidates": "- INV-2026-0005 | TechMart Electronics LLC | issued 2026-06-21 | due 2026-08-20 | open 191799.00 AED\n- INV-2026-0014 | TechMart Electronics LLC | issued 2026-08-13 | due 2026-10-12 | open 191757.00 AED\n- INV-2026-0024 | Al Rahma Foodstuff LLC | issued 2026-10-03 | due 2026-11-02 | open 191012.00 AED\n- INV-2026-0075 | Abu Dhabi Hospitality Group | issued 2026-10-21 | due 2026-12-20 | open 192320.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: INV-2026-0005\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-05"
+    }
+  }
+}

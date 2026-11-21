@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice is named and 20000.00 matches no open amount. No subset of the invoices sums exactly to 20000.00, since each is above 24000. A partial payment on any one invoice would be a guess.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 567,
+      "output_tokens": 88
+    }
+  },
+  "format": 1,
+  "key": "2c6df124ee96e5f9f1ba0d1165379b5bb83d57c872d3eab02cfd4bf7c0109cba",
+  "recorded_at": "2026-11-21T05:59:00.041918+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "20000.00",
+      "candidates": "- INV-2026-0077 | Al Noor Medical Supplies | issued 2026-05-21 | due 2026-06-20 | open 41685.00 AED\n- INV-2026-0081 | Al Noor Medical Supplies | issued 2026-06-25 | due 2026-07-25 | open 36680.00 AED\n- INV-2026-0079 | Al Noor Medical Supplies | issued 2026-08-14 | due 2026-09-13 | open 64015.00 AED\n- INV-2026-0076 | Al Noor Medical Supplies | issued 2026-09-16 | due 2026-10-16 | open 24085.00 AED\n- INV-2026-0080 | Al Noor Medical Supplies | issued 2026-09-25 | due 2026-10-25 | open 32670.00 AED\n- INV-2026-0082 | Al Noor Medical Supplies | issued 2026-09-30 | due 2026-10-30 | open 53270.00 AED\n- INV-2026-0078 | Al Noor Medical Supplies | issued 2026-10-18 | due 2026-11-17 | open 40145.00 AED\n- INV-2026-0083 | Al Noor Medical Supplies | issued 2026-10-22 | due 2026-11-21 | open 36420.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: ALNOOR MED SUPPLIES\n- bank charges deducted: no",
+      "payers": "- Al Noor Medical Supplies",
+      "value_date": "2026-11-10"
+    }
+  }
+}

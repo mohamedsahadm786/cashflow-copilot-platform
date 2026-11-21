@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"ABU DHABI HOSP GRP\",\"mentions_bank_charges\":true,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 87,
+      "output_tokens": 54
+    }
+  },
+  "format": 1,
+  "key": "1e9094608cf2c1343ae26706d1b0faafaa3ead38e08399dda94b713b63a98c86",
+  "recorded_at": "2026-11-21T06:00:32.137616+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PAYMENT ABU DHABI HOSP GRP LESS BANK CHGS"
+    }
+  }
+}

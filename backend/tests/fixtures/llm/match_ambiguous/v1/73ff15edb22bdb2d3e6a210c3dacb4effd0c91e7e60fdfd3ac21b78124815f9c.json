@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Invoice INV-2026-0035 has an open amount of 409680.00, equal to the payment. But the reference names no invoice, gives no payer name, and no customer was recognised, so one amount match alone is too weak to allocate.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 160,
+      "output_tokens": 97
+    }
+  },
+  "format": 1,
+  "key": "73ff15edb22bdb2d3e6a210c3dacb4effd0c91e7e60fdfd3ac21b78124815f9c",
+  "recorded_at": "2026-11-21T05:58:50.264681+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "409680.00",
+      "candidates": "- INV-2026-0035 | Dubai Fashion Mart | issued 2026-10-07 | due 2026-11-21 | open 409680.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-09"
+    }
+  }
+}

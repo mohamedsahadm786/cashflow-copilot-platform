@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"NOVVA LOGISTICS FZE\",\"mentions_bank_charges\":true,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 87,
+      "output_tokens": 55
+    }
+  },
+  "format": 1,
+  "key": "9b5c13b59604b5ece4b9fb344497dddcbebbf66ec877b182b22307fa7cd58ed5",
+  "recorded_at": "2026-11-21T06:00:39.547343+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "TT TRF NOVVA LOGISTICS FZE LESS BANK CHGS"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"GULFSTAR TRADING CO\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 76,
+      "output_tokens": 53
+    }
+  },
+  "format": 1,
+  "key": "db976ba9fa1f4f8a70013a68c68caff6e7e055bd590192fd6a57bbfe9a059b5b",
+  "recorded_at": "2026-11-21T06:00:48.824134+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PAYMENT GULFSTAR TRADING CO"
+    }
+  }
+}

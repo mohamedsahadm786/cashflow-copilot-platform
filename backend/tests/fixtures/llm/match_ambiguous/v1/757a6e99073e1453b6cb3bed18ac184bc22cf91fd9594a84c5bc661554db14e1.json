@@ -1,0 +1,36 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name (مجموعة أبوظبي للضيافة, which corresponds to Abu Dhabi Hospitality Group) is not matched to any recognised customer, and no invoice numbers are named in the reference. INV-2026-0072 (open 174680.00) matches the payment exactly, but INV-2026-0068 (open 173750.00) is close and the payer link is unconfirmed, so the invoice cannot be decided without checking the payer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 480,
+      "output_tokens": 171
+    }
+  },
+  "format": 1,
+  "key": "757a6e99073e1453b6cb3bed18ac184bc22cf91fd9594a84c5bc661554db14e1",
+  "recorded_at": "2026-11-21T06:01:21.549700+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "repair_of": {
+      "answer": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name (مجموعة أبوظبي للضيافة, which corresponds to Abu Dhabi Hospitality Group) is not matched to any recognised customer, and no invoice numbers are named in the reference. Two candidate invoices of that customer exist: INV-2026-0072 (open 174680.00) matches the payment amount exactly, but INV-2026-0068 (open 173750.00) is close and the payer link is unconfirmed, so the team cannot tell which invoice is paid without checking the payer.\"}",
+      "errors": "- reason: String should have at most 400 characters",
+      "instruction": 1
+    },
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "174680.00",
+      "candidates": "- INV-2026-0072 | Abu Dhabi Hospitality Group | issued 2026-05-27 | due 2026-07-26 | open 174680.00 AED\n- INV-2026-0068 | Abu Dhabi Hospitality Group | issued 2026-06-30 | due 2026-08-29 | open 173750.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: مجموعة أبوظبي للضيافة\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-02"
+    }
+  }
+}

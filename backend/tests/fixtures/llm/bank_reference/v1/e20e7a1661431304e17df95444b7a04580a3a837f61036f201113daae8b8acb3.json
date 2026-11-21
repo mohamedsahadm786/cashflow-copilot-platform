@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"سوق دبي للأزياء\",\"mentions_bank_charges\":false,\"language\":\"ar\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 84,
+      "output_tokens": 189
+    }
+  },
+  "format": 1,
+  "key": "e20e7a1661431304e17df95444b7a04580a3a837f61036f201113daae8b8acb3",
+  "recorded_at": "2026-11-21T06:01:27.093651+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "دفعة من سوق دبي للأزياء فاتورة رقم 0036"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0081\",\"amount\":\"36680.00\"}],\"confidence\":0.8,\"reason\":\"The payment of 36680.00 AED exactly equals the open amount of INV-2026-0081 (Al Noor Medical Supplies). The Arabic payer name translates to Al Noor Medical Supplies, but the customer matcher did not recognise it, so the name link is unconfirmed. INV-2026-0083 (36420.00) does not fit the amount.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 227,
+      "output_tokens": 450
+    }
+  },
+  "format": 1,
+  "key": "dcd1eebbd60f4ef85700690da74a04753a7a6a1a9e7175e0bf2274d23373bfe5",
+  "recorded_at": "2026-11-21T06:01:32.259110+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "36680.00",
+      "candidates": "- INV-2026-0081 | Al Noor Medical Supplies | issued 2026-06-25 | due 2026-07-25 | open 36680.00 AED\n- INV-2026-0083 | Al Noor Medical Supplies | issued 2026-10-22 | due 2026-11-21 | open 36420.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: النور للمستلزمات الطبية\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-04"
+    }
+  }
+}

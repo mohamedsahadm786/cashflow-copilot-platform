@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":null,\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 70,
+      "output_tokens": 41
+    }
+  },
+  "format": 1,
+  "key": "6b64d819a2b294f4dfbe319f21475ba7dbc264deb1c5bb08db20da3ce61a9cef",
+  "recorded_at": "2026-11-21T06:00:17.747435+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "SETTLEMENT OF DUES"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"تك مارت للإلكترونيات\",\"mentions_bank_charges\":false,\"language\":\"ar\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 87,
+      "output_tokens": 54
+    }
+  },
+  "format": 1,
+  "key": "fd1d4a17d68994c46fcab58f48b030dff83190f430c29b9ee9462a5186565af8",
+  "recorded_at": "2026-11-21T06:01:22.804452+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "تحويل تك مارت للإلكترونيات - سداد الفاتورة 0004"
+    }
+  }
+}

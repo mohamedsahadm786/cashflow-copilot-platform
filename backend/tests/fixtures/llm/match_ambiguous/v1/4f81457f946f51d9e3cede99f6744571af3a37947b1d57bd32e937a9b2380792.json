@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0058\",\"amount\":\"116660.00\"}],\"confidence\":0.4,\"reason\":\"The only candidate, INV-2026-0058 (Sharjah Industrial Supplies), has an open amount of 116660.00 AED, exactly the payment. However, the reference names no invoice, gives no payer name, and no customer was recognised, so the match rests on the amount alone and needs a person to confirm.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 162,
+      "output_tokens": 153
+    }
+  },
+  "format": 1,
+  "key": "4f81457f946f51d9e3cede99f6744571af3a37947b1d57bd32e937a9b2380792",
+  "recorded_at": "2026-11-21T06:01:50.288954+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "116660.00",
+      "candidates": "- INV-2026-0058 | Sharjah Industrial Supplies | issued 2026-06-29 | due 2026-08-13 | open 116660.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-09"
+    }
+  }
+}

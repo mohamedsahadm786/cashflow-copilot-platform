@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Invoice INV-2026-0100 (61740.00) matches the payment amount exactly, but the reference names no invoice and no payer was recognised. The payer name \\\"NOVA LOGSTCS\\\" is only a misspelled resemblance, so I cannot confirm the customer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 168,
+      "output_tokens": 114
+    }
+  },
+  "format": 1,
+  "key": "12c65ce1094d125583668f406fd6fa3b291825ffbd36d2f149db2896192a4a8a",
+  "recorded_at": "2026-11-21T05:57:06.591211+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "61740.00",
+      "candidates": "- INV-2026-0100 | Nova Logistics FZE | issued 2026-06-03 | due 2026-07-03 | open 61740.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: NOVA LOGSTCS\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-07"
+    }
+  }
+}

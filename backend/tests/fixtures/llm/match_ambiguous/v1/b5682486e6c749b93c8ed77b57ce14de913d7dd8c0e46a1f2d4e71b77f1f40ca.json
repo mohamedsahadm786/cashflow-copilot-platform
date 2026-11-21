@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0087\",\"amount\":\"134700.00\"}],\"confidence\":0.3,\"reason\":\"INV-2026-0087 has an open amount of exactly 134700.00 AED, matching the payment, but no invoice number or payer name was given and no customer was recognised, so the match rests on the amount alone. INV-2026-0054 (134000.00) does not fit exactly and is issued after the value date.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 212,
+      "output_tokens": 150
+    }
+  },
+  "format": 1,
+  "key": "b5682486e6c749b93c8ed77b57ce14de913d7dd8c0e46a1f2d4e71b77f1f40ca",
+  "recorded_at": "2026-11-21T06:01:54.831256+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "134700.00",
+      "candidates": "- INV-2026-0087 | Oasis Building Materials | issued 2026-06-29 | due 2026-08-28 | open 134700.00 AED\n- INV-2026-0054 | Emirates Retail Holdings | issued 2026-10-25 | due 2026-12-24 | open 134000.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-24"
+    }
+  }
+}

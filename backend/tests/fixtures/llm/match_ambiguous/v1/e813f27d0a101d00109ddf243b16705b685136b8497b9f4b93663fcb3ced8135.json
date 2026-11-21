@@ -1,0 +1,36 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name GULFSTAR TRADING CO resembles the customer Gulf Stars Trading Co. on INV-2026-0020, whose open amount equals the payment exactly. No possible payer was recognised by the matching step, and the name differs only by spacing and punctuation from a generic trading name, so the customer link is not established. A person should confirm the payer before allocating INV-2026-0020 for 15225.00 AED.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 390,
+      "output_tokens": 162
+    }
+  },
+  "format": 1,
+  "key": "e813f27d0a101d00109ddf243b16705b685136b8497b9f4b93663fcb3ced8135",
+  "recorded_at": "2026-11-21T06:00:00.250332+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "repair_of": {
+      "answer": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name GULFSTAR TRADING CO resembles the customer Gulf Stars Trading Co. on INV-2026-0020, and that open amount equals the payment exactly. However, no possible payer was recognised by the matching step and the name differs only by spacing and punctuation from a generic trading name, so the link to this customer is not established. A person should confirm the payer before allocating INV-2026-0020 for 15225.00 AED.\"}",
+      "errors": "- reason: String should have at most 400 characters",
+      "instruction": 1
+    },
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "15225.00",
+      "candidates": "- INV-2026-0020 | Gulf Stars Trading Co. | issued 2026-07-16 | due 2026-08-30 | open 15225.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: GULFSTAR TRADING CO\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-28"
+    }
+  }
+}

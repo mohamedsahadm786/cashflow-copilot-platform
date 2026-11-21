@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0062\",\"amount\":\"186540.00\"},{\"invoice_number\":\"INV-2026-0063\",\"amount\":\"86150.00\"}],\"confidence\":0.85,\"reason\":\"The payment of 272690.00 equals the open amounts of INV-2026-0062 (186540.00) and INV-2026-0063 (86150.00) together, both owed by Sharjah Industrial Supplies. The payer name SHJ INDUSTRIAL SUPPLIES reads as an abbreviation of that customer, and no other invoice combination fits the amount exactly.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 583,
+      "output_tokens": 1004
+    }
+  },
+  "format": 1,
+  "key": "fdfd12041e447933758892f57395a38b256d2972b5d23af8f42eab019e02b97a",
+  "recorded_at": "2026-11-21T06:01:14.798378+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "272690.00",
+      "candidates": "- INV-2026-0057 | Sharjah Industrial Supplies | issued 2026-06-11 | due 2026-07-26 | open 141960.00 AED\n- INV-2026-0058 | Sharjah Industrial Supplies | issued 2026-06-29 | due 2026-08-13 | open 116660.00 AED\n- INV-2026-0056 | Sharjah Industrial Supplies | issued 2026-07-05 | due 2026-08-19 | open 109150.00 AED\n- INV-2026-0061 | Sharjah Industrial Supplies | issued 2026-08-19 | due 2026-10-03 | open 37380.00 AED\n- INV-2026-0062 | Sharjah Industrial Supplies | issued 2026-09-08 | due 2026-10-23 | open 186540.00 AED\n- INV-2026-0063 | Sharjah Industrial Supplies | issued 2026-09-15 | due 2026-10-30 | open 86150.00 AED\n- INV-2026-0055 | Sharjah Industrial Supplies | issued 2026-11-03 | due 2026-12-18 | open 95340.00 AED\n- INV-2026-0073 | Abu Dhabi Hospitality Group | issued 2026-08-16 | due 2026-10-15 | open 274400.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: SHJ INDUSTRIAL SUPPLIES\n- bank charges deducted: no",
+      "payers": "- Sharjah Industrial Supplies",
+      "value_date": "2026-11-02"
+    }
+  }
+}

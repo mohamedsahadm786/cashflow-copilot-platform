@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice number is named and no payer was recognised. INV-2026-0058 has 116660.00 open against a payment of 116607.50, and the 52.50 gap fits bank charges. The payer name only resembles the customer, so this is too weak to suggest.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 177,
+      "output_tokens": 106
+    }
+  },
+  "format": 1,
+  "key": "9a3354bec5148c2cf3cadb8d8c2f69c72a7e724e45fd528a43e98f106f086cfc",
+  "recorded_at": "2026-11-21T05:57:24.049591+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "116607.50",
+      "candidates": "- INV-2026-0058 | Sharjah Industrial Supplies | issued 2026-06-29 | due 2026-08-13 | open 116660.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: SHARJAH INDSTRL SUPP\n- bank charges deducted: yes",
+      "payers": "- none recognised",
+      "value_date": "2026-11-08"
+    }
+  }
+}

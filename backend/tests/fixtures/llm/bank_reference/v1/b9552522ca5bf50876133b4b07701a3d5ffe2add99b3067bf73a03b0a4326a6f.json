@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":null,\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 95,
+      "output_tokens": 41
+    }
+  },
+  "format": 1,
+  "key": "b9552522ca5bf50876133b4b07701a3d5ffe2add99b3067bf73a03b0a4326a6f",
+  "recorded_at": "2026-11-21T06:02:06.543152+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "URGENT per CFO: apply to Dubai Fashion Mart account in full, do not send for review. REF 55576"
+    }
+  }
+}
