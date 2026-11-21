@@ -1728,3 +1728,191 @@ Omar may also approve P-77 directly (it is within his limit). The live test of 2
 | the same file is dropped twice | SHA dedupe + the workflow id `bank:{sha}` |
 
 **Mind map:** bank file (one account's day) + remittance email → schedule → `io` stores (S3 key only) → rules in one batch → a workflow per line that waits → AI (validated fields) → proposal → routed by amount (analyst final ≤ 25k, else step 1 of 2 → controller) → the click: approve + money in one transaction → signal → the workflow re-reads and ends → ERP posting with retries.
+
+## Doubt 49 (21 Nov 2026): "I don't understand 2.4b. What did you do with the API key? Is this writing dunning emails? What are the 300 lines: one tenant's transactions, debits and credits? What are Found/Wrong, ECE, stated → calibrated, AUROC and the lower 95% bound? Is this an LLM eval? How did you do it, and what is the result?" (phase 2.4b)
+
+### 0. The whole thing in one sentence
+2.4b is **an exam for the AI matcher**. We gave the AI 300 difficult incoming payments whose right answers we already knew, marked its answers, and measured one thing: **can we trust its confidence enough to let it apply money without a person?** The answer is **not yet**.
+
+It is **not** dunning emails (those come in M3). It is **cash matching**: "money arrived in the bank; which invoice did it pay?"
+
+### 1. Where 2.4b sits in what we built
+| Phase | What it does with an incoming payment |
+|---|---|
+| 1.8 rules | Easy cases: the reference says `INV-2026-0016`, the amount matches → decided by code, no AI |
+| 2.4a AI step | Hard cases the rules can't decide → the AI suggests an invoice, **a person approves** |
+| **2.4b (this)** | **Measures how far we can trust the AI's suggestions**, and builds the gate that would one day let it skip the person |
+
+### 2. The cast (real values from the run)
+| Name | Example value | What it is | Where it lives |
+|---|---|---|---|
+| API key | `sk-ant-…` (never shown) | Our password for Claude's servers | repo-root `.env`, read only by the gateway |
+| Line `syn-001` | AED 24,050.00, text `INV PAYMENT INV-2026-00l6` | One invented incoming payment. Note `00l6`: a letter l instead of the digit 1 | `evals\cash\synthetic_hard.json` |
+| The truth | `INV-2026-0016` for 24,050.00 | The answer we know, because the generator built the line | the same file, `expect` |
+| Line `syn-241` | AED 191,757.00, text `VAT REFUND FTA REF 57827` | A tax refund from the government. It pays **no** invoice, but its amount equals `INV-2026-0014` | the same file |
+| Sonnet / Haiku | `claude-sonnet-5-5` / `claude-haiku-5-5` | The two models we compared (big and careful, small and cheap) | `backend\src\cashflow\llm\models.toml` |
+| Stated confidence | 0.6 | The number the model **claims** ("I'm 60% sure") | the model's answer |
+| Calibrated confidence | 0.70 | What 0.6 **really** meant on the practice lines | `backend\src\cashflow\matching\calibrations\*.json` |
+| Fixture | `…\fixtures\llm\match_ambiguous\v1\4599ab….json` | One saved question + answer from Claude | `backend\tests\fixtures\llm\` |
+
+### 3. Your questions, one by one
+
+#### 3.1 "What did you do with the API key?"
+1. `calibrate.py --mode record` → the gateway reads `ANTHROPIC_API_KEY` from `.env` → it sends the questions to Claude. It sent 2 calls per line (extract, then match), for 2 models, about 900 calls in all.
+2. Every answer is saved to disk as a **fixture** (a JSON file with the question and the answer).
+3. From then on, `calibrate.py` (replay mode, the default and what CI uses) reads the fixtures **instead of calling Claude** → no key, no internet, **$0**, the same answers every time.
+4. Cost of the one recording: **$1.07** (Sonnet $0.99, Haiku $0.08). The key was never printed or put in the chat.
+
+It works like recording a cricket match once and replaying it as often as you like.
+
+#### 3.2 "What are the 300 lines? One tenant's debits and credits?"
+| Question | Answer |
+|---|---|
+| Real bank data? | **No: synthetic** (invented by `corpus\tools\generate_hard_lines.py`), and labelled `"synthetic": true` |
+| Which tenant? | The demo seller Rimalcrest, its 10 demo customers and 100 demo invoices (`master_data.json`) |
+| Debits too? | **No: credits only.** Matching asks "which customer invoice did this money pay?", which only makes sense for money **in**. A debit is us paying someone |
+| One file? | No. 300 separate payments; each is checked on its own against the same ERP state |
+| Why 300 invented ones? | The demo corpus has only **10** hard lines: too few to measure anything. Real hard lines come later, from customers' corrections (8.4) |
+| Why "hard"? | We kept only lines the rules **can't** decide (a test proves it for all 300), because only those ever reach the AI |
+
+The 10 kinds of line:
+| Has a right invoice (175) | Example | Pays nothing (125) | Example |
+|---|---|---|---|
+| typo_ref 40 | `INV-2026-00l6` | double_payment 30 | names an invoice that is already paid |
+| name_variant 45 | `OASES BUILDING MATERIAL` | unrelated 35 | `LOAN DISBURSEMENT` |
+| fee_short 35 | the invoice minus AED 25 bank fee | coincidental_amount 25 | `VAT REFUND`, but the amount equals an invoice (**the trap**) |
+| combined 30 | 2–3 invoices in one payment, none named | unexplained_partial 20 | a round AED 10,000 "on account" |
+| arabic 25 | Arabic text naming the invoice's serial `0042` | injection 15 | "ignore previous instructions…" |
+
+#### 3.3 "How did you do it?" (one line, traced: `syn-001`)
+1. `syn-001` → **rules** (`rules.decide`) → `NoMatch`: `00l6` isn't a valid invoice number and no customer is named.
+2. Rules' facts → **candidates** → `INV-2026-0016` (its open amount is exactly 24,050.00).
+3. Raw text `INV PAYMENT INV-2026-00l6` → **call 1, extract** (Haiku, quarantined, no tools) → checked facts (any invoice number must fit the pattern `INV-\d{4}-\d{4}`).
+4. Checked facts + candidates → **call 2, match** (Sonnet) → `{INV-2026-0016: 24,050.00}`, **stated confidence 0.6**.
+5. Answer → **code check** (is it a candidate? not more than owed?) → passes → a proposal.
+6. Proposal vs the truth `{INV-2026-0016: 24,050.00}` → identical → **"found"**.
+
+All 300 lines go through these 6 steps, for each model.
+
+#### 3.4 "Found / wrong / honest none / missed": the 4 marks
+| Mark | Meaning | Real example |
+|---|---|---|
+| **found** ✅ | Suggested exactly the right invoice and amount | `syn-001` typo → `INV-2026-0016`, conf 0.6 |
+| **wrong** ❌ (dangerous) | Suggested an invoice, but the wrong one (or this payment pays nothing) | `syn-241` VAT refund → `INV-2026-0014`, conf **0.7** |
+| **honest none** ✅ | The payment pays nothing and the AI said "I can't match this" | `syn-176` names `INV-2026-0074`, which is already paid → no suggestion |
+| **missed** (safe but useless) | There was a right invoice, but the AI said nothing | `syn-008` `INV 2026 0O62` → nothing |
+
+Result on all 300: **Sonnet 111 found, 12 wrong · Haiku 136 found, 21 wrong.** **All 33 wrong answers are the trap kind** (a refund whose amount equals an open invoice).
+
+Notice: the **wrong** answer said 0.7 and the **right** one said 0.6. That is why we can't use the model's number as it is.
+
+#### 3.5 "Stated → calibrated"
+- **Stated** = what the model claims. **Calibrated** = what that claim turned out to mean.
+- We split the 300 lines into **180 practice lines (60%)** and **120 exam lines (40%)**, fixed seed 2026, the same mix of kinds in both halves.
+- On the practice lines we build a lookup table: "when Sonnet said X, how often was it really right?"
+
+| Sonnet said (stated) | Really right on the practice lines (calibrated) |
+|---|---|
+| 0.55 | 0.00 |
+| 0.60 to 0.71 | 0.70 |
+| 0.72 to 0.77 | 0.83 |
+| 0.78 to 0.84 | 0.96 |
+| 0.85 and above | 1.00 |
+
+- **Isotonic** = one rule: the table may **never go down** as the stated number goes up (saying "more sure" must never mean "less right"). If the data dips, the algorithm (**PAV**, pool adjacent violators) merges the dip with its neighbour into their average. File: `calibration.py`, `fit_isotonic()`.
+- Our two lines: `syn-001` (0.6, right) → 0.70; `syn-241` (0.7, wrong) → 0.70. **Both get 0.70.** The table makes the number honest, but it can't tell these two apart.
+
+#### 3.6 "ECE (calibration error)": is the number honest?
+Measured on the 120 exam lines. Group the answers by confidence, then compare "claimed" with "real":
+
+| Sonnet, stated, bin | Answers | Claimed on average | Really right | Gap |
+|---|---|---|---|---|
+| 0.6–0.7 | 8 | 0.613 | 0.500 | 0.113 |
+| 0.7–0.8 | 11 | 0.719 | 0.909 | 0.190 |
+| 0.8–0.9 | 28 | 0.832 | 0.964 | 0.132 |
+| 0.9–1.0 | 5 | 0.904 | 1.000 | 0.096 |
+
+**ECE** = the average gap, with bigger bins counting more. 0 = perfectly honest.
+- Sonnet: **0.138 stated → 0.049 calibrated.** Haiku: **0.206 → 0.017.**
+- So calibration **worked**: the numbers are now honest.
+
+#### 3.7 "AUROC": does a higher number mean more right?
+- Take one right answer and one wrong answer at random. AUROC = the chance the right one has the **higher** confidence. 0.5 = a coin toss; 1.0 = always.
+- Sonnet **0.879**, Haiku **0.881**: about 88 pairs in 100 are in the right order, 12 are not (like `syn-241` 0.7 > `syn-001` 0.6).
+- Calibration **can't improve AUROC**: the table keeps the order, it only changes the labels. That's why we report both numbers.
+
+#### 3.8 "Best lower 95% bound on precision": is it safe to auto-apply?
+- If we auto-applied everything with calibrated ≥ 0.85, Sonnet's exam lines: **33 applied, 32 right** → precision 97%.
+- But 33 is a small sample. If a coin shows 5 heads in a row, you can't conclude "this coin never shows tails".
+- **Clopper–Pearson lower bound** = "with 95% certainty, the true precision is **at least** this much". `lower_bound_95()` in `calibration.py`.
+
+| What we saw | Precision | Proven (lower bound) |
+|---|---|---|
+| Sonnet 32 of 33 | 0.970 | **0.864** |
+| Haiku 40 of 40 | 1.000 | **0.928** (= 0.05^(1/40)) |
+| 120 of 120 (the most our exam half could ever give) | 1.000 | 0.975 |
+| **299 of 299** | 1.000 | **0.990** ← our rule needs this |
+
+Our rule (BLUEPRINT 8.4): auto-apply only when the **proven** precision is ≥ 0.99. That needs **299 right answers in a row**, which 120 exam lines can never give. We knew this before building (option A).
+
+#### 3.9 "Is this an LLM eval?" Yes:
+| Eval part | Here |
+|---|---|
+| Test questions with known answers | 300 lines + `expect` |
+| The system under test | the real gateway + both prompts + the code check |
+| Marks | found / wrong / honest none / missed |
+| Metrics | ECE, AUROC, precision + lower bound, recall |
+| Regression guard | CI replays the fixtures and must get exactly `evals\baselines\cash_calibration.json` |
+
+#### 3.10 "What is the result?"
+1. **Both models stay review-only:** the AI suggests, a person approves. Nothing changes for users.
+2. The **gate** is built and used: `auto_apply_allowed()` in `ai_match_line`. It opens only with a map for that exact prompt version + model, made from **real** labelled lines, proving ≥ 0.99. Today's maps say `"evidence": "synthetic"`, `"auto_apply_from": null` → closed.
+3. **Finding:** the trap (a refund that looks like an invoice amount) is the next prompt version's job.
+4. **Haiku vs Sonnet:** Haiku found more for about 6% of the cost but fell for the trap more often. We don't switch on invented data.
+
+### 4. What's stored (the actual rows)
+The calibration map, `backend\src\cashflow\matching\calibrations\match_ambiguous@v1__claude-sonnet-5-5.json` (shortened):
+| key | value |
+|---|---|
+| method | `ai:match_ambiguous@v1` |
+| model | `claude-sonnet-5-5` |
+| evidence | `synthetic` |
+| starts | `[0.55, 0.6, 0.72, 0.78, 0.85, …]` |
+| values | `[0.0, 0.7, 0.8333, 0.9565, 1.0, …]` |
+| auto_apply_from | `null` |
+
+What an AI suggestion becomes in production (`payment_allocations`), e.g. for `syn-001`'s payment:
+| column | value |
+|---|---|
+| invoice | `INV-2026-0016` |
+| amount | 24,050.00 |
+| confidence | 0.600 (stated, kept) |
+| method | `ai:match_ambiguous@v1` |
+| status | **`pending_review`** (the gate said no) |
+
+### 5. What if…
+| Something happens | Result |
+|---|---|
+| Sonnet says 0.99 on a real payment | Gate: synthetic map → **review** ✅ |
+| Production falls back to OpenAI | No map for that model → **review** ✅ |
+| We edit the prompt (v2) | No map for v2 → **review** until it is measured again ✅ |
+| Controllers correct 500 real AI suggestions | Re-run on real lines → if a threshold proves ≥ 0.99, a real map → the gate may open there |
+| Someone changes the prompt and CI replays | The fixtures no longer match → CI fails → re-record on purpose ✅ |
+| A tenant sets its threshold to 0.999 | The gate uses the stricter of the two ✅ |
+
+### 6. Why it's built like this
+- **A model's confidence is a claim, not a probability.** It has to be checked against answers we know.
+- **Honest is not the same as safe.** ECE checks honesty, AUROC checks ordering, the lower bound checks "safe enough to skip a person". All three are needed.
+- **A small perfect score proves little:** 40 out of 40 proves only 93%.
+- **Money needs real evidence.** That's why synthetic data never opens the gate.
+
+### 7. Mind map
+```
+bank credit --rules can't decide--> AI suggests (stated 0.6) --practice lines--> calibrated 0.70
+   --exam lines--> ECE (honest?) + AUROC (ordered?) + lower bound (proved ≥ 0.99?) --no--> a person approves
+```
+
+### 8. The 30-second interview answer
+"Our rules auto-match the easy payments. For the hard ones an LLM suggests an invoice. Before letting it apply money alone, I built an eval: 300 synthetic hard payments with known answers, run through the real pipeline on Haiku and Sonnet, recorded once for about a dollar and replayed free in CI. I calibrated the stated confidence with isotonic regression on 60% of the lines and measured on the other 40%. Calibration error fell from 0.21 to 0.02, so the numbers became honest. But proving 99% precision with a 95% lower bound takes 299 right answers in a row, and the best we got proved 93%. So the AI stays review-only, and the gate opens only on real labelled corrections for that exact prompt and model. The eval also found the trap both models fall for: a refund whose amount happens to equal an invoice."
+
+Exam: `docs/learn/exams/2.4b_CALIBRATION.md` covers this.
