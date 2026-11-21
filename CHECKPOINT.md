@@ -14,7 +14,7 @@
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
 > 5. **The demo video:** the M1-only video is dropped (if D5 = yes); the competition demo video (≤ 2 min, webcam overlay) is recorded 22–28 Dec.
 > 7. **OpenAI credit:** the key works but the account has $0 (`insufficient_quota`, 18 Nov). Add $5–10 at platform.openai.com → Settings → Billing before the 2.1b OpenAI record run. Anthropic key + credit ✅ (tested 18 Nov).
-> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b (+ part 5 erp-writer), 2.3c, 2.4a. None taken yet.
+> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b (+ part 5 erp-writer), 2.3c, 2.4a, 2.4b. None taken yet.
 
 ## Now
 
@@ -22,11 +22,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | **2.4a ✅ merged 20 Nov (PR #32, `a7afdcb`).** Done this session (19–20 Nov): 2.3a Temporal (#27), 2.3b event bus (#28), 2.3c schedules (#29), 2.3d erp-writer (#30), plan docs (#31), 2.4a AI step + re-matching (#32). **Next: 2.4b calibration** (agreed 20 Nov: ~300 synthetic hard lines generated from `master_data.json`, labelled synthetic; isotonic calibration on 60%, tested on 40%, fixed seed; reliability chart + ECE; AI may auto-apply only if the lower 95% Clopper–Pearson bound of precision ≥ 0.99 at a threshold, else it stays review-only; Haiku vs Sonnet measured; recording cap $10, ask the user before recording) |
-| **Last finished step** | 2.4a merged: AI eval on the 10 hard lines = 3 found, 5 honest no, 1 missed, 1 wrong (the planted double-payment trap, stated at 0.85 = a correct answer's 0.85); recorded $0.029, replayed free in CI. Unit 636, integration 172, Odoo 11, CI green. Wind-up done 20 Nov (CHECKPOINT, progress, BUILD_LOG #024–#028) |
-| **Next step** | **0. RAM check** (read-only). **1.** Phase 2.4b on a new branch: build the synthetic eval generator (`corpus/tools/`, derive from `master_data.json`) + calibration/threshold code (no cost); show the user the numbers plan; **ask before recording** (est. $6–7, cap $10). **2.** Then M2 continues: 2.5 OpenTelemetry + Langfuse, 2.6 eval harness + CI gate, 2.7 OIDC SSO, 2.8 Demo 2. **After M2, before M3: the learning pass** (memory `project-learning-pass-after-m2`: teach everything built, then the production-scale version). Planned later: **3.7b** tenant settings tab (limits + optional dual approval). **Later:** OpenAI recording once credit is added |
-| **Waiting on** | The user: the 📌 PINNED list above; the OK before the 2.4b recording |
-| **Last updated** | 20 Nov 2026, end of session. **Environment:** nothing running (Docker stopped, 0 containers); no cloud resources; Temporal's dev volume keeps the demo tenant's schedules (they fire only while Temporal + `make worker` run; run `make schedules` after `make demo`); auto-compact is OFF (the user checks `/context` and winds up by hand) |
+| **Current phase** | **2.4b built on branch `feat/2.4b-calibration`, PR open, waiting for green CI + the user's manual merge.** 300 synthetic hard lines, hand-written isotonic + Clopper–Pearson, Haiku vs Sonnet recorded for **$1.07** (cap $10). Verdict: **review-only** for both models (best lower bound 0.928 < 0.99; synthetic evidence refused by the gate). Report: `evals/reports/2.4b_calibration.md` |
+| **Last finished step** | 2.4b code + recording + docs committed (BLUEPRINT as built, BUILD_LOG #029, exam 2.4b, INTERVIEW_PREP, proof tracker, STRUCTURE). Unit 598, corpus-check green, mutation 8/9 (1 equivalent). Integration not run locally (0.8 GB free RAM): CI runs it |
+| **Next step** | **0. RAM check.** **1.** Check CI on the 2.4b PR; the user merges by hand. **2.** M2 continues: 2.5 OpenTelemetry + Langfuse, 2.6 eval harness + CI gate, 2.7 OIDC SSO, 2.8 Demo 2. **After M2, before M3: the learning pass** (memory `project-learning-pass-after-m2`). Findings for later: the coincidental-amount trap (a refund whose amount equals an open invoice) is the first thing `match_ambiguous` v2 must fix; Haiku vs Sonnet for `reason` is decided on real labelled lines (8.4), not on this synthetic set. Planned later: **3.7b** tenant settings tab. **Later:** OpenAI recording once credit is added |
+| **Waiting on** | The user: the 📌 PINNED list above; the manual merge of the 2.4b PR |
+| **Last updated** | 21 Nov 2026 (2.4b). **Environment:** nothing running (Docker stopped, 0 containers); no cloud resources; Temporal's dev volume keeps the demo tenant's schedules (they fire only while Temporal + `make worker` run; run `make schedules` after `make demo`); auto-compact is OFF (the user checks `/context` and winds up by hand) |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -65,8 +65,9 @@
 ## Inside the current phase (2.4b calibration, branch `feat/2.4b-calibration`)
 ```
 2.4b ✅ decisions (21 Nov): option A (300 lines), hand-written isotonic + Clopper-Pearson (no new deps), Markdown reliability table, recording pre-approved under $10
-2.4b ⬜ generator + calibration code + recording + tests
-2.4b ⬜ docs (BLUEPRINT, BUILD_LOG #029, exam, INTERVIEW_PREP, proof tracker, progress) → PR → green CI → manual merge
+2.4b ✅ generator + calibration code + recording ($1.07) + tests (unit 598, mutation 8/9)
+2.4b ✅ docs (BLUEPRINT, BUILD_LOG #029, exam, INTERVIEW_PREP, proof tracker, progress)
+2.4b ⬜ PR → green CI → the user's manual merge
 ```
 (Earlier phases' step lists live in `docs/BUILD_LOG.md`.)
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.

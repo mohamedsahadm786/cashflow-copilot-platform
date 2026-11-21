@@ -171,6 +171,11 @@ Last updated: 10 Nov 2026
 - 2.4a built (the user's OK on values and on the $0.03 recording): AI step for unmatched lines (quarantined extract → `match_ambiguous` on checked facts), review-only; re-matching after ERP sync; `worker-agents`. Eval: 3 found / 5 honest no / 1 missed / 1 wrong (the trap, at 0.85 like a right answer). Unit 636, integration 172.
 - 2.4a merged (PR #32). Session wind-up 20 Nov: next chat starts at 2.4b (calibration), then 2.5–2.8, then the learning pass before M3.
 
+### Session 21 Nov 2026: phase 2.4b calibration
+- Plan agreed: option A (300 lines) after Claude showed 120 test lines can never prove 0.99 (299 right in a row needed); hand-written isotonic + Clopper–Pearson, Markdown reliability table, recording pre-approved under $10.
+- Built the synthetic generator, `matching/calibration.py` (PAV, ECE, AUROC, the bound, the auto-apply gate) and `evals/cash/calibrate.py`. Recorded Haiku + Sonnet for $1.07. Review-only for both; every wrong answer is the coincidental-amount trap.
+- Fixed while building: shared extract recordings were re-recorded (new `keep_recorded` mode); the Hypothesis property test found a tie bug in PAV. BUILD_LOG #029, exam 2.4b. PR opened; merge waits on green CI and the user.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
