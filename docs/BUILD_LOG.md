@@ -1262,4 +1262,6 @@ mutation                     calibration.py 8/9 caught; the survivor is equivale
 integration                  CI green (PR #34) after the fix in problem 3; not run locally (0.8 GB free RAM)
 ```
 
+**Finding (root cause of the trap, found while teaching, 21 Nov):** after the quarantine, a typo'd payment (`INV PAYMENT INV-2026-00l6`) and a tax refund (`VAT REFUND FTA REF 57827`) reach `match_ambiguous` as the **same** facts (no invoice named, no payer, one invoice of exactly this amount): the words that say "this is a refund" are dropped by `bank_reference`, which has no field for them. So the matcher cannot tell them apart. Fix for v2: the quarantined extractor also returns what kind of money it is (customer payment / refund / loan / internal transfer / unknown), an enum that code checks, and the matcher sees that field.
+
 **Interview line:** "I calibrated the model's confidence with isotonic regression on a held-out split and it worked: calibration error fell from 0.21 to 0.02. But I also did the arithmetic: proving 99% precision with a 95% lower bound takes 299 right answers in a row, and the best threshold proved only 0.93. So the AI stays review-only, the gate only opens on real labelled corrections for that exact prompt and model, and the eval found the one trap both models fall for: a refund whose amount happens to equal an invoice."
