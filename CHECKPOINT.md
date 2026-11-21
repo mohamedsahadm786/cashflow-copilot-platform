@@ -24,7 +24,7 @@
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
 | **Current phase** | **2.4b built on branch `feat/2.4b-calibration`, PR #34, CI green (4 jobs), waiting for the user's manual merge.** 300 synthetic hard lines, hand-written isotonic + Clopper–Pearson, Haiku vs Sonnet recorded for **$1.07** (cap $10). Verdict: **review-only** for both models (best lower bound 0.928 < 0.99; synthetic evidence refused by the gate). Report: `evals/reports/2.4b_calibration.md` |
 | **Last finished step** | 2.4b code + recording + docs committed (BLUEPRINT as built, BUILD_LOG #029, exam 2.4b, INTERVIEW_PREP, proof tracker, STRUCTURE). Unit 598, corpus-check green, mutation 8/9 (1 equivalent). Integration green in CI (one fix: the live-test fake had no `model`) |
-| **Next step** | **0. RAM check.** **1.** The user merges PR #34 by hand (CI green). **2.** M2 continues: 2.5 OpenTelemetry + Langfuse, 2.6 eval harness + CI gate, 2.7 OIDC SSO, 2.8 Demo 2. **After M2, before M3: the learning pass** (memory `project-learning-pass-after-m2`). Findings for later: the coincidental-amount trap (a refund whose amount equals an open invoice) is the first thing `match_ambiguous` v2 must fix; Haiku vs Sonnet for `reason` is decided on real labelled lines (8.4), not on this synthetic set. Planned later: **3.7b** tenant settings tab. **Later:** OpenAI recording once credit is added |
+| **Next step** | **0. RAM check.** **1.** The user merges PR #34 by hand (CI green). **2.** **2.4c statement account check** (agreed 21 Nov: refuse a bank file whose IBAN isn't one of the tenant's registered accounts; BUILD_GUIDE 2.4c; show the values, get the OK, then build). **3.** M2 continues: 2.5 OpenTelemetry + Langfuse, 2.6 eval harness + CI gate, 2.7 OIDC SSO, 2.8 Demo 2. **After M2, before M3: the learning pass** (memory `project-learning-pass-after-m2`). Findings for later: the coincidental-amount trap (a refund whose amount equals an open invoice) is the first thing `match_ambiguous` v2 must fix; Haiku vs Sonnet for `reason` is decided on real labelled lines (8.4), not on this synthetic set. Planned later: **3.7b** tenant settings tab. **Later:** OpenAI recording once credit is added |
 | **Waiting on** | The user: the 📌 PINNED list above; the manual merge of the 2.4b PR |
 | **Last updated** | 21 Nov 2026 (2.4b). **Environment:** nothing running (Docker stopped, 0 containers); no cloud resources; Temporal's dev volume keeps the demo tenant's schedules (they fire only while Temporal + `make worker` run; run `make schedules` after `make demo`); auto-compact is OFF (the user checks `/context` and winds up by hand) |
 
@@ -53,7 +53,7 @@
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
-| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b 🔄 · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
+| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b 🔄 · 2.4c ⬜ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
