@@ -51,6 +51,8 @@ class ScriptedGateway:
         self.calls += 1
 
         class Result:
+            # A model with a committed 2.4b map: it is synthetic, so the gate stays closed.
+            model = "claude-sonnet-5-5"
             value = self.answers.pop(0)
 
         return Result()
