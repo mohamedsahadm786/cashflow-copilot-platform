@@ -79,8 +79,8 @@ Workers are **shared** by all tenants and remember none. Every task carries a **
 | 10 pollers do tenants 1–10, then 11–20 | Each tenant's timer fires on its own; any free worker takes the next task |
 | The worker knows the tenant | It reads the tenant id from the task's input |
 
-## A gap found while learning → phase 2.4c
-The loader checks only that the `:25:` IBAN **looks** valid, not that it is **one of this tenant's accounts**. A misrouted bank file or a wrong manual upload would load another company's money as Rimalcrest's: wrong cash numbers, wasted tasks, a possibly approved wrong match, a privacy leak. A wrong **automatic** payment is rare (R1 needs number + amount + payer to agree), but the wrong data is not. **Fix (2.4c, planned):** a `tenant_bank_accounts` table; a file for an unregistered IBAN is refused, kept aside, audited, and a task goes to the tenant admin. Odoo makes the same check on statement import.
+## A gap found while learning → built in phase 2.4c (22 Nov 2026)
+The loader checks only that the `:25:` IBAN **looks** valid, not that it is **one of this tenant's accounts**. A misrouted bank file or a wrong manual upload would load another company's money as Rimalcrest's: wrong cash numbers, wasted tasks, a possibly approved wrong match, a privacy leak. A wrong **automatic** payment is rare (R1 needs number + amount + payer to agree), but the wrong data is not. **Built (2.4c, PR #35):** a `tenant_bank_accounts` table (forced RLS); `ingest_bank_file` checks the statement's IBAN before storing anything; an unregistered one → nothing stored, an audit row, one open task for the tenant admin, and `UnknownBankAccountError` (the upload answers 422 with the IBAN masked `AE55…9123`; the folder poll moves the file to `rejected/`). It fails closed: a tenant with no registered account loads nothing. Odoo makes the same check on statement import.
 
 ## Mind map
 ```

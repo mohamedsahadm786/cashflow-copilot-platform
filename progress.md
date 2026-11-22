@@ -176,6 +176,7 @@ Last updated: 10 Nov 2026
 - Built the synthetic generator, `matching/calibration.py` (PAV, ECE, AUROC, the bound, the auto-apply gate) and `evals/cash/calibrate.py`. Recorded Haiku + Sonnet for $1.07. Review-only for both; every wrong answer is the coincidental-amount trap.
 - Fixed while building: shared extract recordings were re-recorded (new `keep_recorded` mode); the Hypothesis property test found a tie bug in PAV. BUILD_LOG #029, exam 2.4b. PR opened; merge waits on green CI and the user.
 - Learning, 21–22 Nov: the user asked to understand 2.4b properly; taught 9 topics one at a time (bank file, matching flow, split, ECE, AUROC, lower bound, CI, interview answer) with the real recorded numbers, saved in `docs/learn/eval/`. Found while teaching: the trap's root cause (the extractor drops "refund"; v2 `payment_kind`) and the 2.4c statement-account gap (added to the plan).
+- 2.4b merged (PR #34; Claude merges after green CI, now in memory). 2.4c built: refuse a bank file whose IBAN isn't one of the tenant's registered accounts (migration 0009, fail closed, one task per file, IBAN masked); PR #35.
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
