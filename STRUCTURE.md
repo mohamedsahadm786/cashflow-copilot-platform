@@ -42,7 +42,7 @@ CRM_ERP_Application/
 │   │   ├── db/                  ← SQLAlchemy models, sessions, Alembic migrations
 │   │   ├── connectors/          ← base interface + odoo/, sap_b1/, dynamics_bc/, salesforce/, gmail/, m365/
 │   │   ├── einvoice/            ← PINT AE (UBL XML) parser, MLS status, mock ASP client
-│   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines; ingest.py (S3 + rows + events)
+│   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines; ingest.py (S3 + rows + events), accounts.py (2.4c: the tenant's registered accounts)
 │   │   ├── storage/             ← ObjectStore: S3 / RustFS via boto3 (+ an in-memory store for tests)
 │   │   ├── matching/            ← cash matching: clean.py, rules.py (R1–R6), subset_sum.py, service.py (apply, manual match), ai.py (2.4a), calibration.py + calibrations/ (2.4b maps + the auto-apply gate)
 │   │   ├── demo/                ← seed.py: the Rimalcrest demo tenant (`make seed-demo`)

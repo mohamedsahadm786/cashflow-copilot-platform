@@ -1265,3 +1265,28 @@ integration                  CI green (PR #34) after the fix in problem 3; not r
 **Finding (root cause of the trap, found while teaching, 21 Nov):** after the quarantine, a typo'd payment (`INV PAYMENT INV-2026-00l6`) and a tax refund (`VAT REFUND FTA REF 57827`) reach `match_ambiguous` as the **same** facts (no invoice named, no payer, one invoice of exactly this amount): the words that say "this is a refund" are dropped by `bank_reference`, which has no field for them. So the matcher cannot tell them apart. Fix for v2: the quarantined extractor also returns what kind of money it is (customer payment / refund / loan / internal transfer / unknown), an enum that code checks, and the matcher sees that field.
 
 **Interview line:** "I calibrated the model's confidence with isotonic regression on a held-out split and it worked: calibration error fell from 0.21 to 0.02. But I also did the arithmetic: proving 99% precision with a 95% lower bound takes 299 right answers in a row, and the best threshold proved only 0.93. So the AI stays review-only, the gate only opens on real labelled corrections for that exact prompt and model, and the eval found the one trap both models fall for: a refund whose amount happens to equal an invoice."
+
+## #030 · Phase 2.4c · Statement account check: refuse files for accounts the tenant doesn't own · 22 Nov 2026
+
+**What happened:** while learning how shared workers know a task's tenant (`docs/learn/eval/BANK_FILE.md`), the user and Claude found that the loader checked only that a statement's IBAN *looks* valid, not that it is *one of the tenant's*. The user agreed to fix it before any real customer and asked to add it to the plan; it became 2.4c. Built: migration 0009 `tenant_bank_accounts` (forced RLS), `bankfiles/accounts.py`, step 3b in `ingest_bank_file`, the demo seed and the integration worlds registering the corpus accounts.
+
+**Decisions → why:**
+1. **Check the statement, not the folder.** The folder (or SFTP login) says where a file arrived; only the statement's own account (`:25:`, `<Acct><Id><IBAN>`, the CSV's IBAN) says whose money it is. A bank routing error or a wrong manual upload (a real product path for mid-market companies without host-to-host SFTP) would otherwise put another company's money in the tenant's books.
+2. **Fail closed.** No registered account = no file loads. A new account is a one-time admin step: the safe default for money.
+3. **Refuse before storing anything,** with the audit row and the task committed **before** raising, so the refusal survives the error. Nothing reaches S3.
+4. **A `BankFileError` subclass,** so the upload (422 `bad-bank-file`) and the folder poll (`rejected/`) handle it with no new code paths.
+5. **The IBAN is masked (`AE55…9123`) in the message and the audit row** (shown to the uploader, written to logs); the full IBAN is kept only in the task's details, where the tenant admin needs it to register the account.
+6. **One open task per file** (looked up by SHA-256): a bank that resends the file every 10 minutes doesn't flood the to-do list; every attempt is still audited.
+7. **`manual_action` task kind, not a new enum value:** the same "a person must act" queue the erp-writer uses; `details.reason` says why.
+8. **No admin API or screen yet:** that belongs in the 3.7b tenant settings tab; accounts are registered by `make demo` or an operator until then.
+
+**Proof** (22 Nov 2026):
+```
+unit           669 passed (normalise_iban, mask, the error masks the IBAN, the schema conventions for the new table)
+integration    CI (PR #35): another company's statement → nothing stored (S3, statements, lines, outbox), one open task
+               (manual_action, tenant_admin, reason unknown_bank_account), audited; sent again → 2 audit rows, still 1 task;
+               registered "ae55 0990 …" with spaces → loads (8 lines); another tenant registering that IBAN doesn't help (RLS);
+               registering twice → one row; upload → 422 with "AE55…9123" and never the full IBAN; folder poll → rejected/
+```
+
+**Interview line:** "The folder tells you where a bank file arrived, not whose money it is. The loader checks the statement's own account against the tenant's registered accounts before storing a byte; anything else is refused, audited, and becomes one task for the admin, even if the bank resends it every ten minutes."

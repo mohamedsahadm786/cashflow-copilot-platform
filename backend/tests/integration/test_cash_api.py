@@ -378,3 +378,16 @@ async def test_bad_uploads_are_refused(world: World) -> None:
     _problem(await _upload(world, unbalanced), 422, "bad-bank-file")
     _problem(await _upload(world, b"x" * (10 * 1024 * 1024 + 1)), 413, "file-too-large")
     _problem(await _upload(world, NEW_FILE, "..%2Fetc"), 422, "validation")
+
+
+# ========================================================== 2.4c: a statement for another account
+
+
+async def test_uploading_another_companys_statement_is_refused(world: World) -> None:
+    """Last in this module: it leaves an open task behind (the badges test counts tasks)."""
+    world.app.state.object_store = MemoryObjectStore()
+    foreign = NEW_FILE.replace(b"AE070330000110123456001", b"AE550990000000000009123")
+    r = await _upload(world, foreign, "someone_elses_statement.mt940")
+    _problem(r, 422, "bad-bank-file")
+    assert "AE55…9123" in r.json()["detail"]
+    assert "AE550990000000000009123" not in r.text  # masked for the uploader too

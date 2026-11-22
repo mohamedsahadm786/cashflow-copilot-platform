@@ -13,6 +13,11 @@ The same steps serve the manual upload (`POST /bank-statements`, 1.9) and, from 
    twice, a retry after a timeout, or a user clicking twice all land here.
 3. **Parse before storing:** a file that doesn't parse or doesn't balance is refused with
    `BankFileError` before anything is written anywhere.
+3b. **Whose account** (phase 2.4c): the statement's account must be one of the tenant's
+   registered accounts (`tenant_bank_accounts`). Otherwise nothing is stored, no line is
+   written, an audit row and one open task (`manual_action`, for the tenant admin) record the
+   refusal, and `UnknownBankAccountError` (a `BankFileError`) is raised: the upload answers 422,
+   the folder poll moves the file to `rejected/`. The same file refused twice gives one task.
 4. **S3 first, then the database.** The key contains the SHA-256, so writing it twice puts
    the same bytes at the same place. If the transaction then fails, the object is an
    orphan that the next try overwrites; the reverse order could leave a row pointing at a
@@ -37,8 +42,18 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cashflow.audit import log as audit
 from cashflow.bankfiles import BankFileError, StatementDTO, parse_bank_file
-from cashflow.db.enums import ActorType, BankFileFormat, BankLineStatus, Direction
+from cashflow.bankfiles.accounts import UnknownBankAccountError, is_registered, mask
+from cashflow.db.enums import (
+    ActorType,
+    ArTaskKind,
+    ArTaskStatus,
+    BankFileFormat,
+    BankLineStatus,
+    Direction,
+    Role,
+)
 from cashflow.db.models.cash import BankLine, BankStatement
+from cashflow.db.models.customers import ArTask
 from cashflow.events.outbox import add_event
 from cashflow.storage.objects import ObjectStore, tenant_prefix
 from cashflow.tenancy.context import tenant_transaction
@@ -92,6 +107,7 @@ async def ingest_bank_file(
     stmt = parse_bank_file(data)
     if len(stmt.lines) > MAX_LINES:
         raise BankFileError(f"more than {MAX_LINES} lines in one statement")
+    await _check_account(sessionmaker, tenant_id, file_name, stmt, sha256, actor_type, actor_id)
     key = object_key(tenant_id, stmt, sha256)
     await store.put(tenant_id, key, data, _STORED_AS[stmt.format][1])
 
@@ -128,6 +144,61 @@ async def ingest_bank_file(
     return IngestResult(
         statement_id, True, stmt.format, len(stmt.lines), _credits(stmt), key, sha256
     )
+
+
+async def _check_account(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    tenant_id: uuid.UUID,
+    file_name: str,
+    stmt: StatementDTO,
+    sha256: str,
+    actor_type: ActorType,
+    actor_id: uuid.UUID | None,
+) -> None:
+    """Refuse a statement for an account the tenant hasn't registered (step 3b). The refusal
+    is committed before raising, so the audit row and the task survive the error."""
+    async with tenant_transaction(sessionmaker, tenant_id) as s:
+        if await is_registered(s, stmt.account_iban):
+            return
+        await audit.append(
+            s,
+            tenant_id=tenant_id,
+            actor_type=actor_type,
+            actor_id=actor_id,
+            action="bank_file.rejected_unknown_account",
+            subject_type="bank_file",
+            subject_id=None,
+            details={
+                "file_name": file_name[:200],
+                "file_sha256": sha256,
+                "account": mask(stmt.account_iban),
+                "statement_date": stmt.statement_date.isoformat(),
+            },
+        )
+        already = await s.execute(
+            select(ArTask.id).where(
+                ArTask.kind == ArTaskKind.MANUAL_ACTION,
+                ArTask.status == ArTaskStatus.OPEN,
+                ArTask.details["file_sha256"].astext == sha256,
+            )
+        )
+        if already.first() is None:
+            s.add(
+                ArTask(
+                    tenant_id=tenant_id,
+                    kind=ArTaskKind.MANUAL_ACTION,
+                    title=f"Bank file for an unknown account {mask(stmt.account_iban)}: check it",
+                    details={
+                        "reason": "unknown_bank_account",
+                        "iban": stmt.account_iban,
+                        "file_name": file_name[:200],
+                        "file_sha256": sha256,
+                        "statement_date": stmt.statement_date.isoformat(),
+                    },
+                    assignee_role=Role.TENANT_ADMIN,
+                )
+            )
+    raise UnknownBankAccountError(stmt.account_iban)
 
 
 async def _audit(

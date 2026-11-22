@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 
 from cashflow.bankfiles import BankFileError, ingest
+from cashflow.bankfiles.accounts import UnknownBankAccountError, register_bank_account
 from cashflow.bankfiles.ingest import IngestResult, ingest_bank_file
 from cashflow.config import REPO_ROOT
 from cashflow.db.enums import ActorType
@@ -27,11 +28,16 @@ from cashflow.storage.objects import (
     object_store_from_settings,
 )
 from cashflow.tenancy.context import tenant_transaction
-from tests.integration.helpers import drop_tenant, migrate_test_db, running_app
+from tests.integration.helpers import (
+    drop_tenant,
+    migrate_test_db,
+    register_corpus_accounts,
+    running_app,
+)
 
 pytestmark = pytest.mark.integration
 
-TABLES = ("outbox", "bank_lines", "bank_statements")
+TABLES = ("outbox", "ar_tasks", "bank_lines", "bank_statements")
 BANK_DIR = REPO_ROOT / "corpus" / "bank_statements"
 FILES = sorted(BANK_DIR.iterdir())
 AL_NOOR_DAY = BANK_DIR / "statement_2026-11-04.mt940"
@@ -73,6 +79,7 @@ async def _new_tenant(app: FastAPI) -> uuid.UUID:
             text("INSERT INTO tenants (id, slug, name) VALUES (:i, :s, :s)"),
             {"i": tid, "s": f"bk-{tid.hex[:8]}"},
         )
+    await register_corpus_accounts(app, tid)
     return tid
 
 
@@ -242,3 +249,80 @@ async def test_a_duplicate_does_no_work(setup: Setup) -> None:
     memory = MemoryObjectStore()
     assert not (await setup.load(AL_NOOR_DAY, store=memory)).created
     assert memory.objects == {}
+
+
+# ================================================================== 2.4c: whose account
+OTHER_IBAN = "AE550990000000000009123"  # nobody's: not in master_data.json
+FOREIGN_DAY = AL_NOOR_DAY.read_bytes().replace(
+    b":25:AE070330000110123456001/AED", f":25:{OTHER_IBAN}/AED".encode()
+)
+
+
+async def _tasks(setup: Setup) -> list[Any]:
+    async with tenant_transaction(setup.app.state.sessionmaker, setup.tenant_id) as s:
+        return list(
+            (
+                await s.execute(
+                    text(
+                        "SELECT kind, status, assignee_role, details->>'reason' AS reason,"
+                        " details->>'iban' AS iban, title FROM ar_tasks"
+                    )
+                )
+            ).all()
+        )
+
+
+async def test_a_statement_for_another_account_is_refused_and_becomes_one_task(
+    setup: Setup,
+) -> None:
+    memory = MemoryObjectStore()
+    with pytest.raises(UnknownBankAccountError, match="AE55…9123") as refused:
+        await setup.load(AL_NOOR_DAY, store=memory, data=FOREIGN_DAY)
+    assert isinstance(refused.value, BankFileError)  # the upload and the poll already handle it
+    assert refused.value.iban == OTHER_IBAN
+    assert OTHER_IBAN not in str(refused.value)  # the message (shown, logged) masks it
+
+    assert memory.objects == {}  # nothing stored
+    for table in ("bank_statements", "bank_lines", "outbox"):
+        assert await setup.count(f"SELECT count(*) FROM {table}") == 0  # noqa: S608
+    [task] = await _tasks(setup)
+    assert (task.kind, task.status, task.assignee_role, task.reason, task.iban) == (
+        "manual_action",
+        "open",
+        "tenant_admin",
+        "unknown_bank_account",
+        OTHER_IBAN,
+    )
+    assert "AE55…9123" in task.title and OTHER_IBAN not in task.title
+    audit_sql = "SELECT count(*) FROM audit_log WHERE action = 'bank_file.rejected_unknown_account'"
+    assert await setup.count(audit_sql) == 1
+
+    # The bank sends it again: audited again, still one open task.
+    with pytest.raises(UnknownBankAccountError):
+        await setup.load(AL_NOOR_DAY, store=memory, data=FOREIGN_DAY)
+    assert len(await _tasks(setup)) == 1
+    assert await setup.count(audit_sql) == 2
+
+    # The admin registers the account (written with spaces, as people do): now it loads.
+    async with tenant_transaction(setup.app.state.sessionmaker, setup.tenant_id) as s:
+        await register_bank_account(s, setup.tenant_id, "ae55 0990 0000 0000 0009 123")
+    loaded = await setup.load(AL_NOOR_DAY, store=memory, data=FOREIGN_DAY)
+    assert loaded.created and loaded.line_count == 8
+
+
+async def test_another_tenants_registered_account_does_not_count(setup: Setup) -> None:
+    other = await _new_tenant(setup.app)
+    try:
+        async with tenant_transaction(setup.app.state.sessionmaker, other) as s:
+            await register_bank_account(s, other, OTHER_IBAN)
+        with pytest.raises(UnknownBankAccountError):  # RLS: only this tenant's list is read
+            await setup.load(AL_NOOR_DAY, store=MemoryObjectStore(), data=FOREIGN_DAY)
+    finally:
+        await drop_tenant(setup.app, other, TABLES)
+
+
+async def test_registering_an_account_twice_keeps_one_row(setup: Setup) -> None:
+    async with tenant_transaction(setup.app.state.sessionmaker, setup.tenant_id) as s:
+        await register_bank_account(s, setup.tenant_id, OTHER_IBAN)
+        await register_bank_account(s, setup.tenant_id, OTHER_IBAN.lower())
+    assert await setup.count("SELECT count(*) FROM tenant_bank_accounts") == 4  # 3 corpus + 1

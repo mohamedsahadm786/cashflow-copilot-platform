@@ -39,6 +39,23 @@ from cashflow.db.base import (
 from cashflow.db.enums import AllocationStatus, BankFileFormat, BankLineStatus, Direction
 
 
+class TenantBankAccount(UuidPk, TenantFk, CreatedAt, Base):
+    """A bank account the tenant owns (phase 2.4c). A statement is loaded only if its account
+    (MT940 `:25:`, camt.053 `<Acct><Id><IBAN>`, the CSV's IBAN) is one of these: a misrouted
+    file or a wrong upload would otherwise load another company's money as the tenant's."""
+
+    __tablename__ = "tenant_bank_accounts"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("tenant_id", "iban"),
+        CheckConstraint("iban ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'", name="iban_format"),
+        CheckConstraint("label IS NULL OR length(label) BETWEEN 1 AND 100", name="label_length"),
+    )
+
+    iban: Mapped[str] = mapped_column(Text)  # upper case, no spaces
+    label: Mapped[str | None] = mapped_column(Text)
+
+
 class BankStatement(UuidPk, TenantFk, CreatedAt, Base):
     """One uploaded bank file; `connection_id` = the bank connection it came from (NULL for a
     manual upload)."""

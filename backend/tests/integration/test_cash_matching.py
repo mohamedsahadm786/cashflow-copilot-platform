@@ -39,7 +39,12 @@ from cashflow.storage.objects import MemoryObjectStore
 from cashflow.sync.connections import create_connection
 from cashflow.sync.erp import run_erp_sync
 from cashflow.tenancy.context import tenant_transaction
-from tests.integration.helpers import drop_tenant, migrate_test_db, running_app
+from tests.integration.helpers import (
+    drop_tenant,
+    migrate_test_db,
+    register_corpus_accounts,
+    running_app,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -167,6 +172,7 @@ async def _build(app: FastAPI) -> World:
             config={"url": "http://fake", "database": "x"},
             secret="k",  # noqa: S106  (a test value; the fake ERP ignores it)
         )
+    await register_corpus_accounts(app, tid)
     await run_erp_sync(app.state.sessionmaker, tid, conn.id, FakeErpConnector())
     async with tenant_transaction(app.state.sessionmaker, tid) as s:
         for c in MASTER["customers"]:  # aliases are kept by the AR team, not the ERP
