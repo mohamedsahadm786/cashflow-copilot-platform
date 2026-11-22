@@ -22,9 +22,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | **2.4c in progress** on `feat/2.4c-statement-account` (statement account check). **2.4b ✅ merged 22 Nov (PR #34, `f62e8b2`).** 300 synthetic hard lines, hand-written isotonic + Clopper–Pearson, Haiku vs Sonnet recorded for **$1.07** (cap $10). Verdict: **review-only** for both models (best lower bound 0.928 < 0.99; synthetic evidence refused by the gate). Report: `evals/reports/2.4b_calibration.md` |
-| **Last finished step** | 2.4b code + recording + docs committed (BLUEPRINT as built, BUILD_LOG #029, exam 2.4b, INTERVIEW_PREP, proof tracker, STRUCTURE). Unit 598, corpus-check green, mutation 8/9 (1 equivalent). Integration green in CI (one fix: the live-test fake had no `model`) |
-| **Next step** | **0. RAM check.** **1.** The user merges PR #34 by hand (CI green). **2.** **2.4c statement account check** (agreed 21 Nov: refuse a bank file whose IBAN isn't one of the tenant's registered accounts; BUILD_GUIDE 2.4c; show the values, get the OK, then build). **3.** M2 continues: 2.5 OpenTelemetry + Langfuse, 2.6 eval harness + CI gate, 2.7 OIDC SSO, 2.8 Demo 2. **After M2, before M3: the learning pass** (memory `project-learning-pass-after-m2`). Findings for later: the coincidental-amount trap (a refund whose amount equals an open invoice) is the first thing v2 must fix. Root cause: the quarantined extractor drops "VAT REFUND", so the matcher sees a refund and a typo'd payment as the same facts; fix = a checked `payment_kind` enum in `bank_reference` v2 (BUILD_LOG #029); Haiku vs Sonnet for `reason` is decided on real labelled lines (8.4), not on this synthetic set. Planned later: **3.7b** tenant settings tab. **Later:** OpenAI recording once credit is added |
+| **Current phase** | **2.4c ✅ merged 22 Nov (PR #35)**: a bank file is loaded only if its IBAN is one of the tenant's registered accounts (`tenant_bank_accounts`, migration 0009, fail closed, one task per refused file, IBAN masked). **2.4b ✅ merged 22 Nov (PR #34).** Next: 2.5. 300 synthetic hard lines, hand-written isotonic + Clopper–Pearson, Haiku vs Sonnet recorded for **$1.07** (cap $10). Verdict: **review-only** for both models (best lower bound 0.928 < 0.99; synthetic evidence refused by the gate). Report: `evals/reports/2.4b_calibration.md` |
+| **Last finished step** | 2.4c: unit 669 · integration 177 in CI (5 new) · lint/types clean; docs (BLUEPRINT, BUILD_LOG #030, INTERVIEW_PREP, proof tracker, lesson `BANK_FILE.md`). Admin screen for accounts deferred to 3.7b. Before that, 2.4b (PR #34) and the 2.4b learning set in `docs/learn/eval/` |
+| **Next step** | **0. RAM check.** **1.** M2 continues (Claude merges each PR after green CI): 2.5 OpenTelemetry + Langfuse, 2.6 eval harness + CI gate, 2.7 OIDC SSO, 2.8 Demo 2. **After M2, before M3: the learning pass** (memory `project-learning-pass-after-m2`). Findings for later: the coincidental-amount trap (a refund whose amount equals an open invoice) is the first thing v2 must fix. Root cause: the quarantined extractor drops "VAT REFUND", so the matcher sees a refund and a typo'd payment as the same facts; fix = a checked `payment_kind` enum in `bank_reference` v2 (BUILD_LOG #029); Haiku vs Sonnet for `reason` is decided on real labelled lines (8.4), not on this synthetic set. Planned later: **3.7b** tenant settings tab (limits, dual approval, **and the bank accounts list from 2.4c**). **Later:** OpenAI recording once credit is added |
 | **Waiting on** | The user: the 📌 PINNED list above. **Learning (21–22 Nov):** the 2.4b concepts were taught topic by topic and saved in `docs/learn/eval/` (README = read order) |
 | **Last updated** | 21 Nov 2026 (2.4b). **Environment:** nothing running (Docker stopped, 0 containers); no cloud resources; Temporal's dev volume keeps the demo tenant's schedules (they fire only while Temporal + `make worker` run; run `make schedules` after `make demo`); auto-compact is OFF (the user checks `/context` and winds up by hand) |
 
@@ -53,7 +53,7 @@
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
-| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c 🔄 · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
+| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
@@ -67,8 +67,8 @@
 2.4b ✅ decisions (21 Nov): option A (300 lines), hand-written isotonic + Clopper-Pearson (no new deps), Markdown reliability table, recording pre-approved under $10
 2.4b ✅ generator + calibration code + recording ($1.07) + tests (unit 598, mutation 8/9)
 2.4b ✅ docs (BLUEPRINT, BUILD_LOG #029, exam, INTERVIEW_PREP, proof tracker, progress)
-2.4b ✅ PR #34 → green CI (4 jobs)
-2.4b ⬜ the user's manual merge
+2.4b ✅ PR #34 → green CI → merged
+2.4c ✅ PR #35 → green CI → merged
 ```
 (Earlier phases' step lists live in `docs/BUILD_LOG.md`.)
 Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
