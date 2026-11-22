@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0062\",\"amount\":\"186540.00\"},{\"invoice_number\":\"INV-2026-0061\",\"amount\":\"37380.00\"},{\"invoice_number\":\"INV-2026-0063\",\"amount\":\"86150.00\"}],\"confidence\":0.75,\"reason\":\"No invoice is named, but \\\"SHJ Industrial Supplies\\\" fits only Sharjah Industrial Supplies. Of its open invoices, only 0062 (186540.00) + 0061 (37380.00) + 0063 (86150.00) add up exactly to 310070.00. This is not an oldest-first pick, so the match is moderately certain.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 536,
+      "output_tokens": 799
+    }
+  },
+  "format": 1,
+  "key": "5eb655d14a00b97b5c6d037908fd9b1a23188b07adc41f93bb3297e6d05e06ce",
+  "recorded_at": "2026-11-22T18:16:50.158983+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "310070.00",
+      "candidates": "- INV-2026-0057 | Sharjah Industrial Supplies | issued 2026-06-11 | due 2026-07-26 | open 141960.00 AED\n- INV-2026-0058 | Sharjah Industrial Supplies | issued 2026-06-29 | due 2026-08-13 | open 116660.00 AED\n- INV-2026-0056 | Sharjah Industrial Supplies | issued 2026-07-05 | due 2026-08-19 | open 109150.00 AED\n- INV-2026-0061 | Sharjah Industrial Supplies | issued 2026-08-19 | due 2026-10-03 | open 37380.00 AED\n- INV-2026-0062 | Sharjah Industrial Supplies | issued 2026-09-08 | due 2026-10-23 | open 186540.00 AED\n- INV-2026-0063 | Sharjah Industrial Supplies | issued 2026-09-15 | due 2026-10-30 | open 86150.00 AED\n- INV-2026-0055 | Sharjah Industrial Supplies | issued 2026-11-03 | due 2026-12-18 | open 95340.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: SHJ INDUSTRIAL SUPPLIES\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- Sharjah Industrial Supplies",
+      "value_date": "2026-10-27"
+    }
+  }
+}

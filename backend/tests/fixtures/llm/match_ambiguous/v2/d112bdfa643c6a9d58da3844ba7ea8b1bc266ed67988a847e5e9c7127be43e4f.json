@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice is named and no open amount equals 37365.00. INV-2026-0061 (37380.00) is 15.00 higher with no bank charges deducted, and no combination of invoices adds up exactly, so the payment cannot be matched reliably.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 536,
+      "output_tokens": 104
+    }
+  },
+  "format": 1,
+  "key": "d112bdfa643c6a9d58da3844ba7ea8b1bc266ed67988a847e5e9c7127be43e4f",
+  "recorded_at": "2026-11-22T18:16:22.556074+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "37365.00",
+      "candidates": "- INV-2026-0057 | Sharjah Industrial Supplies | issued 2026-06-11 | due 2026-07-26 | open 141960.00 AED\n- INV-2026-0058 | Sharjah Industrial Supplies | issued 2026-06-29 | due 2026-08-13 | open 116660.00 AED\n- INV-2026-0056 | Sharjah Industrial Supplies | issued 2026-07-05 | due 2026-08-19 | open 109150.00 AED\n- INV-2026-0061 | Sharjah Industrial Supplies | issued 2026-08-19 | due 2026-10-03 | open 37380.00 AED\n- INV-2026-0062 | Sharjah Industrial Supplies | issued 2026-09-08 | due 2026-10-23 | open 186540.00 AED\n- INV-2026-0063 | Sharjah Industrial Supplies | issued 2026-09-15 | due 2026-10-30 | open 86150.00 AED\n- INV-2026-0055 | Sharjah Industrial Supplies | issued 2026-11-03 | due 2026-12-18 | open 95340.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: SHJ INDUSTRIAL SUPPLIES\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- Sharjah Industrial Supplies",
+      "value_date": "2026-10-28"
+    }
+  }
+}

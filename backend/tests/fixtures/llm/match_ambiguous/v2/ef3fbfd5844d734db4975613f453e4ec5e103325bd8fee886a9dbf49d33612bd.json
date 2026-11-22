@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0100\",\"amount\":\"61740.00\"},{\"invoice_number\":\"INV-2026-0096\",\"amount\":\"52020.00\"},{\"invoice_number\":\"INV-2026-0097\",\"amount\":\"70200.00\"}],\"confidence\":0.85,\"reason\":\"The payer is the customer Nova Logistics FZE, and INV-2026-0100 (61740.00), INV-2026-0096 (52020.00) and INV-2026-0097 (70200.00) add up exactly to 183960.00, the oldest invoices first. This is the only combination of open invoices that fits the amount. The payer name is spelled 'NOVVA' in the reference, a minor variant, so confidence is not higher.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 454,
+      "output_tokens": 845
+    }
+  },
+  "format": 1,
+  "key": "ef3fbfd5844d734db4975613f453e4ec5e103325bd8fee886a9dbf49d33612bd",
+  "recorded_at": "2026-11-22T18:19:26.488899+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "183960.00",
+      "candidates": "- INV-2026-0100 | Nova Logistics FZE | issued 2026-06-03 | due 2026-07-03 | open 61740.00 AED\n- INV-2026-0096 | Nova Logistics FZE | issued 2026-07-01 | due 2026-07-31 | open 52020.00 AED\n- INV-2026-0097 | Nova Logistics FZE | issued 2026-08-21 | due 2026-09-20 | open 70200.00 AED\n- INV-2026-0099 | Nova Logistics FZE | issued 2026-09-04 | due 2026-10-04 | open 48450.00 AED\n- INV-2026-0095 | Nova Logistics FZE | issued 2026-10-08 | due 2026-11-07 | open 69410.00 AED\n- INV-2026-0098 | Nova Logistics FZE | issued 2026-10-26 | due 2026-11-25 | open 66950.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: NOVVA LOGISTICS FZE\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- Nova Logistics FZE",
+      "value_date": "2026-11-07"
+    }
+  }
+}

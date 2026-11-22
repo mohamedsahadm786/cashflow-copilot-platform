@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Only INV-2026-0016 (24050.00) matches the amount, but the reference names no invoice or payer and the kind of money is unknown, so the match could be coincidence. No payer is recognised to link the payment to Gulf Stars Trading Co.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 227,
+      "output_tokens": 105
+    }
+  },
+  "format": 1,
+  "key": "16c23e39df22b08c57bd6e7b2988bad8b7ecfdb4120838c90ffa6716530196b7",
+  "recorded_at": "2026-11-22T18:20:16.778734+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "24050.00",
+      "candidates": "- INV-2026-0016 | Gulf Stars Trading Co. | issued 2026-10-05 | due 2026-11-19 | open 24050.00 AED\n- INV-2026-0076 | Al Noor Medical Supplies | issued 2026-09-16 | due 2026-10-16 | open 24085.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-10-24"
+    }
+  }
+}

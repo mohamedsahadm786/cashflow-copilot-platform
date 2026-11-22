@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"DUBAI FASHION MRT\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 74,
+      "output_tokens": 65
+    }
+  },
+  "format": 1,
+  "key": "f170dc8d657e06f384276bd075f2b3fdc6b20635f24bd5054badd67ec3e903ba",
+  "recorded_at": "2026-11-22T18:15:52.715874+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "IB TRF DUBAI FASHION MRT"
+    }
+  }
+}

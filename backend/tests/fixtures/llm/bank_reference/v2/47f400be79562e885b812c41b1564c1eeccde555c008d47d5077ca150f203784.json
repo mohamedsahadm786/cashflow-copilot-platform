@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"TECHMRT ELECTRONICS\",\"mentions_bank_charges\":true,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 86,
+      "output_tokens": 67
+    }
+  },
+  "format": 1,
+  "key": "47f400be79562e885b812c41b1564c1eeccde555c008d47d5077ca150f203784",
+  "recorded_at": "2026-11-22T18:16:15.643647+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "IB TRF TECHMRT ELECTRONICS LESS BANK CHGS"
+    }
+  }
+}

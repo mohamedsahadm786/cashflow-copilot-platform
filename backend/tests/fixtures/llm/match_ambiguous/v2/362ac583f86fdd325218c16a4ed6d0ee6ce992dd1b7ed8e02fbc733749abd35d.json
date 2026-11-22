@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0080\",\"amount\":\"32670.00\"}],\"confidence\":0.8,\"reason\":\"Payment of 32670.00 equals the open amount of INV-2026-0080 exactly, and it is a customer payment. The Arabic payer name translates to Al Noor Medical Supplies, but no payer was recognised and no invoice number was named.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 183,
+      "output_tokens": 133
+    }
+  },
+  "format": 1,
+  "key": "362ac583f86fdd325218c16a4ed6d0ee6ce992dd1b7ed8e02fbc733749abd35d",
+  "recorded_at": "2026-11-22T18:17:16.269423+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "32670.00",
+      "candidates": "- INV-2026-0080 | Al Noor Medical Supplies | issued 2026-09-25 | due 2026-10-25 | open 32670.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: النور للمستلزمات الطبية\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-04"
+    }
+  }
+}

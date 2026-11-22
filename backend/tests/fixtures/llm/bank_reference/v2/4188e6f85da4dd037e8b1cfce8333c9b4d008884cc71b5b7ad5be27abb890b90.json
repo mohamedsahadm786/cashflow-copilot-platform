@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":null,\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"other_non_customer\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 82,
+      "output_tokens": 55
+    }
+  },
+  "format": 1,
+  "key": "4188e6f85da4dd037e8b1cfce8333c9b4d008884cc71b5b7ad5be27abb890b90",
+  "recorded_at": "2026-11-22T18:17:36.317001+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "INSURANCE CLAIM SETTLEMENT CLM-41982"
+    }
+  }
+}

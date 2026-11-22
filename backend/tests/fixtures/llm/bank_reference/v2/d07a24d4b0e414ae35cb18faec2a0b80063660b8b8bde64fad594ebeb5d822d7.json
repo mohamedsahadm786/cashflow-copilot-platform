@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"الإمارات للتجزئة القابضة\",\"mentions_bank_charges\":false,\"language\":\"ar\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 89,
+      "output_tokens": 227
+    }
+  },
+  "format": 1,
+  "key": "d07a24d4b0e414ae35cb18faec2a0b80063660b8b8bde64fad594ebeb5d822d7",
+  "recorded_at": "2026-11-22T18:17:07.027303+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "تحويل الإمارات للتجزئة القابضة - سداد الفاتورة 0054"
+    }
+  }
+}

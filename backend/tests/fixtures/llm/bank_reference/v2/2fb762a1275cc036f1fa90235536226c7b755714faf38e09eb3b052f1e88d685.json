@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\": [], \"payer_name\": \"NOVA LOGISTIC\", \"mentions_bank_charges\": true, \"language\": \"en\", \"payment_kind\": \"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 83,
+      "output_tokens": 66
+    }
+  },
+  "format": 1,
+  "key": "2fb762a1275cc036f1fa90235536226c7b755714faf38e09eb3b052f1e88d685",
+  "recorded_at": "2026-11-22T18:16:19.301297+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "IB TRF NOVA LOGISTIC LESS BANK CHGS"
+    }
+  }
+}

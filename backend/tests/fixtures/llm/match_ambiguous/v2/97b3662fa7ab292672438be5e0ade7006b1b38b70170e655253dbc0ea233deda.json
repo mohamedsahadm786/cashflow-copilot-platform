@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0100\",\"amount\":\"61713.75\"}],\"confidence\":0.75,\"reason\":\"Payer name matches the only candidate customer, Nova Logistics FZE, and the payment is a customer payment. INV-2026-0100 (open 61740.00) is the only invoice close to the amount; the 26.25 difference fits bank charges deducted. No invoice number was named, and no other combination of open invoices fits the amount exactly, so a person should confirm.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 451,
+      "output_tokens": 512
+    }
+  },
+  "format": 1,
+  "key": "97b3662fa7ab292672438be5e0ade7006b1b38b70170e655253dbc0ea233deda",
+  "recorded_at": "2026-11-22T18:19:01.918779+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "61713.75",
+      "candidates": "- INV-2026-0100 | Nova Logistics FZE | issued 2026-06-03 | due 2026-07-03 | open 61740.00 AED\n- INV-2026-0096 | Nova Logistics FZE | issued 2026-07-01 | due 2026-07-31 | open 52020.00 AED\n- INV-2026-0097 | Nova Logistics FZE | issued 2026-08-21 | due 2026-09-20 | open 70200.00 AED\n- INV-2026-0099 | Nova Logistics FZE | issued 2026-09-04 | due 2026-10-04 | open 48450.00 AED\n- INV-2026-0095 | Nova Logistics FZE | issued 2026-10-08 | due 2026-11-07 | open 69410.00 AED\n- INV-2026-0098 | Nova Logistics FZE | issued 2026-10-26 | due 2026-11-25 | open 66950.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: NOVA LOGISTIC\n- bank charges deducted: yes\n- kind of money: customer payment",
+      "payers": "- Nova Logistics FZE",
+      "value_date": "2026-11-06"
+    }
+  }
+}

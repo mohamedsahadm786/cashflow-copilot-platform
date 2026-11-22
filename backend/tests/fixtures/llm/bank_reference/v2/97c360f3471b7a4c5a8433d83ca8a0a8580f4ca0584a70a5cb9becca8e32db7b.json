@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[\"INV-2026-0032\"],\"payer_name\":\"Al Rahma Foodstuff LLC\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 86,
+      "output_tokens": 77
+    }
+  },
+  "format": 1,
+  "key": "97c360f3471b7a4c5a8433d83ca8a0a8580f4ca0584a70a5cb9becca8e32db7b",
+  "recorded_at": "2026-11-22T18:17:25.720117+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "TT TRF INV-2026-0032 Al Rahma Foodstuff LLC"
+    }
+  }
+}

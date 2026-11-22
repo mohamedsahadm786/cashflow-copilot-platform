@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0076\",\"amount\":\"24085.00\"}],\"confidence\":0.8,\"reason\":\"The payment of 24085.00 AED equals the open amount of INV-2026-0076 for Al Noor Medical Supplies exactly, and the bank reference is a customer payment. The payer name 'AL NUR MEDICAL SUPPLIES' is a close spelling variant of the customer name, which lowers confidence slightly.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 637,
+      "output_tokens": 433
+    }
+  },
+  "format": 1,
+  "key": "39d6409077ceb3b29225cc032ded3744d077aa74f774aee06d361bac1f72e77b",
+  "recorded_at": "2026-11-22T18:18:47.876562+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "24085.00",
+      "candidates": "- INV-2026-0077 | Al Noor Medical Supplies | issued 2026-05-21 | due 2026-06-20 | open 41685.00 AED\n- INV-2026-0081 | Al Noor Medical Supplies | issued 2026-06-25 | due 2026-07-25 | open 36680.00 AED\n- INV-2026-0079 | Al Noor Medical Supplies | issued 2026-08-14 | due 2026-09-13 | open 64015.00 AED\n- INV-2026-0076 | Al Noor Medical Supplies | issued 2026-09-16 | due 2026-10-16 | open 24085.00 AED\n- INV-2026-0080 | Al Noor Medical Supplies | issued 2026-09-25 | due 2026-10-25 | open 32670.00 AED\n- INV-2026-0082 | Al Noor Medical Supplies | issued 2026-09-30 | due 2026-10-30 | open 53270.00 AED\n- INV-2026-0078 | Al Noor Medical Supplies | issued 2026-10-18 | due 2026-11-17 | open 40145.00 AED\n- INV-2026-0083 | Al Noor Medical Supplies | issued 2026-10-22 | due 2026-11-21 | open 36420.00 AED\n- INV-2026-0016 | Gulf Stars Trading Co. | issued 2026-10-05 | due 2026-11-19 | open 24050.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: AL NUR MEDICAL SUPPLIES\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- Al Noor Medical Supplies",
+      "value_date": "2026-10-24"
+    }
+  }
+}

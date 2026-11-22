@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Only the amount 250240.00 matches INV-2026-0064. The reference names no invoice, no payer is given, and the kind of money is unknown, so an amount match could be coincidence.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 174,
+      "output_tokens": 83
+    }
+  },
+  "format": 1,
+  "key": "6f5c2e4d816a1f24475f95fd3893992376fb182d6da43f0778788cc1f07f4d34",
+  "recorded_at": "2026-11-22T18:21:27.033337+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "250240.00",
+      "candidates": "- INV-2026-0064 | Abu Dhabi Hospitality Group | issued 2026-05-23 | due 2026-07-22 | open 250240.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-10-24"
+    }
+  }
+}

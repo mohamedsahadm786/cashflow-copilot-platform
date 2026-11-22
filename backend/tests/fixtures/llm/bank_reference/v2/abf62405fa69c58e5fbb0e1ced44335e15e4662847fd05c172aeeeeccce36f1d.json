@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"NOVA LOGSTCS\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 74,
+      "output_tokens": 64
+    }
+  },
+  "format": 1,
+  "key": "abf62405fa69c58e5fbb0e1ced44335e15e4662847fd05c172aeeeeccce36f1d",
+  "recorded_at": "2026-11-22T18:15:55.093548+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PAYMENT NOVA LOGSTCS"
+    }
+  }
+}

@@ -11,7 +11,7 @@
 > **⑥** But honest isn't safe. AUROC stayed at 0.88, so some wrong answers still score as high as right ones.
 > **⑦** And to prove 99% precision with a 95% lower bound you need 299 right in a row; the best we got proved 93%.
 > **⑧** So the AI stays review-only. The gate opens only on real labelled corrections, for that exact prompt and model.
-> **⑨** The error analysis also found why: the quarantined extractor dropped the words that say a credit is a refund, so the next version adds a checked payment-kind field."
+> **⑨** The error analysis found why the wrong answers happened: the quarantined extractor read 'VAT REFUND' but had no field to pass it on. Version 2 adds a fixed-choice payment-kind field, so it stays injection-safe, and code stops non-customer credits before the matcher. Wrong answers on the 300 hard lines went from 12 to 0, and without the extractor there were 8, so the extra call earns its keep. 57 right in a row still proves only 95%, so it stays review-only."
 
 ## Each sentence: what it means, where it comes from, the likely follow-up
 | # | Sentence (short) | What it really means | File | Likely follow-up, and the answer |
@@ -24,7 +24,7 @@
 | ⑥ | Honest isn't safe; AUROC 0.88 | 46 right × 6 wrong = 276 pairs; the right one is higher in 242.5 → 0.879. The table can't fix ordering | `AUROC.md` | *"Then how do you improve it?"* → Better input, not a better table (⑨) |
 | ⑦ | 99% with a 95% lower bound needs 299 in a row; we proved 93% | 0.99ⁿ = 0.05 → n = 299. Haiku 40/40 → 0.05^(1/40) = 0.928. Sonnet 32/33 → 0.864 | `LOWER_BOUND.md` | *"Why not use the 100% you saw?"* → Small samples lie; for money we use the pessimistic end |
 | ⑧ | Review-only; the gate opens only on real corrections for that exact prompt + model | `auto_apply_allowed()`: real evidence + a proven threshold + the same prompt version + the same model + above the tenant's threshold | `LOWER_BOUND.md` | *"What if the provider falls back to OpenAI?"* → No calibration for that model → review, automatically |
-| ⑨ | The extractor dropped "refund"; v2 adds a checked payment-kind | A typo'd payment and a VAT refund looked **identical** to Sonnet; a fixed list of 5 words can pass the quarantine safely, free text can't | `MATCHING_FLOW.md`, `SPLIT.md` | *"Doesn't that break the quarantine?"* → No: an enum can't carry an instruction; free text could |
+| ⑨ | The extractor dropped "refund"; v2 adds a checked payment-kind (built, 2.4d: wrong 12 → 0) | A typo'd payment and a VAT refund looked **identical** to Sonnet; a fixed list of 5 words can pass the quarantine safely, free text can't | `MATCHING_FLOW.md`, `SPLIT.md` | *"Doesn't that break the quarantine?"* → No: an enum can't carry an instruction; free text could |
 
 ## Three lengths
 | When | Say |

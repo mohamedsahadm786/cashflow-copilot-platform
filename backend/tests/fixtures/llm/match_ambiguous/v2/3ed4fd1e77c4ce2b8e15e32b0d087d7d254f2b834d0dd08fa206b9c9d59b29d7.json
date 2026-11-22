@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice number or payer name is given and the kind of money is unknown. The only candidate, INV-2026-0058, has 116660.00 open, which does not equal the payment of 116607.50 and no bank charges were deducted.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 172,
+      "output_tokens": 95
+    }
+  },
+  "format": 1,
+  "key": "3ed4fd1e77c4ce2b8e15e32b0d087d7d254f2b834d0dd08fa206b9c9d59b29d7",
+  "recorded_at": "2026-11-22T18:20:46.032206+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "116607.50",
+      "candidates": "- INV-2026-0058 | Sharjah Industrial Supplies | issued 2026-06-29 | due 2026-08-13 | open 116660.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-11-08"
+    }
+  }
+}

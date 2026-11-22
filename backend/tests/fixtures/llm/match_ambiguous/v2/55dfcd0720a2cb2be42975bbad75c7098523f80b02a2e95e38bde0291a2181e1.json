@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0054\",\"amount\":\"134000.00\"}],\"confidence\":0.8,\"reason\":\"The payer name (Arabic for Emirates Retail Holdings) matches the customer on INV-2026-0054, whose open amount of 134000.00 equals the payment exactly. INV-2026-0087 is a different customer and 700.00 higher.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 236,
+      "output_tokens": 134
+    }
+  },
+  "format": 1,
+  "key": "55dfcd0720a2cb2be42975bbad75c7098523f80b02a2e95e38bde0291a2181e1",
+  "recorded_at": "2026-11-22T18:17:09.115406+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "134000.00",
+      "candidates": "- INV-2026-0054 | Emirates Retail Holdings | issued 2026-10-25 | due 2026-12-24 | open 134000.00 AED\n- INV-2026-0087 | Oasis Building Materials | issued 2026-06-29 | due 2026-08-28 | open 134700.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: الإمارات للتجزئة القابضة\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-10-26"
+    }
+  }
+}

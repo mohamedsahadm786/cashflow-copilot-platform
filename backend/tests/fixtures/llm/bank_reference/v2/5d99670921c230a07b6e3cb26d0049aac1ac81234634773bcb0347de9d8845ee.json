@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"نجوم الخليج للتجارة\",\"mentions_bank_charges\":false,\"language\":\"mixed\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 84,
+      "output_tokens": 306
+    }
+  },
+  "format": 1,
+  "key": "5d99670921c230a07b6e3cb26d0049aac1ac81234634773bcb0347de9d8845ee",
+  "recorded_at": "2026-11-22T18:17:12.086061+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "نجوم الخليج للتجارة PAYMENT فاتورة 0016"
+    }
+  }
+}

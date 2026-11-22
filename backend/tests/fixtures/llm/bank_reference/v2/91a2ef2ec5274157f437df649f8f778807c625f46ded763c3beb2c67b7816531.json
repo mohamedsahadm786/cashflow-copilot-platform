@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"OASIS BUILDING\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 2331,
+      "input_tokens": 73,
+      "output_tokens": 62
+    }
+  },
+  "format": 1,
+  "key": "91a2ef2ec5274157f437df649f8f778807c625f46ded763c3beb2c67b7816531",
+  "recorded_at": "2026-11-22T18:14:11.135783+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "OASIS BUILDING REMITTANCE"
+    }
+  }
+}

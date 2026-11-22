@@ -1290,3 +1290,35 @@ integration    CI (PR #35): another company's statement → nothing stored (S3, 
 ```
 
 **Interview line:** "The folder tells you where a bank file arrived, not whose money it is. The loader checks the statement's own account against the tenant's registered accounts before storing a byte; anything else is refused, audited, and becomes one task for the admin, even if the bank resends it every ten minutes."
+
+## #031 · Phase 2.4d · Payment kind in the extractor + the bank accounts admin · 22 Nov 2026
+
+**What happened:** the user asked to finish the pending items before 2.5: the refund trap's fix (found while teaching, BUILD_LOG #029), measuring whether the quarantined extractor earns its call, and the bank accounts admin left over from 2.4c. Built: `bank_reference` v2 (`BankReferenceFactsV2.payment_kind`), `match_ambiguous` v2, the non-customer short-cut in `matching/ai.py`, `use_extractor=False` + the `sonnet_no_extractor` eval run, `api/bank_accounts.py` + the Bank accounts screen. The user approved the recording and said AI credit for evals needn't be asked about again.
+
+**Decisions → why:**
+1. **A fixed list of six words, not free text.** The extractor reads untrusted text; an enum can't carry an instruction to the matcher, a "reason" string could. `unknown` is a valid answer.
+2. **Code stops non-customer credits before the matcher**, instead of telling the matcher. A deterministic stop is cheaper, auditable, and errs the safe way: a real payment misread as a refund becomes a missed match for a person, never a wrong allocation.
+3. **New versions, not edits:** v1 prompts and the v1 schema stay (the 2.1b smoke replay uses `bank_reference` v1); `METHOD` became `ai:match_ambiguous@v2`, so the v1 calibration maps no longer apply and were removed; `--write` made v2 maps (synthetic, gate closed).
+4. **An ablation run** (Sonnet on code's own facts, no extractor) to answer "does Haiku add anything?" with a number, not an opinion.
+5. **Bank accounts API for `manage_tenant` only**, registering is idempotent (200 with the existing row), removal stops future files only; every change audited with the IBAN masked.
+
+**Problems → cause → fix:**
+1. **The 2.4a replay test asserted the v1 failure** ("the wrong answer was as confident as a right one"); with v2 there is no wrong answer. Fix: the test now asserts the v2 result (0 wrong, 3 found) and says what v1 did.
+2. **v2 Sonnet became too modest** (stated ECE 0.256, up from 0.138): the prompt asks for ≤ 0.5 when only the amount links a payment, and those answers were all right. Calibration maps it to 1.00 (ECE 0.000), but a table fitted on **zero** mistakes says nothing about the next mistake, which is why the gate needs the lower bound and real data. Recorded as a lesson (`docs/learn/eval/V2_RESULTS.md`).
+
+**Proof** (22 Nov 2026):
+```
+recording        $1.75 (extract Haiku $0.023 · match Haiku $0.055 · match Sonnet $1.650 · 2.4a eval $0.026)
+300 synthetic    v2 Sonnet 144 found / 0 wrong / 125 honest none / 31 missed   (v1: 111 / 12 / 113 / 64)
+                 v2 Haiku  121 / 0 / 125 / 54                                    (v1: 136 / 21 / 104 / 38)
+                 v2 Sonnet without the extractor 86 / 8 / 117 / 89 → the extractor earns its call
+                 the trap (25 refunds whose amount equals an invoice): 25/25 honest none
+held-out 40%     Sonnet 57/57 → lower bound 0.949 · Haiku 48/48 → 0.940 → still review-only (and synthetic)
+10 hard corpus   3 found / 0 wrong / 6 honest none / 1 missed                   (v1: 3 / 1 / 5 / 1)
+unit             674 passed (non-customer kinds never reach the matcher ×4, the no-extractor path, v2 prompts render)
+frontend         lint/types/format clean; 2 new screen tests (list + add as typed; refusal shown + remove)
+integration      CI: the bank accounts API (register with spaces, again → 200, bad IBAN 422, analyst 403,
+                 another tenant 404, audit rows masked, removing it refuses the statement again)
+```
+
+**Interview line:** "Error analysis showed every wrong AI answer was a refund whose amount matched an invoice, because the quarantined extractor had no field to say 'refund'. A fixed-choice payment-kind field fixed it without weakening the quarantine: wrong answers on 300 hard lines went from 12 to 0, and an ablation proved the extractor earns its call."

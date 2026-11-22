@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The reference names INV-2026-0031, but that invoice is not among the candidate invoices, so it cannot be allocated. The only candidate, INV-2026-0057 (open 141960.00 AED), differs from the payment by 116.00 AED and the kind of money is unknown, with no payer recognised, so the amount alone does not establish a match.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 179,
+      "output_tokens": 134
+    }
+  },
+  "format": 1,
+  "key": "61d01126b7d6880912479210d9d4d279c8b52b4e1c5d0cfd1c711670a3c6431e",
+  "recorded_at": "2026-11-22T18:19:41.178054+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "142076.00",
+      "candidates": "- INV-2026-0057 | Sharjah Industrial Supplies | issued 2026-06-11 | due 2026-07-26 | open 141960.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: INV-2026-0031\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-10-23"
+    }
+  }
+}

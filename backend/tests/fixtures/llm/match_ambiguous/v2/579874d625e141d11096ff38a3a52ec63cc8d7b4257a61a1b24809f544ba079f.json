@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0077\",\"amount\":\"41685.00\"}],\"confidence\":0.4,\"reason\":\"INV-2026-0077 has an open amount of 41685.00, exactly the payment. However, the reference names no invoice or payer and the kind of money is unknown, so only the amount links them, which could be a coincidence.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 229,
+      "output_tokens": 122
+    }
+  },
+  "format": 1,
+  "key": "579874d625e141d11096ff38a3a52ec63cc8d7b4257a61a1b24809f544ba079f",
+  "recorded_at": "2026-11-22T18:21:48.163365+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "41685.00",
+      "candidates": "- INV-2026-0077 | Al Noor Medical Supplies | issued 2026-05-21 | due 2026-06-20 | open 41685.00 AED\n- INV-2026-0029 | Al Rahma Foodstuff LLC | issued 2026-08-07 | due 2026-09-06 | open 41968.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-11-03"
+    }
+  }
+}

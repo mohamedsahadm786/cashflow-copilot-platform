@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The reference names INV-2026-0074, but that invoice is not among the candidate invoices, so it cannot be allocated. The only candidate, INV-2026-0044 (open 449280.00 AED), does not match the 453310.00 AED payment exactly, and no payer name was given or recognised, so the payment cannot be decided.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 178,
+      "output_tokens": 129
+    }
+  },
+  "format": 1,
+  "key": "f29084f93653b20d62ce5ad4d14c4432268a61caef15a15b7dbac1bf25b99108",
+  "recorded_at": "2026-11-22T18:19:39.872512+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "453310.00",
+      "candidates": "- INV-2026-0044 | Dubai Fashion Mart | issued 2026-06-19 | due 2026-08-03 | open 449280.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: INV-2026-0074\n- payer name: not given\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-10-27"
+    }
+  }
+}

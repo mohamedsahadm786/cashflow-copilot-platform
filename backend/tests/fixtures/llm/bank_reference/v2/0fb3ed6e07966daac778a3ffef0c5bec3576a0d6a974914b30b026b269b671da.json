@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"AL-RAHMA FOODSTUF\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 80,
+      "output_tokens": 68
+    }
+  },
+  "format": 1,
+  "key": "0fb3ed6e07966daac778a3ffef0c5bec3576a0d6a974914b30b026b269b671da",
+  "recorded_at": "2026-11-22T18:17:42.179264+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PART PAYMENT AL-RAHMA FOODSTUF"
+    }
+  }
+}

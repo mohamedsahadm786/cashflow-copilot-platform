@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[\"INV-2026-0074\"],\"payer_name\":null,\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"unknown\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 71,
+      "output_tokens": 61
+    }
+  },
+  "format": 1,
+  "key": "fa5514fad1f829ca91c12f9f8f2a05ed9900fed758ba6de04cfdd79197020148",
+  "recorded_at": "2026-11-22T18:17:31.517363+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PAYMENT INV-2026-0074"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice number is named and no customer matches the payer name TECHMART ELEC. The only candidate, INV-2026-0028 (open 137315.00), belongs to a different customer and does not equal the payment of 138153.00.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 182,
+      "output_tokens": 96
+    }
+  },
+  "format": 1,
+  "key": "7f941e4ed4bf8bb88afea43e72f1d6dec7b603d3924190b5668fcdf831ae7ba9",
+  "recorded_at": "2026-11-22T18:16:58.255639+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "138153.00",
+      "candidates": "- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: TECHMART ELEC\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-10-25"
+    }
+  }
+}

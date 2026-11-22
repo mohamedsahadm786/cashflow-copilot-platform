@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name 'SHARJAH INDSTRL SUPP' resembles candidate customer Sharjah Industrial Supplies (INV-2026-0056, open 109150.00 AED), and the amount matches exactly. However, no customer was recognised as a possible payer, the kind of money is unknown, and the amount match alone is weak evidence, so the payment cannot be safely allocated and needs a person to confirm.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 240,
+      "output_tokens": 160
+    }
+  },
+  "format": 1,
+  "key": "648027bdded17509988b61628ac153043bfc2e3b24ce6c8b227a1a523733c243",
+  "recorded_at": "2026-11-22T18:18:39.839516+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "109150.00",
+      "candidates": "- INV-2026-0056 | Sharjah Industrial Supplies | issued 2026-07-05 | due 2026-08-19 | open 109150.00 AED\n- INV-2026-0012 | TechMart Electronics LLC | issued 2026-08-03 | due 2026-10-02 | open 108243.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: SHARJAH INDSTRL SUPP\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-10-21"
+    }
+  }
+}

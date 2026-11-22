@@ -128,6 +128,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/bank-accounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Bank Accounts */
+    get: operations["list_bank_accounts_api_v1_bank_accounts_get"];
+    put?: never;
+    /** Register Bank Account */
+    post: operations["register_bank_account_api_v1_bank_accounts_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bank-accounts/{account_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove Bank Account */
+    delete: operations["remove_bank_account_api_v1_bank_accounts__account_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/bank-lines": {
     parameters: {
       query?: never;
@@ -416,6 +451,35 @@ export interface components {
       entries: components["schemas"]["AuditEntryOut"][];
       /** Next Before Seq */
       next_before_seq: number | null;
+    };
+    /** BankAccountIn */
+    BankAccountIn: {
+      /** Iban */
+      iban: string;
+      /** Label */
+      label?: string | null;
+    };
+    /** BankAccountList */
+    BankAccountList: {
+      /** Accounts */
+      accounts: components["schemas"]["BankAccountOut"][];
+    };
+    /** BankAccountOut */
+    BankAccountOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Iban */
+      iban: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Label */
+      label: string | null;
     };
     /** BankLineDetail */
     BankLineDetail: {
@@ -1026,6 +1090,97 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["TokenResponse"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_bank_accounts_api_v1_bank_accounts_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BankAccountList"];
+        };
+      };
+    };
+  };
+  register_bank_account_api_v1_bank_accounts_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BankAccountIn"];
+      };
+    };
+    responses: {
+      /** @description Already registered */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BankAccountOut"];
+        };
+      };
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BankAccountOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_bank_account_api_v1_bank_accounts__account_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        account_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0095\",\"amount\":\"69410.00\"},{\"invoice_number\":\"INV-2026-0098\",\"amount\":\"66950.00\"}],\"confidence\":0.85,\"reason\":\"No invoice is named, but INV-2026-0095 (69410.00) plus INV-2026-0098 (66950.00) equal 136360.00. It is the only combination of Nova Logistics FZE invoices that does, and the payer name matches only that customer.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 508,
+      "output_tokens": 536
+    }
+  },
+  "format": 1,
+  "key": "863a45cb343c50dddacb502d806c3c64110379502e573320d920c3c89f4cf035",
+  "recorded_at": "2026-11-22T18:16:53.224583+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "136360.00",
+      "candidates": "- INV-2026-0100 | Nova Logistics FZE | issued 2026-06-03 | due 2026-07-03 | open 61740.00 AED\n- INV-2026-0096 | Nova Logistics FZE | issued 2026-07-01 | due 2026-07-31 | open 52020.00 AED\n- INV-2026-0097 | Nova Logistics FZE | issued 2026-08-21 | due 2026-09-20 | open 70200.00 AED\n- INV-2026-0099 | Nova Logistics FZE | issued 2026-09-04 | due 2026-10-04 | open 48450.00 AED\n- INV-2026-0095 | Nova Logistics FZE | issued 2026-10-08 | due 2026-11-07 | open 69410.00 AED\n- INV-2026-0098 | Nova Logistics FZE | issued 2026-10-26 | due 2026-11-25 | open 66950.00 AED\n- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: NOVA LOGISTIC\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- Nova Logistics FZE",
+      "value_date": "2026-11-06"
+    }
+  }
+}

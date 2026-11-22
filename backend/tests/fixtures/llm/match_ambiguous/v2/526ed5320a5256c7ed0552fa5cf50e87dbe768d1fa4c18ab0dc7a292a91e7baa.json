@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0011\",\"amount\":\"91226.00\"}],\"confidence\":0.8,\"reason\":\"Payment of 91226.00 equals the open amount of INV-2026-0011 (TechMart Electronics LLC) exactly, and payer name TECHMART ELEC resembles that customer, though it was not matched as a recognised payer.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 178,
+      "output_tokens": 130
+    }
+  },
+  "format": 1,
+  "key": "526ed5320a5256c7ed0552fa5cf50e87dbe768d1fa4c18ab0dc7a292a91e7baa",
+  "recorded_at": "2026-11-22T18:16:02.300783+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "91226.00",
+      "candidates": "- INV-2026-0011 | TechMart Electronics LLC | issued 2026-06-13 | due 2026-08-12 | open 91226.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: TECHMART ELEC\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-07"
+    }
+  }
+}

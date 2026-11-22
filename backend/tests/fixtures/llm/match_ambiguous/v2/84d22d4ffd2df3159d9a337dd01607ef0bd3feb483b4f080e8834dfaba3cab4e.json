@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0004\",\"amount\":\"103176.00\"}],\"confidence\":0.7,\"reason\":\"Open amount of INV-2026-0004 (103176.00) equals the payment exactly, and the Arabic payer name \\\"تك مارت للإلكترونيات\\\" reads as TechMart Electronics, though no customer was recognised and no invoice number was named.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 182,
+      "output_tokens": 137
+    }
+  },
+  "format": 1,
+  "key": "84d22d4ffd2df3159d9a337dd01607ef0bd3feb483b4f080e8834dfaba3cab4e",
+  "recorded_at": "2026-11-22T18:17:12.127626+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "103176.00",
+      "candidates": "- INV-2026-0004 | TechMart Electronics LLC | issued 2026-10-19 | due 2026-12-18 | open 103176.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: تك مارت للإلكترونيات\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-09"
+    }
+  }
+}

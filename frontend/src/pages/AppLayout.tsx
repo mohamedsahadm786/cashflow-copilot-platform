@@ -17,6 +17,7 @@ const NAV = [
   { to: "/invoices", label: "Invoices", roles: null },
   // The API refuses the audit log to other roles; the link is hidden to match.
   { to: "/audit", label: "Audit log", roles: ["controller", "tenant_admin"] },
+  { to: "/settings/bank-accounts", label: "Bank accounts", roles: ["tenant_admin"] },
 ] as const;
 
 export function AppLayout() {

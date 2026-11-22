@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"GULFSTAR TRADING CO\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 88,
+      "output_tokens": 319
+    }
+  },
+  "format": 1,
+  "key": "59f93c45aafd89121d7b6253b6b5941a4e541ced9af59b4cefc54c7c667b54bb",
+  "recorded_at": "2026-11-22T18:15:27.272209+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "IB TRANSFER INV-2026-0O20 GULFSTAR TRADING CO"
+    }
+  }
+}

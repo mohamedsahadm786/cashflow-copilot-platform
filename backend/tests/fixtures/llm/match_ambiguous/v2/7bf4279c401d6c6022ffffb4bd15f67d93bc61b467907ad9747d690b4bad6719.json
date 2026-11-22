@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0028\",\"amount\":\"137300.00\"}],\"confidence\":0.6,\"reason\":\"Payer name ALRAHMA FDSTF closely resembles candidate customer Al Rahma Foodstuff LLC, and the payment of 137300.00 is 15.00 below the open amount of INV-2026-0028 (137315.00), consistent with bank charges being deducted. The only candidate invoice fits, but the payer was not recognised as a seller customer, so confidence is moderate.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 186,
+      "output_tokens": 182
+    }
+  },
+  "format": 1,
+  "key": "7bf4279c401d6c6022ffffb4bd15f67d93bc61b467907ad9747d690b4bad6719",
+  "recorded_at": "2026-11-22T18:19:07.878947+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "137300.00",
+      "candidates": "- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: ALRAHMA FDSTF\n- bank charges deducted: yes\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-06"
+    }
+  }
+}

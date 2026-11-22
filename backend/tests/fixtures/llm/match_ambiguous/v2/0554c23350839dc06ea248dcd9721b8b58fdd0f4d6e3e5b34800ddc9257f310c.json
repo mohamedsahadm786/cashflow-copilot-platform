@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0028\",\"amount\":\"137315.00\"}],\"confidence\":0.4,\"reason\":\"The payment of 137315.00 equals the open amount of INV-2026-0028 exactly. The reference names no invoice or payer and the kind of money is unknown, so only the amount links them and it could be a coincidence.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 174,
+      "output_tokens": 122
+    }
+  },
+  "format": 1,
+  "key": "0554c23350839dc06ea248dcd9721b8b58fdd0f4d6e3e5b34800ddc9257f310c",
+  "recorded_at": "2026-11-22T18:21:30.407058+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "137315.00",
+      "candidates": "- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-10-23"
+    }
+  }
+}

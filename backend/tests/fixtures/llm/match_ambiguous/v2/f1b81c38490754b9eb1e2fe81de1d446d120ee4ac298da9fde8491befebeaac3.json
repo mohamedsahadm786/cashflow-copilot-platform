@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0025\",\"amount\":\"187899.00\"}],\"confidence\":0.8,\"reason\":\"Payment of 187899.00 equals the open amount of INV-2026-0025 exactly, and it is a customer payment. No invoice number or payer name is given, so only the amount links them; INV-2026-0062 (186540.00) does not fit.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 231,
+      "output_tokens": 132
+    }
+  },
+  "format": 1,
+  "key": "f1b81c38490754b9eb1e2fe81de1d446d120ee4ac298da9fde8491befebeaac3",
+  "recorded_at": "2026-11-22T18:15:33.921548+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "187899.00",
+      "candidates": "- INV-2026-0025 | Al Rahma Foodstuff LLC | issued 2026-10-30 | due 2026-11-29 | open 187899.00 AED\n- INV-2026-0062 | Sharjah Industrial Supplies | issued 2026-09-08 | due 2026-10-23 | open 186540.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-03"
+    }
+  }
+}

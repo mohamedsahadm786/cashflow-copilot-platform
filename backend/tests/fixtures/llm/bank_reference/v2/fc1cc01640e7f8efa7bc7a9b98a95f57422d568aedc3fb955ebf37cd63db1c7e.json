@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[\"INV-2026-0040\"],\"payer_name\":\"Dubai Fashion Mart\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 82,
+      "output_tokens": 73
+    }
+  },
+  "format": 1,
+  "key": "fc1cc01640e7f8efa7bc7a9b98a95f57422d568aedc3fb955ebf37cd63db1c7e",
+  "recorded_at": "2026-11-22T18:17:31.004411+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "IB TRF INV-2026-0040 Dubai Fashion Mart"
+    }
+  }
+}

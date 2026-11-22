@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0070\",\"amount\":\"381480.00\"}],\"confidence\":0.45,\"reason\":\"INV-2026-0070 has an open amount of 381480.00, equal to the payment, and no other invoice combination adds up to it. The reference names no invoice and no payer and the kind of money is unknown, so the amount could be a coincidence.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 707,
+      "output_tokens": 501
+    }
+  },
+  "format": 1,
+  "key": "27134f0e8ff0da02180ba16199b555e0bfe21c9317b1282df4d48469aaa13897",
+  "recorded_at": "2026-11-22T18:20:25.342331+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "381480.00",
+      "candidates": "- INV-2026-0064 | Abu Dhabi Hospitality Group | issued 2026-05-23 | due 2026-07-22 | open 250240.00 AED\n- INV-2026-0067 | Abu Dhabi Hospitality Group | issued 2026-05-25 | due 2026-07-24 | open 220400.00 AED\n- INV-2026-0072 | Abu Dhabi Hospitality Group | issued 2026-05-27 | due 2026-07-26 | open 174680.00 AED\n- INV-2026-0068 | Abu Dhabi Hospitality Group | issued 2026-06-30 | due 2026-08-29 | open 173750.00 AED\n- INV-2026-0066 | Abu Dhabi Hospitality Group | issued 2026-07-27 | due 2026-09-25 | open 170570.00 AED\n- INV-2026-0065 | Abu Dhabi Hospitality Group | issued 2026-08-02 | due 2026-10-01 | open 323320.00 AED\n- INV-2026-0073 | Abu Dhabi Hospitality Group | issued 2026-08-16 | due 2026-10-15 | open 274400.00 AED\n- INV-2026-0070 | Abu Dhabi Hospitality Group | issued 2026-08-29 | due 2026-10-28 | open 381480.00 AED\n- INV-2026-0069 | Abu Dhabi Hospitality Group | issued 2026-10-06 | due 2026-12-05 | open 99320.00 AED\n- INV-2026-0075 | Abu Dhabi Hospitality Group | issued 2026-10-21 | due 2026-12-20 | open 192320.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- Abu Dhabi Hospitality Group",
+      "value_date": "2026-11-06"
+    }
+  }
+}

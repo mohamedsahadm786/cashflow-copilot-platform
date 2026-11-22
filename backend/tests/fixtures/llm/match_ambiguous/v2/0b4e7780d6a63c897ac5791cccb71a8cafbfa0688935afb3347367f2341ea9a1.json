@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice number is named and no payer was recognised. Neither candidate matches 118083.75 exactly (INV-2026-0094 is open for 118980.00, INV-2026-0026 for 118110.00), and no bank charges were deducted to explain the gap.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 237,
+      "output_tokens": 108
+    }
+  },
+  "format": 1,
+  "key": "0b4e7780d6a63c897ac5791cccb71a8cafbfa0688935afb3347367f2341ea9a1",
+  "recorded_at": "2026-11-22T18:16:26.048224+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "118083.75",
+      "candidates": "- INV-2026-0094 | Oasis Building Materials | issued 2026-07-22 | due 2026-09-20 | open 118980.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: ALRAHMA FDSTF\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-09"
+    }
+  }
+}

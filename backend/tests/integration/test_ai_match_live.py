@@ -20,7 +20,7 @@ import pytest
 from sqlalchemy import text
 
 from cashflow.llm.gateway import LlmGateway
-from cashflow.llm.schemas import BankReferenceFacts, MatchAllocation, MatchVerdict
+from cashflow.llm.schemas import BankReferenceFactsV2, MatchAllocation, MatchVerdict
 from cashflow.matching.service import ai_match_line, match_new_lines, rematch_unmatched
 from tests.integration.helpers import drop_tenant, migrate_test_db, running_app
 from tests.integration.test_cash_matching import TABLES, World, _build
@@ -58,9 +58,13 @@ class ScriptedGateway:
         return Result()
 
 
-def facts() -> BankReferenceFacts:
-    return BankReferenceFacts(
-        invoice_refs=[], payer_name=None, mentions_bank_charges=False, language="en"
+def facts() -> BankReferenceFactsV2:
+    return BankReferenceFactsV2(
+        invoice_refs=[],
+        payer_name=None,
+        mentions_bank_charges=False,
+        language="en",
+        payment_kind="customer_payment",
     )
 
 
@@ -98,7 +102,7 @@ async def test_a_checked_ai_answer_goes_to_a_person_never_auto(world: World) -> 
     gw = ScriptedGateway(facts(), verdict(line.number, f"{amount:.2f}", confidence=0.99))
     out = await ai_match_line(w.app.state.sessionmaker, cast(LlmGateway, gw), w.tenant_id, line.id)
     assert out.status.value == "review"  # 0.99 claimed, still a person's decision (8.3)
-    assert out.method == "ai:match_ambiguous@v1"
+    assert out.method == "ai:match_ambiguous@v2"
     assert (
         await w.scalar("SELECT status FROM payment_allocations WHERE bank_line_id = :l", l=line.id)
         == "pending_review"

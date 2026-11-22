@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"SHJ INDUSTRIAL SUPPLIES\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 83,
+      "output_tokens": 73
+    }
+  },
+  "format": 1,
+  "key": "d6d411720511d396e2ea07753f19cc262fc61fd52d5a3a530fb3e687be998825",
+  "recorded_at": "2026-11-22T18:16:56.593630+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "BULK PMT SHJ INDUSTRIAL SUPPLIES"
+    }
+  }
+}

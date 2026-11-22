@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0083\",\"amount\":\"36420.00\"}],\"confidence\":0.7,\"reason\":\"Payment of 36420.00 equals the open amount of INV-2026-0083 exactly, and it is a customer payment. No payer name or invoice number is given, so the link rests on the amount; INV-2026-0081 (36680.00) does not fit.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 227,
+      "output_tokens": 134
+    }
+  },
+  "format": 1,
+  "key": "0bce6ea3e4a1c781c81fa610b2f25510ae061ed1b880618032026a71d011c12a",
+  "recorded_at": "2026-11-22T18:15:15.720646+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "36420.00",
+      "candidates": "- INV-2026-0083 | Al Noor Medical Supplies | issued 2026-10-22 | due 2026-11-21 | open 36420.00 AED\n- INV-2026-0081 | Al Noor Medical Supplies | issued 2026-06-25 | due 2026-07-25 | open 36680.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-10-26"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0002\",\"amount\":\"114729.75\"}],\"confidence\":0.65,\"reason\":\"The payer is the only matching customer, TechMart Electronics LLC, and the payment is a customer payment with bank charges deducted. INV-2026-0002 has 114756.00 open, and the 26.25 gap is consistent with bank charges. No invoice number is named in the reference, so this rests on the amount and payer alone.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 893,
+      "output_tokens": 529
+    }
+  },
+  "format": 1,
+  "key": "a23f592fab25965af08016b346f5d589e4d1ae3e8732118704ad3a1655c9d45f",
+  "recorded_at": "2026-11-22T18:18:58.223661+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "114729.75",
+      "candidates": "- INV-2026-0011 | TechMart Electronics LLC | issued 2026-06-13 | due 2026-08-12 | open 91226.00 AED\n- INV-2026-0005 | TechMart Electronics LLC | issued 2026-06-21 | due 2026-08-20 | open 191799.00 AED\n- INV-2026-0010 | TechMart Electronics LLC | issued 2026-07-20 | due 2026-09-18 | open 179082.00 AED\n- INV-2026-0006 | TechMart Electronics LLC | issued 2026-07-31 | due 2026-09-29 | open 93351.00 AED\n- INV-2026-0008 | TechMart Electronics LLC | issued 2026-07-31 | due 2026-09-29 | open 42387.00 AED\n- INV-2026-0012 | TechMart Electronics LLC | issued 2026-08-03 | due 2026-10-02 | open 108243.00 AED\n- INV-2026-0002 | TechMart Electronics LLC | issued 2026-08-11 | due 2026-10-10 | open 114756.00 AED\n- INV-2026-0014 | TechMart Electronics LLC | issued 2026-08-13 | due 2026-10-12 | open 191757.00 AED\n- INV-2026-0009 | TechMart Electronics LLC | issued 2026-08-24 | due 2026-10-23 | open 68784.00 AED\n- INV-2026-0013 | TechMart Electronics LLC | issued 2026-09-02 | due 2026-11-01 | open 69369.00 AED\n- INV-2026-0001 | TechMart Electronics LLC | issued 2026-09-08 | due 2026-11-07 | open 34392.00 AED\n- INV-2026-0007 | TechMart Electronics LLC | issued 2026-10-02 | due 2026-12-01 | open 153972.00 AED\n- INV-2026-0004 | TechMart Electronics LLC | issued 2026-10-19 | due 2026-12-18 | open 103176.00 AED\n- INV-2026-0003 | TechMart Electronics LLC | issued 2026-11-05 | due 2027-01-04 | open 167520.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: TECHMRT ELECTRONICS\n- bank charges deducted: yes\n- kind of money: customer payment",
+      "payers": "- TechMart Electronics LLC",
+      "value_date": "2026-10-31"
+    }
+  }
+}
