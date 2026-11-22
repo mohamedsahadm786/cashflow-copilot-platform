@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payment of 250213.75 does not equal the open amount of INV-2026-0064 (250240.00), and no bank charges were deducted. The payer name is only a loose resemblance to the customer and no invoice is named, so this cannot be decided.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 175,
+      "output_tokens": 102
+    }
+  },
+  "format": 1,
+  "key": "91a97965175ce74ebd4b2e142e721a773d487299bfdd4cabeca967364d0cd417",
+  "recorded_at": "2026-11-21T05:57:25.311199+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "250213.75",
+      "candidates": "- INV-2026-0064 | Abu Dhabi Hospitality Group | issued 2026-05-23 | due 2026-07-22 | open 250240.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: AD HOSPITALITY GRP\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-28"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0072\",\"amount\":\"174680.00\"}],\"confidence\":0.8,\"reason\":\"Payment 174680.00 equals the open amount of INV-2026-0072 exactly. The Arabic payer name translates to Abu Dhabi Hospitality Group, the customer on both candidates, though no customer was recognised and no invoice was named.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 236,
+      "output_tokens": 134
+    }
+  },
+  "format": 1,
+  "key": "9d9cb1b1e5827b53ec315a15f61489bab90613dc0f2f11ce8ae2f6b6be005bd5",
+  "recorded_at": "2026-11-21T05:58:16.289967+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "174680.00",
+      "candidates": "- INV-2026-0072 | Abu Dhabi Hospitality Group | issued 2026-05-27 | due 2026-07-26 | open 174680.00 AED\n- INV-2026-0068 | Abu Dhabi Hospitality Group | issued 2026-06-30 | due 2026-08-29 | open 173750.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: مجموعة أبوظبي للضيافة\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-02"
+    }
+  }
+}

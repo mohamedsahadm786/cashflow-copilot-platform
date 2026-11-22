@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name AD HOSPITALITY GRP is not a recognised customer, and the only candidate invoice belongs to Abu Dhabi Hospitality Group. The open amount matches the payment exactly, but the name link is weak (abbreviation of a different name, no invoice named in the reference), so the payment cannot be confidently matched.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 175,
+      "output_tokens": 133
+    }
+  },
+  "format": 1,
+  "key": "e2daa7ebef770ff6f85bf627b154998ac383b2775a639d49b7dba970b2cf60f9",
+  "recorded_at": "2026-11-21T06:00:19.405156+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "381480.00",
+      "candidates": "- INV-2026-0070 | Abu Dhabi Hospitality Group | issued 2026-08-29 | due 2026-10-28 | open 381480.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: AD HOSPITALITY GRP\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-03"
+    }
+  }
+}

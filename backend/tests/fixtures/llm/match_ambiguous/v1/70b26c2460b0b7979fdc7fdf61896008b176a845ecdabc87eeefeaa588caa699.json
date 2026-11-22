@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name واحة مواد البناء (Oasis Building Materials) matches the only candidate invoice INV-2026-0085 by meaning, and its open amount equals the payment exactly. However, no possible payers were recognised by the matching step and no invoice number was named, so the name match rests on translation alone and cannot be confirmed as the same customer. A person should verify the payer before allocating.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 165,
+      "output_tokens": 149
+    }
+  },
+  "format": 1,
+  "key": "70b26c2460b0b7979fdc7fdf61896008b176a845ecdabc87eeefeaa588caa699",
+  "recorded_at": "2026-11-21T06:01:20.476634+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "55200.00",
+      "candidates": "- INV-2026-0085 | Oasis Building Materials | issued 2026-10-28 | due 2026-12-27 | open 55200.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: واحة مواد البناء\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-07"
+    }
+  }
+}

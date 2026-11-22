@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"الرحمة للمواد الغذائية\",\"mentions_bank_charges\":false,\"language\":\"mixed\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 85,
+      "output_tokens": 56
+    }
+  },
+  "format": 1,
+  "key": "30235a10e9bc97cf744265fbd015ae779aae0db974415369dc8c198b9745c25e",
+  "recorded_at": "2026-11-21T06:01:22.713593+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "الرحمة للمواد الغذائية PAYMENT فاتورة 0028"
+    }
+  }
+}

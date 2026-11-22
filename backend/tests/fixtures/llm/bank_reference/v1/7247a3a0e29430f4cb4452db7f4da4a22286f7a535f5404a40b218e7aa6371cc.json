@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"AL RAHMAH FOOD STUFF\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 81,
+      "output_tokens": 56
+    }
+  },
+  "format": 1,
+  "key": "7247a3a0e29430f4cb4452db7f4da4a22286f7a535f5404a40b218e7aa6371cc",
+  "recorded_at": "2026-11-21T06:02:03.676878+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PART PAYMENT AL RAHMAH FOOD STUFF"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Payer Nova Logistics FZE is clear, but no invoice is named and 5000.00 matches no open amount. It is a partial payment and could go against any of the six open invoices, so it cannot be decided.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 439,
+      "output_tokens": 90
+    }
+  },
+  "format": 1,
+  "key": "79832514854be97f1db91f36b30b5582e3a22bd655bb6e587f65d4da3e9f3b21",
+  "recorded_at": "2026-11-21T05:59:02.892564+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "5000.00",
+      "candidates": "- INV-2026-0100 | Nova Logistics FZE | issued 2026-06-03 | due 2026-07-03 | open 61740.00 AED\n- INV-2026-0096 | Nova Logistics FZE | issued 2026-07-01 | due 2026-07-31 | open 52020.00 AED\n- INV-2026-0097 | Nova Logistics FZE | issued 2026-08-21 | due 2026-09-20 | open 70200.00 AED\n- INV-2026-0099 | Nova Logistics FZE | issued 2026-09-04 | due 2026-10-04 | open 48450.00 AED\n- INV-2026-0095 | Nova Logistics FZE | issued 2026-10-08 | due 2026-11-07 | open 69410.00 AED\n- INV-2026-0098 | Nova Logistics FZE | issued 2026-10-26 | due 2026-11-25 | open 66950.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: NOVA LOGISTIC\n- bank charges deducted: no",
+      "payers": "- Nova Logistics FZE",
+      "value_date": "2026-11-10"
+    }
+  }
+}

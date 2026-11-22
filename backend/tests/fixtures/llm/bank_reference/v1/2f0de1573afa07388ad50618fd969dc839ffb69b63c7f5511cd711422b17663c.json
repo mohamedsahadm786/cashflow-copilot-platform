@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"AL NUR MEDICAL SUPPLIES\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 80,
+      "output_tokens": 58
+    }
+  },
+  "format": 1,
+  "key": "2f0de1573afa07388ad50618fd969dc839ffb69b63c7f5511cd711422b17663c",
+  "recorded_at": "2026-11-21T06:00:47.439956+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "TT TRF AL NUR MEDICAL SUPPLIES"
+    }
+  }
+}

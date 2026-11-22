@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"AL NOOR MEDICL SUPP\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 88,
+      "output_tokens": 399
+    }
+  },
+  "format": 1,
+  "key": "7e0ea704df565d5baff0c5d6c60d0b5b44953eba115d704f528ded309e41ed69",
+  "recorded_at": "2026-11-21T06:00:00.883370+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PMT FOR INV-2O26-0076 AL NOOR MEDICL SUPP"
+    }
+  }
+}

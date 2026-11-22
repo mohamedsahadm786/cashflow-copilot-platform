@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"SHJ INDUSTRIAL SUPPLIES\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 85,
+      "output_tokens": 60
+    }
+  },
+  "format": 1,
+  "key": "a30745ee65456304d8b68e1c8fb46f58e66bc9d563beae48ffed12dcb7adab75",
+  "recorded_at": "2026-11-21T06:02:01.180445+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PART PAYMENT SHJ INDUSTRIAL SUPPLIES"
+    }
+  }
+}

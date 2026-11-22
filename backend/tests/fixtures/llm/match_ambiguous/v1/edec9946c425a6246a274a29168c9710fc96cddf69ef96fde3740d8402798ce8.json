@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Open amount of INV-2026-0097 (70200.00) equals the payment, but the reference names no invoice and the payer name 'NOVA LOGSTCS' is not matched to any recognised customer. A person should confirm the payer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 168,
+      "output_tokens": 99
+    }
+  },
+  "format": 1,
+  "key": "edec9946c425a6246a274a29168c9710fc96cddf69ef96fde3740d8402798ce8",
+  "recorded_at": "2026-11-21T05:56:55.564279+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "70200.00",
+      "candidates": "- INV-2026-0097 | Nova Logistics FZE | issued 2026-08-21 | due 2026-09-20 | open 70200.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: NOVA LOGSTCS\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-02"
+    }
+  }
+}

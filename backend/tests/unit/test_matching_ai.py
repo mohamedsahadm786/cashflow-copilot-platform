@@ -161,6 +161,7 @@ class FakeGateway:
         self.calls.append(kw)
 
         class Result:
+            model = "model-x"
             value = self.answers[len(self.calls) - 1]
 
         return Result()

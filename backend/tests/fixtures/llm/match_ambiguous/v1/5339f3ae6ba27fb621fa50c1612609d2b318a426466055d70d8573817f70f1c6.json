@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0021\",\"amount\":\"74300.00\"},{\"invoice_number\":\"INV-2026-0020\",\"amount\":\"15225.00\"},{\"invoice_number\":\"INV-2026-0019\",\"amount\":\"22485.00\"}],\"confidence\":0.7,\"reason\":\"The only candidate payer is Gulf Stars Trading Co., and GLF STARS TRADING is a close abbreviation of that name. INV-2026-0021 (74300.00), INV-2026-0020 (15225.00) and INV-2026-0019 (22485.00) together sum exactly to the 112010.00 payment, and no other combination of open invoices does. No invoice number was named and no bank charges were deducted, so the match rests on the exact amount alone.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 571,
+      "output_tokens": 908
+    }
+  },
+  "format": 1,
+  "key": "5339f3ae6ba27fb621fa50c1612609d2b318a426466055d70d8573817f70f1c6",
+  "recorded_at": "2026-11-21T06:01:17.785739+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "112010.00",
+      "candidates": "- INV-2026-0015 | Gulf Stars Trading Co. | issued 2026-06-04 | due 2026-07-19 | open 63680.00 AED\n- INV-2026-0021 | Gulf Stars Trading Co. | issued 2026-07-07 | due 2026-08-21 | open 74300.00 AED\n- INV-2026-0020 | Gulf Stars Trading Co. | issued 2026-07-16 | due 2026-08-30 | open 15225.00 AED\n- INV-2026-0019 | Gulf Stars Trading Co. | issued 2026-07-29 | due 2026-09-12 | open 22485.00 AED\n- INV-2026-0017 | Gulf Stars Trading Co. | issued 2026-09-06 | due 2026-10-21 | open 71030.00 AED\n- INV-2026-0018 | Gulf Stars Trading Co. | issued 2026-09-09 | due 2026-10-24 | open 79695.00 AED\n- INV-2026-0022 | Gulf Stars Trading Co. | issued 2026-09-21 | due 2026-11-05 | open 76940.00 AED\n- INV-2026-0016 | Gulf Stars Trading Co. | issued 2026-10-05 | due 2026-11-19 | open 24050.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: GLF STARS TRADING\n- bank charges deducted: no",
+      "payers": "- Gulf Stars Trading Co.",
+      "value_date": "2026-11-05"
+    }
+  }
+}

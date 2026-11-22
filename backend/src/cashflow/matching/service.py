@@ -58,7 +58,7 @@ from cashflow.db.models.cash import BankLine, BankStatement, PaymentAllocation
 from cashflow.db.models.customers import ArTask, Customer, Invoice
 from cashflow.events.outbox import add_event
 from cashflow.llm.gateway import LlmGateway
-from cashflow.matching import ai
+from cashflow.matching import ai, calibration
 from cashflow.matching.clean import CustomerNames, find_invoice_refs, find_payer
 from cashflow.matching.rules import (
     OPEN_STATUSES,
@@ -475,7 +475,9 @@ async def ai_match_line(
     """The AI step for one `unmatched` line (8.3). The model is called **outside** any
     database transaction (seconds, not milliseconds); the answer is then stored in a new
     one, after checking the line is still unmatched (a person may have matched it
-    meanwhile). An AI proposal is never auto-applied until 2.4b proves calibration."""
+    meanwhile). An AI proposal is auto-applied only if `calibration.auto_apply_allowed`
+    says so (a calibration on real labelled lines for this prompt and model); today none
+    exists, so every AI proposal goes to a person (2.4b)."""
     async with tenant_transaction(sessionmaker, tenant_id) as s:
         line = await s.get(BankLine, line_id)
         if line is None:
@@ -506,7 +508,8 @@ async def ai_match_line(
             )
             return LineOutcome(locked.id, locked.status, reason=decision.reason)
         await _close_unmatched_task(s, locked.id)
-        return await _store_proposal(s, tenant_id, locked, decision, auto=False)
+        auto = calibration.auto_apply_allowed(decision, tenant.auto_apply_threshold)
+        return await _store_proposal(s, tenant_id, locked, decision, auto=auto)
 
 
 # ------------------------------------------------------------------ applying

@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"OASES BUILDING MATERIAL\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 84,
+      "output_tokens": 54
+    }
+  },
+  "format": 1,
+  "key": "092364226366a7dcb41fd177b63abbe7b32476c4871bd5d9dd86b0e560286de1",
+  "recorded_at": "2026-11-21T06:00:07.766184+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "SETTLEMENT OF DUES OASES BUILDING MATERIAL"
+    }
+  }
+}

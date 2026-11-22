@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0046\",\"amount\":\"313200.00\"}],\"confidence\":0.8,\"reason\":\"The payment of 313200.00 AED equals the open amount of INV-2026-0046 exactly, and no bank charges were deducted. The payer name translates to 'Dubai Fashion Mart', which matches that invoice's customer, though the payer was not in the recognised-payers list, so the name match should be confirmed.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 169,
+      "output_tokens": 422
+    }
+  },
+  "format": 1,
+  "key": "dd01bcdec4c89ad391efde53ff4c629e7215d65ffd8dd4bbd9eef92da0579bf2",
+  "recorded_at": "2026-11-21T06:01:16.533931+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "313200.00",
+      "candidates": "- INV-2026-0046 | Dubai Fashion Mart | issued 2026-08-26 | due 2026-10-10 | open 313200.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: سوق دبي للأزياء\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-04"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"INV-2026-0049 open 428220.00 equals the payment, but the reference names no invoice and the payer 'DEWA' matches no known customer (not Dubai Fashion Mart). The amount match alone is not enough to be sure.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 216,
+      "output_tokens": 100
+    }
+  },
+  "format": 1,
+  "key": "6988a4bd45df1d1bfd697f2989ebee6e20d4e29c16e88e82c59090e3af76dfbd",
+  "recorded_at": "2026-11-21T05:58:55.847113+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "428220.00",
+      "candidates": "- INV-2026-0049 | Dubai Fashion Mart | issued 2026-09-24 | due 2026-11-08 | open 428220.00 AED\n- INV-2026-0045 | Dubai Fashion Mart | issued 2026-09-03 | due 2026-10-18 | open 430320.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: DEWA\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-21"
+    }
+  }
+}

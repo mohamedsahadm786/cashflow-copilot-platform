@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"DUBAI FASHON MART\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 75,
+      "output_tokens": 51
+    }
+  },
+  "format": 1,
+  "key": "175583e071731f345637990d13fee50117b9cbc1463f32ac8fec1c0ca4aa212a",
+  "recorded_at": "2026-11-21T06:00:07.791077+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "REMITTANCE DUBAI FASHON MART"
+    }
+  }
+}

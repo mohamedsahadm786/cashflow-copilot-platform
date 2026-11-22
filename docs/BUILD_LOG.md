@@ -1225,3 +1225,43 @@ integration               172 passed (3 new: AI answer → review even at 0.99; 
 ```
 
 **Interview line:** "The model only decides on facts that code has already checked, picks only from the tenant's real open invoices, and a person approves its answer. On the hardest lines it found 3, honestly said 'can't tell' on 5, and its one mistake, a planted double payment, came at 0.85 confidence, the same as a correct answer. That's why the threshold is calibrated, not trusted."
+
+## #029 · Phase 2.4b · Calibrating the AI matcher (synthetic hard lines, Haiku vs Sonnet) · 21 Nov 2026
+
+**What happened:** `corpus/tools/generate_hard_lines.py` (300 synthetic hard lines, 10 patterns, seed 2026, labelled `"synthetic": true`, in `evals/cash/synthetic_hard.json`), `matching/calibration.py` (✍️: isotonic by pool-adjacent-violators, ECE, AUROC, Clopper–Pearson moved here from `run.py`, the auto-apply gate), `evals/cash/calibrate.py` (both models, 60/40 split by pattern, report + baseline + one map per model), AI proposals now carry the model that answered, `ai_match_line` asks the gate. Values agreed 20 Nov; option A (300 lines), no new dependencies and a Markdown reliability table agreed 21 Nov; the recording was pre-approved under $10.
+
+**Decisions → why:**
+1. **Option A (300 lines) knowing the verdict in advance.** The one-sided 95% Clopper–Pearson bound needs 299 right answers in a row to prove 0.99; the 40% test half has 120 lines, and even 120/120 proves only 0.975. Told the user before building; 1,000 lines would not have changed the verdict for *hard* lines either.
+2. **Each synthetic line stands alone** against the corpus ERP as loaded, and a unit test runs the real `rules.decide()` on all 300: every one is a line the AI step would see (257 have candidates; 43 have none and never reach a model, as in production).
+3. **Calibration is per prompt version and model.** The map file is `matching/calibrations/match_ambiguous@v1__{model}.json`; a new prompt version or a fallback to another model has no file, so it goes back to review by itself.
+4. **Synthetic evidence never unlocks autonomy.** The gate also requires `evidence: "real"`, so even a passing synthetic run couldn't auto-apply real money; the real threshold comes from labelled corrections (8.4).
+5. **Hand-written PAV and Clopper–Pearson** (no scikit-learn, no SciPy): ~40 lines, property-tested, and an exam.
+6. **No model switch on this evidence.** Haiku did better on the answerable lines, but only real labelled lines may move the production model; recorded as a finding for 8.4.
+
+**Problems → cause → fix:**
+1. **11 Sonnet answers went missing in replay.** Cause: both models share the quarantined extract call (same fixture key); the Haiku recording asked it again, got slightly different facts, and saved them over the Sonnet run's, so 11 Sonnet match keys no longer existed. It also overwrote one 2.4a fixture. Fix: `offline_gateway(..., keep_recorded=True)`, a record mode that answers from an existing recording and calls the provider only for what is missing (like VCR's "new episodes"); the 2.4a fixture restored from Git; the 11 calls re-recorded. Lesson: record runs must be additive when steps are shared.
+3. **CI's integration job failed once:** a second fake gateway result (`test_ai_match_live.py`) had no `model`. Fix: it names `claude-sonnet-5-5`, whose committed map is synthetic, so the test now also proves a real map file keeps the gate closed. Lesson: grep every fake of a changed interface, unit *and* integration.
+2. **The isotonic fit split equal scores.** Hypothesis found `[(0.0, 1), (0.05, 0), (0.05, 1)]`: after a merge, the second 0.05 started a new block. Fix: group ties before pooling; a regression test keeps the example.
+
+**Proof** (21 Nov 2026):
+```
+calibrate.py --mode record   Sonnet 5.5 + Haiku 5.5 on 300 synthetic lines: real cost $1.07 (cap $10)
+                             all 300: Sonnet found 111 · wrong 12 · honest none 113 · missed 64
+                                      Haiku  found 136 · wrong 21 · honest none 104 · missed 38 · 1 schema error
+                             every wrong answer is the coincidental_amount trap (a refund or deposit whose
+                             amount equals an open invoice): Sonnet 12 of 25, Haiku 21 of 25
+held-out 40% (120 lines)     Sonnet: 52 proposals, 6 wrong, AUROC 0.879, ECE 0.138 → 0.049 calibrated;
+                                     best: calibrated >= 0.85 → 33 auto, 32 right, lower bound 0.864
+                             Haiku:  63 proposals, 9 wrong, AUROC 0.881, ECE 0.206 → 0.017;
+                                     calibrated >= 0.80 → 40 auto, 40 right, lower bound 0.928
+verdict                      review-only for both (299 in a row needed; synthetic evidence refused by the gate)
+unit                         598 passed (23 new: PAV incl. a Hypothesis property, ECE, AUROC, the bound,
+                             the gate x6, every line undecided by the rules, the split, the replayed eval = baseline)
+corpus-check                 validate.py 0 errors; 17 tool tests (2 new: the set regenerates identically, the mix)
+mutation                     calibration.py 8/9 caught; the survivor is equivalent (no model → no file → closed)
+integration                  CI green (PR #34) after the fix in problem 3; not run locally (0.8 GB free RAM)
+```
+
+**Finding (root cause of the trap, found while teaching, 21 Nov):** after the quarantine, a typo'd payment (`INV PAYMENT INV-2026-00l6`) and a tax refund (`VAT REFUND FTA REF 57827`) reach `match_ambiguous` as the **same** facts (no invoice named, no payer, one invoice of exactly this amount): the words that say "this is a refund" are dropped by `bank_reference`, which has no field for them. So the matcher cannot tell them apart. Fix for v2: the quarantined extractor also returns what kind of money it is (customer payment / refund / loan / internal transfer / unknown), an enum that code checks, and the matcher sees that field.
+
+**Interview line:** "I calibrated the model's confidence with isotonic regression on a held-out split and it worked: calibration error fell from 0.21 to 0.02. But I also did the arithmetic: proving 99% precision with a 95% lower bound takes 299 right answers in a row, and the best threshold proved only 0.93. So the AI stays review-only, the gate only opens on real labelled corrections for that exact prompt and model, and the eval found the one trap both models fall for: a refund whose amount happens to equal an invoice."

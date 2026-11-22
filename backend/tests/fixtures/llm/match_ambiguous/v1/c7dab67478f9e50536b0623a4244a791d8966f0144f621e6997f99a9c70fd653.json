@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice is named and no payer was recognised. INV-2026-0054 (134000.00) matches the amount exactly, and the Arabic payer name translates to Emirates Retail Holdings, but this link is unconfirmed, so I cannot decide safely.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 225,
+      "output_tokens": 107
+    }
+  },
+  "format": 1,
+  "key": "c7dab67478f9e50536b0623a4244a791d8966f0144f621e6997f99a9c70fd653",
+  "recorded_at": "2026-11-21T05:58:15.947451+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "134000.00",
+      "candidates": "- INV-2026-0054 | Emirates Retail Holdings | issued 2026-10-25 | due 2026-12-24 | open 134000.00 AED\n- INV-2026-0087 | Oasis Building Materials | issued 2026-06-29 | due 2026-08-28 | open 134700.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: الإمارات للتجزئة القابضة\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-26"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"TECH MART ELECTRNCS\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 88,
+      "output_tokens": 283
+    }
+  },
+  "format": 1,
+  "key": "4130f4b2ca4cfcee6241a8b0f9e3f35b20419f36d883372f94396e1651be6817",
+  "recorded_at": "2026-11-21T05:59:51.166981+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "INV PAYMENT INV-2026-0O09 TECH MART ELECTRNCS"
+    }
+  }
+}

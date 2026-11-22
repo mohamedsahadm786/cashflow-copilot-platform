@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0094\",\"amount\":\"118953.75\"}],\"confidence\":0.8,\"reason\":\"Payer name matches only Oasis Building Materials, and bank charges were deducted. INV-2026-0094 is open at 118980.00, so the 26.25 AED shortfall fits a small charge. No combination of this customer's open invoices sums exactly to 118953.75 because their amounts are whole hundreds.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 752,
+      "output_tokens": 494
+    }
+  },
+  "format": 1,
+  "key": "3661aa0b65844ec622b2183ef9650911b8bfa60f7b364e05fe4d6334331bfe86",
+  "recorded_at": "2026-11-21T06:00:43.592775+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "118953.75",
+      "candidates": "- INV-2026-0088 | Oasis Building Materials | issued 2026-05-30 | due 2026-07-29 | open 83100.00 AED\n- INV-2026-0087 | Oasis Building Materials | issued 2026-06-29 | due 2026-08-28 | open 134700.00 AED\n- INV-2026-0094 | Oasis Building Materials | issued 2026-07-22 | due 2026-09-20 | open 118980.00 AED\n- INV-2026-0086 | Oasis Building Materials | issued 2026-07-28 | due 2026-09-26 | open 74000.00 AED\n- INV-2026-0090 | Oasis Building Materials | issued 2026-07-30 | due 2026-09-28 | open 147330.00 AED\n- INV-2026-0091 | Oasis Building Materials | issued 2026-07-31 | due 2026-09-29 | open 102120.00 AED\n- INV-2026-0093 | Oasis Building Materials | issued 2026-08-13 | due 2026-10-12 | open 92350.00 AED\n- INV-2026-0089 | Oasis Building Materials | issued 2026-08-21 | due 2026-10-20 | open 147600.00 AED\n- INV-2026-0092 | Oasis Building Materials | issued 2026-09-05 | due 2026-11-04 | open 140300.00 AED\n- INV-2026-0084 | Oasis Building Materials | issued 2026-09-17 | due 2026-11-16 | open 140220.00 AED\n- INV-2026-0085 | Oasis Building Materials | issued 2026-10-28 | due 2026-12-27 | open 55200.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: OASIS BUILDING MAT\n- bank charges deducted: yes",
+      "payers": "- Oasis Building Materials",
+      "value_date": "2026-11-05"
+    }
+  }
+}

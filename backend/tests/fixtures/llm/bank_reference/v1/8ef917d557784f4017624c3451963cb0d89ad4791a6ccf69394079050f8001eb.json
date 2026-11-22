@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"OASIS BUILDING MAT\",\"mentions_bank_charges\":true,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 85,
+      "output_tokens": 52
+    }
+  },
+  "format": 1,
+  "key": "8ef917d557784f4017624c3451963cb0d89ad4791a6ccf69394079050f8001eb",
+  "recorded_at": "2026-11-21T06:00:40.566987+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PAYMENT OASIS BUILDING MAT LESS BANK CHGS"
+    }
+  }
+}

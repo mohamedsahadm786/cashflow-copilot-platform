@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0087\",\"amount\":\"134700.00\"}],\"confidence\":0.8,\"reason\":\"The payment of 134700.00 AED equals the open amount of INV-2026-0087 exactly, and the payer name OASIS BLDG MATERIALS closely matches the customer Oasis Building Materials. No bank charges were deducted and no invoice number was named, so this rests on the exact amount and name match alone; INV-2026-0054 is for a different customer and a different amount.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 224,
+      "output_tokens": 176
+    }
+  },
+  "format": 1,
+  "key": "d43a0f1aeae0bb0a14c8bf2a747c04b421c6368b0a5a1522eac9c1eec09fd3ee",
+  "recorded_at": "2026-11-21T06:00:09.280154+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "134700.00",
+      "candidates": "- INV-2026-0087 | Oasis Building Materials | issued 2026-06-29 | due 2026-08-28 | open 134700.00 AED\n- INV-2026-0054 | Emirates Retail Holdings | issued 2026-10-25 | due 2026-12-24 | open 134000.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: OASIS BLDG MATERIALS\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-24"
+    }
+  }
+}

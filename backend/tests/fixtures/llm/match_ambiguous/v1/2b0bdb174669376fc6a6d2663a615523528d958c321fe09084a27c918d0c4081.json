@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice is named and no combination of Al Rahma invoices adds up to 168669.75. The closest is INV-2026-0023 (168696.00), which is 26.25 more than the payment, and no bank charges were reported.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 702,
+      "output_tokens": 355
+    }
+  },
+  "format": 1,
+  "key": "2b0bdb174669376fc6a6d2663a615523528d958c321fe09084a27c918d0c4081",
+  "recorded_at": "2026-11-21T05:57:42.584426+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "168669.75",
+      "candidates": "- INV-2026-0023 | Al Rahma Foodstuff LLC | issued 2026-05-23 | due 2026-06-22 | open 168696.00 AED\n- INV-2026-0030 | Al Rahma Foodstuff LLC | issued 2026-06-07 | due 2026-07-07 | open 127214.00 AED\n- INV-2026-0029 | Al Rahma Foodstuff LLC | issued 2026-08-07 | due 2026-09-06 | open 41968.00 AED\n- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED\n- INV-2026-0024 | Al Rahma Foodstuff LLC | issued 2026-10-03 | due 2026-11-02 | open 191012.00 AED\n- INV-2026-0027 | Al Rahma Foodstuff LLC | issued 2026-10-10 | due 2026-11-09 | open 40760.00 AED\n- INV-2026-0025 | Al Rahma Foodstuff LLC | issued 2026-10-30 | due 2026-11-29 | open 187899.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED\n- INV-2026-0053 | Emirates Retail Holdings | issued 2026-08-17 | due 2026-10-16 | open 169000.00 AED\n- INV-2026-0003 | TechMart Electronics LLC | issued 2026-11-05 | due 2027-01-04 | open 167520.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: AL-RAHMA FOODSTUF\n- bank charges deducted: no",
+      "payers": "- Al Rahma Foodstuff LLC",
+      "value_date": "2026-11-10"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name نجوم الخليج للتجارة (Najoom Al Khaleej Trading) matches no recognised customer; Gulf Stars Trading Co. shares only the generic word 'trading' and the English name is not the same as the Arabic name. INV-2026-0016 open 24050.00 equals the payment exactly, but name evidence is too weak to link it, and INV-2026-0076 (24085.00) does not fit the amount.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 228,
+      "output_tokens": 168
+    }
+  },
+  "format": 1,
+  "key": "6d2297e484f17e99decd693b0294e6f6169d9829bc18e47f7ed6c030d6e0e8eb",
+  "recorded_at": "2026-11-21T06:01:24.073771+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "24050.00",
+      "candidates": "- INV-2026-0016 | Gulf Stars Trading Co. | issued 2026-10-05 | due 2026-11-19 | open 24050.00 AED\n- INV-2026-0076 | Al Noor Medical Supplies | issued 2026-09-16 | due 2026-10-16 | open 24085.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: نجوم الخليج للتجارة\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-01"
+    }
+  }
+}

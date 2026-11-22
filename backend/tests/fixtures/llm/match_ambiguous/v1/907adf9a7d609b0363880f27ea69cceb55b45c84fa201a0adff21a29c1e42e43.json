@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0024\",\"amount\":\"191012.00\"}],\"confidence\":0.85,\"reason\":\"The payment of 191012.00 AED exactly equals the open amount of INV-2026-0024 (Al Rahma Foodstuff LLC). No invoice numbers or payer name were given in the reference, and no bank charges were deducted, so the match rests only on the exact amount and the single customer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 747,
+      "output_tokens": 148
+    }
+  },
+  "format": 1,
+  "key": "907adf9a7d609b0363880f27ea69cceb55b45c84fa201a0adff21a29c1e42e43",
+  "recorded_at": "2026-11-21T06:00:14.030798+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "191012.00",
+      "candidates": "- INV-2026-0023 | Al Rahma Foodstuff LLC | issued 2026-05-23 | due 2026-06-22 | open 168696.00 AED\n- INV-2026-0030 | Al Rahma Foodstuff LLC | issued 2026-06-07 | due 2026-07-07 | open 127214.00 AED\n- INV-2026-0029 | Al Rahma Foodstuff LLC | issued 2026-08-07 | due 2026-09-06 | open 41968.00 AED\n- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED\n- INV-2026-0024 | Al Rahma Foodstuff LLC | issued 2026-10-03 | due 2026-11-02 | open 191012.00 AED\n- INV-2026-0027 | Al Rahma Foodstuff LLC | issued 2026-10-10 | due 2026-11-09 | open 40760.00 AED\n- INV-2026-0025 | Al Rahma Foodstuff LLC | issued 2026-10-30 | due 2026-11-29 | open 187899.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED\n- INV-2026-0005 | TechMart Electronics LLC | issued 2026-06-21 | due 2026-08-20 | open 191799.00 AED\n- INV-2026-0014 | TechMart Electronics LLC | issued 2026-08-13 | due 2026-10-12 | open 191757.00 AED\n- INV-2026-0075 | Abu Dhabi Hospitality Group | issued 2026-10-21 | due 2026-12-20 | open 192320.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- Al Rahma Foodstuff LLC",
+      "value_date": "2026-11-07"
+    }
+  }
+}

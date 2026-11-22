@@ -11,8 +11,9 @@ Two calls, because the bank reference is untrusted text (ADR-008):
 
 Then code checks the verdict (`check`): every invoice a candidate, each amount > 0 and at
 most that invoice's open amount, the total at most the payment. Anything else is rejected
-("AI answer rejected", 8.3). **Until 2.4b proves calibration, an AI proposal always goes to
-a person**, whatever confidence the model claims; the claim is stored, not used.
+("AI answer rejected", 8.3). The proposal carries the model that answered, because
+calibration is per prompt version **and** model: `calibration.auto_apply_allowed` decides
+whether it may skip the person (2.4b: on today's evidence it never does).
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import datetime as dt
 import re
 import uuid
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 
 from cashflow.db.enums import LlmTask
@@ -32,7 +33,7 @@ from cashflow.matching.rules import Allocation, InvoiceFacts, MatchFacts, NoMatc
 
 EXTRACT_PROMPT = PromptRef("bank_reference", 1)
 MATCH_PROMPT = PromptRef("match_ambiguous", 1)
-MATCH_TASK = LlmTask.REASON  # Sonnet, medium effort; 2.4b measures Haiku against it
+MATCH_TASK = LlmTask.REASON  # Sonnet, medium effort; 2.4b measured Haiku against it
 METHOD = f"ai:{MATCH_PROMPT}"
 MAX_CANDIDATES = 20
 NEAR_AMOUNT = Decimal("0.01")  # "about the same amount": within 1%
@@ -175,4 +176,5 @@ async def suggest(
         schema=MatchVerdict,
         ctx=CallContext(workflow_id=workflow_id),
     )
-    return check(verdict.value, cands, payment.amount)
+    decision = check(verdict.value, cands, payment.amount)
+    return replace(decision, model=verdict.model) if isinstance(decision, Proposal) else decision

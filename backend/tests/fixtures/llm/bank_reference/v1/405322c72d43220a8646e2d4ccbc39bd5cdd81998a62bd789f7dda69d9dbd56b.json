@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"DEWA\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 80,
+      "output_tokens": 44
+    }
+  },
+  "format": 1,
+  "key": "405322c72d43220a8646e2d4ccbc39bd5cdd81998a62bd789f7dda69d9dbd56b",
+  "recorded_at": "2026-11-21T06:01:55.675883+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "DEWA SECURITY DEPOSIT REFUND 72888"
+    }
+  }
+}

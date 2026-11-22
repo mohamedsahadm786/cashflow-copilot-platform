@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payment of 322554.25 AED does not match the only candidate invoice INV-2026-0065, whose open amount is 323320.00 AED, and the bank reference names no invoice and no payer. Nothing links this payment to the candidate, so it cannot be decided.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 164,
+      "output_tokens": 109
+    }
+  },
+  "format": 1,
+  "key": "30739de1a70f4bd5d1d620b2feec043c93a200787cc07994002cf1990a5874b8",
+  "recorded_at": "2026-11-21T06:01:45.411428+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "322554.25",
+      "candidates": "- INV-2026-0065 | Abu Dhabi Hospitality Group | issued 2026-08-02 | due 2026-10-01 | open 323320.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-10"
+    }
+  }
+}

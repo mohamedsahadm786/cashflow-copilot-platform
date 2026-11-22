@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Invoice INV-2026-0052 has an open amount of 465000.00 that equals the payment. However, the reference names no invoice and no payer, and no customer is recognised, so the amount alone is not enough to say this payment is for it.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 160,
+      "output_tokens": 98
+    }
+  },
+  "format": 1,
+  "key": "5ee7322c06e9e9f004af302af60248455e44a9c8975ef2af0189d04a7c1f3529",
+  "recorded_at": "2026-11-21T05:58:56.990079+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "465000.00",
+      "candidates": "- INV-2026-0052 | Emirates Retail Holdings | issued 2026-05-19 | due 2026-07-18 | open 465000.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-22"
+    }
+  }
+}

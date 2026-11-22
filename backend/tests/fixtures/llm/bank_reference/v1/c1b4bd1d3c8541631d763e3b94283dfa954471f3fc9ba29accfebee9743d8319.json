@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"DUBAI FASHON MART\",\"mentions_bank_charges\":true,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 83,
+      "output_tokens": 51
+    }
+  },
+  "format": 1,
+  "key": "c1b4bd1d3c8541631d763e3b94283dfa954471f3fc9ba29accfebee9743d8319",
+  "recorded_at": "2026-11-21T06:00:27.119731+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "IB TRF DUBAI FASHON MART LESS BANK CHGS"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"تك مارت للإلكترونيات\",\"mentions_bank_charges\":false,\"language\":\"mixed\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 84,
+      "output_tokens": 55
+    }
+  },
+  "format": 1,
+  "key": "df5333cf1366d7dfa8e82636d43ed5819d0e65b5d54aa7b721c9f5de545dd2ce",
+  "recorded_at": "2026-11-21T06:01:18.679549+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "تك مارت للإلكترونيات PAYMENT فاتورة 0005"
+    }
+  }
+}

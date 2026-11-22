@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice numbers are named and no possible payer is recognised; the payer name SHARJAH INDSTRL SUPP matches none of the candidate customers. No candidate open amount equals 146530.00 exactly, and no combination of the candidates from one customer sums to it, so the payment cannot be matched.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 278,
+      "output_tokens": 122
+    }
+  },
+  "format": 1,
+  "key": "c1fa953f8b16611bdc1c5b2de88f990f37999930989a91192f6ab1d8563803eb",
+  "recorded_at": "2026-11-21T06:01:06.914221+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "146530.00",
+      "candidates": "- INV-2026-0090 | Oasis Building Materials | issued 2026-07-30 | due 2026-09-28 | open 147330.00 AED\n- INV-2026-0047 | Dubai Fashion Mart | issued 2026-08-17 | due 2026-10-01 | open 145200.00 AED\n- INV-2026-0089 | Oasis Building Materials | issued 2026-08-21 | due 2026-10-20 | open 147600.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: SHARJAH INDSTRL SUPP\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-11-05"
+    }
+  }
+}

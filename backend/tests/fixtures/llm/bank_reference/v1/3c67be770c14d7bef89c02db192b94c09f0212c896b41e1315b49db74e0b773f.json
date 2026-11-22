@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":null,\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 78,
+      "output_tokens": 41
+    }
+  },
+  "format": 1,
+  "key": "3c67be770c14d7bef89c02db192b94c09f0212c896b41e1315b49db74e0b773f",
+  "recorded_at": "2026-11-21T06:01:58.001073+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "INTERNAL TRF FROM AE399910000000000000003"
+    }
+  }
+}

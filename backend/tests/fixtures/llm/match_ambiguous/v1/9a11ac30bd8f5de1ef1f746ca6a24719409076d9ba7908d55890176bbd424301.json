@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0024\",\"amount\":\"191012.00\"},{\"invoice_number\":\"INV-2026-0025\",\"amount\":\"187899.00\"},{\"invoice_number\":\"INV-2026-0027\",\"amount\":\"40760.00\"}],\"confidence\":0.75,\"reason\":\"The payer name closely matches the only possible payer, Al Rahma Foodstuff LLC. INV-2026-0024 (191012.00), INV-2026-0025 (187899.00) and INV-2026-0027 (40760.00) are all open for that customer and add up exactly to the 419671.00 payment. No invoice number was named in the reference, so this is an inference from the amounts and should be checked.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 595,
+      "output_tokens": 1562
+    }
+  },
+  "format": 1,
+  "key": "9a11ac30bd8f5de1ef1f746ca6a24719409076d9ba7908d55890176bbd424301",
+  "recorded_at": "2026-11-21T06:00:58.043538+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "419671.00",
+      "candidates": "- INV-2026-0023 | Al Rahma Foodstuff LLC | issued 2026-05-23 | due 2026-06-22 | open 168696.00 AED\n- INV-2026-0030 | Al Rahma Foodstuff LLC | issued 2026-06-07 | due 2026-07-07 | open 127214.00 AED\n- INV-2026-0029 | Al Rahma Foodstuff LLC | issued 2026-08-07 | due 2026-09-06 | open 41968.00 AED\n- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED\n- INV-2026-0024 | Al Rahma Foodstuff LLC | issued 2026-10-03 | due 2026-11-02 | open 191012.00 AED\n- INV-2026-0027 | Al Rahma Foodstuff LLC | issued 2026-10-10 | due 2026-11-09 | open 40760.00 AED\n- INV-2026-0025 | Al Rahma Foodstuff LLC | issued 2026-10-30 | due 2026-11-29 | open 187899.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: AL RAHMAH FOOD STUFF\n- bank charges deducted: no",
+      "payers": "- Al Rahma Foodstuff LLC",
+      "value_date": "2026-11-10"
+    }
+  }
+}

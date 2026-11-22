@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice number is named and no payer is recognised. The only candidate, INV-2026-0028 (open 137315.00), is 15.00 above the payment, and the payer name ALRAHMA FDSTF matches only loosely, so I cannot tell.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 175,
+      "output_tokens": 105
+    }
+  },
+  "format": 1,
+  "key": "42c2bcf6984c38a00f108f5fe77f644d2566ad51bc2f4531885a2015de0f0ed3",
+  "recorded_at": "2026-11-21T05:57:41.249711+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "137300.00",
+      "candidates": "- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: ALRAHMA FDSTF\n- bank charges deducted: yes",
+      "payers": "- none recognised",
+      "value_date": "2026-11-06"
+    }
+  }
+}

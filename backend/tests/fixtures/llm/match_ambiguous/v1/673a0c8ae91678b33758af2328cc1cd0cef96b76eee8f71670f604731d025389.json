@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0030\",\"amount\":\"127214.00\"},{\"invoice_number\":\"INV-2026-0029\",\"amount\":\"41968.00\"}],\"confidence\":0.85,\"reason\":\"INV-2026-0030 (127214.00) plus INV-2026-0029 (41968.00) add up exactly to 169182.00. Both are open invoices of Al Rahma Foodstuff LLC, the only customer resembling the payer name, and no other combination of its invoices fits. The reference names no invoices.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 761,
+      "output_tokens": 479
+    }
+  },
+  "format": 1,
+  "key": "673a0c8ae91678b33758af2328cc1cd0cef96b76eee8f71670f604731d025389",
+  "recorded_at": "2026-11-21T05:57:47.875204+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "169182.00",
+      "candidates": "- INV-2026-0023 | Al Rahma Foodstuff LLC | issued 2026-05-23 | due 2026-06-22 | open 168696.00 AED\n- INV-2026-0030 | Al Rahma Foodstuff LLC | issued 2026-06-07 | due 2026-07-07 | open 127214.00 AED\n- INV-2026-0029 | Al Rahma Foodstuff LLC | issued 2026-08-07 | due 2026-09-06 | open 41968.00 AED\n- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED\n- INV-2026-0024 | Al Rahma Foodstuff LLC | issued 2026-10-03 | due 2026-11-02 | open 191012.00 AED\n- INV-2026-0027 | Al Rahma Foodstuff LLC | issued 2026-10-10 | due 2026-11-09 | open 40760.00 AED\n- INV-2026-0025 | Al Rahma Foodstuff LLC | issued 2026-10-30 | due 2026-11-29 | open 187899.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED\n- INV-2026-0066 | Abu Dhabi Hospitality Group | issued 2026-07-27 | due 2026-09-25 | open 170570.00 AED\n- INV-2026-0053 | Emirates Retail Holdings | issued 2026-08-17 | due 2026-10-16 | open 169000.00 AED\n- INV-2026-0003 | TechMart Electronics LLC | issued 2026-11-05 | due 2027-01-04 | open 167520.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: AL RAHMAH FOOD STUFF\n- bank charges deducted: no",
+      "payers": "- Al Rahma Foodstuff LLC",
+      "value_date": "2026-10-22"
+    }
+  }
+}

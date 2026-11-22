@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"EMRTS RETAIL HOLDINGS\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 90,
+      "output_tokens": 516
+    }
+  },
+  "format": 1,
+  "key": "22ad65bfad9ac3fa3d3ee33c93ccfe4cca834b8393998e62a1aaf79e25821f57",
+  "recorded_at": "2026-11-21T05:59:49.766472+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PMT FOR INV 2O26 0052 EMRTS RETAIL HOLDINGS"
+    }
+  }
+}

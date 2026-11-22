@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"AD HOSPITALITY GRP\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 75,
+      "output_tokens": 53
+    }
+  },
+  "format": 1,
+  "key": "d8a65555acbb135c734bc9d550fdbfc0b910be9e87a3ae55f35bb2687d5c2eed",
+  "recorded_at": "2026-11-21T06:00:32.079223+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "IB TRF AD HOSPITALITY GRP"
+    }
+  }
+}

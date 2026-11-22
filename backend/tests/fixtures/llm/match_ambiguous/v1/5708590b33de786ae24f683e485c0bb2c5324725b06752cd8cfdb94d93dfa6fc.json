@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0057\",\"amount\":\"141960.00\"},{\"invoice_number\":\"INV-2026-0058\",\"amount\":\"116660.00\"}],\"confidence\":0.85,\"reason\":\"The payment of 258620.00 AED exactly equals the open amounts of INV-2026-0057 (141960.00) and INV-2026-0058 (116660.00), both for Sharjah Industrial Supplies, the older invoice first. The payer name SHJ INDUSTRIAL SUPPLIES matches that customer, and no bank charges were deducted.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 525,
+      "output_tokens": 591
+    }
+  },
+  "format": 1,
+  "key": "5708590b33de786ae24f683e485c0bb2c5324725b06752cd8cfdb94d93dfa6fc",
+  "recorded_at": "2026-11-21T06:01:15.569188+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "258620.00",
+      "candidates": "- INV-2026-0057 | Sharjah Industrial Supplies | issued 2026-06-11 | due 2026-07-26 | open 141960.00 AED\n- INV-2026-0058 | Sharjah Industrial Supplies | issued 2026-06-29 | due 2026-08-13 | open 116660.00 AED\n- INV-2026-0056 | Sharjah Industrial Supplies | issued 2026-07-05 | due 2026-08-19 | open 109150.00 AED\n- INV-2026-0061 | Sharjah Industrial Supplies | issued 2026-08-19 | due 2026-10-03 | open 37380.00 AED\n- INV-2026-0062 | Sharjah Industrial Supplies | issued 2026-09-08 | due 2026-10-23 | open 186540.00 AED\n- INV-2026-0063 | Sharjah Industrial Supplies | issued 2026-09-15 | due 2026-10-30 | open 86150.00 AED\n- INV-2026-0055 | Sharjah Industrial Supplies | issued 2026-11-03 | due 2026-12-18 | open 95340.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: SHJ INDUSTRIAL SUPPLIES\n- bank charges deducted: no",
+      "payers": "- Sharjah Industrial Supplies",
+      "value_date": "2026-10-23"
+    }
+  }
+}

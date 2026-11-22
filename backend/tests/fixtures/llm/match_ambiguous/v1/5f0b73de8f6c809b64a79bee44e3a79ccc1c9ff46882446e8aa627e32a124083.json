@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0018\",\"amount\":\"79695.00\"}],\"confidence\":0.85,\"reason\":\"INV-2026-0018 from Gulf Stars Trading Co. has an open amount of 79695.00 AED, exactly equal to the payment, and no bank charges were deducted. Only one customer is possible and no other candidate invoice matches the amount.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 563,
+      "output_tokens": 135
+    }
+  },
+  "format": 1,
+  "key": "5f0b73de8f6c809b64a79bee44e3a79ccc1c9ff46882446e8aa627e32a124083",
+  "recorded_at": "2026-11-21T06:00:24.561154+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "79695.00",
+      "candidates": "- INV-2026-0015 | Gulf Stars Trading Co. | issued 2026-06-04 | due 2026-07-19 | open 63680.00 AED\n- INV-2026-0021 | Gulf Stars Trading Co. | issued 2026-07-07 | due 2026-08-21 | open 74300.00 AED\n- INV-2026-0020 | Gulf Stars Trading Co. | issued 2026-07-16 | due 2026-08-30 | open 15225.00 AED\n- INV-2026-0019 | Gulf Stars Trading Co. | issued 2026-07-29 | due 2026-09-12 | open 22485.00 AED\n- INV-2026-0017 | Gulf Stars Trading Co. | issued 2026-09-06 | due 2026-10-21 | open 71030.00 AED\n- INV-2026-0018 | Gulf Stars Trading Co. | issued 2026-09-09 | due 2026-10-24 | open 79695.00 AED\n- INV-2026-0022 | Gulf Stars Trading Co. | issued 2026-09-21 | due 2026-11-05 | open 76940.00 AED\n- INV-2026-0016 | Gulf Stars Trading Co. | issued 2026-10-05 | due 2026-11-19 | open 24050.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no",
+      "payers": "- Gulf Stars Trading Co.",
+      "value_date": "2026-11-09"
+    }
+  }
+}

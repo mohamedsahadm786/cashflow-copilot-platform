@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"NOVA LOGISTIC\",\"mentions_bank_charges\":false,\"language\":\"en\"}",
+    "usage": {
+      "cache_read_tokens": 1711,
+      "cache_write_tokens": 0,
+      "input_tokens": 76,
+      "output_tokens": 51
+    }
+  },
+  "format": 1,
+  "key": "5afc03c9845f84e8ff4fb5f8952790cdb84577e0bfa515613c0bdd3526d5c8ff",
+  "recorded_at": "2026-11-21T06:02:00.163638+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 1,
+    "schema": "BankReferenceFacts",
+    "schema_version": 1,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PART PAYMENT NOVA LOGISTIC"
+    }
+  }
+}

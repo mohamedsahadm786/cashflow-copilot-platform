@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0061\",\"amount\":\"37380.00\"}],\"confidence\":0.8,\"reason\":\"INV-2026-0061 has an open amount of 37380.00, exactly the payment. The Arabic payer name translates to Sharjah Industrial Supplies, the invoice's customer, though the system did not recognise it as a payer.\"}",
+    "usage": {
+      "cache_read_tokens": 1530,
+      "cache_write_tokens": 0,
+      "input_tokens": 177,
+      "output_tokens": 323
+    }
+  },
+  "format": 1,
+  "key": "822bd7ce3cdc6a6ae6cfb46492d4ba039a8c888aa9de16d0194bf9312e92824a",
+  "recorded_at": "2026-11-21T05:58:23.196305+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 1,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "37380.00",
+      "candidates": "- INV-2026-0061 | Sharjah Industrial Supplies | issued 2026-08-19 | due 2026-10-03 | open 37380.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: الشارقة للتجهيزات الصناعية\n- bank charges deducted: no",
+      "payers": "- none recognised",
+      "value_date": "2026-10-21"
+    }
+  }
+}
