@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from cashflow.auth.approvals import seed_default_limits
 from cashflow.auth.passwords import WeakPasswordError, hash_password
+from cashflow.bankfiles.accounts import register_bank_account
 from cashflow.bankfiles.ingest import ingest_bank_file
 from cashflow.config import REPO_ROOT, load_settings
 from cashflow.connectors.fake import FakeErpConnector
@@ -86,6 +87,11 @@ async def seed(password: str) -> int:
                     },
                 )
             await seed_default_limits(s, tid)
+            # 2.4c: only statements for the tenant's own accounts are loaded.
+            for account in master["tenant"]["bank_accounts"]:
+                await register_bank_account(
+                    s, tid, account["iban"], label=f"{account['statement_format']} (demo)"
+                )
             conn = await create_connection(
                 s,
                 kms_from_settings(settings),

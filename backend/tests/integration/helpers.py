@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
@@ -16,7 +17,8 @@ from pydantic import SecretStr
 from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.engine import make_url
 
-from cashflow.config import MigratorSettings, Settings, load_settings
+from cashflow.bankfiles.accounts import register_bank_account
+from cashflow.config import REPO_ROOT, MigratorSettings, Settings, load_settings
 from cashflow.db.enums import Role
 from cashflow.main import create_app
 from cashflow.tenancy.context import tenant_transaction
@@ -104,9 +106,18 @@ def purge_audit(tenant_id: uuid.UUID) -> None:
         conn.execute(text("ALTER TABLE audit_log ENABLE TRIGGER audit_log_append_only"))
 
 
+async def register_corpus_accounts(app: FastAPI, tenant_id: uuid.UUID) -> None:
+    """The demo seller's three bank accounts (`master_data.json`), so the corpus statements
+    load (2.4c: a statement for an unregistered account is refused)."""
+    master = json.loads((REPO_ROOT / "corpus" / "master_data.json").read_text(encoding="utf-8"))
+    async with tenant_transaction(app.state.sessionmaker, tenant_id) as s:
+        for account in master["tenant"]["bank_accounts"]:
+            await register_bank_account(s, tenant_id, account["iban"])
+
+
 async def drop_tenant(app: FastAPI, tenant_id: uuid.UUID, tables: tuple[str, ...]) -> None:
     """Delete one tenant's rows, children first (RLS scopes every DELETE to it)."""
     purge_audit(tenant_id)
     async with tenant_transaction(app.state.sessionmaker, tenant_id) as s:
-        for table in (*tables, "tenants"):
+        for table in (*tables, "tenant_bank_accounts", "tenants"):
             await s.execute(text(f"DELETE FROM {table}"))  # noqa: S608  (fixed table names)

@@ -39,7 +39,12 @@ from cashflow.security.envelope import kms_from_settings
 from cashflow.storage.objects import MemoryObjectStore
 from cashflow.sync.connections import open_erp_connector
 from cashflow.tenancy.context import tenant_transaction
-from tests.integration.helpers import drop_tenant, migrate_test_db, running_app
+from tests.integration.helpers import (
+    drop_tenant,
+    migrate_test_db,
+    register_corpus_accounts,
+    running_app,
+)
 from tests.integration.test_cash_matching import TABLES, World, _build
 from tests.integration.test_erp_sync import _env, _tenant_with_connection
 
@@ -161,6 +166,7 @@ async def test_a_payment_lands_in_the_real_odoo_once() -> None:
                 await st.sync(erp)
             finally:
                 await erp.aclose()
+            await register_corpus_accounts(app, st.tenant_id)
             statement = REPO_ROOT / "corpus" / "bank_statements" / "statement_2026-11-05.mt940"
             await ingest_bank_file(
                 app.state.sessionmaker,

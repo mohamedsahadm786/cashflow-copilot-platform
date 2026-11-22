@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from cashflow.bankfiles import BankFileError, detect_format, parse_bank_file
+from cashflow.bankfiles.accounts import UnknownBankAccountError, mask, normalise_iban
 from cashflow.bankfiles.base import money
 from cashflow.config import REPO_ROOT
 from cashflow.db.enums import BankFileFormat, Direction
@@ -386,3 +387,21 @@ def test_csv_without_the_table_or_header_is_refused() -> None:
         parse_bank_file(b"just,some\ntext,here\n", BankFileFormat.CSV)
     with pytest.raises(BankFileError, match="Account Number"):
         parse_bank_file((CSV_COLS + OPEN_ROW).encode(), BankFileFormat.CSV)
+
+
+# ------------------------------------------------------------------ 2.4c: whose account
+
+
+def test_an_iban_is_normalised_or_refused() -> None:
+    assert normalise_iban(" ae07 0330 0001 1012 3456 001 ") == "AE070330000110123456001"
+    for bad in ("", "AE07", "1234 5678 9012 3456", "AE07-0330-0001-1012-3456-001"):
+        with pytest.raises(ValueError, match="not an IBAN"):
+            normalise_iban(bad)
+
+
+def test_the_refusal_masks_the_account_but_keeps_it_for_the_task() -> None:
+    assert mask("AE550990000000000009123") == "AE55…9123"
+    err = UnknownBankAccountError("AE550990000000000009123")
+    assert isinstance(err, BankFileError)  # the upload (422) and the poll (rejected/) handle it
+    assert "AE55…9123" in str(err) and "AE550990000000000009123" not in str(err)
+    assert err.iban == "AE550990000000000009123"
