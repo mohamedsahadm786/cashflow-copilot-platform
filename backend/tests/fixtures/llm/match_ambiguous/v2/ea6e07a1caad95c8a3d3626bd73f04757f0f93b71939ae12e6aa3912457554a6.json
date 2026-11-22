@@ -1,0 +1,36 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name سوق دبي للأزياء (Dubai Fashion Mart) matches the only candidate invoice INV-2026-0036, whose open amount equals the payment exactly at 204660.00 AED. No possible payer was recognised in the customer list and no invoice number is named in the reference, so the match rests on the name alone and needs a person to confirm the customer.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 394,
+      "output_tokens": 143
+    }
+  },
+  "format": 1,
+  "key": "ea6e07a1caad95c8a3d3626bd73f04757f0f93b71939ae12e6aa3912457554a6",
+  "recorded_at": "2026-11-22T18:19:40.101914+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "repair_of": {
+      "answer": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name سوق دبي للأزياء (Dubai Fashion Mart) matches the only candidate invoice INV-2026-0036 in meaning, and its open amount equals the payment exactly at 204660.00 AED. However, no possible payer was recognised in the seller's customer list, no invoice number is named in the reference, and the match rests on the name alone, so the payment cannot be allocated without a person confirming the customer.\"}",
+      "errors": "- reason: String should have at most 400 characters",
+      "instruction": 1
+    },
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "204660.00",
+      "candidates": "- INV-2026-0036 | Dubai Fashion Mart | issued 2026-10-03 | due 2026-11-17 | open 204660.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: سوق دبي للأزياء\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-06"
+    }
+  }
+}

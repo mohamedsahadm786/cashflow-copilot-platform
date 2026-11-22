@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice combination fits the payment exactly. All candidate open amounts are multiples of 10 and 84249.00 is not, so no subset can sum to it. No invoice numbers are named in the reference, bank charges were not deducted, and the kind of money is unknown, so nothing else supports an allocation. Needs manual review.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 700,
+      "output_tokens": 378
+    }
+  },
+  "format": 1,
+  "key": "c250ea9b2f6fab82f61140e461af5e40ea8f161604d719f81f979faabc856fe0",
+  "recorded_at": "2026-11-22T18:20:00.606853+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "84249.00",
+      "candidates": "- INV-2026-0084 | Oasis Building Materials | issued 2026-09-17 | due 2026-11-16 | open 140220.00 AED\n- INV-2026-0085 | Oasis Building Materials | issued 2026-10-28 | due 2026-12-27 | open 55200.00 AED\n- INV-2026-0086 | Oasis Building Materials | issued 2026-07-28 | due 2026-09-26 | open 74000.00 AED\n- INV-2026-0087 | Oasis Building Materials | issued 2026-06-29 | due 2026-08-28 | open 134700.00 AED\n- INV-2026-0088 | Oasis Building Materials | issued 2026-05-30 | due 2026-07-29 | open 83100.00 AED\n- INV-2026-0089 | Oasis Building Materials | issued 2026-08-21 | due 2026-10-20 | open 147600.00 AED\n- INV-2026-0090 | Oasis Building Materials | issued 2026-07-30 | due 2026-09-28 | open 147330.00 AED\n- INV-2026-0091 | Oasis Building Materials | issued 2026-07-31 | due 2026-09-29 | open 102120.00 AED\n- INV-2026-0092 | Oasis Building Materials | issued 2026-09-05 | due 2026-11-04 | open 140300.00 AED\n- INV-2026-0093 | Oasis Building Materials | issued 2026-08-13 | due 2026-10-12 | open 92350.00 AED\n- INV-2026-0094 | Oasis Building Materials | issued 2026-07-22 | due 2026-09-20 | open 118980.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: Oasis Building Materials\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- Oasis Building Materials",
+      "value_date": "2026-11-10"
+    }
+  }
+}

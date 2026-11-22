@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"OASIS BUILDING MAT\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 85,
+      "output_tokens": 329
+    }
+  },
+  "format": 1,
+  "key": "81330b407cb59e4ec1f550ff04ccb86deb1e1b5b958649e7c4ef7e4b40d958fc",
+  "recorded_at": "2026-11-22T18:15:13.374899+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "SETTLEMENT INV-2026-009O OASIS BUILDING MAT"
+    }
+  }
+}

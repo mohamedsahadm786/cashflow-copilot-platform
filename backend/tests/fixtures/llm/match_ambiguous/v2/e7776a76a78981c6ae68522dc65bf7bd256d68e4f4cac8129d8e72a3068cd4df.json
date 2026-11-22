@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payment of 118083.75 equals neither INV-2026-0094 (open 118980.00) nor INV-2026-0026 (open 118110.00). No invoice number, payer name or kind of money links it to either customer.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 226,
+      "output_tokens": 94
+    }
+  },
+  "format": 1,
+  "key": "e7776a76a78981c6ae68522dc65bf7bd256d68e4f4cac8129d8e72a3068cd4df",
+  "recorded_at": "2026-11-22T18:20:55.629410+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "118083.75",
+      "candidates": "- INV-2026-0094 | Oasis Building Materials | issued 2026-07-22 | due 2026-09-20 | open 118980.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-11-09"
+    }
+  }
+}

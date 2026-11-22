@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"TECHMRT ELECTRONICS\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 77,
+      "output_tokens": 67
+    }
+  },
+  "format": 1,
+  "key": "1a1d224698360f1410fd49f9a195b96bf2581611404f9369658ad343d981d357",
+  "recorded_at": "2026-11-22T18:17:42.889058+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PAYMENT TECHMRT ELECTRONICS"
+    }
+  }
+}

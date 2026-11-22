@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Only INV-2026-0056 (109150.00) matches the amount, but the reference names no invoice, gives no payer, and the kind of money is unknown. The amount alone could be a coincidence, so I cannot tell.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 226,
+      "output_tokens": 94
+    }
+  },
+  "format": 1,
+  "key": "d79298763ff619f252e10f1faa236a0000861f10815ef026534279aaf63c8190",
+  "recorded_at": "2026-11-22T18:20:34.067511+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "109150.00",
+      "candidates": "- INV-2026-0056 | Sharjah Industrial Supplies | issued 2026-07-05 | due 2026-08-19 | open 109150.00 AED\n- INV-2026-0012 | TechMart Electronics LLC | issued 2026-08-03 | due 2026-10-02 | open 108243.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-10-21"
+    }
+  }
+}

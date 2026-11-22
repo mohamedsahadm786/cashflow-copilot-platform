@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name سوق دبي للأزياء (Dubai Fashion Mart) matches no recognised customer, and no invoice number is named. The only candidate, INV-2026-0046 (open 313200.00 AED), fits the amount exactly, but amount alone is weak evidence and the payer is unverified, so the payment cannot be matched with confidence.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 180,
+      "output_tokens": 139
+    }
+  },
+  "format": 1,
+  "key": "c79bff6e0633e2e20fda4c8c4f57e638461fb620616ead14b7d80541f1d40d39",
+  "recorded_at": "2026-11-22T18:19:28.548443+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "313200.00",
+      "candidates": "- INV-2026-0046 | Dubai Fashion Mart | issued 2026-08-26 | due 2026-10-10 | open 313200.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: سوق دبي للأزياء\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-04"
+    }
+  }
+}

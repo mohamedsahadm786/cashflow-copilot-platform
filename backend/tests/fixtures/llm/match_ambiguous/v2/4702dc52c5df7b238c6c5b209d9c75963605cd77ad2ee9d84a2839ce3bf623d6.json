@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Only INV-2026-0053 (169000.00) matches the amount, but the reference names no invoice or payer and the kind of money is unknown, so an amount-only match could be a coincidence.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 340,
+      "output_tokens": 84
+    }
+  },
+  "format": 1,
+  "key": "4702dc52c5df7b238c6c5b209d9c75963605cd77ad2ee9d84a2839ce3bf623d6",
+  "recorded_at": "2026-11-22T18:21:51.510317+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "169000.00",
+      "candidates": "- INV-2026-0053 | Emirates Retail Holdings | issued 2026-08-17 | due 2026-10-16 | open 169000.00 AED\n- INV-2026-0023 | Al Rahma Foodstuff LLC | issued 2026-05-23 | due 2026-06-22 | open 168696.00 AED\n- INV-2026-0066 | Abu Dhabi Hospitality Group | issued 2026-07-27 | due 2026-09-25 | open 170570.00 AED\n- INV-2026-0003 | TechMart Electronics LLC | issued 2026-11-05 | due 2027-01-04 | open 167520.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-11-04"
+    }
+  }
+}

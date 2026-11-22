@@ -1,5 +1,7 @@
 # The lower bound: one-sided 95% Clopper–Pearson, and why "299 in a row"
 
+> **These are the v1 numbers** (recorded 21 Nov 2026). Phase 2.4d fixed the refund trap with v2 prompts: see `V2_RESULTS.md` for the new results (0 wrong answers).
+
 > Part of the 2.4b learning set (`docs/learn/eval/`). Every number here is **real**, from the 2.4b recording. Code: `lower_bound_95()` and `needed_for()` in `backend/src/cashflow/matching/calibration.py`. Results: `evals/baselines/cash_calibration.json` → `at_threshold`. Read `ECE.md` and `AUROC.md` first.
 
 ## What it is, in one line

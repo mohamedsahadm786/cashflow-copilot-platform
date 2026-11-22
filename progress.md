@@ -177,6 +177,7 @@ Last updated: 10 Nov 2026
 - Fixed while building: shared extract recordings were re-recorded (new `keep_recorded` mode); the Hypothesis property test found a tie bug in PAV. BUILD_LOG #029, exam 2.4b. PR opened; merge waits on green CI and the user.
 - Learning, 21–22 Nov: the user asked to understand 2.4b properly; taught 9 topics one at a time (bank file, matching flow, split, ECE, AUROC, lower bound, CI, interview answer) with the real recorded numbers, saved in `docs/learn/eval/`. Found while teaching: the trap's root cause (the extractor drops "refund"; v2 `payment_kind`) and the 2.4c statement-account gap (added to the plan).
 - 2.4b merged (PR #34; Claude merges after green CI, now in memory). 2.4c built: refuse a bank file whose IBAN isn't one of the tenant's registered accounts (migration 0009, fail closed, one task per file, IBAN masked); PR #35.
+- 2.4d (the user: pending items before 2.5): `bank_reference` v2 `payment_kind`, non-customer credits stop before the matcher, `match_ambiguous` v2, the run without the extractor, the bank accounts API + screen. Re-recorded for $1.75: wrong answers 12 → 0 (Sonnet), 21 → 0 (Haiku); without the extractor 8 wrong. Lesson `docs/learn/eval/V2_RESULTS.md`.
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).

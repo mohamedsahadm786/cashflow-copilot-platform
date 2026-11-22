@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"TECHMART ELEC\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 71,
+      "output_tokens": 62
+    }
+  },
+  "format": 1,
+  "key": "e750929ad7edc0d912c9de33cfca30d88ba05c6f0a75c0098f43dfd5fe7e07d2",
+  "recorded_at": "2026-11-22T18:16:00.065442+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "IB TRF TECHMART ELEC"
+    }
+  }
+}

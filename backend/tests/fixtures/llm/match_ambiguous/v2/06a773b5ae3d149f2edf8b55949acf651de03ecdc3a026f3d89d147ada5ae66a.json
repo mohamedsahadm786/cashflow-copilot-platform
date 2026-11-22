@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The bank reference names INV-2026-0032, which is not among the candidate open invoices, so it cannot be used. The payment of 197175.00 AED does not exactly match any single open invoice or any combination of this customer's open invoices, so the payment cannot be allocated from the evidence.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 612,
+      "output_tokens": 519
+    }
+  },
+  "format": 1,
+  "key": "06a773b5ae3d149f2edf8b55949acf651de03ecdc3a026f3d89d147ada5ae66a",
+  "recorded_at": "2026-11-22T18:19:42.792706+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "197175.00",
+      "candidates": "- INV-2026-0023 | Al Rahma Foodstuff LLC | issued 2026-05-23 | due 2026-06-22 | open 168696.00 AED\n- INV-2026-0024 | Al Rahma Foodstuff LLC | issued 2026-10-03 | due 2026-11-02 | open 191012.00 AED\n- INV-2026-0025 | Al Rahma Foodstuff LLC | issued 2026-10-30 | due 2026-11-29 | open 187899.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED\n- INV-2026-0027 | Al Rahma Foodstuff LLC | issued 2026-10-10 | due 2026-11-09 | open 40760.00 AED\n- INV-2026-0028 | Al Rahma Foodstuff LLC | issued 2026-08-09 | due 2026-09-08 | open 137315.00 AED\n- INV-2026-0029 | Al Rahma Foodstuff LLC | issued 2026-08-07 | due 2026-09-06 | open 41968.00 AED\n- INV-2026-0030 | Al Rahma Foodstuff LLC | issued 2026-06-07 | due 2026-07-07 | open 127214.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: INV-2026-0032\n- payer name: Al Rahma Foodstuff LLC\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- Al Rahma Foodstuff LLC",
+      "value_date": "2026-10-30"
+    }
+  }
+}

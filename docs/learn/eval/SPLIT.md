@@ -1,5 +1,7 @@
 # The 2.4b eval flow and the 60/40 split (practice / exam)
 
+> **These are the v1 numbers** (recorded 21 Nov 2026). Phase 2.4d fixed the refund trap with v2 prompts: see `V2_RESULTS.md` for the new results (0 wrong answers).
+
 > Part of the 2.4b learning set (`docs/learn/eval/`). Real values from the 2.4b recording. Code: `evals/cash/calibrate.py` (`split`, `answer_all`, `measure`), data `evals/cash/synthetic_hard.json`. Read `MATCHING_FLOW.md` first; `ECE.md` continues from here.
 
 ## What 2.4b checks

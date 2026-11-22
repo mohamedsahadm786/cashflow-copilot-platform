@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0052\",\"amount\":\"465000.00\"},{\"invoice_number\":\"INV-2026-0051\",\"amount\":\"387000.00\"}],\"confidence\":0.45,\"reason\":\"INV-2026-0052 (465000.00) and INV-2026-0051 (387000.00) of Emirates Retail Holdings add up exactly to 852000.00, and no other combination does. The reference gives no invoice number, payer name or money type, so only the amount supports this.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 339,
+      "output_tokens": 400
+    }
+  },
+  "format": 1,
+  "key": "da2f226e21af1153efccfad3c6c3745568a8ed3928bcd6dc88e664e72060af88",
+  "recorded_at": "2026-11-22T18:21:20.071829+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "852000.00",
+      "candidates": "- INV-2026-0052 | Emirates Retail Holdings | issued 2026-05-19 | due 2026-07-18 | open 465000.00 AED\n- INV-2026-0051 | Emirates Retail Holdings | issued 2026-07-14 | due 2026-09-12 | open 387000.00 AED\n- INV-2026-0053 | Emirates Retail Holdings | issued 2026-08-17 | due 2026-10-16 | open 169000.00 AED\n- INV-2026-0054 | Emirates Retail Holdings | issued 2026-10-25 | due 2026-12-24 | open 134000.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- Emirates Retail Holdings",
+      "value_date": "2026-10-22"
+    }
+  }
+}

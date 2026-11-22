@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"نوفا للخدمات اللوجستية\",\"mentions_bank_charges\":false,\"language\":\"ar\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 88,
+      "output_tokens": 185
+    }
+  },
+  "format": 1,
+  "key": "9754019fe8818cd60a24c3057db8d5c39d756ba190f02e32f9b93b9bc0684458",
+  "recorded_at": "2026-11-22T18:17:00.825762+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "دفعة من نوفا للخدمات اللوجستية فاتورة رقم 0098"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"AL-RAHMA FOODSTUF\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 78,
+      "output_tokens": 68
+    }
+  },
+  "format": 1,
+  "key": "c75465f306e2fe69ce3c19a767186c6b63d99de85e81da26f562bbb420bebab3",
+  "recorded_at": "2026-11-22T18:16:34.370992+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "BULK PMT AL-RAHMA FOODSTUF"
+    }
+  }
+}

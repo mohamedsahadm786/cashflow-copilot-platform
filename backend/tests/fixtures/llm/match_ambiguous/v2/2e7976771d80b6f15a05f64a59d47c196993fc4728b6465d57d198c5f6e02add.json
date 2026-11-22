@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0081\",\"amount\":\"36680.00\"},{\"invoice_number\":\"INV-2026-0079\",\"amount\":\"64015.00\"}],\"confidence\":0.45,\"reason\":\"INV-2026-0081 (36680.00) plus INV-2026-0079 (64015.00) add up to exactly 100695.00, and no other combination of the candidates does. The reference names no invoice or payer and the kind of money is unknown, so only the amount links them.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 564,
+      "output_tokens": 830
+    }
+  },
+  "format": 1,
+  "key": "2e7976771d80b6f15a05f64a59d47c196993fc4728b6465d57d198c5f6e02add",
+  "recorded_at": "2026-11-22T18:21:17.316108+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "100695.00",
+      "candidates": "- INV-2026-0077 | Al Noor Medical Supplies | issued 2026-05-21 | due 2026-06-20 | open 41685.00 AED\n- INV-2026-0081 | Al Noor Medical Supplies | issued 2026-06-25 | due 2026-07-25 | open 36680.00 AED\n- INV-2026-0079 | Al Noor Medical Supplies | issued 2026-08-14 | due 2026-09-13 | open 64015.00 AED\n- INV-2026-0076 | Al Noor Medical Supplies | issued 2026-09-16 | due 2026-10-16 | open 24085.00 AED\n- INV-2026-0080 | Al Noor Medical Supplies | issued 2026-09-25 | due 2026-10-25 | open 32670.00 AED\n- INV-2026-0082 | Al Noor Medical Supplies | issued 2026-09-30 | due 2026-10-30 | open 53270.00 AED\n- INV-2026-0078 | Al Noor Medical Supplies | issued 2026-10-18 | due 2026-11-17 | open 40145.00 AED\n- INV-2026-0083 | Al Noor Medical Supplies | issued 2026-10-22 | due 2026-11-21 | open 36420.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- Al Noor Medical Supplies",
+      "value_date": "2026-11-03"
+    }
+  }
+}

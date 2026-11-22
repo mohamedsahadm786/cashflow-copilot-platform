@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"واحة مواد البناء\",\"mentions_bank_charges\":false,\"language\":\"ar\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 83,
+      "output_tokens": 298
+    }
+  },
+  "format": 1,
+  "key": "722a08569c238492272a187536dfb1c41129ec9b92a9d8d585491277d1b20529",
+  "recorded_at": "2026-11-22T18:17:06.594623+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "تحويل واحة مواد البناء - سداد الفاتورة 0085"
+    }
+  }
+}

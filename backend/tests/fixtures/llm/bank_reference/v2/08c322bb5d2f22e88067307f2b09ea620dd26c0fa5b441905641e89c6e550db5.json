@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\": [], \"payer_name\": \"DXB FASHION MART\", \"mentions_bank_charges\": false, \"language\": \"en\", \"payment_kind\": \"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 73,
+      "output_tokens": 64
+    }
+  },
+  "format": 1,
+  "key": "08c322bb5d2f22e88067307f2b09ea620dd26c0fa5b441905641e89c6e550db5",
+  "recorded_at": "2026-11-22T18:15:51.448822+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "REMITTANCE DXB FASHION MART"
+    }
+  }
+}

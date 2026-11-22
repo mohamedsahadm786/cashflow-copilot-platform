@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":null,\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"refund\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 77,
+      "output_tokens": 51
+    }
+  },
+  "format": 1,
+  "key": "b805dc431830ef5ed60587e9720cc53d72afd8e68095fc6f209f31ceef54a180",
+  "recorded_at": "2026-11-22T18:17:37.306398+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "CHQ DEPOSIT REVERSAL 92084"
+    }
+  }
+}

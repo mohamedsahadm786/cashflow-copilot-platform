@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0008\",\"amount\":\"42387.00\"}],\"confidence\":0.8,\"reason\":\"Payment 42387.00 equals the open amount of INV-2026-0008 (TechMart Electronics LLC), and payer name TECHMART ELEC resembles that customer. The other candidate (41968.00, Al Rahma) does not fit the amount or the name.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 236,
+      "output_tokens": 140
+    }
+  },
+  "format": 1,
+  "key": "237f80f890b5bd425608188ab5c4eff5c88a8116fa78b555da3c69f38c664a01",
+  "recorded_at": "2026-11-22T18:15:56.194618+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "42387.00",
+      "candidates": "- INV-2026-0008 | TechMart Electronics LLC | issued 2026-07-31 | due 2026-09-29 | open 42387.00 AED\n- INV-2026-0029 | Al Rahma Foodstuff LLC | issued 2026-08-07 | due 2026-09-06 | open 41968.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: TECHMART ELEC\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-02"
+    }
+  }
+}

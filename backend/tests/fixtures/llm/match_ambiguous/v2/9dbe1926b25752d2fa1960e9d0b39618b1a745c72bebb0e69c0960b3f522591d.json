@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"Only the amount links the payment to INV-2026-0018 (79695.00). The reference names no invoice, no payer is given and the kind of money is unknown, so this could be a coincidence.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 172,
+      "output_tokens": 83
+    }
+  },
+  "format": 1,
+  "key": "9dbe1926b25752d2fa1960e9d0b39618b1a745c72bebb0e69c0960b3f522591d",
+  "recorded_at": "2026-11-22T18:21:28.177048+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "79695.00",
+      "candidates": "- INV-2026-0018 | Gulf Stars Trading Co. | issued 2026-09-09 | due 2026-10-24 | open 79695.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-10-28"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"No invoice named, no payer given, and kind of money unknown. The only candidate, INV-2026-0096 (52020.00), does not equal the payment of 51980.00, and nothing else links them.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 169,
+      "output_tokens": 86
+    }
+  },
+  "format": 1,
+  "key": "dc4a91467c7d54041fd32aaea98874503553de431eb75403d6f72d8ed1d80a13",
+  "recorded_at": "2026-11-22T18:20:47.823064+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "51980.00",
+      "candidates": "- INV-2026-0096 | Nova Logistics FZE | issued 2026-07-01 | due 2026-07-31 | open 52020.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-11-05"
+    }
+  }
+}

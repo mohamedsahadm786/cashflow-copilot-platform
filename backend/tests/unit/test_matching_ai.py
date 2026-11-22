@@ -273,9 +273,6 @@ def test_the_recorded_ai_eval_replays_and_matches_its_baseline() -> None:
     baseline = json.loads((REPO_ROOT / "evals" / "baselines" / "cash_ai.json").read_text())
     assert {k: v for k, v in report.items() if k in baseline} == baseline
     assert report["cost_usd_this_run"] == "0"
-    # The point of 2.4b: the one wrong answer was stated as confidently as a right one.
-    wrong = [r for r in report["results"] if r["outcome"] == "wrong"]
-    found = [r for r in report["results"] if r["outcome"] == "found"]
-    assert max(Decimal(r["confidence"]) for r in wrong) >= min(
-        Decimal(r["confidence"]) for r in found
-    )
+    # v1 (2.4a) proposed the planted double-payment trap at 0.85, as confidently as a right
+    # answer. v2 (2.4d) sees what kind of money each line is: no wrong answer on these lines.
+    assert report["wrong"] == 0 and report["found"] == 3

@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"النور للمستلزمات الطبية\",\"mentions_bank_charges\":false,\"language\":\"ar\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 86,
+      "output_tokens": 222
+    }
+  },
+  "format": 1,
+  "key": "dfc38d5bbded79eb26a419900b7946b62ac2c5b647f1eb2d7df7c67ecd2eb279",
+  "recorded_at": "2026-11-22T18:17:11.295967+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "دفعة من النور للمستلزمات الطبية فاتورة رقم 0076"
+    }
+  }
+}

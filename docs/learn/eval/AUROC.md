@@ -1,5 +1,7 @@
 # AUROC: Area Under the ROC Curve (ROC = Receiver Operating Characteristic)
 
+> **These are the v1 numbers** (recorded 21 Nov 2026). Phase 2.4d fixed the refund trap with v2 prompts: see `V2_RESULTS.md` for the new results (0 wrong answers).
+
 > Part of the 2.4b learning set (`docs/learn/eval/`). Every number here is **real**, from the 2.4b recording (Sonnet 5.5, the 52 exam suggestions). Code: `auroc()` in `backend/src/cashflow/matching/calibration.py`. Result: `evals/baselines/cash_calibration.json` → `models.sonnet.auroc_stated` = 0.8786 (Haiku 0.8807). Read `ECE.md` first.
 
 ## What it is, in one line

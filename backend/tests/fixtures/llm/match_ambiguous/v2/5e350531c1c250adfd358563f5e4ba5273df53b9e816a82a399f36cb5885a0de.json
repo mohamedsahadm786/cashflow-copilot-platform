@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name is in Arabic (نوفا للخدمات اللوجستية) and no possible payer was recognised, so it cannot be confirmed that it is Nova Logistics FZE. The only candidate, INV-2026-0098, matches the amount exactly, but the amount alone is weak evidence, so the payment cannot be decided.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 183,
+      "output_tokens": 133
+    }
+  },
+  "format": 1,
+  "key": "5e350531c1c250adfd358563f5e4ba5273df53b9e816a82a399f36cb5885a0de",
+  "recorded_at": "2026-11-22T18:19:29.103984+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "66950.00",
+      "candidates": "- INV-2026-0098 | Nova Logistics FZE | issued 2026-10-26 | due 2026-11-25 | open 66950.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: نوفا للخدمات اللوجستية\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-02"
+    }
+  }
+}

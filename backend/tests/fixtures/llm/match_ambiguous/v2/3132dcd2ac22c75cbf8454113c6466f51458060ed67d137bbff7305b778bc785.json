@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0052\",\"amount\":\"465000.00\"}],\"confidence\":0.5,\"reason\":\"The payment matches the only candidate invoice INV-2026-0052 exactly (465000.00 AED open), and the kind of money is a customer payment. No payer name or invoice number was given, so the amount is the only link, which is weak evidence.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 171,
+      "output_tokens": 130
+    }
+  },
+  "format": 1,
+  "key": "3132dcd2ac22c75cbf8454113c6466f51458060ed67d137bbff7305b778bc785",
+  "recorded_at": "2026-11-22T18:18:22.474882+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "465000.00",
+      "candidates": "- INV-2026-0052 | Emirates Retail Holdings | issued 2026-05-19 | due 2026-07-18 | open 465000.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-10-24"
+    }
+  }
+}

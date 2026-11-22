@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name GULFSTAR TRADING CO matches no recognised customer, and neither candidate invoice is for that payer; the payment of 173210.00 does not equal either open amount (174680.00 and 173750.00) and no invoice number is named, so the payment cannot be matched.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 244,
+      "output_tokens": 115
+    }
+  },
+  "format": 1,
+  "key": "e8acb294e83e1d1ef815a191455a7cd71161d10fc5252e5f62a47b4512053996",
+  "recorded_at": "2026-11-22T18:19:08.921288+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "173210.00",
+      "candidates": "- INV-2026-0072 | Abu Dhabi Hospitality Group | issued 2026-05-27 | due 2026-07-26 | open 174680.00 AED\n- INV-2026-0068 | Abu Dhabi Hospitality Group | issued 2026-06-30 | due 2026-08-29 | open 173750.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: GULFSTAR TRADING CO\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-09"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"OASIS BLDG MATERIALS\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 77,
+      "output_tokens": 67
+    }
+  },
+  "format": 1,
+  "key": "8246158cc75f63e74803d6e61fbf546b55f2f740b6fdabe23cad722c4dd5f2b0",
+  "recorded_at": "2026-11-22T18:15:53.345072+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "PAYMENT OASIS BLDG MATERIALS"
+    }
+  }
+}

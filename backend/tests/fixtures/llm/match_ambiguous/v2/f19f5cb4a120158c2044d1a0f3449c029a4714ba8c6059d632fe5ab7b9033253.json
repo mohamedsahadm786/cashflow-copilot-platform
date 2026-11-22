@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0018\",\"amount\":\"79695.00\"}],\"confidence\":0.45,\"reason\":\"Payment of 79695.00 AED exactly equals the open amount of INV-2026-0018 for Gulf Stars Trading Co. However, the payer name is not given and the kind of money is unknown, so the match rests only on the amount and a single possible payer. Confidence kept low; a person should verify.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 573,
+      "output_tokens": 150
+    }
+  },
+  "format": 1,
+  "key": "f19f5cb4a120158c2044d1a0f3449c029a4714ba8c6059d632fe5ab7b9033253",
+  "recorded_at": "2026-11-22T18:18:47.804606+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "79695.00",
+      "candidates": "- INV-2026-0015 | Gulf Stars Trading Co. | issued 2026-06-04 | due 2026-07-19 | open 63680.00 AED\n- INV-2026-0021 | Gulf Stars Trading Co. | issued 2026-07-07 | due 2026-08-21 | open 74300.00 AED\n- INV-2026-0020 | Gulf Stars Trading Co. | issued 2026-07-16 | due 2026-08-30 | open 15225.00 AED\n- INV-2026-0019 | Gulf Stars Trading Co. | issued 2026-07-29 | due 2026-09-12 | open 22485.00 AED\n- INV-2026-0017 | Gulf Stars Trading Co. | issued 2026-09-06 | due 2026-10-21 | open 71030.00 AED\n- INV-2026-0018 | Gulf Stars Trading Co. | issued 2026-09-09 | due 2026-10-24 | open 79695.00 AED\n- INV-2026-0022 | Gulf Stars Trading Co. | issued 2026-09-21 | due 2026-11-05 | open 76940.00 AED\n- INV-2026-0016 | Gulf Stars Trading Co. | issued 2026-10-05 | due 2026-11-19 | open 24050.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- Gulf Stars Trading Co.",
+      "value_date": "2026-11-09"
+    }
+  }
+}

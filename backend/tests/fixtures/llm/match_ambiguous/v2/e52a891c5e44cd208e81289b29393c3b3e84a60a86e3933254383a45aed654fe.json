@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0003\",\"amount\":\"167520.00\"}],\"confidence\":0.8,\"reason\":\"Payer name TECH MART ELECTRNCS closely resembles customer TechMart Electronics LLC, and INV-2026-0003 has an open amount of exactly 167520.00 AED, matching the payment with no bank charges deducted. The payer is not in the recognised customer list, so confidence is held below 0.9.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 294,
+      "output_tokens": 158
+    }
+  },
+  "format": 1,
+  "key": "e52a891c5e44cd208e81289b29393c3b3e84a60a86e3933254383a45aed654fe",
+  "recorded_at": "2026-11-22T18:18:40.781174+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "167520.00",
+      "candidates": "- INV-2026-0003 | TechMart Electronics LLC | issued 2026-11-05 | due 2027-01-04 | open 167520.00 AED\n- INV-2026-0023 | Al Rahma Foodstuff LLC | issued 2026-05-23 | due 2026-06-22 | open 168696.00 AED\n- INV-2026-0053 | Emirates Retail Holdings | issued 2026-08-17 | due 2026-10-16 | open 169000.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: TECH MART ELECTRNCS\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-08"
+    }
+  }
+}

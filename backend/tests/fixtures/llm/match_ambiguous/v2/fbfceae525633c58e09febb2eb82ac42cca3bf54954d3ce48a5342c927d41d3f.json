@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0080\",\"amount\":\"32670.00\"},{\"invoice_number\":\"INV-2026-0082\",\"amount\":\"53270.00\"}],\"confidence\":0.8,\"reason\":\"Payer name fits only Al Noor Medical Supplies. INV-2026-0080 (32670.00) plus INV-2026-0082 (53270.00) equals 85940.00, and no other combination of its open invoices does.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 634,
+      "output_tokens": 675
+    }
+  },
+  "format": 1,
+  "key": "fbfceae525633c58e09febb2eb82ac42cca3bf54954d3ce48a5342c927d41d3f",
+  "recorded_at": "2026-11-22T18:16:58.043661+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "85940.00",
+      "candidates": "- INV-2026-0077 | Al Noor Medical Supplies | issued 2026-05-21 | due 2026-06-20 | open 41685.00 AED\n- INV-2026-0081 | Al Noor Medical Supplies | issued 2026-06-25 | due 2026-07-25 | open 36680.00 AED\n- INV-2026-0079 | Al Noor Medical Supplies | issued 2026-08-14 | due 2026-09-13 | open 64015.00 AED\n- INV-2026-0076 | Al Noor Medical Supplies | issued 2026-09-16 | due 2026-10-16 | open 24085.00 AED\n- INV-2026-0080 | Al Noor Medical Supplies | issued 2026-09-25 | due 2026-10-25 | open 32670.00 AED\n- INV-2026-0082 | Al Noor Medical Supplies | issued 2026-09-30 | due 2026-10-30 | open 53270.00 AED\n- INV-2026-0078 | Al Noor Medical Supplies | issued 2026-10-18 | due 2026-11-17 | open 40145.00 AED\n- INV-2026-0083 | Al Noor Medical Supplies | issued 2026-10-22 | due 2026-11-21 | open 36420.00 AED\n- INV-2026-0063 | Sharjah Industrial Supplies | issued 2026-09-15 | due 2026-10-30 | open 86150.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: ALNOOR MED SUPPLIES\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- Al Noor Medical Supplies",
+      "value_date": "2026-11-01"
+    }
+  }
+}

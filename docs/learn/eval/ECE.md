@@ -1,5 +1,7 @@
 # ECE: Expected Calibration Error
 
+> **These are the v1 numbers** (recorded 21 Nov 2026). Phase 2.4d fixed the refund trap with v2 prompts: see `V2_RESULTS.md` for the new results (0 wrong answers).
+
 > Part of the 2.4b learning set (`docs/learn/eval/`). Every number here is **real**, from the 2.4b recording (21 Nov 2026, Sonnet 5.5 on 300 synthetic hard bank lines). Code: `backend/src/cashflow/matching/calibration.py` (`fit_isotonic`, `reliability`, `ece`). Results: `evals/baselines/cash_calibration.json`, report `evals/reports/2.4b_calibration.md`.
 
 ## What it is, in one line

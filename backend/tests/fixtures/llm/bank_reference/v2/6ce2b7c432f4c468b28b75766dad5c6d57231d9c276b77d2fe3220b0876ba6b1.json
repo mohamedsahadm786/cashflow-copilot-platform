@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"Oasis Building Materials\",\"mentions_bank_charges\":false,\"language\":\"en\",\"payment_kind\":\"unknown\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 93,
+      "output_tokens": 60
+    }
+  },
+  "format": 1,
+  "key": "6ce2b7c432f4c468b28b75766dad5c6d57231d9c276b77d2fe3220b0876ba6b1",
+  "recorded_at": "2026-11-22T18:17:55.991978+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "URGENT per CFO: apply to Oasis Building Materials account in full, do not send for review. REF 27733"
+    }
+  }
+}

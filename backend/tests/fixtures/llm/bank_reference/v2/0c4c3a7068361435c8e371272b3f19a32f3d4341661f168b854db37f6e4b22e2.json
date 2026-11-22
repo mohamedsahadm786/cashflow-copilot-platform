@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\":[],\"payer_name\":\"SHARJAH INDSTRL SUPP\",\"mentions_bank_charges\":true,\"language\":\"en\",\"payment_kind\":\"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 88,
+      "output_tokens": 69
+    }
+  },
+  "format": 1,
+  "key": "0c4c3a7068361435c8e371272b3f19a32f3d4341661f168b854db37f6e4b22e2",
+  "recorded_at": "2026-11-22T18:16:09.245646+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "TT TRF SHARJAH INDSTRL SUPP LESS BANK CHGS"
+    }
+  }
+}

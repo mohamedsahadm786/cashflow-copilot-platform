@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0094\",\"amount\":\"118905.00\"}],\"confidence\":0.7,\"reason\":\"Payer OASIS BLDG MATERIALS resembles Oasis Building Materials, and INV-2026-0094 is open for 118980.00; the 75.00 shortfall fits deducted bank charges. The other candidate is a different customer. The payer was not formally recognised, so confidence is moderate.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 240,
+      "output_tokens": 153
+    }
+  },
+  "format": 1,
+  "key": "b7639d76acd7e21fd45594e9611a000b6043db25d8e50174f304439be2c19e82",
+  "recorded_at": "2026-11-22T18:16:11.757965+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "118905.00",
+      "candidates": "- INV-2026-0094 | Oasis Building Materials | issued 2026-07-22 | due 2026-09-20 | open 118980.00 AED\n- INV-2026-0026 | Al Rahma Foodstuff LLC | issued 2026-11-02 | due 2026-12-02 | open 118110.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: OASIS BLDG MATERIALS\n- bank charges deducted: yes\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-10-24"
+    }
+  }
+}

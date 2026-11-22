@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name نجوم الخليج للتجارة is not matched to any recognised customer, and the only candidate INV-2026-0018 (Gulf Stars Trading Co.) matches on amount alone (79695.00 AED equals the payment exactly). The name link is unconfirmed, so no allocation can be made without a person checking that the payer is Gulf Stars Trading Co.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 184,
+      "output_tokens": 148
+    }
+  },
+  "format": 1,
+  "key": "ef8d813f8fcc2a29e875c5eb6867758f981bdf6b80c2ba3dd912916d615bfb85",
+  "recorded_at": "2026-11-22T18:19:34.063027+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "79695.00",
+      "candidates": "- INV-2026-0018 | Gulf Stars Trading Co. | issued 2026-09-09 | due 2026-10-24 | open 79695.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: نجوم الخليج للتجارة\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-10-28"
+    }
+  }
+}

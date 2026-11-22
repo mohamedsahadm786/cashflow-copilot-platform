@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0054\",\"amount\":\"134000.00\"}],\"confidence\":0.6,\"reason\":\"Payer name EMIRATES RTL HLDGS is an abbreviation of Emirates Retail Holdings, the customer on INV-2026-0054, whose open amount equals the payment exactly (134000.00 AED). No invoice number was named in the reference and no payer was recognised as a customer by the matcher, so the match rests on name abbreviation plus exact amount; INV-2026-0087 (134700.00) does not fit the payment.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 235,
+      "output_tokens": 197
+    }
+  },
+  "format": 1,
+  "key": "eefd87a70920440bd34b6bc8870051b945eb47071e40190387f969e98dc2c6e8",
+  "recorded_at": "2026-11-22T18:18:39.857990+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "134000.00",
+      "candidates": "- INV-2026-0054 | Emirates Retail Holdings | issued 2026-10-25 | due 2026-12-24 | open 134000.00 AED\n- INV-2026-0087 | Oasis Building Materials | issued 2026-06-29 | due 2026-08-28 | open 134700.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: EMIRATES RTL HLDGS\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-10-30"
+    }
+  }
+}

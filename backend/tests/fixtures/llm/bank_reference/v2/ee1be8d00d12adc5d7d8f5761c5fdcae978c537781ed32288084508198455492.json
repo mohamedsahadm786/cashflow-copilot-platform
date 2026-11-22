@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"invoice_refs\": [], \"payer_name\": \"ALRAHMA FDSTF\", \"mentions_bank_charges\": true, \"language\": \"en\", \"payment_kind\": \"customer_payment\"}",
+    "usage": {
+      "cache_read_tokens": 2331,
+      "cache_write_tokens": 0,
+      "input_tokens": 84,
+      "output_tokens": 67
+    }
+  },
+  "format": 1,
+  "key": "ee1be8d00d12adc5d7d8f5761c5fdcae978c537781ed32288084508198455492",
+  "recorded_at": "2026-11-22T18:16:28.800884+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "bank_reference",
+    "prompt_version": 2,
+    "schema": "BankReferenceFactsV2",
+    "schema_version": 2,
+    "variables": {
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "reference": "TT TRF ALRAHMA FDSTF LESS BANK CHGS"
+    }
+  }
+}

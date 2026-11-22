@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0064\",\"amount\":\"250240.00\"}],\"confidence\":0.85,\"reason\":\"The payer name translates to Abu Dhabi Hospitality Group, the customer on INV-2026-0064. The payment of 250240.00 AED equals that invoice's open amount exactly, no bank charges were deducted, and the money is a customer payment. The payer was not recognised by the name matcher, so a person should confirm the name match.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 189,
+      "output_tokens": 396
+    }
+  },
+  "format": 1,
+  "key": "cb88db870e16538a4acc06a310ff81dfbeaad33d786c1d91885bfd673738addf",
+  "recorded_at": "2026-11-22T18:19:32.965585+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "250240.00",
+      "candidates": "- INV-2026-0064 | Abu Dhabi Hospitality Group | issued 2026-05-23 | due 2026-07-22 | open 250240.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: مجموعة أبوظبي للضيافة\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-10-24"
+    }
+  }
+}

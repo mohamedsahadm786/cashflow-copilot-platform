@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payment is 51980.00 AED, but the only candidate INV-2026-0096 (Nova Logistics FZE) has 52020.00 AED open, so the amount does not match exactly. No invoice numbers are named, bank charges were not deducted, and the payer name NOVA LOGSTCS resembles Nova Logistics only loosely, with no recognised customer match. Nothing fits well enough to allocate.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 179,
+      "output_tokens": 159
+    }
+  },
+  "format": 1,
+  "key": "2eb14dc5b4d20d88a34345aceba8fd3a68f2a527296eaf4dbc54b6f22ba4af77",
+  "recorded_at": "2026-11-22T18:18:54.964860+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "51980.00",
+      "candidates": "- INV-2026-0096 | Nova Logistics FZE | issued 2026-07-01 | due 2026-07-31 | open 52020.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: NOVA LOGSTCS\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-05"
+    }
+  }
+}

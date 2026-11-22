@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[{\"invoice_number\":\"INV-2026-0005\",\"amount\":\"191799.00\"}],\"confidence\":0.4,\"reason\":\"No invoice number or payer name is given, and no possible payer is recognised. INV-2026-0005 is the only candidate whose open amount equals the payment exactly (191799.00 AED), but the kind of money is a customer payment with no further link, so the amount match is weak. INV-2026-0014 (191757.00) is close but does not fit exactly, so the choice between candidates is not clear.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 341,
+      "output_tokens": 178
+    }
+  },
+  "format": 1,
+  "key": "603f4b8a7ea8439c460e5a8938c2279bb1f85c7caf697fa793016e54064249d8",
+  "recorded_at": "2026-11-22T18:18:24.381748+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "191799.00",
+      "candidates": "- INV-2026-0005 | TechMart Electronics LLC | issued 2026-06-21 | due 2026-08-20 | open 191799.00 AED\n- INV-2026-0014 | TechMart Electronics LLC | issued 2026-08-13 | due 2026-10-12 | open 191757.00 AED\n- INV-2026-0024 | Al Rahma Foodstuff LLC | issued 2026-10-03 | due 2026-11-02 | open 191012.00 AED\n- INV-2026-0075 | Abu Dhabi Hospitality Group | issued 2026-10-21 | due 2026-12-20 | open 192320.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-11-05"
+    }
+  }
+}

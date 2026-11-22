@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payment of 313303.25 does not equal the open amount of INV-2026-0046 (313200.00). The reference names no invoice or payer, and the kind of money is unknown, so nothing reliable links them.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 170,
+      "output_tokens": 90
+    }
+  },
+  "format": 1,
+  "key": "81cd87e489415e781a5aab934123df39a6419fccb7a56fe221e8689186663337",
+  "recorded_at": "2026-11-22T18:21:42.657319+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "313303.25",
+      "candidates": "- INV-2026-0046 | Dubai Fashion Mart | issued 2026-08-26 | due 2026-10-10 | open 313200.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: not given\n- bank charges deducted: no\n- kind of money: unknown",
+      "payers": "- none recognised",
+      "value_date": "2026-11-10"
+    }
+  }
+}

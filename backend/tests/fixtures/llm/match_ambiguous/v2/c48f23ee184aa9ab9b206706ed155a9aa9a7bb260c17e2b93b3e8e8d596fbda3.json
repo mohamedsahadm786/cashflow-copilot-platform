@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"allocations\":[],\"confidence\":0,\"reason\":\"The payer name (Arabic for 'Dubai Fashion Market') is not matched to any customer, and the reference names no invoice. Only the amount equals INV-2026-0034 (459240.00), which is not enough to link this payment to it.\"}",
+    "usage": {
+      "cache_read_tokens": 1677,
+      "cache_write_tokens": 0,
+      "input_tokens": 180,
+      "output_tokens": 100
+    }
+  },
+  "format": 1,
+  "key": "c48f23ee184aa9ab9b206706ed155a9aa9a7bb260c17e2b93b3e8e8d596fbda3",
+  "recorded_at": "2026-11-22T18:17:07.220444+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "match_ambiguous",
+    "prompt_version": 2,
+    "schema": "MatchVerdict",
+    "schema_version": 1,
+    "variables": {
+      "amount": "459240.00",
+      "candidates": "- INV-2026-0034 | Dubai Fashion Mart | issued 2026-10-26 | due 2026-12-10 | open 459240.00 AED",
+      "currency": "AED",
+      "facts": "- invoice numbers named: none\n- payer name: سوق دبي للأزياء\n- bank charges deducted: no\n- kind of money: customer payment",
+      "payers": "- none recognised",
+      "value_date": "2026-10-29"
+    }
+  }
+}
