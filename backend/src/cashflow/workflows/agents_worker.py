@@ -26,6 +26,7 @@ from temporalio.worker import Worker
 from cashflow.config import Settings, load_settings
 from cashflow.llm.gateway import build_gateway
 from cashflow.llm.providers.registry import providers_from_settings
+from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.workflows.activities import AiActivities
 from cashflow.workflows.policies import LLM_CONCURRENCY, LLM_QUEUE
@@ -47,7 +48,9 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
         sessions = async_sessionmaker(engine, expire_on_commit=False)
         gateway = build_gateway(settings, sessions, redis, providers)
         client = await Client.connect(
-            settings.temporal_address, namespace=settings.temporal_namespace
+            settings.temporal_address,
+            namespace=settings.temporal_namespace,
+            interceptors=tracing.temporal_interceptors(),
         )
         async with Worker(
             client,
@@ -68,6 +71,7 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
 def main() -> None:
     settings = load_settings()
     configure_logging(settings.log_level, "worker-agents")
+    tracing.configure_tracing(settings, "worker-agents")
     stop = asyncio.Event()
 
     async def run() -> None:

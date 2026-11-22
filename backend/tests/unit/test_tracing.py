@@ -1,0 +1,230 @@
+"""Phase 2.5: the LLM span (GenAI attributes, never the text), the trace across the outbox,
+and what may go to Langfuse. Spans are captured in memory; nothing is exported."""
+
+from __future__ import annotations
+
+import base64
+import uuid
+from datetime import timedelta
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.trace import SpanKind, StatusCode
+from pydantic import SecretStr
+from temporalio import activity, workflow
+from temporalio.client import Client
+from temporalio.contrib.opentelemetry import TracingInterceptor
+from temporalio.testing import WorkflowEnvironment
+from temporalio.worker import Worker
+
+from cashflow.db.enums import LlmMode, LlmTask
+from cashflow.events.outbox import TRACE_KEY, add_event
+from cashflow.llm.offline import offline_gateway
+from cashflow.llm.schemas import BankReferenceFacts
+from cashflow.llm.types import CallContext, FixtureMissing, PromptRef
+from cashflow.observability import genai, tracing
+from tests.conftest import make_settings
+
+EXPORTER = InMemorySpanExporter()
+_provider = TracerProvider()
+_provider.add_span_processor(SimpleSpanProcessor(EXPORTER))
+trace.set_tracer_provider(_provider)  # this module owns the process's provider in tests
+
+TENANT = uuid.UUID("6f1c2d6e-0000-4000-8000-00000000a11e")
+REFERENCE = "BULK PYMT AL NOOR MEDICAL SUPPLIES INV-2026-0081 INV-2026-0082"
+
+
+@pytest.fixture(autouse=True)
+def _clear() -> None:
+    EXPORTER.clear()
+
+
+async def _smoke_call(**overrides: Any) -> Any:
+    """The 2.1b smoke recording, replayed: a real Haiku answer, no network."""
+    gateway, usage = offline_gateway(LlmMode.REPLAY, {}, Decimal(1))
+    result = await gateway.complete(
+        task=LlmTask.EXTRACT,
+        tenant_id=TENANT,
+        prompt=overrides.get("prompt", PromptRef("bank_reference", 1)),
+        variables={"pattern": r"INV-\d{4}-\d{4}", "reference": REFERENCE},
+        schema=BankReferenceFacts,
+        ctx=CallContext(workflow_id="llm-smoke", quarantined=True),
+    )
+    return result, usage
+
+
+async def test_every_llm_call_is_one_span_with_the_genai_attributes() -> None:
+    _, usage = await _smoke_call()
+    [span] = EXPORTER.get_finished_spans()
+    assert span.name == "chat claude-haiku-5-5"  # "{operation} {model}"
+    assert span.kind is SpanKind.CLIENT
+    a = span.attributes or {}
+    assert a[genai.OPERATION] == "chat"
+    assert (a[genai.PROVIDER], a[genai.REQUEST_MODEL]) == ("anthropic", "claude-haiku-5-5")
+    assert (a[genai.INPUT_TOKENS], a[genai.OUTPUT_TOKENS], a[genai.CACHE_WRITE]) == (100, 77, 1711)
+    assert a[genai.TENANT] == str(TENANT) and a[genai.TIER] == "global"
+    assert (a[genai.PROMPT], a[genai.MODE], a[genai.QUARANTINED]) == (
+        "bank_reference@v1",
+        "replay",
+        True,
+    )
+    assert a[genai.STATUS] == "ok" and span.status.status_code is not StatusCode.ERROR
+    # The usage row and the span point at each other.
+    [row] = usage.rows
+    assert row.trace_id == format(span.context.trace_id, "032x")
+
+
+async def test_no_prompt_or_answer_text_is_ever_on_the_span() -> None:
+    await _smoke_call()
+    [span] = EXPORTER.get_finished_spans()
+    values = " ".join(str(v) for v in (span.attributes or {}).values())
+    for secret_ish in ("AL NOOR", "INV-2026-0081", "BULK PYMT"):
+        assert secret_ish not in values
+    assert not span.events  # no prompt/completion events either
+
+
+async def test_a_failed_call_ends_its_span_as_an_error() -> None:
+    with pytest.raises(FixtureMissing):
+        await _smoke_call(prompt=PromptRef("bank_reference", 2))  # no such recording
+    [span] = EXPORTER.get_finished_spans()
+    assert span.status.status_code is StatusCode.ERROR
+    assert any(e.name == "exception" for e in span.events)  # the error class, not data
+
+
+# ------------------------------------------------------------------ across the outbox
+
+
+class _Session:
+    def __init__(self) -> None:
+        self.rows: list[Any] = []
+
+    def add(self, row: Any) -> None:
+        self.rows.append(row)
+
+    async def flush(self) -> None:
+        return
+
+
+async def test_an_event_carries_the_trace_and_its_consumer_continues_it() -> None:
+    tracer = trace.get_tracer("test")
+    session = _Session()
+    with tracer.start_as_current_span("POST /approve") as request_span:
+        await add_event(
+            session,  # type: ignore[arg-type]
+            tenant_id=TENANT,
+            event_type="ar.payment.applied",
+            aggregate_type="invoice",
+            aggregate_id=uuid.uuid4(),
+            payload={"amount": "78500.00"},
+        )
+    [row] = session.rows
+    carrier = row.payload[TRACE_KEY]
+    request = request_span.get_span_context()
+    assert carrier["traceparent"].split("-")[1] == format(request.trace_id, "032x")
+    assert row.payload["amount"] == "78500.00"
+
+    # Later, in the bus process, with no span of its own: the consumer joins that trace.
+    with tracing.continued("consume ar.payment.applied", carrier, {"cashflow.consumer": "x"}):
+        pass
+    consumer = next(s for s in EXPORTER.get_finished_spans() if s.name.startswith("consume"))
+    assert consumer.context.trace_id == request.trace_id
+    assert consumer.parent is not None and consumer.parent.span_id == request.span_id
+    assert consumer.kind is SpanKind.CONSUMER
+
+
+async def test_no_trace_means_no_reserved_key_in_the_payload() -> None:
+    session = _Session()
+    await add_event(
+        session,  # type: ignore[arg-type]
+        tenant_id=TENANT,
+        event_type="ar.bank_line.received",
+        aggregate_type="bank_statement",
+        aggregate_id=uuid.uuid4(),
+        payload={"line_no": 1},
+    )
+    assert session.rows[0].payload == {"line_no": 1}
+
+
+# ------------------------------------------------------------------ what Langfuse may see
+
+
+def _span(name: str, attributes: dict[str, Any]) -> Any:
+    tracer = _provider.get_tracer("test")
+    with tracer.start_as_current_span(name, attributes=attributes) as span:
+        return span
+
+
+@pytest.mark.parametrize(
+    ("attributes", "sent"),
+    [
+        ({genai.OPERATION: "chat", genai.TIER: "global"}, True),
+        ({genai.OPERATION: "chat", genai.TIER: "uae_managed"}, False),  # never leaves its tier
+        ({genai.OPERATION: "chat", genai.TIER: "uae_selfhosted"}, False),
+        ({"http.route": "/api/v1/bank-lines", genai.TIER: "global"}, False),  # not an LLM call
+    ],
+)
+def test_langfuse_gets_only_global_tier_llm_spans(attributes: dict[str, Any], sent: bool) -> None:
+    assert tracing.LangfuseFilter.wanted(_span("x", attributes)) is sent
+
+
+def test_langfuse_is_off_without_keys_and_uses_the_eu_region_by_default() -> None:
+    assert tracing.langfuse_exporter(make_settings()) is None
+    settings = make_settings(
+        langfuse_public_key="pk-lf-test", langfuse_secret_key=SecretStr("sk-lf-test")
+    )
+    target = tracing.langfuse_target(settings)
+    assert target is not None
+    endpoint, headers = target
+    assert endpoint == "https://cloud.langfuse.com/api/public/otel/v1/traces"
+    token = headers["Authorization"].removeprefix("Basic ")
+    assert base64.b64decode(token) == b"pk-lf-test:sk-lf-test"
+    assert tracing.langfuse_exporter(settings) is not None
+
+
+def test_tracing_is_off_without_an_endpoint() -> None:
+    settings = make_settings(otel_exporter_otlp_endpoint=None)
+    assert not tracing.enabled(settings)
+    assert tracing.configure_tracing(settings, "api") is None
+    assert tracing.temporal_interceptors() == []
+
+
+def test_the_traces_url_is_completed_once() -> None:
+    assert tracing._traces_url("http://localhost:4318") == "http://localhost:4318/v1/traces"
+    assert tracing._traces_url("http://c:4318/v1/traces/") == "http://c:4318/v1/traces"
+
+
+# ------------------------------------------------------------------ across Temporal
+
+
+@activity.defn(name="trace_probe")
+async def _probe() -> str:
+    return format(trace.get_current_span().get_span_context().trace_id, "032x")
+
+
+@workflow.defn(name="TraceProbe", sandboxed=False)
+class _ProbeWorkflow:
+    @workflow.run
+    async def run(self) -> str:
+        return await workflow.execute_activity(_probe, start_to_close_timeout=timedelta(seconds=10))
+
+
+async def test_the_trace_crosses_temporal_from_the_request_to_the_activity() -> None:
+    """Temporal's TracingInterceptor (what `temporal_interceptors()` installs when tracing is
+    on): the activity runs inside the trace of the request that started the workflow."""
+    async with await WorkflowEnvironment.start_time_skipping() as env:
+        config = env.client.config()
+        config["interceptors"] = [TracingInterceptor()]
+        client = Client(**config)
+        async with Worker(
+            client, task_queue="trace", workflows=[_ProbeWorkflow], activities=[_probe]
+        ):
+            with trace.get_tracer("test").start_as_current_span("POST /bank-statements") as req:
+                seen = await client.execute_workflow(
+                    _ProbeWorkflow.run, id=f"trace-{uuid.uuid4()}", task_queue="trace"
+                )
+    assert seen == format(req.get_span_context().trace_id, "032x")

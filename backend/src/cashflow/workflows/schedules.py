@@ -43,6 +43,7 @@ from temporalio.client import (
 from cashflow.config import load_settings
 from cashflow.db.enums import ConnectionKind, ConnectionStatus
 from cashflow.db.models.integrations import Connection
+from cashflow.observability import tracing
 from cashflow.tenancy.context import tenant_transaction
 from cashflow.tenancy.lookups import list_active_tenants
 from cashflow.workflows import policies as p
@@ -141,7 +142,9 @@ async def main() -> None:
     engine = create_async_engine(settings.database_url.get_secret_value())
     try:
         client = await Client.connect(
-            settings.temporal_address, namespace=settings.temporal_namespace
+            settings.temporal_address,
+            namespace=settings.temporal_namespace,
+            interceptors=tracing.temporal_interceptors(),
         )
         done = await ensure_schedules(client, async_sessionmaker(engine, expire_on_commit=False))
         for schedule_id, what in done.items():

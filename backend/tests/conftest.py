@@ -44,6 +44,7 @@ NO_OUTSIDE_SECRETS: dict[str, Any] = {
     "langfuse_public_key": None,
     "langfuse_secret_key": None,
     "langfuse_host": None,
+    "otel_exporter_otlp_endpoint": None,  # a test never exports spans (2.5)
     "oidc_entra_client_id": None,
     "oidc_entra_client_secret": None,
     "oidc_google_client_id": None,

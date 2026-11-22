@@ -47,6 +47,7 @@ from cashflow.db.models.cash import BankLine, BankStatement, PaymentAllocation
 from cashflow.db.models.customers import ArTask, Customer, Invoice
 from cashflow.db.models.ledger import Approval
 from cashflow.matching.service import ApplyError, manual_match
+from cashflow.observability import tracing
 from cashflow.storage.objects import ObjectStore, S3ObjectStore, object_store_from_settings
 from cashflow.workflows.runner import BankMatcher, InlineMatcher, MatchCounts, TemporalMatcher
 
@@ -522,7 +523,9 @@ async def _matcher(request: Request) -> BankMatcher:
         from temporalio.client import Client  # only the temporal backend needs it
 
         client = await Client.connect(
-            settings.temporal_address, namespace=settings.temporal_namespace
+            settings.temporal_address,
+            namespace=settings.temporal_namespace,
+            interceptors=tracing.temporal_interceptors(),
         )
         matcher = request.app.state.temporal_matcher = TemporalMatcher(client)
     return matcher
