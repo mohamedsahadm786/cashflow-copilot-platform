@@ -8,4 +8,4 @@ are in `cashflow/llm/prompts.py`.
 - The `<!-- system -->` part has no variables, so providers can cache it.
 - The `<!-- user -->` part uses `$name` placeholders; `$$` is a literal `$`.
 
-Prompts: `bank_reference` (2.1b, quarantined extract), `match_ambiguous` (2.4a, decides on checked facts only).
+Prompts: `bank_reference` (2.1b, quarantined extract; v2 in 2.4d adds `payment_kind`), `match_ambiguous` (2.4a, decides on checked facts only; v2 in 2.4d sees the payment kind). v1 of both stays for its recordings (the 2.1b smoke replay uses `bank_reference` v1).

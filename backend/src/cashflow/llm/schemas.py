@@ -28,6 +28,31 @@ class BankReferenceFacts(AiSchema):
     language: Literal["en", "ar", "mixed"]
 
 
+# What kind of money a credit is, read from its reference (prompt `bank_reference` v2, 2.4d).
+# A fixed list, so the quarantined extractor can pass it on without carrying an instruction.
+PaymentKind = Literal[
+    "customer_payment",  # a customer paying the seller: remittance, TT, invoice or customer named
+    "refund",  # money back: tax/VAT refund, deposit refund, supplier rebate or credit note
+    "bank_or_loan",  # the bank's own money: loan drawdown, deposit maturity, interest
+    "internal_transfer",  # between the seller's own accounts
+    "other_non_customer",  # anything else that is clearly not a customer: insurance, staff
+    "unknown",  # the text doesn't say
+]
+NOT_A_CUSTOMER_PAYMENT: frozenset[str] = frozenset(
+    {"refund", "bank_or_loan", "internal_transfer", "other_non_customer"}
+)
+
+
+class BankReferenceFactsV2(BankReferenceFacts):
+    """v2 (phase 2.4d): v1 + `payment_kind`. In 2.4b the matcher never saw the words that say
+    a credit is a VAT refund (v1 had no field for them), so a refund whose amount equalled an
+    open invoice looked exactly like a customer's payment with a typo'd reference."""
+
+    schema_version: ClassVar[int] = 2
+
+    payment_kind: PaymentKind
+
+
 class MatchAllocation(AiSchema):
     invoice_number: str = Field(max_length=40)
     amount: str = Field(pattern=r"^\d{1,13}\.\d{2}$")  # exact money as text, never a float

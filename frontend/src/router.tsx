@@ -11,6 +11,7 @@ import {
 import { isSignedIn, refresh } from "./api/client";
 import { AppLayout } from "./pages/AppLayout";
 import { AuditPage } from "./pages/AuditPage";
+import { BankAccountsPage } from "./pages/BankAccountsPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { QueuePage } from "./pages/QueuePage";
@@ -66,9 +67,17 @@ const invoices = createRoute({
 });
 
 const audit = createRoute({ getParentRoute: () => app, path: "/audit", component: AuditPage });
+const bankAccounts = createRoute({
+  getParentRoute: () => app,
+  path: "/settings/bank-accounts",
+  component: BankAccountsPage,
+});
 
 export const router = createRouter({
-  routeTree: root.addChildren([login, app.addChildren([home, queue, queueLine, invoices, audit])]),
+  routeTree: root.addChildren([
+    login,
+    app.addChildren([home, queue, queueLine, invoices, audit, bankAccounts]),
+  ]),
   context: {},
 });
 

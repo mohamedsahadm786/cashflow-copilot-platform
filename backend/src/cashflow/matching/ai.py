@@ -3,11 +3,16 @@
     suggest(gateway, tenant_id, line, facts, …) -> Proposal | NoMatch
 
 Two calls, because the bank reference is untrusted text (ADR-008):
-1. `bank_reference` v1 (task `extract`, **quarantined**: no tools, nothing else of the tenant
-   in the prompt) turns the raw reference into `BankReferenceFacts`. Code then keeps only
-   invoice numbers of the seller's pattern and a payer name of plain characters.
-2. `match_ambiguous` v1 (task `reason`) sees those checked facts, the possible payers and
-   up to 20 candidate invoices, **never the raw text**, and answers `MatchVerdict`.
+1. `bank_reference` v2 (task `extract`, **quarantined**: no tools, nothing else of the tenant
+   in the prompt) turns the raw reference into `BankReferenceFactsV2`. Code then keeps only
+   invoice numbers of the seller's pattern and a payer name of plain characters; the
+   `payment_kind` is one of six fixed words, so it can't carry an instruction either.
+   A credit that is clearly **not a customer payment** (refund, bank or loan money, an
+   internal transfer, other) stops here: no matcher call, the line waits for a person
+   (phase 2.4d: in 2.4b every wrong answer was a refund whose amount equalled an invoice).
+2. `match_ambiguous` v2 (task `reason`) sees those checked facts (incl. the kind), the
+   possible payers and up to 20 candidate invoices, **never the raw text**, and answers
+   `MatchVerdict`.
 
 Then code checks the verdict (`check`): every invoice a candidate, each amount > 0 and at
 most that invoice's open amount, the total at most the payment. Anything else is rejected
@@ -27,12 +32,12 @@ from decimal import Decimal, InvalidOperation
 
 from cashflow.db.enums import LlmTask
 from cashflow.llm.gateway import LlmGateway
-from cashflow.llm.schemas import BankReferenceFacts, MatchVerdict
+from cashflow.llm.schemas import NOT_A_CUSTOMER_PAYMENT, BankReferenceFactsV2, MatchVerdict
 from cashflow.llm.types import CallContext, PromptRef
 from cashflow.matching.rules import Allocation, InvoiceFacts, MatchFacts, NoMatch, Proposal
 
-EXTRACT_PROMPT = PromptRef("bank_reference", 1)
-MATCH_PROMPT = PromptRef("match_ambiguous", 1)
+EXTRACT_PROMPT = PromptRef("bank_reference", 2)
+MATCH_PROMPT = PromptRef("match_ambiguous", 2)
 MATCH_TASK = LlmTask.REASON  # Sonnet, medium effort; 2.4b measured Haiku against it
 METHOD = f"ai:{MATCH_PROMPT}"
 MAX_CANDIDATES = 20
@@ -80,21 +85,35 @@ def candidates(facts: MatchFacts, ctx: Context) -> list[InvoiceFacts]:
     return out[:MAX_CANDIDATES]
 
 
-def clean_facts(raw: BankReferenceFacts, pattern: str) -> BankReferenceFacts:
+def clean_facts(raw: BankReferenceFactsV2, pattern: str) -> BankReferenceFactsV2:
     """What may leave the quarantine: invoice numbers of the seller's pattern, a payer name
-    of plain characters (nothing that could carry an instruction), the two flags."""
+    of plain characters (nothing that could carry an instruction), the two flags and the
+    payment kind (a fixed word, already checked by the schema)."""
     refs = [r for r in raw.invoice_refs if re.fullmatch(pattern, r)]
     payer = raw.payer_name.strip() if raw.payer_name else None
-    return BankReferenceFacts(
+    return BankReferenceFactsV2(
         invoice_refs=refs,
         payer_name=payer if payer and PAYER_NAME.match(payer) else None,
         mentions_bank_charges=raw.mentions_bank_charges,
         language=raw.language,
+        payment_kind=raw.payment_kind,
+    )
+
+
+def code_only_facts(facts: MatchFacts) -> BankReferenceFactsV2:
+    """The facts without the extractor: what the rules' own parser read (eval comparison,
+    2.4d: does the quarantined extractor earn its call?)."""
+    return BankReferenceFactsV2(
+        invoice_refs=[i.number for i in facts.referenced],
+        payer_name=None,
+        mentions_bank_charges=False,
+        language="en",
+        payment_kind="unknown",
     )
 
 
 def variables(
-    payment: Payment, facts: BankReferenceFacts, cands: Sequence[InvoiceFacts], ctx: Context
+    payment: Payment, facts: BankReferenceFactsV2, cands: Sequence[InvoiceFacts], ctx: Context
 ) -> dict[str, str]:
     payers = [ctx.customer_names[c] for c in ctx.possible_payers if c in ctx.customer_names]
     rows = [
@@ -109,7 +128,8 @@ def variables(
         "facts": (
             f"- invoice numbers named: {', '.join(facts.invoice_refs) or 'none'}\n"
             f"- payer name: {facts.payer_name or 'not given'}\n"
-            f"- bank charges deducted: {'yes' if facts.mentions_bank_charges else 'no'}"
+            f"- bank charges deducted: {'yes' if facts.mentions_bank_charges else 'no'}\n"
+            f"- kind of money: {facts.payment_kind.replace('_', ' ')}"
         ),
         "payers": "\n".join(f"- {n}" for n in payers) or "- none recognised",
         "candidates": "\n".join(rows) or "- none",
@@ -152,22 +172,31 @@ async def suggest(
     facts: MatchFacts,
     ctx: Context,
     workflow_id: str | None = None,
+    *,
+    use_extractor: bool = True,
 ) -> Proposal | NoMatch:
+    """`use_extractor=False` only for the eval's comparison run; production always extracts."""
     cands = candidates(facts, ctx)
     if not cands:
         return NoMatch("AI: no open invoice could be involved", ())
-    extracted = await gateway.complete(
-        task=LlmTask.EXTRACT,
-        tenant_id=tenant_id,
-        prompt=EXTRACT_PROMPT,
-        variables={
-            "pattern": ctx.invoice_pattern,
-            "reference": payment.reference_text[:REFERENCE_CHARS],
-        },
-        schema=BankReferenceFacts,
-        ctx=CallContext(workflow_id=workflow_id, quarantined=True),
-    )
-    checked = clean_facts(extracted.value, ctx.invoice_pattern)
+    if use_extractor:
+        extracted = await gateway.complete(
+            task=LlmTask.EXTRACT,
+            tenant_id=tenant_id,
+            prompt=EXTRACT_PROMPT,
+            variables={
+                "pattern": ctx.invoice_pattern,
+                "reference": payment.reference_text[:REFERENCE_CHARS],
+            },
+            schema=BankReferenceFactsV2,
+            ctx=CallContext(workflow_id=workflow_id, quarantined=True),
+        )
+        checked = clean_facts(extracted.value, ctx.invoice_pattern)
+    else:
+        checked = code_only_facts(facts)
+    if checked.payment_kind in NOT_A_CUSTOMER_PAYMENT:
+        kind = checked.payment_kind.replace("_", " ")
+        return NoMatch(f"AI: not a customer payment ({kind}); a person decides", tuple(cands))
     verdict = await gateway.complete(
         task=MATCH_TASK,
         tenant_id=tenant_id,

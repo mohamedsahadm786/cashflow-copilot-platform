@@ -140,7 +140,7 @@ INV = InvoiceFacts(
     Decimal("78500.00"),
     InvoiceStatus.OPEN,
 )
-METHOD = "ai:match_ambiguous@v1"
+METHOD = "ai:match_ambiguous@v2"
 
 
 def _proposal(confidence: str, model: str | None = "model-x") -> Proposal:
@@ -255,7 +255,7 @@ def test_the_recorded_calibration_replays_and_matches_its_baseline() -> None:
     change to the prompt, the candidates or the checks that changes an answer fails here:
     re-record on purpose (`calibrate.py --mode record`, then `--write`)."""
     cal = _load("cash_calibrate", CALIBRATE)
-    report, costs = asyncio.run(cal.evaluate(LlmMode.REPLAY, ["sonnet", "haiku"]))
+    report, costs = asyncio.run(cal.evaluate(LlmMode.REPLAY, list(cal.MODELS)))
     assert costs == {}
     baseline = json.loads((REPO_ROOT / "evals" / "baselines" / "cash_calibration.json").read_text())
     assert report == baseline
