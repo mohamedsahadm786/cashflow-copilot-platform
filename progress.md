@@ -175,6 +175,7 @@ Last updated: 10 Nov 2026
 - Plan agreed: option A (300 lines) after Claude showed 120 test lines can never prove 0.99 (299 right in a row needed); hand-written isotonic + Clopper–Pearson, Markdown reliability table, recording pre-approved under $10.
 - Built the synthetic generator, `matching/calibration.py` (PAV, ECE, AUROC, the bound, the auto-apply gate) and `evals/cash/calibrate.py`. Recorded Haiku + Sonnet for $1.07. Review-only for both; every wrong answer is the coincidental-amount trap.
 - Fixed while building: shared extract recordings were re-recorded (new `keep_recorded` mode); the Hypothesis property test found a tie bug in PAV. BUILD_LOG #029, exam 2.4b. PR opened; merge waits on green CI and the user.
+- Learning, 21–22 Nov: the user asked to understand 2.4b properly; taught 9 topics one at a time (bank file, matching flow, split, ECE, AUROC, lower bound, CI, interview answer) with the real recorded numbers, saved in `docs/learn/eval/`. Found while teaching: the trap's root cause (the extractor drops "refund"; v2 `payment_kind`) and the 2.4c statement-account gap (added to the plan).
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
