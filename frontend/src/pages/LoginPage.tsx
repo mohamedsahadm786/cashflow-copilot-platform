@@ -2,13 +2,51 @@ import { useState, type SubmitEvent } from "react";
 
 import { ApiError, login } from "../api/client";
 
-/** Company code + email + password (local/demo users; SSO arrives in 2.7). */
-export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
+/** What the SSO callback's `?sso_error=` codes mean (2.7). The API never says more: why a
+ * login was refused is in the tenant's audit log, not in the browser. */
+const SSO_FAILED = "Sign-in failed. Please try again.";
+export const SSO_ERRORS: Record<string, string> = {
+  unavailable: "Single sign-on isn't set up for this company code.",
+  not_allowed:
+    "Your account isn't allowed into this company. Ask your administrator to invite you.",
+  cancelled: "Sign-in was cancelled.",
+  expired: "The sign-in took too long or was interrupted. Please try again.",
+  failed: SSO_FAILED,
+};
+
+const PROVIDERS = [
+  { id: "entra", label: "Sign in with Microsoft" },
+  { id: "google", label: "Sign in with Google" },
+] as const;
+
+/** Company code, then SSO (2.7) or email + password (local/demo users). */
+export function LoginPage({
+  onSignedIn,
+  ssoError,
+  go = (url) => {
+    window.location.assign(url);
+  },
+}: {
+  onSignedIn: () => void;
+  ssoError?: string;
+  /** A full-page navigation: SSO leaves the app for Microsoft or Google and comes back. */
+  go?: (url: string) => void;
+}) {
   const [tenant, setTenant] = useState("rimalcrest");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    ssoError ? (SSO_ERRORS[ssoError] ?? SSO_FAILED) : null,
+  );
   const [busy, setBusy] = useState(false);
+
+  function startSso(provider: string) {
+    if (!tenant.trim()) {
+      setError("Enter your company code first.");
+      return;
+    }
+    go(`/api/v1/auth/sso/${provider}/start?tenant=${encodeURIComponent(tenant.trim())}`);
+  }
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -48,6 +86,21 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
             autoComplete="organization"
           />
         </label>
+        <div className="space-y-2">
+          {PROVIDERS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                startSso(p.id);
+              }}
+              className="w-full rounded border border-slate-300 py-2 font-medium text-slate-800 hover:bg-slate-50"
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-center text-xs text-slate-400">or with a password</p>
         <label className="block text-sm">
           <span className="text-slate-700">Email</span>
           <input

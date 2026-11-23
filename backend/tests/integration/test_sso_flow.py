@@ -332,3 +332,42 @@ async def test_unknown_company_or_provider_says_unavailable(app: FastAPI, world:
         assert (
             await c.get(START.format("okta"), params={"tenant": world.a_slug})
         ).status_code == 422
+
+
+async def test_the_operator_tool_sets_up_a_tenant_for_sso(app: FastAPI, world: World) -> None:
+    from cashflow.auth.sso_admin import configure_sso, invite_user
+    from cashflow.db.enums import Role, SsoProvider
+
+    slug = f"c-{uuid.uuid4().hex[:8]}"
+    c_id = await _tenant(app, slug, [], [])
+    sm = app.state.sessionmaker
+    await configure_sso(sm, c_id, SsoProvider.ENTRA, world.tid.upper(), [" C.Example "])
+    await configure_sso(sm, c_id, SsoProvider.ENTRA, world.tid, ["c.example"])  # idempotent
+    await invite_user(sm, c_id, "Noor@C.example", Role.CONTROLLER, "Noor")
+    try:
+        async with client(app) as c:
+            r = await _sso(
+                c,
+                world.entra,
+                slug,
+                "entra",
+                {"tid": world.tid, "oid": "oid-noor", "email": "noor@c.example"},
+            )
+            assert r.headers["location"] == f"{WEB}/"
+        assert await sql(app, c_id, "SELECT count(*) FROM tenant_sso_config") == 1
+        assert (
+            await sql(app, c_id, "SELECT role FROM users WHERE email = 'noor@c.example'")
+            == "controller"
+        )
+        assert (
+            await sql(
+                app,
+                c_id,
+                "SELECT count(*) FROM audit_log WHERE action IN ('sso.configured', 'user.invited')",
+            )
+            == 3
+        )
+    finally:
+        await drop_tenant(
+            app, c_id, ("sso_identities", "tenant_sso_config", "refresh_tokens", "users")
+        )

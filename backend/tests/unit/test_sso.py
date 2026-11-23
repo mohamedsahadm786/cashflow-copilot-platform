@@ -321,3 +321,28 @@ async def test_the_code_exchange_sends_the_verifier_and_reports_only_the_error_c
     assert (await _verify(client, idp, token))["oid"] == "oid-1"
     with pytest.raises(OidcError, match="invalid_grant"):  # a code works once
         await client.exchange_code(meta, CLIENT_ID, CLIENT_SECRET, code, "https://app/cb", verifier)
+
+
+# ------------------------------------------------------------------ the operator tool (2.7b)
+
+
+def test_an_entra_config_names_one_customer_directory() -> None:
+    from cashflow.auth.sso_admin import issuer_for
+
+    assert issuer_for(SsoProvider.ENTRA, TID.upper()) == ENTRA_ISSUER
+    assert issuer_for(SsoProvider.GOOGLE, None) == GOOGLE_ISSUER
+    for bad in (None, "common", "organizations", "not-a-guid"):
+        with pytest.raises(ValueError, match="directory"):
+            issuer_for(SsoProvider.ENTRA, bad)
+
+
+def test_email_domains_are_cleaned_and_checked() -> None:
+    from cashflow.auth.sso_admin import clean_domains
+
+    assert clean_domains([" Rimalcrest.example", "rimalcrest.example", "b.ae "]) == [
+        "b.ae",
+        "rimalcrest.example",
+    ]
+    for bad in ([], [" "], ["no-dot"], ["evil.com/x"], ["@x.com"]):
+        with pytest.raises(ValueError, match="domain"):
+            clean_domains(bad)
