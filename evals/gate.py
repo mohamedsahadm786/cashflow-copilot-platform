@@ -35,6 +35,7 @@ EVALS = Path(__file__).resolve().parent
 ROOT = EVALS.parent
 BASELINES = EVALS / "baselines"
 LATEST = EVALS / "reports" / "latest.md"
+LF = "\n"  # the same bytes on Windows and in CI (no CRLF churn in the baselines)
 
 sys.path.insert(0, str(EVALS / "cash"))
 import calibrate  # noqa: E402  (the scripts next door import each other the same way)
@@ -132,12 +133,12 @@ def main() -> int:
             return 1
         for n in names:
             text = json.dumps(results[n], indent=1, ensure_ascii=False) + "\n"
-            (BASELINES / f"{n}.json").write_text(text, encoding="utf-8")
+            (BASELINES / f"{n}.json").write_text(text, encoding="utf-8", newline=LF)
         stale = []
 
     text = markdown.render(results, gates, args.base or "the working tree", stale)
     LATEST.parent.mkdir(exist_ok=True)
-    LATEST.write_text(text, encoding="utf-8")
+    LATEST.write_text(text, encoding="utf-8", newline=LF)
     if args.summary:
         with args.summary.open("a", encoding="utf-8") as out:
             out.write(text)
