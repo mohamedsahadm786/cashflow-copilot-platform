@@ -201,6 +201,9 @@ Last updated: 10 Nov 2026
 - After a PC restart (2.0 GB free), the user asked for the real AI, not a replay. Demo file with a typo'd reference and a VAT refund; rehearsed click by click with the full stack. The first amount (AED 387,000) was above every approval limit → switched to AED 24,085 / 24,050.
 - Found in the rehearsal: the AI's "not a customer payment" was only in the audit log while the screen offered the equal-amount invoice as a candidate → the reason now goes on the task and shows in red. 3 live runs, $0.020. `DEMO_M2.md`, 7 screenshots.
 
+### Session 23–24 Nov 2026: wind-up
+- M2 finished and tagged (`m2-done`): 2.5 tracing, 2.6 eval gate, 2.7 SSO (live login pending), 2.8 Demo 2 rehearsed live. PRs #37–#44. Spend $0.036 (live LLM calls). The next session starts the learning pass (topic map in CHECKPOINT's hand-off), then M3.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

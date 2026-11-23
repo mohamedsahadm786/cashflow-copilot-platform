@@ -8,14 +8,14 @@
 ---
 
 > ## 📌 PINNED: waiting on the user (don't forget)
-> 1. **Competition:** answers recorded in `docs/competition/08_SUBMISSION_PLAN.md` §6 (target 4 Dec, deadline 4 Jan; no cut: build exactly as BUILD_PLAN; cloud on free-credit Azure + AWS first). Interviews: the user does them later (still 20% of the score).
+> 1. **Competition:** answers in `docs/competition/08_SUBMISSION_PLAN.md` §6 (target 4 Dec, deadline 4 Jan; build exactly as BUILD_PLAN; cloud on free-credit Azure + AWS). The user does the customer interviews later (20% of the score).
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
-> 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Do it between phases, then `make up` again.
-> 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
-> 5. **The demo video:** the M1-only video is dropped (if D5 = yes); the competition demo video (≤ 2 min, webcam overlay) is recorded 22–28 Dec.
-> 7. **OpenAI credit:** the key works but the account has $0 (`insufficient_quota`, 18 Nov). Add $5–10 at platform.openai.com → Settings → Billing before the 2.1b OpenAI record run. Anthropic key + credit ✅ (tested 18 Nov).
-> 8. **Live SSO proof (2.7, pending):** your personal Microsoft account has no Entra directory (AADSTS16000), so the live "Sign in with Microsoft" waits for your **next Azure account (in ~15 days, around 8 Dec 2026)**. Then: register the app (multitenant; redirect `http://localhost:5173/api/v1/auth/sso/callback`), put the client id + secret in `.env` yourself, create one test user, `make sso-config` + `make invite`, sign in, screenshots in `docs/proofs/2.7/`, flip the proof tracker row to ✅. Never start a free trial early (its 30-day credit clock).
-> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b (+ part 5 erp-writer), 2.3c, 2.4a, 2.4b, 2.5. None taken yet.
+> 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Between phases, then `make up` again.
+> 4. Optional: VS Code default terminal → PowerShell.
+> 5. **Demo video:** separate milestone videos are dropped (D5); the competition video (≤ 2 min, webcam overlay) is recorded 22–28 Dec. Its scenes come from `docs/demo/DEMO_M1.md` + `DEMO_M2.md` (rehearsed).
+> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b, 2.3c, 2.4a, 2.4b, **2.5, 2.6, 2.7**. None taken yet.
+> 7. **OpenAI credit:** the key works but the account has $0 (`insufficient_quota`, 18 Nov). Add $5–10 at platform.openai.com → Billing before an OpenAI record run. Anthropic key + credit ✅.
+> 8. **Live SSO proof (2.7, ⏳ pending):** the personal Microsoft account (gmail-based, `live.com`) has **no Entra directory** (AADSTS16000), and starting the Azure free trial now would start its 30-day credit clock before the December cloud demo. Waits for the **next Azure account (~8 Dec 2026)**. Then, click by click: Entra → App registrations → New (multitenant; Web redirect `http://localhost:5173/api/v1/auth/sso/callback`) → client secret (the user pastes id + secret into `.env`: `OIDC_ENTRA_CLIENT_ID`, `OIDC_ENTRA_CLIENT_SECRET`) → one test user → `make sso-config TENANT=rimalcrest PROVIDER=entra DIRECTORY=<directory id> DOMAINS=<x>.onmicrosoft.com` → `make invite TENANT=rimalcrest EMAIL=<test user> ROLE=analyst` → sign in → screenshots `docs/proofs/2.7/` → proof tracker row ⏳ → ✅.
 
 ## Now
 
@@ -23,11 +23,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI foundations, **done** (tag `m2-done` on `fdeebcf`, 24 Nov 2026; the tag notes the pending live SSO login). **M1 ✅** (tag `m1-done`). Next: the learning pass, then **M3** |
-| **Current phase** | **2.8 Demo 2 ✅** (rehearsed live 24 Nov; PR to merge). **M2 code complete**; ⏳ only the live SSO login is pending (pinned item 8). Before it: 2.7 SSO (#41, #42) |
-| **Last finished step** | 2.8 (24 Nov): `docs/demo/statement_2026-11-12_ai.mt940` + `DEMO_M2.md`, rehearsed live (3 runs, $0.020; screenshots `docs/proofs/2.8/01–07`); fix found in the rehearsal: the AI's no-match reason on the line's task (`details.ai_reason`, API `TaskOut.ai_reason`, red warning on screen). Docs: BLUEPRINT §8.3 note, BUILD_LOG #035, proof tracker, judge Q&A, video-script pointer, BUILD_GUIDE |
-| **Next step** | **0. RAM check.** **1. The learning pass before M3** (the user's plan): start with a map of every M1–M2 topic so the user picks the order; then teach one topic at a time the HOW_TO_TEACH_ME way (real values from our project, the cast table, numbered INPUT → OPERATION → OUTPUT steps, the stored row, a what-if table, a one-line mind map), then how it runs in production at high scale; save each in `docs/learn/`. Then M3 (3.1 mailbox). **When the user has the new Azure account:** the live Entra login (pinned item 8) |
-| **Waiting on** | The user: the 📌 PINNED list (OpenAI credit, Docker Desktop update, contract/IP check, exams incl. the new 2.5, 2.6 and 2.7; the pending live SSO proof) |
-| **Last updated** | 24 Nov 2026: tag `m2-done` pushed. **Environment:** nothing running; no cloud resources |
+| **Current phase** | **M2 ✅ done** (tag `m2-done` → `fdeebcf`; `main` = `0d70226`). Phases 2.5 (#37), 2.6 (#38, #40), 2.7 (#41, #42), 2.8 (#43) merged 23–24 Nov. Only the live SSO login is pending (pinned 8) |
+| **Last finished step** | Session wind-up, 24 Nov 2026 ~02:00: every doc current (BUILD_LOG #032–#035, BLUEPRINT §8.3/§12.2/§18.3/§18.5 as built, ADR-017 amendment + ADR-024, lessons, exams 2.5–2.7, INTERVIEW_PREP, proof tracker, progress). See **Session hand-off** below |
+| **Next step** | **0. RAM check** (read-only). **1. The learning pass before M3** (the user's plan, memory `project-learning-pass-after-m2`): first show a **map** of every M1–M2 topic (the list is in the hand-off below) so the user picks the order; then one topic at a time, the HOW_TO_TEACH_ME way (real values from our project, the cast, numbered INPUT → OPERATION → OUTPUT, the stored row, a what-if table, a one-line mind map), then how it runs in production at high scale; save each lesson in `docs/learn/` and every question in `DOUBTS.md`. **2. Then M3** (3.1 mailbox: FakeMailbox → Gmail, webhooks, EmailIngest; show values with references first). **When the new Azure account exists:** pinned 8 |
+| **Waiting on** | The user: pinned 1–8 (the live SSO proof, OpenAI credit, Docker update, contract/IP check, exams) |
+| **Last updated** | 24 Nov 2026, session wind-up (context ~72% full). **Environment:** nothing running, 0 containers; no cloud resources; branch `main` clean |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -63,19 +63,41 @@
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
 
-## Inside the current phase (2.4b calibration, branch `feat/2.4b-calibration`)
-```
-2.4b ✅ decisions (21 Nov): option A (300 lines), hand-written isotonic + Clopper-Pearson (no new deps), Markdown reliability table, recording pre-approved under $10
-2.4b ✅ generator + calibration code + recording ($1.07) + tests (unit 598, mutation 8/9)
-2.4b ✅ docs (BLUEPRINT, BUILD_LOG #029, exam, INTERVIEW_PREP, proof tracker, progress)
-2.4b ✅ PR #34 → green CI → merged
-2.4c ✅ PR #35 → green CI → merged
-```
-(Earlier phases' step lists live in `docs/BUILD_LOG.md`.)
-Note: on Git Bash, prefix `docker exec ... /usr/...` paths with `MSYS_NO_PATHCONV=1`.
-Note: run heavy commands one at a time; for DB-only phases start just Postgres:
-`docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres`
-Note: lessons still call the demo tenant "Zayan" (rejected name; the data says Rimalcrest). Rename in the lessons before anything is published.
+## Session hand-off (23–24 Nov 2026): what this session did, and what the next one must know
+
+**Merged (all squash, green CI, branch deleted):**
+| PR | What |
+|---|---|
+| #37 | 2.5 tracing: OTel (FastAPI, SQLAlchemy in all 4 processes, Temporal, outbox `_trace`), one GenAI span per LLM call (no text), Jaeger (laptop), Langfuse Cloud EU for global-tier LLM spans with **our** cost; live-proven + 8 fixes found by the live trace (2.5c) |
+| #38, #40 | 2.6 eval harness + CI gate: `make eval`, `evals/gates.toml` (0 tolerance in replay, cost +10%), `evals.yml` compares with **main's** baselines; prompt lock (`llm/prompts/LOCK.json`); proof PR #39 failed and was closed unmerged |
+| #41, #42 | 2.7 OIDC SSO (Entra, Google): our own client on PyJWT + httpx2 (no Authlib), PKCE S256, sealed 10-min login cookie, `tid`+`oid` / `sub` never email, migration 0010, `make sso-config` / `make invite`, login buttons. Live login ⏳ |
+| #43 | 2.8 Demo 2, rehearsed **live** (real model calls): `docs/demo/DEMO_M2.md`; fix: the AI's no-match reason shown on the line's task |
+| #44 | checkpoint + tag `m2-done` |
+
+**Run things (laptop):**
+- Integration tests need only Postgres + Redis: `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres redis`, then `cd backend && uv run pytest -m integration <files>`; stop them after.
+- The full live stack (Demo 2): `make up`, `make obs-up`, `make demo p=Demo-Rimalcrest-2026`, then the 5 processes with `WORKFLOWS_BACKEND=temporal LLM_MODE=live` (commands in `docs/demo/DEMO_M2.md`). ~3 GB; restart the PC first. Login: `priya@rimalcrest-distribution.example.com` / the `p=` password.
+- `make eval` (the gate, $0), `make eval w=1` (ratchet baselines), `make prompt-lock` (after adding a prompt version; released prompts are immutable), `make openapi` after any API change.
+- Python is pinned to **3.13.18** (`backend/.python-version`; CI checks it).
+
+**Gotchas learned (save time):**
+- Bash heredocs break on an apostrophe inside Python text: write edit scripts to the scratchpad with the Write tool and run them.
+- Git Bash + `docker exec` paths: prefix `MSYS_NO_PATHCONV=1`. `gh` is at `C:\Program Files\GitHub CLI\gh.exe`.
+- Windows console is cp1252: CLIs that print emoji reconfigure stdout to UTF-8 (done in `evals/gate.py`).
+- In `src/`, `print` needs a per-file ruff ignore (command-line tools only); `pytest.raises(match=...)` needs a raw regex.
+- The laptop `.env` has `OTEL_EXPORTER_OTLP_ENDPOINT`; unit and integration test settings force it off.
+- Approval limits in the demo: analyst AED 25,000, controller 250,000: nobody can fully approve more (choose demo amounts accordingly).
+
+**Open findings (not blocking; pick up in the phase named):**
+- A stale `ErpSync` Temporal schedule after `make demo` points to a deleted connection (fails each run): prune in the 3.x schedules work.
+- Redis has no spans yet (M4 observability). FastAPI 0.162's built-in telemetry could replace the instrumentor later (ADR-024 trigger).
+- An intermittent unit-test ResourceWarning (seen once on 24 Nov, not reproducible): watch.
+- The competition video script (`docs/competition/04_DEMO_VIDEO_SCRIPT.md`) is outdated; rewrite in W5 from the rehearsed demos, never claiming unbuilt scenes (Arabic remittance email, disputes, e-invoice rejection).
+
+**Spend this session:** live LLM calls $0.016 (2.5 proofs) + $0.020 (2.8 rehearsal) = **$0.036**. Nothing else.
+
+**The learning-pass topic map (for next session's first answer):**
+1. The database: tables, tenant ids, migrations (1.2) · 2. RLS + pre-tenant lookups (1.3) · 3. Login, JWT, refresh rotation, login limits (1.4a) · 4. Approvals, limits, two-person rule, idempotency, rate limits (1.4b) · 5. The hash-chained audit log (1.5) · 6. ERP sync + outbox (1.6) · 7. Bank files: MT940/camt/CSV parsing + the account check (1.7, 2.4c) · 8. Rule matching + subset-sum (1.8) · 9. The React app (1.9) · 10. The LLM gateway, tiers, record/replay, budget (2.1) · 11. Breakers + fallback (2.2) · 12. Temporal workflows (2.3a) · 13. The event bus: outbox → inbox, SKIP LOCKED, signals (2.3b) · 14. Schedules + ERP write-back (2.3c–d) · 15. The AI step: quarantine, payment kind (2.4a, 2.4d) · 16. Calibration (2.4b; already taught: `docs/learn/eval/`) · 17. Tracing (2.5) · 18. The eval gate + prompt lock (2.6) · 19. SSO (2.7; Doubt 50 + `docs/learn/sso/`) · 20. How all of it runs at high scale (Kubernetes, Kafka, multi-region, cost).
 
 ## Open threads (things half-done or promised)
 - **Stale Temporal schedules after `make demo`** (found in the 2.5 live proof): an `ErpSync` schedule still points to a connection the re-seed deleted and fails every run. Fix with the 3.x schedules work (prune schedules whose connection is gone, or reset them in `make demo`).

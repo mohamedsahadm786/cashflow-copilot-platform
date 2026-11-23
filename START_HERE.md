@@ -13,7 +13,8 @@ We are continuing the Cashflow Copilot project in this repo (a new chat; the las
 0. **First, before reading anything else: check the laptop's RAM** (PowerShell, read-only:
    free RAM, Claude/`node.exe`/VS Code/Docker processes) and tell me in 3 lines whether there
    is room for what the next step needs (the demo needs ~1.6-1.8 GB free; I want 2.3 GB+).
-1. Read START_HERE.md and follow its read order: CHECKPOINT.md (incl. the 📌 PINNED list),
+1. Read START_HERE.md and follow its read order: CHECKPOINT.md (incl. the 📌 PINNED list and the
+   "Session hand-off" section: what the last session did, how to run things, gotchas),
    CLAUDE.md, docs/learn/HOW_TO_TEACH_ME.md, the last 3 entries of docs/BUILD_LOG.md,
    BUILD_GUIDE Part A + the next phase's steps, and the BLUEPRINT sections that phase touches.
 2. Check CHECKPOINT.md against the repo (git log -10, git status, the folders). If they
