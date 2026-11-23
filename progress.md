@@ -192,6 +192,11 @@ Last updated: 10 Nov 2026
 - Plan and numbers agreed (0 tolerance on quality in replay, cost +10%, latency reported only, split a/b). Built the harness (`cashflow/evals/`, `evals/gate.py`, `gates.toml`), `make eval`, `evals.yml` comparing with main's baselines; baselines migrated with every number checked identical. PR #38 merged.
 - Proof: PR #39, R1 confidence 0.99 → 0.97, failed 6 checks (recall at 0.98 0.36 → 0); closed unmerged; 3 screenshots. Found while proving: an in-place prompt edit passed (keys are name@version) → released prompts hash-locked. Cost $0.
 
+### Session 23 Nov 2026 (cont.): 2.7 OIDC SSO
+- The user asked what OIDC is (Doubt 50) and whether we use SSO or our JWT (both: SSO at login, our JWT after). Values agreed with references; option B, no OIDC library (Authlib: 10 advisories in 6 weeks).
+- Built 2.7a (migration 0010, our OIDC client, the identity rules, the sealed login cookie, the endpoints; PR #41) and 2.7b (the buttons, `make sso-config` / `make invite`). Tests with a fake provider that signs RS256 and checks PKCE: 30 unit + 7 end to end.
+- The live Microsoft login couldn't run: the user's personal Microsoft account has no Entra directory. Pending until the next Azure account (in ~15 days); not claimed anywhere.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

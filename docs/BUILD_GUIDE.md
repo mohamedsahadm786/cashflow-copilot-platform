@@ -295,7 +295,7 @@ Split into two PRs (decided 15 Nov 2026), like 1.4.
 - **2.4d Payment kind + bank accounts admin** ✅ (the user, 22 Nov 2026, "do all the pending items before 2.5"): `bank_reference` v2 `payment_kind`, non-customer credits stop before the matcher, `match_ambiguous` v2; the eval's run without the extractor; `/bank-accounts` API + screen. Re-recorded ($1.75). 📌 Wrong answers on the 300 synthetic lines 12 → 0.
 - **2.5 Tracing:** OTel + Langfuse. 📌 A trace screenshot from the request to the LLM call.
 - **2.6 Eval CI gate** ✅ (PR #38, 23 Nov 2026): baselines + `evals.yml` (BLUEPRINT §18.5). 📌 PR #39, a deliberate regression, failed the gate and was closed unmerged.
-- **2.7 SSO:** Entra ID + Google with PKCE (§12.2). 📌 Login with a test directory.
+- **2.7 SSO** ✅ code (PRs #41 + 2.7b, 23 Nov 2026): Entra ID + Google with PKCE (§12.2 as built). 📌 Proven with a fake provider in tests; **⏳ the live login with a test directory waits for the next Azure account** (a personal Microsoft account has no Entra directory).
 - **2.8 Demo 2.**
 
 ### M3: Disputes (main steps)

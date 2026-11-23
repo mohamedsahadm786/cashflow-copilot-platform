@@ -121,6 +121,34 @@ describe("login", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Wrong company, email or password");
   });
+
+  it("starts SSO for the company code with a full-page navigation (2.7)", async () => {
+    const go = vi.fn();
+    render(<LoginPage onSignedIn={vi.fn()} go={go} />);
+    await userEvent.click(screen.getByRole("button", { name: "Sign in with Microsoft" }));
+    expect(go).toHaveBeenLastCalledWith("/api/v1/auth/sso/entra/start?tenant=rimalcrest");
+    const company = screen.getByLabelText("Company code");
+    await userEvent.clear(company);
+    await userEvent.type(company, "Al Noor & Co");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in with Google" }));
+    expect(go).toHaveBeenLastCalledWith(
+      "/api/v1/auth/sso/google/start?tenant=Al%20Noor%20%26%20Co",
+    );
+    await userEvent.clear(company);
+    await userEvent.click(screen.getByRole("button", { name: "Sign in with Microsoft" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter your company code first.");
+    expect(go).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["not_allowed", "Ask your administrator to invite you"],
+    ["unavailable", "isn't set up for this company code"],
+    ["cancelled", "Sign-in was cancelled"],
+    ["something-new", "Sign-in failed"],
+  ])("explains the SSO callback's ?sso_error=%s", (code, text) => {
+    render(<LoginPage onSignedIn={vi.fn()} ssoError={code} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(text);
+  });
 });
 
 describe("the API client", () => {

@@ -29,8 +29,10 @@ async function requireSession(): Promise<void> {
 
 function LoginRoute() {
   const router = useRouter();
+  const { sso_error } = login.useSearch();
   return (
     <LoginPage
+      ssoError={sso_error}
       onSignedIn={() => {
         void router.navigate({ to: "/queue" });
       }}
@@ -39,7 +41,15 @@ function LoginRoute() {
 }
 
 const root = createRootRoute({ component: Outlet });
-const login = createRoute({ getParentRoute: () => root, path: "/login", component: LoginRoute });
+const login = createRoute({
+  getParentRoute: () => root,
+  path: "/login",
+  component: LoginRoute,
+  // The SSO callback comes back here with ?sso_error=<code> when a login didn't work (2.7).
+  validateSearch: (search: Record<string, unknown>): { sso_error?: string } => ({
+    sso_error: typeof search.sso_error === "string" ? search.sso_error : undefined,
+  }),
+});
 const app = createRoute({
   getParentRoute: () => root,
   id: "app",
