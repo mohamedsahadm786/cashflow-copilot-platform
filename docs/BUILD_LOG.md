@@ -1337,6 +1337,6 @@ integration      CI: the bank accounts API (register with spaces, again → 200,
 **Problems → cause → fix:**
 1. **A tracing test failed only in the full run.** Cause: the OpenAPI export builds the app with `Settings.model_validate`, which still reads the laptop `.env`, whose OTLP endpoint switched tracing on mid-suite. Fix: the export and `tests/conftest.py` force `otel_exporter_otlp_endpoint=None`.
 2. **The laptop `.env` pointed at port 4317 (OTLP/gRPC)**; we export OTLP/HTTP on 4318. Changed that one non-secret line.
-3. **Open:** CI's mypy rejects `get_workflow_handle_for(...)` in 3 files though the laptop passes (see CHECKPOINT next step 1).
+3. **CI's mypy rejected `get_workflow_handle_for(CashApplication.run, id)` in 3 files; the laptop passed** (same mypy 2.4.1, temporalio 1.35.0 and lock; no stale cache: a cache-less local run passed too). Only difference: Linux CPython 3.13.18 in CI vs Windows 3.13.7. Cause: the method's overloads cover only `run` methods with 0 or 1 argument and `CashApplication.run` has 2, so CI's error is the correct one. Fix (`7bbb144`): `get_workflow_handle(id)` (+ `result_type=` where the test reads `result()`, or the dataclass comes back as a dict); the signaller test's fake renamed. CI green. Lesson: **CI is the type-check of record**; a green laptop is not proof.
 
 **Proof:** pending (the live trace in Jaeger and Langfuse, next session).
