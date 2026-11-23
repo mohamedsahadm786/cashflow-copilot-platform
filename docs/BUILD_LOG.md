@@ -1323,7 +1323,7 @@ integration      CI: the bank accounts API (register with spaces, again → 200,
 
 **Interview line:** "Error analysis showed every wrong AI answer was a refund whose amount matched an invoice, because the quarantined extractor had no field to say 'refund'. A fixed-choice payment-kind field fixed it without weakening the quarantine: wrong answers on 300 hard lines went from 12 to 0, and an ablation proved the extractor earns its call."
 
-## #032 · Phase 2.5 · Tracing: OpenTelemetry + Jaeger + Langfuse Cloud (IN PROGRESS) · 22–23 Nov 2026
+## #032 · Phase 2.5 · Tracing: OpenTelemetry + Jaeger + Langfuse Cloud · 22–23 Nov 2026
 
 **What happened (so far):** the user chose option A: Jaeger locally for every span, **Langfuse Cloud (EU, free tier)** for LLM spans, because a self-hosted Langfuse needs ~16 GB (web 4 GiB + worker 4 GiB + ClickHouse 8 GiB minimums) and the laptop has 8. Built `observability/tracing.py`, `observability/genai.py`, the gateway span, Temporal interceptors on every client, the outbox `_trace` hop, Jaeger in Compose `obs`, 13 unit tests. PR #37 open.
 
@@ -1354,3 +1354,16 @@ cost        $0.000430 + $0.005795 = $0.0062 (Langfuse shows $0.002: finding 8)
 screenshots docs/proofs/2.5/01_jaeger_trace.png … 05_langfuse_generation_cost.png
 ```
 **Found by the live run (unit tests passed on all of them):** see CHECKPOINT "2.5c fixes": no DB spans (SQLAlchemy 2.1.8 outside the instrumentor's range), a dead httpx instrumentor (`httpx2`), log trace ids ≠ OTel trace ids, cached tokens left out of `input_tokens`, the Anthropic SDK's own spans, Jaeger double-counting GenAI calls, a stale ErpSync schedule, Langfuse's cost 3× too low. Lesson: **a tracing setup is only proven by looking at a real trace**; every one of these passed the unit tests.
+
+**2.5c fixes (23 Nov, `8d2b75d`, `b1a9382`) and the re-proof:** all fixed except the stale ErpSync schedule (a 3.x schedules item). Two more found while fixing: worker-agents and events never instrumented their engine or flushed on stop; and FastAPI 0.162 has built-in telemetry (it steps aside when the classic instrumentor is present, so one server span in production; in tests its span made the 500 body and the log disagree, which led to the middleware taking OTel's id).
+```
+re-proof    trace aecc7b77… · 85 spans · 3 services · 68 SQL spans · GenAI calls 2
+            logs: api + agents lines carry the same trace id as Jaeger
+            chat spans: input_tokens 2,405 (74 + 2,331 cached) · cost_details {"total": 0.000252} / {"total": 0.001837}
+Langfuse    Sonnet call $0.002 = ours $0.001837; trace $0.002 = ours $0.0021; Input/Output still empty
+unit        691 passed (4 new: Langfuse cost/usage, SQLAlchemy 2.1 spans, log ids = OTel ids, SDK tracing off)
+cost        live LLM calls today $0.0062 + $0.0075 + $0.0021 = $0.016
+screenshots docs/proofs/2.5/06_jaeger_after_fixes_db_spans.png, 07_langfuse_cost_matches_ours.png
+```
+
+**Interview line:** "I added OpenTelemetry across the API, two Temporal workers and the event bus, with the trace carried through Temporal headers and the outbox payload, and one GenAI span per LLM call that never carries the prompt. LLM spans go to Langfuse only for global-tier tenants, filtered in code. Then I opened the first real trace and found eight problems the unit tests had passed: no database spans because the instrumentor silently refused our SQLAlchemy version, log ids that didn't match the trace, every LLM call counted twice because the provider SDK now traces itself, and Langfuse under-reporting cost by 3x. All fixed and re-proven the same day."

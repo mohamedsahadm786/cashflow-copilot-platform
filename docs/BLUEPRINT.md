@@ -954,11 +954,19 @@ Never leak SQL, stack traces or other tenants' data in an error. Plain HTTP erro
 
 ### 18.2 Logs (JSON lines, one per event)
 Fields: `ts`, `level`, `msg`, `service`, `logger`, `trace_id`, `span_id`, `request_id`, `tenant_id`, `user_id`, `workflow_id`, `event_id`, plus the event's own fields. The access line (`msg: "request"`) has `method`, `path` (never the query string), `status`, `duration_ms`.
-`trace_id` continues a valid incoming W3C `traceparent`; `X-Request-ID` is accepted only if it matches `[A-Za-z0-9._-]{1,128}` (log injection) and is echoed on every response.
+`trace_id` is the current OpenTelemetry span's when tracing is on (2.5: the problem+json body, every log line and Jaeger share one id, API and workers alike), else it continues a valid incoming W3C `traceparent`; `X-Request-ID` is accepted only if it matches `[A-Za-z0-9._-]{1,128}` (log injection) and is echoed on every response.
 **Never logged:** passwords, tokens, secrets, email bodies, full bank account numbers (mask all but the last 4).
 
 ### 18.3 Traces
 OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic conventions). The `trace_id` goes into the event envelope, so one trace follows a payment from the bank file to Odoo.
+
+**As built in 2.5 (ADR-024):**
+- `observability/tracing.py`: one tracer provider per process, **off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set**; OTLP over HTTP (`/v1/traces`), `BatchSpanProcessor`, resource `service.name = cashflow-{api|worker-workflows|worker-agents|events}`, `service.version`, `deployment.environment.name`. Every process flushes on stop.
+- Instrumented: FastAPI (classic instrumentor; `healthz`/`readyz` excluded; FastAPI 0.162's own telemetry steps aside when it is present), SQLAlchemy in all four processes (`skip_dep_check=True`: 0.66b2 declares SQLAlchemy < 2.1), Temporal (`TracingInterceptor` on every client and worker). Not yet: Redis; outbound HTTP (the stack uses `httpx2`, which has no OTel instrumentor).
+- **One GenAI span per gateway call**, `chat {model}` (kind CLIENT): `gen_ai.operation.name`, `provider.name`, `request.model`, `response.model`, `gen_ai.usage.input_tokens` (**includes cached tokens**, the spec's SHOULD), `output_tokens`, `cache_read.input_tokens`, `cache_write.input_tokens`; ours: `cashflow.tenant_id`, `residency_tier`, `llm.task/prompt/mode/quarantined/status/cost_usd/latency_ms`; Langfuse's `langfuse.observation.usage_details` / `cost_details` (our cost, so Langfuse never prices from its own table). ERROR status unless `ok`/`repaired`. **Never the prompt or the answer.** The Anthropic SDK's own tracing is off (`open_telemetry=False`). `llm_usage.trace_id` = the span's trace id.
+- **Across the outbox:** `add_event` stores the W3C `traceparent` under the reserved payload key `_trace`; the bus opens `consume {event_type}` (kind CONSUMER) as its child. With Kafka it becomes a message header.
+- **Exporters:** every span to the OTLP endpoint (laptop: Jaeger 2.23.0, Compose `obs`, `make obs-up`, UI :16686); a filtered copy (`LangfuseFilter`: `chat` spans of `global`-tier tenants only) to Langfuse Cloud EU `/api/public/otel/v1/traces`, Basic auth from `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY`. UAE tiers: self-hosted Langfuse later.
+- Proof (23 Nov): one upload = one trace of 85 spans across api, worker-workflows and worker-agents (68 SQL spans, 2 GenAI spans); Langfuse shows the same 2 generations with our cost and no text (`docs/proofs/2.5/`).
 
 ### 18.4 Metrics (Prometheus names, prefix `cashflow_`)
 | Metric | Labels | Alert |

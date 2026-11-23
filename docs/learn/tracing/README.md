@@ -98,3 +98,20 @@ approve --(outbox _trace)--> events consumer --(Temporal header)--> the same lin
 ```
 
 Related: ADR-024, BUILD_LOG #032, exam `../exams/2.5_TRACING.md`.
+
+---
+
+## 7. What the live proof changed (2.5c, 23 Nov)
+
+The first real trace (19 spans) looked fine, but reading it closely found 8 problems the unit tests had passed. The story above is still right; these details changed:
+
+| Before the proof | After (as built) |
+|---|---|
+| No SQL spans at all (the instrumentor refused SQLAlchemy 2.1.8, with only a log line) | `skip_dep_check=True` + a test; the same upload now gives **85 spans**, 68 of them SQL |
+| The log line said trace `692c…`, Jaeger said `b4f4…` | The middleware and the log formatter take OTel's id: log line = trace = error body |
+| `gen_ai.usage.input_tokens = 73` (fresh tokens only) | `2,405` = 74 fresh + 2,331 cache-written (the spec: SHOULD include cached) |
+| Two `chat` spans per call (ours + the Anthropic SDK's own): Jaeger said "GenAI calls: 4" | SDK tracing off; exactly one GenAI span per call |
+| Langfuse priced the calls itself: $0.002 vs our $0.0062 | We send our cost: Langfuse shows the same number as `llm_usage` |
+| An httpx instrumentor that instrumented nothing (we use `httpx2`) | Removed |
+
+**Lesson:** a tracing setup is only proven by opening a real trace and reading it line by line.

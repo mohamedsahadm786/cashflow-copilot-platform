@@ -312,6 +312,9 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
   - **Laptop:** that endpoint is Jaeger 2.23.0 in Compose profile `obs` (`make obs-up`, UI :16686). Every span: HTTP → DB → workflow → activity → LLM.
   - **Langfuse Cloud (EU)** gets a second copy of **only `chat` spans of `global`-tier tenants** (`LangfuseFilter` in `observability/tracing.py`), over its OTLP endpoint with Basic auth. `uae_managed` / `uae_selfhosted` spans never go there, not even as metadata.
   - **No span carries a prompt or an answer**, in any backend: model, tokens, cost, status, prompt version only (`observability/genai.py`).
+  - **One GenAI span per call, ours** (added after the live proof, 2.5c): the Anthropic SDK 2.5 traces its own calls by default; we turn that off (`open_telemetry=False`), because two `chat` spans per call double every GenAI count and the SDK has a "content" mode that would put prompts on spans. We lose the SDK's request id and reasoning-token count on spans; our span carries the tenant, tier and cost, which the SDK's cannot.
+  - **Langfuse gets our cost** (`langfuse.observation.cost_details`) and cache usage, not its own price table (which missed cache writes: $0.002 vs our $0.0062 on the proof trace).
+  - FastAPI 0.162 ships its own telemetry and steps aside when the classic instrumentor is present; we keep the instrumentor for now. **Removal trigger:** switch to FastAPI's built-in telemetry once it is stable and supports excluding the health routes.
   - **Cloud (M4/M6):** the endpoint becomes an OTel Collector → Tempo; UAE tiers get a self-hosted Langfuse inside the tier's cluster.
 - **Alternatives:**
   - Self-hosted Langfuse on the laptop: ~16 GB, doesn't fit.

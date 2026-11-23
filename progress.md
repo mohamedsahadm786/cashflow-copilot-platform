@@ -183,6 +183,11 @@ Last updated: 10 Nov 2026
 - 2.5 option A (Jaeger + Langfuse Cloud EU; self-hosted Langfuse needs ~16 GB). Built tracing, GenAI spans (no text), Temporal + outbox propagation, Jaeger `obs` profile, 13 tests; PR #37 open. The user created the Langfuse account and added the keys to `.env`.
 - Left for the next session: CI mypy failure on `get_workflow_handle_for` (3 files), the live proof (Jaeger + Langfuse screenshots), the 2.5 docs/ADR/exam, merge. Context full: wound up here.
 
+### Session 23 Nov 2026: 2.5 tracing finished
+- CI mypy fixed (`get_workflow_handle_for` has no overload for a 2-argument `run`; Linux CI 3.13.18 caught it, the laptop's 3.13.7 didn't), then the Python patch pinned to 3.13.18 on the laptop and in CI.
+- Docs before the proof: ADR-024 (Jaeger on the laptop + Langfuse Cloud EU for the global tier; amends ADR-020), lesson `docs/learn/tracing/`, exam 2.5.
+- Live proof click by click (Jaeger + Langfuse, 7 screenshots). It found 8 problems the unit tests passed (no DB spans, log ids not the trace ids, double GenAI spans from the Anthropic SDK, Langfuse cost 3x low, ...): fixed as 2.5c and re-proven (85 spans; Langfuse cost = ours). Live LLM spend $0.016.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
