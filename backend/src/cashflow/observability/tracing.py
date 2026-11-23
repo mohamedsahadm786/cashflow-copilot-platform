@@ -118,7 +118,6 @@ def configure_tracing(settings: Settings, component: str) -> TracerProvider | No
         provider.add_span_processor(LangfuseFilter(BatchSpanProcessor(exporter)))
     trace.set_tracer_provider(provider)
     _configured = provider
-    _instrument_http_clients()
     return provider
 
 
@@ -126,12 +125,6 @@ def shutdown_tracing() -> None:
     """Flush what's buffered (a worker stopping must not drop its last spans)."""
     if _configured is not None:
         _configured.shutdown()
-
-
-def _instrument_http_clients() -> None:
-    from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
-
-    HTTPXClientInstrumentor().instrument()  # the provider SDKs and the Odoo client use httpx
 
 
 def instrument_app(app: Any) -> None:
@@ -147,7 +140,9 @@ def instrument_engine(engine: Any) -> None:
         return
     from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 
-    SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)
+    # 0.66b2 declares SQLAlchemy < 2.1 and silently skips 2.1.8 (found by the 2.5 live proof);
+    # it hooks the engine's cursor events, which 2.1 kept: a unit test proves the spans appear.
+    SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine, skip_dep_check=True)
 
 
 def temporal_interceptors() -> list[Any]:

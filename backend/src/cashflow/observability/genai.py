@@ -11,6 +11,8 @@ trace backend is not inside the tenant's residency tier. A span carries what the
 
 from __future__ import annotations
 
+import json
+
 from opentelemetry.trace import Span, Status, StatusCode
 
 from cashflow.db.enums import LlmCallStatus
@@ -21,8 +23,13 @@ OPERATION = "gen_ai.operation.name"
 PROVIDER = "gen_ai.provider.name"
 REQUEST_MODEL = "gen_ai.request.model"
 RESPONSE_MODEL = "gen_ai.response.model"
-INPUT_TOKENS = "gen_ai.usage.input_tokens"
+INPUT_TOKENS = "gen_ai.usage.input_tokens"  # SHOULD include cached tokens (the spec's note)
 OUTPUT_TOKENS = "gen_ai.usage.output_tokens"
+CACHE_READ = "gen_ai.usage.cache_read.input_tokens"
+CACHE_WRITE = "gen_ai.usage.cache_write.input_tokens"
+# Langfuse's own names (it prices from its table otherwise, without our cache writes: 2.5 proof)
+LANGFUSE_USAGE = "langfuse.observation.usage_details"
+LANGFUSE_COST = "langfuse.observation.cost_details"
 # Ours (cashflow.*): what an AR platform needs to answer "who, which prompt, how much"
 TENANT = "cashflow.tenant_id"
 TIER = "cashflow.residency_tier"
@@ -32,8 +39,6 @@ MODE = "cashflow.llm.mode"
 QUARANTINED = "cashflow.llm.quarantined"
 STATUS = "cashflow.llm.status"
 COST = "cashflow.llm.cost_usd"
-CACHE_READ = "cashflow.llm.cache_read_tokens"
-CACHE_WRITE = "cashflow.llm.cache_write_tokens"
 LATENCY = "cashflow.llm.latency_ms"
 
 CHAT = "chat"  # every gateway call is a structured chat completion
@@ -45,6 +50,7 @@ def record_llm_call(span: Span, record: UsageRecord) -> None:
         return
     if record.model:
         span.update_name(f"{CHAT} {record.model}")  # the convention: "{operation} {model}"
+    u = record.usage
     attributes: dict[str, str | int | float | bool] = {
         OPERATION: CHAT,
         TENANT: str(record.tenant_id),
@@ -55,10 +61,19 @@ def record_llm_call(span: Span, record: UsageRecord) -> None:
         QUARANTINED: record.quarantined,
         STATUS: record.status.value,
         COST: float(record.cost_usd),
-        INPUT_TOKENS: record.usage.input_tokens,
-        OUTPUT_TOKENS: record.usage.output_tokens,
-        CACHE_READ: record.usage.cache_read_tokens,
-        CACHE_WRITE: record.usage.cache_write_tokens,
+        INPUT_TOKENS: u.input_tokens + u.cache_read_tokens + u.cache_write_tokens,
+        OUTPUT_TOKENS: u.output_tokens,
+        CACHE_READ: u.cache_read_tokens,
+        CACHE_WRITE: u.cache_write_tokens,
+        LANGFUSE_USAGE: json.dumps(
+            {
+                "input": u.input_tokens,
+                "output": u.output_tokens,
+                "cache_read_input_tokens": u.cache_read_tokens,
+                "cache_creation_input_tokens": u.cache_write_tokens,
+            }
+        ),
+        LANGFUSE_COST: json.dumps({"total": float(record.cost_usd)}),
         LATENCY: record.latency_ms,
     }
     if record.provider:

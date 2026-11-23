@@ -4,11 +4,15 @@ and what may go to Langfuse. Spans are captured in memory; nothing is exported."
 from __future__ import annotations
 
 import base64
+import json
+import logging
 import uuid
 from datetime import timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 
+import anthropic
 import pytest
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
@@ -16,6 +20,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind, StatusCode
 from pydantic import SecretStr
+from sqlalchemy import create_engine, text
 from temporalio import activity, workflow
 from temporalio.client import Client
 from temporalio.contrib.opentelemetry import TracingInterceptor
@@ -25,9 +30,11 @@ from temporalio.worker import Worker
 from cashflow.db.enums import LlmMode, LlmTask
 from cashflow.events.outbox import TRACE_KEY, add_event
 from cashflow.llm.offline import offline_gateway
+from cashflow.llm.providers import anthropic as anthropic_provider
 from cashflow.llm.schemas import BankReferenceFacts
 from cashflow.llm.types import CallContext, FixtureMissing, PromptRef
-from cashflow.observability import genai, tracing
+from cashflow.observability import context, genai, tracing
+from cashflow.observability.logs import JsonFormatter
 from tests.conftest import make_settings
 
 EXPORTER = InMemorySpanExporter()
@@ -66,7 +73,8 @@ async def test_every_llm_call_is_one_span_with_the_genai_attributes() -> None:
     a = span.attributes or {}
     assert a[genai.OPERATION] == "chat"
     assert (a[genai.PROVIDER], a[genai.REQUEST_MODEL]) == ("anthropic", "claude-haiku-5-5")
-    assert (a[genai.INPUT_TOKENS], a[genai.OUTPUT_TOKENS], a[genai.CACHE_WRITE]) == (100, 77, 1711)
+    # input_tokens includes the cached ones (the spec's SHOULD): 100 fresh + 1,711 written.
+    assert (a[genai.INPUT_TOKENS], a[genai.OUTPUT_TOKENS], a[genai.CACHE_WRITE]) == (1811, 77, 1711)
     assert a[genai.TENANT] == str(TENANT) and a[genai.TIER] == "global"
     assert (a[genai.PROMPT], a[genai.MODE], a[genai.QUARANTINED]) == (
         "bank_reference@v1",
@@ -228,3 +236,59 @@ async def test_the_trace_crosses_temporal_from_the_request_to_the_activity() -> 
                     _ProbeWorkflow.run, id=f"trace-{uuid.uuid4()}", task_queue="trace"
                 )
     assert seen == format(req.get_span_context().trace_id, "032x")
+
+
+# ------------------------------------------------------------ 2.5c: found by the live proof
+
+
+async def test_langfuse_gets_our_cost_and_the_cache_tokens_not_its_own_price() -> None:
+    _, usage = await _smoke_call()
+    [span] = EXPORTER.get_finished_spans()
+    a = span.attributes or {}
+    [row] = usage.rows
+    assert json.loads(str(a[genai.LANGFUSE_COST])) == {"total": float(row.cost_usd)}
+    assert json.loads(str(a[genai.LANGFUSE_USAGE])) == {
+        "input": 100,
+        "output": 77,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 1711,
+    }
+
+
+def test_sqlalchemy_2_1_statements_become_spans(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tracing, "_configured", _provider)
+    engine = create_engine("sqlite://")
+    tracing.instrument_engine(SimpleNamespace(sync_engine=engine))
+    with engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
+    names = [span.name for span in EXPORTER.get_finished_spans()]
+    assert "SELECT" in names or any(n.startswith("SELECT") for n in names), names
+
+
+def test_a_log_line_carries_the_open_telemetry_trace_id() -> None:
+    formatter = JsonFormatter("api")
+    record = logging.makeLogRecord({"msg": "hello", "levelno": 20, "levelname": "INFO"})
+    with (
+        trace.get_tracer("test").start_as_current_span("request") as span,
+        context.bound(trace_id="0" * 31 + "1", span_id="0" * 15 + "1", request_id="r"),
+    ):
+        line = json.loads(formatter.format(record))
+    assert line["trace_id"] == format(span.get_span_context().trace_id, "032x")
+    assert line["span_id"] == format(span.get_span_context().span_id, "016x")
+    assert line["request_id"] == "r"
+    # Outside any span (tracing off), the context's own ids stay.
+    with context.bound(trace_id="ab" * 16, span_id="cd" * 8, request_id="r"):
+        assert json.loads(formatter.format(record))["trace_id"] == "ab" * 16
+
+
+def test_the_anthropic_sdk_never_traces_by_itself(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One GenAI span per call (ours), and no SDK "content" mode that would put prompts on spans."""
+    seen: dict[str, Any] = {}
+
+    def fake_client(**kwargs: Any) -> object:
+        seen.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(anthropic, "AsyncAnthropic", fake_client)
+    anthropic_provider.AnthropicProvider("sk-test")
+    assert seen["open_telemetry"] is False
