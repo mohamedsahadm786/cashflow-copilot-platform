@@ -14,6 +14,7 @@
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
 > 5. **The demo video:** the M1-only video is dropped (if D5 = yes); the competition demo video (≤ 2 min, webcam overlay) is recorded 22–28 Dec.
 > 7. **OpenAI credit:** the key works but the account has $0 (`insufficient_quota`, 18 Nov). Add $5–10 at platform.openai.com → Settings → Billing before the 2.1b OpenAI record run. Anthropic key + credit ✅ (tested 18 Nov).
+> 8. **Live SSO proof (2.7, pending):** your personal Microsoft account has no Entra directory (AADSTS16000), so the live "Sign in with Microsoft" waits for your **next Azure account (in ~15 days, around 8 Dec 2026)**. Then: register the app (multitenant; redirect `http://localhost:5173/api/v1/auth/sso/callback`), put the client id + secret in `.env` yourself, create one test user, `make sso-config` + `make invite`, sign in, screenshots in `docs/proofs/2.7/`, flip the proof tracker row to ✅. Never start a free trial early (its 30-day credit clock).
 > 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b (+ part 5 erp-writer), 2.3c, 2.4a, 2.4b, 2.5. None taken yet.
 
 ## Now
@@ -22,11 +23,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | **2.6 Eval harness + CI gate ✅** (PR #38 merged; proof PR #39 failed the gate and was closed unmerged; docs PR follows). Before it: 2.5 tracing (#37) |
-| **Last finished step** | 2.6 (23 Nov): `cashflow/evals/` + `evals/gate.py` + `gates.toml` + `waivers.toml`, `make eval` / `eval-gate`, `.github/workflows/evals.yml` (vs the base branch's baselines), baselines migrated (identical numbers), recordings store latency, crashed suites fail with a reason, **released prompts hash-locked** (`llm/prompts/LOCK.json`, found while proving the gate). Proof screenshots `docs/proofs/2.6/01–03`. Docs: BLUEPRINT §18.5, ADR-010 note, BUILD_LOG #033, lesson `docs/learn/eval/GATE.md`, exam 2.6, INTERVIEW_PREP, proof tracker, STRUCTURE, BUILD_GUIDE. Cost $0 |
-| **Next step** | **0. RAM check.** **1. Phase 2.7: OIDC SSO** (Entra ID + Google with PKCE, BLUEPRINT §12.2): read BUILD_GUIDE 2.7 + BLUEPRINT §12; show the security numbers (token lifetimes, PKCE, state/nonce, clock skew, JWKS caching) with references and get the user's OK before building; a test directory for the proof. Then 2.8 Demo 2; then the learning pass before M3 |
-| **Waiting on** | The user: the 📌 PINNED list (OpenAI credit, Docker Desktop update, contract/IP check, exams incl. the new 2.5 and 2.6) |
-| **Last updated** | 23 Nov 2026, end of 2.6. **Environment:** nothing running; no cloud resources |
+| **Current phase** | **2.7 OIDC SSO ✅ code** (PR #41 merged; 2.7b PR with the buttons + operator tool + docs). **⏳ the live Microsoft login is pending** (📌 pinned item 8). Before it: 2.6 eval gate (#38, #40) |
+| **Last finished step** | 2.7 (23 Nov): migration 0010 (`tenant_sso_config`, `sso_identities`, 2 lookups), `auth/oidc.py` (no library: PyJWT + httpx2), `auth/sso.py` (tid+oid / sub, never email), `auth/sso_flow.py` (AES-GCM login cookie, 10 min, Lax), `AuthService.sso_login`, `api/sso.py`, login buttons, `make sso-config` / `make invite`; ADR-017 amended; 30 unit + 7 end-to-end SSO tests. Docs: BLUEPRINT §12.2 as built, BUILD_LOG #034, lesson `docs/learn/sso/`, Doubt 50, exam 2.7, INTERVIEW_PREP, proof tracker (live login ⏳). Cost $0 |
+| **Next step** | **0. RAM check.** **1. Phase 2.8: Demo 2** (read BUILD_GUIDE/BUILD_PLAN 2.8: the M2 demo script; what it shows: the AI step on a hard line, the trace, the eval gate, SSO buttons; show the plan to the user first). Then the learning pass before M3. **When the user has the new Azure account:** the live Entra login (pinned item 8) |
+| **Waiting on** | The user: the 📌 PINNED list (OpenAI credit, Docker Desktop update, contract/IP check, exams incl. the new 2.5, 2.6 and 2.7; the pending live SSO proof) |
+| **Last updated** | 23 Nov 2026, end of 2.7. **Environment:** nothing running; no cloud resources |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -53,7 +54,7 @@
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
-| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ⬜ · 2.8 ⬜ |
+| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |

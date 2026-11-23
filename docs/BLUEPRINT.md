@@ -175,7 +175,8 @@ Some requests arrive without a tenant: a login, an SSO callback, a Graph webhook
 
 | Function | Input | Returns |
 |---|---|---|
-| `auth_find_sso_identity(issuer, subject)` | OIDC issuer + subject | `user_id, tenant_id, role, is_active` |
+| `auth_find_sso_identity(issuer, subject)` | OIDC issuer + subject (Entra: `oid`; Google: `sub`) | `identity_id, user_id, tenant_id, role, is_active, locked_at` (built in 2.7, migration 0010) |
+| `auth_find_sso_config(tenant_slug, provider)` | tenant slug + `entra`/`google` | `tenant_id, issuer, allowed_email_domains` (2.7) |
 | `auth_find_local_user(tenant_slug, email)` | tenant slug + email (an email is unique only **per tenant**, so login names the company: a company code now, the subdomain `rimalcrest.<domain>` later) | `user_id, tenant_id, role, password_hash, is_active, locked_at`; nothing if the tenant isn't `active` |
 | `auth_find_refresh_token(token_hash)` | hash | `token_id, user_id, tenant_id, family_id, state` |
 | `hook_find_subscription(provider, external_id)` | e.g. Graph `subscriptionId` | `tenant_id, connection_id, client_state_hash` |
@@ -204,9 +205,9 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 | Table | Key columns | Constraints / notes |
 |---|---|---|
 | `tenants` | `slug`, `name`, `status` (`active`/`suspended`/`read_only`), `residency_tier` (`global`/`uae_managed`/`uae_selfhosted`), `auto_apply_threshold` (default **0.980**), `daily_email_cap` (default 200), `daily_llm_budget_usd` (default 20), `timezone` (`Asia/Dubai`), `invoice_number_pattern` (regex, default `INV-\d{4}-\d{4}`), `fee_tolerance` (default 0.00) | `UNIQUE(slug)`. RLS: a row is visible when `id = app.tenant_id` |
-| `tenant_sso_config` | `provider` (`entra`/`google`), `issuer`, `allowed_email_domains[]` | Maps an Entra directory (`tid`) to our tenant |
+| `tenant_sso_config` | `provider` (`entra`/`google`), `issuer`, `allowed_email_domains[]` | Maps an Entra directory (`tid`) to our tenant. `UNIQUE(tenant_id, provider)`; an Entra issuer must name **one** directory (`…/{GUID}/v2.0`, never `/common`) |
 | `users` | `email`, `display_name`, `role`, `password_hash` (NULL for SSO-only), `is_active`, `last_login_at`, `locked_at` (NULL = not locked; set by login limit L3, §12.3) | `UNIQUE(tenant_id, email)`. One role per user (v1) |
-| `sso_identities` | `user_id`, `provider`, `issuer`, `subject` | `UNIQUE(issuer, subject)` |
+| `sso_identities` | `user_id`, `provider`, `issuer`, `subject` (Entra `oid`, Google `sub`; **never** the email), `last_login_at` | `UNIQUE(issuer, subject)`, `UNIQUE(tenant_id, user_id, provider)` |
 | `refresh_tokens` | `user_id`, `token_hash`, `family_id`, `expires_at`, `used_at`, `revoked_at`, `replaced_by` | `UNIQUE(token_hash)`. Only the **hash** is stored |
 | `approval_limits` | `role`, `action_type` (`payment_allocation`/`credit_note`/`outbound_message`), `max_amount` (NULL = no amount, e.g. emails) | `PK(tenant_id, role, action_type)`. **No row = the role can't approve that action** |
 | `platform_users` | `email`, `role` (`platform_admin`/`platform_support`) | **No `tenant_id`, no tenant data.** Our staff |
@@ -643,8 +644,8 @@ on error: retry 3× with backoff → DLQ / dead
 ### 11.2 Endpoints
 | Method and path | Role(s) | Notes |
 |---|---|---|
-| `GET /auth/sso/{provider}/start` | public | Redirect to Microsoft/Google with `state` + PKCE |
-| `GET /auth/sso/callback` | public | Code → ID token → our tokens |
+| `GET /auth/sso/{provider}/start?tenant=` | public (A5 per IP) | `302` to Microsoft/Google with `state`, `nonce`, PKCE S256; the sealed login cookie |
+| `GET /auth/sso/callback` | public (A5 per IP) | Code → ID token → our refresh cookie → `303` to the web app; failures `303` to `/login?sso_error=unavailable\|not_allowed\|cancelled\|expired\|failed` |
 | `POST /auth/login` | public | Tenant slug + email + password (local/demo users). Rate-limited (§12.3) |
 | `POST /auth/refresh` | refresh cookie | Rotation + reuse detection |
 | `POST /auth/logout` | any | Revoke the token family |
@@ -723,6 +724,15 @@ Built in 1.4a (`cashflow/auth/`): PyJWT 2.15 with `algorithms=["ES256"]` fixed b
 2. `callback`: check `state` → exchange the code **server to server** with the verifier → validate the ID token (signature from the provider's JWKS, `iss`, `aud`, `exp`, `nonce`).
 3. Find the user with `auth_find_sso_identity(iss, sub)`. **First login:** match by email **only** if the email domain is in `tenant_sso_config.allowed_email_domains` **and** a `tenant_admin` invited that email. Otherwise refuse (no self-sign-up into a tenant).
 4. Issue our tokens. Audit `login`.
+
+**As built in 2.7** (agreed with the user 23 Nov 2026; ADR-017 amendment):
+- **No OIDC library:** `auth/oidc.py` (discovery + JWKS via `httpx2`, ID token via PyJWT). PKCE **S256**; `state`, `nonce`, verifier = 32 random bytes each (RFC 9700, RFC 7636). ID token: **RS256 only** (chosen by us), `iss` ∈ the directory's issuers, `aud` = our client id, `azp` if present, `exp`/`iat` with 30 s leeway, `nonce`. Discovery + signing keys cached **24 h**; an unknown `kid` refetches them at most every **5 min**. Every endpoint must be `https://`.
+- **The login cookie** `__Secure-sso-flow` (`auth/sso_flow.py`): `{provider, slug, state, nonce, verifier}` sealed with **AES-256-GCM** (`SSO_FLOW_KEY`), **10 min** (RFC 6749 §4.1.2), `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth/sso`, deleted by the callback. Stateless: any replica finishes a login.
+- **Who it is** (`auth/sso.py`): Entra = `iss` (one directory, from `tenant_sso_config`) + `oid`, and the token's `tid` must be that directory; Google = `sub`, `hd` ∈ the allowed domains, `email_verified` true (personal Gmail refused). **Never the email** to identify (Microsoft: migrate off email claims; the "nOAuth" class).
+- **First login** (`AuthService.sso_login`): email domain allowed → a user with that email in the tenant (invited) → active, not locked → no other account of that provider linked → `sso_identities` row + `user.sso_linked`. Then the same `_open_session` as a password login (`user.login {method: sso, provider}`). A known identity of another of our tenants is refused. Every refusal → `?sso_error=not_allowed` + audit `user.sso_refused {reason}` in that tenant.
+- **Callback URL** = `PUBLIC_WEB_URL` + `/api/v1/auth/sso/callback` (the browser's origin; the laptop's Vite app proxies `/api`), so our refresh cookie lands where the app runs. The web app then calls `POST /auth/refresh`: no token in any URL.
+- **Operator tool until 3.7b:** `make sso-config` / `make invite` (`auth/sso_admin.py`, audited `sso.configured`, `user.invited`).
+- **Proof:** a fake OIDC provider (`tests/fake_idp.py`: real RS256, checks PKCE) in 30 unit + 7 end-to-end tests. **The live Microsoft login is pending** (a personal Microsoft account has no Entra directory; next Azure account).
 
 ### 12.3 Local login (demo and development only)
 Argon2id password hashes (argon2-cffi defaults = the RFC 9106 low-memory profile: 64 MiB, time cost 3, 4 lanes; weaker old hashes are upgraded at the next login). Passwords: 15–128 characters, no composition rules (NIST SP 800-63B-4). "No such user" still runs one Argon2 check against a dummy hash, so the response time doesn't reveal which emails exist. In `prod`, a tenant can switch local login off.

@@ -37,7 +37,7 @@ CRM_ERP_Application/
 │   │   ├── main.py              ← FastAPI app factory
 │   │   ├── config.py            ← pydantic-settings (all env vars)
 │   │   ├── api/                 ← REST routers, SSE, webhooks
-│   │   ├── auth/                ← JWT, refresh tokens, RBAC, approval limits, OIDC SSO
+│   │   ├── auth/                ← JWT, refresh tokens, RBAC, approval limits, OIDC SSO; 2.7 SSO: oidc.py (our OIDC client), sso.py (who it is), sso_flow.py (the sealed login cookie), sso_admin.py (make sso-config / invite)
 │   │   ├── tenancy/             ← tenant context, RLS session setup
 │   │   ├── db/                  ← SQLAlchemy models, sessions, Alembic migrations
 │   │   ├── connectors/          ← base interface + odoo/, sap_b1/, dynamics_bc/, salesforce/, gmail/, m365/

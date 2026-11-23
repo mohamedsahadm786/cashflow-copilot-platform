@@ -1400,3 +1400,34 @@ cost                $0 (replay only)
 ```
 
 **Interview line:** "Every LLM feature has an eval suite, and CI replays all of them from recorded answers on every relevant PR: no API key, no cost, deterministic, so quality has zero tolerance. It compares with main's baselines, so a PR can't lower the bar for itself, and it reports cost per case and which cases changed. I proved it with a PR that tweaked one rule's confidence: the gate failed it and named the six metrics. Proving it also found a hole: an in-place prompt edit replayed old answers and passed, so released prompts are now locked by hash."
+
+## #034 · Phase 2.7 · OIDC SSO (Entra ID, Google) with PKCE · 23 Nov 2026
+
+**What happened:** the user asked what OIDC is first (Doubt 50: a standard, not software; SSO at login, our own JWT afterwards). Values agreed with references (RFC 9700, RFC 7636, OIDC Core §3.1.3.7, Microsoft's key-rollover and email-claim guidance, Google's OIDC reference) and option B (no library). Built migration 0010, `auth/oidc.py`, `auth/sso.py`, `auth/sso_flow.py`, `AuthService.sso_login`, `api/sso.py`, the login buttons, `make sso-config` / `make invite`. PR #41 (2.7a) merged; 2.7b this PR.
+
+**Decisions → why:**
+1. **No OIDC library (Authlib dropped):** 10 security advisories in 6 weeks (1.9.1 to 1.9.10, incl. two JWT key-confusion forgeries) and 9 releases in November, so the 14-day rule would pin a version with known holes; PyJWT + `httpx2` were already ours. ADR-017 amended, with a removal trigger.
+2. **Identify by `tid`+`oid` (Entra) / `sub` (Google), never email;** first login only for an invited user in an allowed domain; Google only for verified Workspace accounts (`hd`).
+3. **A sealed, stateless login cookie** (AES-256-GCM, 10 min, `SameSite=Lax`): no server session, scales across replicas; `Lax` because the callback is a cross-site top-level GET.
+4. **Redirect responses, not JSON:** the callback sets our usual refresh cookie and sends the browser to `/`; the app gets its access token from `/auth/refresh`. No token in any URL. The OpenAPI test now accepts a documented 3xx for browser navigations.
+5. **One way to open a session:** password and SSO logins share `_open_session` (refresh family + audit), refactored from the password path.
+
+**Problems → cause → fix:**
+1. **The live proof couldn't run:** a personal Microsoft account (`live.com`) has no Entra directory of its own without an Azure subscription; the portal parks it in "Microsoft Services" (AADSTS16000). Starting the Azure free trial would start the 30-day credit clock before the December cloud demo. Decision (the user, option B): merge with the fake-provider proof; **the live Microsoft login is pending** until the user's next Azure account; the proof tracker says ⏳, not ✅.
+2. **Integration tests exported spans to a Jaeger that wasn't running** (the laptop `.env`'s OTLP endpoint; a 2.5 gap: only the unit tests had been fixed). `settings_for_tests` now sets `otel_exporter_otlp_endpoint=None`.
+3. Small ones: a heredoc with an apostrophe broke two edit scripts (scripts now go in files); a regex in a CHECK needed a raw string; TypeScript's strict index access on the error map.
+
+**Proof** (23 Nov 2026):
+```
+unit         781 passed (30 SSO: PKCE = the RFC 7636 vector; alg none, key swap, wrong aud/iss/azp, expired, future iat,
+             nonce replay, rolled key, the 5-min kid throttle, the 24 h cache, non-https endpoints, the sealed cookie,
+             Entra other directory / no oid, Google no hd / unverified, the operator tool's checks)
+integration  7 SSO end to end (fake Entra + Google signing RS256 and checking PKCE): first link then oid only; 5 refusal
+             reasons audited; an identity can't cross tenants; Google Workspace only; CSRF state, cancel, code replay,
+             expired cookie; unknown company; the operator tool) + 95 related (auth, RLS, constraints, audit, limits,
+             approvals) + migrations up/down
+frontend     24 tests (the buttons' URLs, every ?sso_error= message); types, lint, build
+live         ⏳ pending: Microsoft login with a real directory (needs the next Azure account)
+```
+
+**Interview line:** "SSO only answers 'who is this?' at login; after that it's our own short-lived JWT, so RLS and approval limits work the same for every way in. I wrote the OIDC client on top of PyJWT instead of using Authlib, because Authlib had ten security advisories in six weeks. Every check is a tested attack: alg none, key swap, nonce replay, a rolled key. Users are identified by directory plus object id, never by email, which is how the 'nOAuth' takeovers happened."
