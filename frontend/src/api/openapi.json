@@ -1152,6 +1152,17 @@
       },
       "TaskOut": {
         "properties": {
+          "ai_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Reason"
+          },
           "candidates": {
             "items": {
               "$ref": "#/components/schemas/CandidateOut"

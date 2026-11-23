@@ -31,3 +31,6 @@ It's built on Peppol, the international e-invoicing network the UAE adopted. Bui
 
 **10. "Why you?"**
 (The user's own story: statistics background, AI engineering in Dubai, built the full system end to end; point to the build quality: CI, tests, evals, the build log.)
+
+**Q: What stops your AI from matching a refund to an invoice just because the amounts are equal?** (2.4d, shown in Demo 2)
+A small quarantined model first says what kind of money a credit is, from a fixed list (customer payment, refund, loan, internal transfer…). Anything that isn't a customer payment never reaches the matching model: code stops it. On 300 hard test lines, wrong answers went from 12 to 0. And the analyst sees the AI's reason on the line, above the candidate invoice, so she isn't tempted to match it by hand. In the demo, a VAT refund of AED 24,050 equals an open invoice exactly, and it's left alone with that warning.

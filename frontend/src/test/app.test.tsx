@@ -315,6 +315,32 @@ describe("matching by hand", () => {
     next_after: null,
   };
 
+  it("shows why the AI proposed nothing, above the amount-only candidates (2.8)", async () => {
+    const refund = {
+      ...unmatched,
+      reference_text: "VAT REFUND FTA REF 57827",
+      tasks: [
+        {
+          id: "t",
+          title: "Unmatched payment",
+          status: "open",
+          reason: "No rule fired; candidates for a human",
+          ai_reason: "AI: not a customer payment (refund); a person decides",
+          candidates: [{ invoice_id: INV_A, number: "INV-2026-0016", open: "24050.00" }],
+        },
+      ],
+    };
+    fakeApi({ [`GET /api/v1/bank-lines/${LINE}`]: { body: refund } });
+    wrap(<LineDetail lineId={LINE} />);
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent("AI: not a customer payment (refund); a person decides");
+    const candidates = screen.getByText(/Candidates:/);
+    // The warning comes first, so nobody reads the candidate before the AI's "no".
+    expect(
+      note.compareDocumentPosition(candidates) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("starts from the task's candidate and refuses more than the payment", async () => {
     const { calls } = fakeApi({ "GET /api/v1/invoices": { body: invoicePage } });
     wrap(<ReassignForm line={unmatched} onDone={vi.fn()} onCancel={vi.fn()} />);

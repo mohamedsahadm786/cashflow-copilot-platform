@@ -151,6 +151,8 @@ class TaskOut(BaseModel):
     title: str
     status: str
     reason: str | None
+    # What the AI step concluded when it proposed nothing (2.8), e.g. "not a customer payment".
+    ai_reason: str | None = None
     candidates: list[CandidateOut]
 
 
@@ -419,6 +421,7 @@ async def get_bank_line(
                 title=t.title,
                 status=t.status.value,
                 reason=t.details.get("reason"),
+                ai_reason=t.details.get("ai_reason"),
                 candidates=[
                     CandidateOut(invoice_id=c["invoice_id"], number=c["number"], open=c["open"])
                     for c in t.details.get("candidates", [])

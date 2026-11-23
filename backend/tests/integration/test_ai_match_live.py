@@ -144,6 +144,15 @@ async def test_an_invented_invoice_is_rejected_and_the_line_waits(world: World) 
         )
         == 1
     )
+    # ...and the person working that task sees why the AI said no (2.8).
+    assert (
+        await w.scalar(
+            "SELECT details->>'ai_reason' FROM ar_tasks"
+            " WHERE details->>'bank_line_id' = :l AND status = 'open'",
+            l=str(line.id),
+        )
+        == "AI answer rejected: INV-2026-9999 1.00"
+    )
 
 
 async def test_a_payment_before_its_invoice_is_matched_after_the_sync(world: World) -> None:

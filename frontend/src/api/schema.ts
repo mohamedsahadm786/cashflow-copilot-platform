@@ -834,6 +834,8 @@ export interface components {
     SsoProvider: "entra" | "google";
     /** TaskOut */
     TaskOut: {
+      /** Ai Reason */
+      ai_reason?: string | null;
       /** Candidates */
       candidates: components["schemas"]["CandidateOut"][];
       /**

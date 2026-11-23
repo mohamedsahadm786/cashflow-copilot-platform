@@ -165,6 +165,11 @@ export function LineDetail({ lineId }: { lineId: string }) {
         .map((t) => (
           <section key={t.id} aria-label="Task" className="rounded-lg bg-amber-50 p-4 text-sm">
             <p className="font-medium text-amber-900">{t.title}</p>
+            {t.ai_reason && (
+              <p role="note" className="font-medium text-red-700">
+                ⚠ {t.ai_reason}
+              </p>
+            )}
             {t.reason && <p className="text-amber-800">{t.reason}</p>}
             {t.candidates.length > 0 && (
               <p className="mt-1 text-amber-800">
