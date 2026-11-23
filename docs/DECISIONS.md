@@ -222,6 +222,7 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
   - **Amount-based approval limits** per role, configured per tenant.
   - SSO through OIDC with Microsoft Entra ID (UAE enterprises run Microsoft 365) and Google.
 - **Alternatives:** Keycloak (another heavy service), or Auth0/Clerk (data leaves the region).
+- **Amendment (2.7, 23 Nov 2026; the user chose option B): no OIDC library.** The OIDC client is ours (`auth/oidc.py`, ~200 lines): `httpx2` for discovery, keys and the code exchange, and PyJWT (already pinned, with `RS256` fixed by the verifier) for the signature. Why: Authlib, the planned library, shipped 10 security advisories in 6 weeks (1.9.1 to 1.9.10, Oct–Nov 2026, incl. two JWT key-confusion forgeries) and 9 releases in November, so our 14-day pin rule would hold a version with known holes; and we already had both pieces. We write no cryptography; every OIDC Core §3.1.3.7 check is unit-tested as an attack. Users are identified by `tid` + `oid` (Entra) and `sub` (Google), never by email. **Removal trigger:** a third provider (Okta, SAML), or a need for refresh/access tokens from the provider (calling Microsoft Graph): then adopt a library whose release has passed the 14-day rule and has no open advisory.
 
 ## ADR-018: Lakehouse (thin) uses Kafka, Iceberg on S3/MinIO, dbt and DuckDB
 - **Status:** Proposed (milestone 7)

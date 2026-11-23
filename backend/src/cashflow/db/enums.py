@@ -34,6 +34,13 @@ class Role(StrEnum):
     VIEWER = "viewer"
 
 
+class SsoProvider(StrEnum):
+    """Identity providers for SSO (section 12.2, phase 2.7)."""
+
+    ENTRA = "entra"
+    GOOGLE = "google"
+
+
 class ActionType(StrEnum):
     """What an approval limit covers (section 5.1)."""
 

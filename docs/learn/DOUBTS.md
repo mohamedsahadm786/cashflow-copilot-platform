@@ -1916,3 +1916,62 @@ bank credit --rules can't decide--> AI suggests (stated 0.6) --practice lines-->
 "Our rules auto-match the easy payments. For the hard ones an LLM suggests an invoice. Before letting it apply money alone, I built an eval: 300 synthetic hard payments with known answers, run through the real pipeline on Haiku and Sonnet, recorded once for about a dollar and replayed free in CI. I calibrated the stated confidence with isotonic regression on 60% of the lines and measured on the other 40%. Calibration error fell from 0.21 to 0.02, so the numbers became honest. But proving 99% precision with a 95% lower bound takes 299 right answers in a row, and the best we got proved 93%. So the AI stays review-only, and the gate opens only on real labelled corrections for that exact prompt and model. The eval also found the trap both models fall for: a refund whose amount happens to equal an invoice."
 
 Exam: `docs/learn/exams/2.4b_CALIBRATION.md` covers this.
+
+## Doubt 50 (23 Nov 2026): "What is OIDC, and what is its purpose in our project? Is it a software?" (before phase 2.7)
+
+**Short answer:** OIDC (OpenID Connect) is **not software. It is a rulebook (a standard)** for "log in with your company account". Microsoft Entra ID and Google follow it; our app follows it too. Then a customer's staff log in to Cashflow Copilot with the work account they already have, and **we never see or store their password**.
+
+### The cast (fake values)
+| Name | Example value | What it is |
+|---|---|---|
+| Priya | `priya@rimalcrest-distribution.example.com` | An analyst at our customer |
+| Identity provider (IdP) | Microsoft Entra ID (Rimalcrest uses Microsoft 365) | Where Priya's company account and password live |
+| Our app | Cashflow Copilot | Trusts the IdP's answer ("relying party") |
+| `state` | `st-91x` | A random value: proves the answer belongs to the login we started |
+| `code_verifier` / `code_challenge` (PKCE) | `cv-7Qp…` / `SHA256(cv-7Qp…)` | Proves the code is redeemed by the same app that asked |
+| Authorization code | `code-a1b2` | A one-time ticket, valid for about a minute |
+| ID token | a signed JWT: `iss=login.microsoftonline.com/…`, `sub=AAAx9`, `email=priya@…`, `nonce`, `exp` | The IdP's signed statement "this is Priya" |
+| JWKS | the IdP's public keys | How we check the ID token's signature |
+
+### The story
+1. Priya clicks **"Sign in with Microsoft"**. `INPUT: click → OPERATION: our API makes state st-91x + code_verifier → OUTPUT: redirect to Microsoft with the challenge`.
+2. Priya types her password **at Microsoft** (plus MFA). We never see it.
+3. Microsoft sends her browser back to us with `code-a1b2` and `st-91x`.
+4. `INPUT: st-91x → OPERATION: compare with the one we saved → OUTPUT: same login ✅`.
+5. `INPUT: code-a1b2 + cv-7Qp… → OPERATION: our server asks Microsoft directly (server to server) → OUTPUT: the ID token`.
+6. `INPUT: ID token → OPERATION: check signature (JWKS), issuer, audience, expiry, nonce → OUTPUT: Priya, sub=AAAx9`.
+7. `INPUT: (issuer, sub) → OPERATION: auth_find_sso_identity → OUTPUT: Priya's user in tenant Rimalcrest`. First time ever: allowed only if her email domain is allowed **and** a tenant_admin invited her.
+8. We issue **our own** tokens (the same as after a password login, 1.4a) and audit `login`. From here the app works exactly as today.
+
+### What's stored (our side)
+| Table | Column | Value |
+|---|---|---|
+| `sso_identities` | `issuer`, `subject`, `user_id` | `login.microsoftonline.com/…`, `AAAx9`, Priya's id |
+| `tenant_sso_config` | `provider`, `issuer`, `allowed_email_domains` | `entra`, `login.microsoftonline.com/<Rimalcrest's directory id>/v2.0`, `rimalcrest-distribution.example.com` |
+| no password | — | Microsoft keeps it |
+
+### What if
+| Something happens | Result | Why |
+|---|---|---|
+| Priya leaves the company; IT disables her Microsoft account | ✅ she can't log in to us any more | one switch at the company, no forgotten account in our app |
+| An attacker steals `code-a1b2` from the browser | ❌ useless | redeeming it needs the `code_verifier` only our server has (PKCE) |
+| An attacker sends Priya a link with their own login result | ❌ refused | `state` doesn't match the login we started |
+| A forged ID token | ❌ refused | the signature doesn't verify with Microsoft's public keys |
+| `someone@gmail.com` tries to join Rimalcrest | ❌ refused | domain not allowed, not invited: no self-sign-up |
+
+### Why it matters for us
+- **Mid-market UAE companies use Microsoft 365 or Google Workspace.** IT departments ask "do you support SSO?" before buying: it is a common sales checkbox.
+- **Security:** no passwords to store or leak; the company's MFA and offboarding apply automatically.
+- **Interviews/FDE work:** "integrate with the customer's identity provider" is a standard enterprise task.
+
+### Is it software?
+| Thing | What it is |
+|---|---|
+| OIDC | a **standard** (rules), like HTTPS |
+| Entra ID, Google, Okta | **services** that follow it (identity providers) |
+| Our 2.7 code | our side of the rules (probably a small, well-known library + our checks) |
+
+### Mind map
+```
+Priya → "Sign in with Microsoft" → Microsoft checks password + MFA → code back to us → we swap code (+PKCE) for a signed ID token → check it → find Priya's tenant user → our normal tokens
+```

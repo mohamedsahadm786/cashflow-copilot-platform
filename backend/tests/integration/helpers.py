@@ -50,6 +50,8 @@ def settings_for_tests(**update: object) -> Settings:
         # The laptop .env holds real provider keys; tests never call a real model.
         "anthropic_api_key": None,
         "openai_api_key": None,
+        # ...nor export spans: the laptop .env points at Jaeger, which a test run doesn't start.
+        "otel_exporter_otlp_endpoint": None,
     } | update
     return base.model_copy(update=values)
 

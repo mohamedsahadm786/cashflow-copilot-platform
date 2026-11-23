@@ -1,6 +1,8 @@
 """Login, refresh and logout (docs/BLUEPRINT.md sections 12.1 and 12.3).
 
 Login: limits -> pre-tenant lookup -> Argon2id check -> tenant transaction (new token family).
+SSO login (2.7): the identity provider proved who it is (`auth/oidc.py`, `auth/sso.py`); from
+there it is the same: one tenant transaction, a new token family, our own tokens.
 Every failure looks the same to the caller ("invalid tenant, email or password"), whether
 the tenant, the user or the password was wrong, so nobody can probe which accounts exist.
 
@@ -23,6 +25,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cashflow.audit import log as audit
@@ -32,8 +35,14 @@ from cashflow.auth.login_limits import (
     account_key,
     client_key,
 )
-from cashflow.auth.lookups import RefreshTokenRef, find_local_user, find_refresh_token
+from cashflow.auth.lookups import (
+    RefreshTokenRef,
+    find_local_user,
+    find_refresh_token,
+    find_sso_identity,
+)
 from cashflow.auth.passwords import hash_password, needs_rehash, verify_password
+from cashflow.auth.sso import Identity, SsoConfig, SsoRefusedError, domain_allowed
 from cashflow.auth.tokens import (
     ACCESS_TOKEN_TTL,
     REFRESH_TOKEN_TTL,
@@ -42,7 +51,7 @@ from cashflow.auth.tokens import (
     new_refresh_token,
 )
 from cashflow.db.enums import ActorType, Role
-from cashflow.db.models.access import RefreshToken, User
+from cashflow.db.models.access import RefreshToken, SsoIdentity, User
 from cashflow.ratelimit import RateLimiter, Rule
 from cashflow.tenancy.context import tenant_transaction
 
@@ -113,31 +122,148 @@ class AuthService:
         now = self._clock()
         token, token_hash = new_refresh_token()
         async with tenant_transaction(self._sm, user.tenant_id) as s:
-            values: dict[str, object] = {"last_login_at": now}
             if user.password_hash is not None and needs_rehash(user.password_hash):
-                values["password_hash"] = hash_password(password)  # stronger parameters
-            await s.execute(update(User).where(User.id == user.user_id).values(**values))
-            s.add(
-                RefreshToken(
-                    tenant_id=user.tenant_id,
-                    user_id=user.user_id,
-                    token_hash=token_hash,
-                    family_id=uuid.uuid4(),  # a new login starts a new family
-                    expires_at=now + REFRESH_TOKEN_TTL,
+                await s.execute(  # stronger parameters
+                    update(User)
+                    .where(User.id == user.user_id)
+                    .values(password_hash=hash_password(password))
                 )
+            await self._open_session(
+                s, user.tenant_id, user.user_id, token_hash, now, {"method": "password"}
             )
+        return self._issue(user.user_id, user.tenant_id, user.role, token, now)
+
+    async def _open_session(
+        self,
+        s: AsyncSession,
+        tenant_id: uuid.UUID,
+        user_id: uuid.UUID,
+        token_hash: str,
+        now: dt.datetime,
+        details: dict[str, str],
+    ) -> None:
+        """What every login does once the user is known: a new token family, audited."""
+        await s.execute(update(User).where(User.id == user_id).values(last_login_at=now))
+        s.add(
+            RefreshToken(
+                tenant_id=tenant_id,
+                user_id=user_id,
+                token_hash=token_hash,
+                family_id=uuid.uuid4(),  # a new login starts a new family
+                expires_at=now + REFRESH_TOKEN_TTL,
+            )
+        )
+        await audit.append(
+            s,
+            tenant_id=tenant_id,
+            actor_type=ActorType.USER,
+            actor_id=user_id,
+            action="user.login",
+            subject_type="user",
+            subject_id=user_id,
+            details=details,
+        )
+        log.info("login", extra={"tenant_id": str(tenant_id), "user_id": str(user_id)} | details)
+
+    # ------------------------------------------------------------- SSO login (2.7)
+    async def sso_login(self, config: SsoConfig, identity: Identity) -> IssuedTokens:
+        """The provider proved who this is. A known identity logs in. The first time, only a
+        user a tenant admin invited, with an allowed email domain, and no other account of this
+        provider linked. Raises SsoRefusedError (the caller audits it: `audit_sso_refused`)."""
+        details = {"method": "sso", "provider": config.provider.value}
+        known = await find_sso_identity(self._sm, identity.issuer, identity.subject)
+        now = self._clock()
+        token, token_hash = new_refresh_token()
+        if known is not None:
+            if known.tenant_id != config.tenant_id:
+                raise SsoRefusedError("identity_of_another_tenant")
+            if not known.is_active:
+                raise SsoRefusedError("user_inactive")
+            if known.locked_at is not None:
+                raise SsoRefusedError("user_locked")
+            async with tenant_transaction(self._sm, config.tenant_id) as s:
+                await s.execute(
+                    update(SsoIdentity)
+                    .where(SsoIdentity.id == known.identity_id)
+                    .values(last_login_at=now)
+                )
+                await self._open_session(
+                    s, config.tenant_id, known.user_id, token_hash, now, details
+                )
+            return self._issue(known.user_id, config.tenant_id, known.role, token, now)
+
+        if not domain_allowed(config, identity.email):
+            raise SsoRefusedError("email_domain_not_allowed")
+        try:
+            async with tenant_transaction(self._sm, config.tenant_id) as s:
+                user = (
+                    await s.execute(select(User).where(User.email == identity.email))
+                ).scalar_one_or_none()
+                if user is None:
+                    raise SsoRefusedError("not_invited")  # no self-sign-up into a tenant
+                if not user.is_active:
+                    raise SsoRefusedError("user_inactive")
+                if user.locked_at is not None:
+                    raise SsoRefusedError("user_locked")
+                linked = (
+                    await s.execute(
+                        select(SsoIdentity.id).where(
+                            SsoIdentity.user_id == user.id,
+                            SsoIdentity.provider == config.provider,
+                        )
+                    )
+                ).first()
+                if linked is not None:
+                    # The invited user already signs in with another account of this provider.
+                    raise SsoRefusedError("user_linked_to_another_account")
+                s.add(
+                    SsoIdentity(
+                        tenant_id=config.tenant_id,
+                        user_id=user.id,
+                        provider=config.provider,
+                        issuer=identity.issuer,
+                        subject=identity.subject,
+                        last_login_at=now,
+                    )
+                )
+                await audit.append(
+                    s,
+                    tenant_id=config.tenant_id,
+                    actor_type=ActorType.USER,
+                    actor_id=user.id,
+                    action="user.sso_linked",
+                    subject_type="user",
+                    subject_id=user.id,
+                    details={"provider": config.provider.value, "issuer": identity.issuer},
+                )
+                await self._open_session(s, config.tenant_id, user.id, token_hash, now, details)
+                role, user_id = user.role, user.id
+        except IntegrityError:
+            # The same identity linked by a parallel first login a moment earlier.
+            raise SsoRefusedError("linked_concurrently") from None
+        return self._issue(user_id, config.tenant_id, role, token, now)
+
+    async def audit_sso_refused(self, config: SsoConfig, reason: str) -> None:
+        """A refused SSO login is a security event: audited in the tenant it tried to enter."""
+        async with tenant_transaction(self._sm, config.tenant_id) as s:
             await audit.append(
                 s,
-                tenant_id=user.tenant_id,
-                actor_type=ActorType.USER,
-                actor_id=user.user_id,
-                action="user.login",
-                subject_type="user",
-                subject_id=user.user_id,
-                details={"method": "password"},
+                tenant_id=config.tenant_id,
+                actor_type=ActorType.SYSTEM,
+                actor_id=None,
+                action="user.sso_refused",
+                subject_type="tenant",
+                subject_id=config.tenant_id,
+                details={"provider": config.provider.value, "reason": reason},
             )
-        log.info("login", extra={"tenant_id": str(user.tenant_id), "user_id": str(user.user_id)})
-        return self._issue(user.user_id, user.tenant_id, user.role, token, now)
+        log.warning(
+            "sso login refused",
+            extra={
+                "tenant_id": str(config.tenant_id),
+                "provider": config.provider.value,
+                "reason": reason,
+            },
+        )
 
     async def _lock(self, tenant_id: uuid.UUID, user_id: uuid.UUID) -> None:
         """Login limit L3. The lock lives on the user row, so a Redis restart can't undo it;

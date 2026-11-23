@@ -60,7 +60,7 @@
 | defusedxml 0.7.1 | Reads camt.053 (and later PINT AE / MLS) XML from outside without DTDs or entities: blocks XXE and "billion laughs" (BLUEPRINT 21) | — | M1 |
 | boto3 1.43.123 | The S3 client: the same code talks to RustFS on the laptop and S3 in the cloud (`storage/objects.py`, called via `asyncio.to_thread`) | 022 | M1 |
 | PyJWT 2.15.1 (`[crypto]`, cryptography 50.0.2) + argon2-cffi 25.1.0 | ES256 access tokens, Argon2id password hashing (pinned in 1.4a; joserfc 1.8.0 skipped: 11 days old at the time) | 017 | M1 |
-| Authlib | OIDC SSO (Entra ID, Google) | 017 | M2 |
+| Our own OIDC client (`httpx2` + PyJWT, no new library; Authlib dropped in 2.7, ADR-017 amendment) | OIDC SSO (Entra ID, Google) | 017 | M2 |
 | React 19, Vite, TypeScript, TanStack Router/Query, Tailwind | Dashboard and review queues | 016 | M1 |
 | openapi-typescript + openapi-fetch | Generated typed API client from the committed `frontend/src/api/openapi.json` (`make openapi`; a backend test and CI fail when it is stale). Chosen over orval: types only, no generated hooks to review | 015 | M1 |
 | ruff, mypy/pyright, pytest, testcontainers | Lint, types, tests against real Postgres and Kafka | — | M0 |

@@ -52,6 +52,7 @@ def main() -> None:
         "S3_ACCESS_KEY": "cashflow-" + secrets.token_hex(4),
         "S3_SECRET_KEY": token(30),
         "LOCAL_MASTER_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
+        "SSO_FLOW_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
         "ODOO_DB_PASSWORD": token(),
         "ODOO_ADMIN_PASSWORD": token(),
     }

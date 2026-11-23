@@ -18,7 +18,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cashflow.db.base import (
@@ -32,7 +32,7 @@ from cashflow.db.base import (
     UuidPk,
     db_enum,
 )
-from cashflow.db.enums import ActionType, ResidencyTier, Role, TenantStatus
+from cashflow.db.enums import ActionType, ResidencyTier, Role, SsoProvider, TenantStatus
 
 # A SHA-256 hex digest: what we store instead of a secret token.
 SHA256_HEX = "'^[0-9a-f]{64}$'"
@@ -87,6 +87,58 @@ class User(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     last_login_at: Mapped[Timestamp | None]
     # Set by login limit L3 (100 failures in 24 h, section 12.3); NULL = not locked.
     locked_at: Mapped[Timestamp | None]
+
+
+class TenantSsoConfig(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
+    """Which identity provider directory signs a tenant's staff in (section 12.2, phase 2.7).
+
+    `issuer` is the exact `iss` of that directory's ID tokens: for Entra
+    `https://login.microsoftonline.com/{directory id}/v2.0` (one customer directory, so a
+    user from any other directory is refused), for Google `https://accounts.google.com`
+    (then `allowed_email_domains` must match the token's `hd`, the Workspace domain).
+    """
+
+    __tablename__ = "tenant_sso_config"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("tenant_id", "provider"),  # one directory per provider per tenant
+        CheckConstraint("issuer ~ '^https://[^ ]+$'", name="issuer_https"),
+        CheckConstraint("cardinality(allowed_email_domains) >= 1", name="has_a_domain"),
+        # Entra: the issuer names one directory (a GUID), never the multi-tenant endpoints.
+        CheckConstraint(
+            "provider <> 'entra' OR issuer ~ "
+            r"'^https://login\.microsoftonline\.com/[0-9a-f-]{36}/v2\.0$'",
+            name="entra_issuer_is_one_directory",
+        ),
+    )
+
+    provider: Mapped[SsoProvider] = mapped_column(db_enum(SsoProvider, "sso_provider"))
+    issuer: Mapped[str] = mapped_column(Text)
+    allowed_email_domains: Mapped[list[str]] = mapped_column(ARRAY(Text))
+
+
+class SsoIdentity(UuidPk, TenantFk, CreatedAt, Base):
+    """A user's account at an identity provider (section 12.2). Entra: `subject` = `oid`
+    (with the directory in `issuer`); Google: `subject` = `sub`. Never the email: an email
+    can be renamed or reassigned, these can't (the "nOAuth" takeover class)."""
+
+    __tablename__ = "sso_identities"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        # Global: an identity arrives before we know the tenant (section 4.3).
+        UniqueConstraint("issuer", "subject"),
+        UniqueConstraint("tenant_id", "user_id", "provider"),  # one account per provider
+        ForeignKeyConstraint(
+            ["tenant_id", "user_id"], ["users.tenant_id", "users.id"], ondelete="CASCADE"
+        ),
+        CheckConstraint("length(subject) BETWEEN 1 AND 255", name="subject_length"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    provider: Mapped[SsoProvider] = mapped_column(db_enum(SsoProvider, "identity_provider"))
+    issuer: Mapped[str] = mapped_column(Text)
+    subject: Mapped[str] = mapped_column(Text)
+    last_login_at: Mapped[Timestamp | None]
 
 
 class ApprovalLimit(TenantFk, CreatedAt, UpdatedAt, Base):
