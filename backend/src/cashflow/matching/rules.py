@@ -136,7 +136,7 @@ def r1_reference_amount_payer(f: MatchFacts) -> Proposal | None:
     if not 0 <= gap <= f.fee_tolerance:
         return None
     return Proposal(
-        Decimal("0.99"),
+        Decimal("0.97"),  # PROOF 2.6: a deliberate regression; this PR is closed unmerged
         "rule:reference+amount+payer",
         (Allocation(inv, f.amount),),
         f"{inv.number} named, amount = its open amount, payer = its customer"
