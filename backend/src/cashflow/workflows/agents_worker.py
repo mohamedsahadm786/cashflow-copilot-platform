@@ -42,6 +42,7 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
         pool_pre_ping=True,
         connect_args={"timeout": 5},
     )
+    tracing.instrument_engine(engine)
     redis = Redis.from_url(settings.redis_url.get_secret_value())
     providers = providers_from_settings(settings)
     try:
@@ -66,6 +67,7 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
             await p.aclose()
         await redis.aclose()
         await engine.dispose()
+        tracing.shutdown_tracing()
 
 
 def main() -> None:

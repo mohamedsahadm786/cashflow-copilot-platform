@@ -62,6 +62,7 @@ async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyn
     engine = create_async_engine(
         settings.database_url.get_secret_value(), pool_size=2 + len(consumers), max_overflow=2
     )
+    tracing.instrument_engine(engine)
     sessions: async_sessionmaker[AsyncSession] = async_sessionmaker(engine, expire_on_commit=False)
     try:
         tasks = []
@@ -90,6 +91,7 @@ async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyn
         await asyncio.gather(*tasks)
     finally:
         await engine.dispose()
+        tracing.shutdown_tracing()
 
 
 def main() -> None:
