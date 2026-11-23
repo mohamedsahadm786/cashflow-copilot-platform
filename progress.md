@@ -179,6 +179,10 @@ Last updated: 10 Nov 2026
 - 2.4b merged (PR #34; Claude merges after green CI, now in memory). 2.4c built: refuse a bank file whose IBAN isn't one of the tenant's registered accounts (migration 0009, fail closed, one task per file, IBAN masked); PR #35.
 - 2.4d (the user: pending items before 2.5): `bank_reference` v2 `payment_kind`, non-customer credits stop before the matcher, `match_ambiguous` v2, the run without the extractor, the bank accounts API + screen. Re-recorded for $1.75: wrong answers 12 → 0 (Sonnet), 21 → 0 (Haiku); without the extractor 8 wrong. Lesson `docs/learn/eval/V2_RESULTS.md`.
 
+### Session 22–23 Nov 2026 (cont.): 2.5 tracing started, wind-up
+- 2.5 option A (Jaeger + Langfuse Cloud EU; self-hosted Langfuse needs ~16 GB). Built tracing, GenAI spans (no text), Temporal + outbox propagation, Jaeger `obs` profile, 13 tests; PR #37 open. The user created the Langfuse account and added the keys to `.env`.
+- Left for the next session: CI mypy failure on `get_workflow_handle_for` (3 files), the live proof (Jaeger + Langfuse screenshots), the 2.5 docs/ADR/exam, merge. Context full: wound up here.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

@@ -1322,3 +1322,21 @@ integration      CI: the bank accounts API (register with spaces, again → 200,
 ```
 
 **Interview line:** "Error analysis showed every wrong AI answer was a refund whose amount matched an invoice, because the quarantined extractor had no field to say 'refund'. A fixed-choice payment-kind field fixed it without weakening the quarantine: wrong answers on 300 hard lines went from 12 to 0, and an ablation proved the extractor earns its call."
+
+## #032 · Phase 2.5 · Tracing: OpenTelemetry + Jaeger + Langfuse Cloud (IN PROGRESS) · 22–23 Nov 2026
+
+**What happened (so far):** the user chose option A: Jaeger locally for every span, **Langfuse Cloud (EU, free tier)** for LLM spans, because a self-hosted Langfuse needs ~16 GB (web 4 GiB + worker 4 GiB + ClickHouse 8 GiB minimums) and the laptop has 8. Built `observability/tracing.py`, `observability/genai.py`, the gateway span, Temporal interceptors on every client, the outbox `_trace` hop, Jaeger in Compose `obs`, 13 unit tests. PR #37 open.
+
+**Decisions → why:**
+1. **Off unless an endpoint is set**: tests, CI and processes without a collector pay nothing.
+2. **Never the prompt or the answer on a span**: they hold tenant data and a trace backend is outside the residency tier; spans carry model, tokens, cost, status, prompt version.
+3. **Langfuse only gets global-tier LLM spans** (`LangfuseFilter`): a UAE tenant's calls never leave their tier, not even as metadata. UAE tiers get a self-hosted Langfuse in the cloud phase.
+4. **The GenAI attribute names live in one module** (`genai.py`): the conventions are still *Development* upstream.
+5. **The trace crosses the outbox in the payload (`_trace`)**, not a new column: no migration, and the SECURITY DEFINER claim function already returns the payload. With Kafka (later) it becomes a message header.
+
+**Problems → cause → fix:**
+1. **A tracing test failed only in the full run.** Cause: the OpenAPI export builds the app with `Settings.model_validate`, which still reads the laptop `.env`, whose OTLP endpoint switched tracing on mid-suite. Fix: the export and `tests/conftest.py` force `otel_exporter_otlp_endpoint=None`.
+2. **The laptop `.env` pointed at port 4317 (OTLP/gRPC)**; we export OTLP/HTTP on 4318. Changed that one non-secret line.
+3. **Open:** CI's mypy rejects `get_workflow_handle_for(...)` in 3 files though the laptop passes (see CHECKPOINT next step 1).
+
+**Proof:** pending (the live trace in Jaeger and Langfuse, next session).
