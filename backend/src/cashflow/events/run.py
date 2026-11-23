@@ -31,6 +31,7 @@ from cashflow.config import AppEnv, EventsBackend, Settings, load_settings
 from cashflow.events.bus import CLAIM_BATCH, CONSUMERS, DISPATCH_BATCH, consume_once, dispatch_once
 from cashflow.events.erp_writer import ErpWriter, connection_opener
 from cashflow.events.signaller import Signaller
+from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.security.envelope import kms_from_settings
 
@@ -61,6 +62,7 @@ async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyn
     engine = create_async_engine(
         settings.database_url.get_secret_value(), pool_size=2 + len(consumers), max_overflow=2
     )
+    tracing.instrument_engine(engine)
     sessions: async_sessionmaker[AsyncSession] = async_sessionmaker(engine, expire_on_commit=False)
     try:
         tasks = []
@@ -77,7 +79,9 @@ async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyn
             )
         if "signaller" in consumers:
             client = await Client.connect(
-                settings.temporal_address, namespace=settings.temporal_namespace
+                settings.temporal_address,
+                namespace=settings.temporal_namespace,
+                interceptors=tracing.temporal_interceptors(),
             )
             signaller = Signaller(client)
             tasks.append(
@@ -87,6 +91,7 @@ async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyn
         await asyncio.gather(*tasks)
     finally:
         await engine.dispose()
+        tracing.shutdown_tracing()
 
 
 def main() -> None:
@@ -100,6 +105,7 @@ def main() -> None:
 
     settings = load_settings()
     configure_logging(settings.log_level, "events")
+    tracing.configure_tracing(settings, "events")
     if settings.events_backend is not EventsBackend.POSTGRES:
         sys.exit("EVENTS_BACKEND is not 'postgres': with Kafka, Debezium publishes the outbox")
     stop = asyncio.Event()

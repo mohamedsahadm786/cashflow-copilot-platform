@@ -25,6 +25,7 @@ from temporalio.client import Client
 from temporalio.worker import Worker
 
 from cashflow.config import AppEnv, Settings, load_settings
+from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.security.envelope import kms_from_settings
 from cashflow.storage.objects import object_store_from_settings
@@ -46,9 +47,12 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
         pool_pre_ping=True,
         connect_args={"timeout": 5},
     )
+    tracing.instrument_engine(engine)
     try:
         client = await Client.connect(
-            settings.temporal_address, namespace=settings.temporal_namespace
+            settings.temporal_address,
+            namespace=settings.temporal_namespace,
+            interceptors=tracing.temporal_interceptors(),
         )
         sessions = async_sessionmaker(engine, expire_on_commit=False)
         store = object_store_from_settings(settings)
@@ -83,11 +87,13 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
             log.info("worker stopping")
     finally:
         await engine.dispose()
+        tracing.shutdown_tracing()
 
 
 def main() -> None:
     settings = load_settings()
     configure_logging(settings.log_level, "worker-workflows")
+    tracing.configure_tracing(settings, "worker-workflows")
     stop = asyncio.Event()
 
     async def run() -> None:

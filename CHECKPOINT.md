@@ -14,7 +14,7 @@
 > 4. Optional: in VS Code, set the default terminal to PowerShell (the venv auto-activation is already switched off).
 > 5. **The demo video:** the M1-only video is dropped (if D5 = yes); the competition demo video (≤ 2 min, webcam overlay) is recorded 22–28 Dec.
 > 7. **OpenAI credit:** the key works but the account has $0 (`insufficient_quota`, 18 Nov). Add $5–10 at platform.openai.com → Settings → Billing before the 2.1b OpenAI record run. Anthropic key + credit ✅ (tested 18 Nov).
-> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b (+ part 5 erp-writer), 2.3c, 2.4a, 2.4b. None taken yet.
+> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b (+ part 5 erp-writer), 2.3c, 2.4a, 2.4b, 2.5. None taken yet.
 
 ## Now
 
@@ -22,11 +22,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | **2.4c ✅ merged 22 Nov (PR #35)**: a bank file is loaded only if its IBAN is one of the tenant's registered accounts (`tenant_bank_accounts`, migration 0009, fail closed, one task per refused file, IBAN masked). **2.4b ✅ merged 22 Nov (PR #34).** **2.4d ✅** (PR #36): payment kind in the extractor (wrong answers 12 → 0), the bank accounts API + screen. Next: 2.5. 300 synthetic hard lines, hand-written isotonic + Clopper–Pearson, Haiku vs Sonnet recorded for **$1.07** (cap $10). Verdict: **review-only** for both models (best lower bound 0.928 < 0.99; synthetic evidence refused by the gate). Report: `evals/reports/2.4b_calibration.md` |
-| **Last finished step** | 2.4c: unit 669 · integration 177 in CI (5 new) · lint/types clean; docs (BLUEPRINT, BUILD_LOG #030, INTERVIEW_PREP, proof tracker, lesson `BANK_FILE.md`). Admin screen for accounts deferred to 3.7b. Before that, 2.4b (PR #34) and the 2.4b learning set in `docs/learn/eval/` |
-| **Next step** | **0. RAM check.** **1.** M2 continues (Claude merges each PR after green CI): 2.5 OpenTelemetry + Langfuse, 2.6 eval harness + CI gate, 2.7 OIDC SSO, 2.8 Demo 2. **After M2, before M3: the learning pass** (memory `project-learning-pass-after-m2`). Done in 2.4d: the refund trap (payment_kind, BUILD_LOG #031); Haiku vs Sonnet for `reason` is decided on real labelled lines (8.4), not on this synthetic set. Planned later: **3.7b** tenant settings tab (limits, dual approval; the bank accounts screen already exists since 2.4d). **Later:** OpenAI recording once credit is added |
-| **Waiting on** | The user: the 📌 PINNED list above. **Learning (21–22 Nov):** the 2.4b concepts were taught topic by topic and saved in `docs/learn/eval/` (README = read order) |
-| **Last updated** | 21 Nov 2026 (2.4b). **Environment:** nothing running (Docker stopped, 0 containers); no cloud resources; Temporal's dev volume keeps the demo tenant's schedules (they fire only while Temporal + `make worker` run; run `make schedules` after `make demo`); auto-compact is OFF (the user checks `/context` and winds up by hand) |
+| **Current phase** | **2.5 Tracing ✅** (PR #37: OTel + Jaeger + Langfuse Cloud EU, plus the 2.5c fixes found by the live proof; squash-merged after green CI). Merged this session series: 2.4b (#34), 2.4c (#35), 2.4d (#36), 2.5 (#37) |
+| **Last finished step** | 2.5 complete (23 Nov): CI mypy fix; Python patch pinned (3.13.18, laptop + CI check); live proof in Jaeger + Langfuse (7 screenshots, `docs/proofs/2.5/`); 2.5c fixes (DB spans in all 4 processes, log ids = OTel ids, input_tokens incl. cache, Anthropic SDK tracing off, our cost to Langfuse, httpx instrumentor removed) re-proven: 85 spans, Langfuse cost = ours. Docs: BLUEPRINT §18.2–18.3 as built, ADR-024, BUILD_LOG #032, lesson `docs/learn/tracing/`, exam 2.5, INTERVIEW_PREP, proof tracker, TOOLS, STRUCTURE, progress. Live LLM spend $0.016 |
+| **Next step** | **0. RAM check** (a restart first is worth it: 7 days uptime, 16 GB committed). **1. Phase 2.6: eval harness + CI gate** (read BUILD_GUIDE 2.6 + BLUEPRINT evals; show limits/thresholds with references and get the user's OK before building). Then 2.7 OIDC SSO, 2.8 Demo 2; then the learning pass before M3 (teach everything built, then production at high scale) |
+| **Waiting on** | The user: the 📌 PINNED list (OpenAI credit, Docker Desktop update, contract/IP check, exams incl. the new 2.5) |
+| **Last updated** | 23 Nov 2026, end of 2.5. **Environment:** nothing running (0 containers, no app processes); no cloud resources |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -53,7 +53,7 @@
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
-| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ⬜ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
+| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
@@ -77,6 +77,8 @@ Note: run heavy commands one at a time; for DB-only phases start just Postgres:
 Note: lessons still call the demo tenant "Zayan" (rejected name; the data says Rimalcrest). Rename in the lessons before anything is published.
 
 ## Open threads (things half-done or promised)
+- **Stale Temporal schedules after `make demo`** (found in the 2.5 live proof): an `ErpSync` schedule still points to a connection the re-seed deleted and fails every run. Fix with the 3.x schedules work (prune schedules whose connection is gone, or reset them in `make demo`).
+- **Redis has no spans yet** (2.5); add with the M4 observability stack.
 - **Create AI Agents Championship (Dubai)**: **user already registered**; entering Cashflow Copilot in **Best Business AI Agent**; M3 = the competition prototype. Waiting on the user for the official guidelines (deadline, deck/video rules). Check IP terms + employment contract first. Notes: docs/competition/
 - The user reads lessons 06–12 in parallel with building (optional; can be folded into each phase).
 - Before the employer GPU server is used (phase 8.2a): get a written "yes" from the employer.

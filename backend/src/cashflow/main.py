@@ -30,6 +30,7 @@ from cashflow.auth.login_limits import LoginLimiter
 from cashflow.auth.service import AuthService
 from cashflow.auth.tokens import TokenIssuer
 from cashflow.config import AppEnv, Settings, load_settings
+from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.ratelimit import RateLimiter, Rules
 
@@ -54,6 +55,7 @@ def create_app(
     """Build the API. Tests pass `settings` and fake `readiness_checks`."""
     settings = settings or load_settings()
     configure_logging(settings.log_level, settings.service_name)
+    tracing.configure_tracing(settings, "api")  # off unless OTEL_EXPORTER_OTLP_ENDPOINT is set
     # Loaded now, not at the first login: missing or wrong keys stop the process at start.
     token_issuer = TokenIssuer(
         load_signing_key(settings.jwt_private_key_path, settings.jwt_public_key_path),
@@ -73,6 +75,7 @@ def create_app(
         redis = Redis.from_url(
             settings.redis_url.get_secret_value(), socket_connect_timeout=2, socket_timeout=2
         )
+        tracing.instrument_engine(engine)
         app.state.engine, app.state.redis = engine, redis
         # Every tenant query goes through cashflow.tenancy.context.tenant_transaction(...).
         app.state.sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
@@ -101,6 +104,7 @@ def create_app(
         docs_url=None if settings.app_env is AppEnv.PROD else "/docs",
         redoc_url=None,
     )
+    tracing.instrument_app(app)
     app.state.settings = settings
     app.state.token_issuer = token_issuer
     app.state.rate_rules = Rules.from_settings(settings)

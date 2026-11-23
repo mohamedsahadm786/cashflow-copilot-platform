@@ -41,7 +41,7 @@ class Signaller:
             await self._signal(workflow_id, str(event.event_id))
 
     async def _signal(self, workflow_id: str, event_id: str) -> None:
-        handle = self._client.get_workflow_handle_for(CashApplication.run, workflow_id)
+        handle = self._client.get_workflow_handle(workflow_id)
         try:
             await handle.signal(
                 CashApplication.line_changed, LineChanged(event_id), rpc_timeout=SIGNAL_TIMEOUT

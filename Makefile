@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -164,6 +164,12 @@ up: env
 
 up-lite: env  ## Only Postgres + Redis + RustFS: enough for the app and the demo (lighter on 8 GB)
 	$(COMPOSE) up -d --wait postgres redis s3
+
+obs-up: env  ## Jaeger trace viewer (2.5): http://localhost:16686, OTLP on :4318 (~150 MB)
+	$(COMPOSE) --profile obs up -d jaeger
+
+obs-down:  ## Stop the trace viewer (traces are in memory: they are gone)
+	$(COMPOSE) --profile obs rm -sf jaeger
 
 down:
 	$(COMPOSE) down

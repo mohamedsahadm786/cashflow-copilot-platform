@@ -36,6 +36,8 @@ from decimal import Decimal
 from functools import partial
 from typing import Any, Protocol
 
+from opentelemetry import trace
+from opentelemetry.trace import SpanKind
 from pydantic import ValidationError
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -61,8 +63,10 @@ from cashflow.llm.types import (
     Usage,
 )
 from cashflow.llm.usage import TenantPolicySource, UsageRecord, UsageStore
+from cashflow.observability import genai, tracing
 
 log = logging.getLogger(__name__)
+_TRACER = trace.get_tracer("cashflow.llm")
 
 # The repair turn. Its version is part of the fixture key: change the words, bump it.
 REPAIR_INSTRUCTION_VERSION = 1
@@ -134,7 +138,7 @@ class _Call:
             status=status,
             quarantined=self.ctx.quarantined,
             workflow_id=self.ctx.workflow_id,
-            trace_id=self.ctx.trace_id,
+            trace_id=self.ctx.trace_id or tracing.current_trace_id(),
         )
 
 
@@ -173,6 +177,30 @@ class LlmGateway:
         return [self._providers[name] for name in names if name in self._providers]
 
     async def complete[T: AiSchema](
+        self,
+        *,
+        task: LlmTask,
+        tenant_id: uuid.UUID,
+        prompt: PromptRef,
+        variables: dict[str, Any],
+        schema: type[T],
+        ctx: CallContext,
+    ) -> GatewayResult[T]:
+        """One span per call (2.5): `chat {model}` with the GenAI attributes, set in
+        `_finish` from the same facts as the `llm_usage` row. An exception ends it as an error."""
+        with _TRACER.start_as_current_span(
+            genai.CHAT, kind=SpanKind.CLIENT, attributes={genai.OPERATION: genai.CHAT}
+        ):
+            return await self._complete(
+                task=task,
+                tenant_id=tenant_id,
+                prompt=prompt,
+                variables=variables,
+                schema=schema,
+                ctx=ctx,
+            )
+
+    async def _complete[T: AiSchema](
         self,
         *,
         task: LlmTask,
@@ -345,6 +373,7 @@ class LlmGateway:
 
     async def _finish(self, call: _Call, status: LlmCallStatus) -> None:
         record = call.record(status)
+        genai.record_llm_call(trace.get_current_span(), record)
         log.info(
             "llm call",
             extra={

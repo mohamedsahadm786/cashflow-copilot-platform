@@ -31,6 +31,11 @@ jobs:
       - name: Install (exactly what uv.lock says)
         run: make install
 
+      # Same Python patch as the laptop (backend/.python-version); 2.5 found a mypy
+      # result that differed between 3.13.18 (CI) and 3.13.7 (laptop).
+      - name: Python is the pinned patch
+        run: test "$(cd backend && uv run python -c 'import platform; print(platform.python_version())')" = "$(cat backend/.python-version)"
+
       - name: Lint
         run: make lint
 

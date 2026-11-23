@@ -36,6 +36,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cashflow.db.enums import DeliveryStatus
 from cashflow.db.models.ledger import EventDelivery, Inbox
+from cashflow.events.outbox import TRACE_KEY
+from cashflow.observability import tracing
 from cashflow.tenancy.context import tenant_transaction
 
 log = logging.getLogger(__name__)
@@ -120,20 +122,29 @@ def _this(consumer: str, event_id: uuid.UUID) -> Any:
 async def _handle(
     sessionmaker: async_sessionmaker[AsyncSession], handler: Handler, event: Event
 ) -> None:
-    async with tenant_transaction(sessionmaker, event.tenant_id) as s:
-        fresh = await s.scalar(
-            insert(Inbox)
-            .values(tenant_id=event.tenant_id, consumer=handler.name, event_id=event.event_id)
-            .on_conflict_do_nothing()
-            .returning(Inbox.event_id)
-        )
-        if fresh is not None:  # None: already handled once (a redelivery): skip the work
-            await handler.handle(s, event)
-        await s.execute(
-            update(EventDelivery)
-            .where(_this(handler.name, event.event_id))
-            .values(status=DeliveryStatus.DONE, done_at=func.now(), last_error=None)
-        )
+    carrier = event.payload.get(TRACE_KEY)
+    attributes = {
+        "cashflow.tenant_id": str(event.tenant_id),
+        "cashflow.event_id": str(event.event_id),
+        "cashflow.consumer": handler.name,
+        "messaging.operation.type": "process",
+    }
+    # The consumer's span joins the trace the event was written in (2.5).
+    with tracing.continued(f"consume {event.event_type}", carrier, attributes):
+        async with tenant_transaction(sessionmaker, event.tenant_id) as s:
+            fresh = await s.scalar(
+                insert(Inbox)
+                .values(tenant_id=event.tenant_id, consumer=handler.name, event_id=event.event_id)
+                .on_conflict_do_nothing()
+                .returning(Inbox.event_id)
+            )
+            if fresh is not None:  # None: already handled once (a redelivery): skip the work
+                await handler.handle(s, event)
+            await s.execute(
+                update(EventDelivery)
+                .where(_this(handler.name, event.event_id))
+                .values(status=DeliveryStatus.DONE, done_at=func.now(), last_error=None)
+            )
 
 
 async def _failed(

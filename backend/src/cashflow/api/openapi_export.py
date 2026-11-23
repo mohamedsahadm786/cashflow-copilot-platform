@@ -38,6 +38,8 @@ def build() -> dict[str, Any]:
                 "local_master_key": base64.b64encode(bytes(32)).decode(),
                 "jwt_private_key_path": str(Path(keys) / "jwt.pem"),
                 "jwt_public_key_path": str(Path(keys) / "jwt.pub"),
+                # The laptop .env may point at a collector: an export never traces (2.5).
+                "otel_exporter_otlp_endpoint": None,
             }
         )
         return create_app(settings).openapi()

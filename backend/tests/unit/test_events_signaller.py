@@ -31,7 +31,7 @@ class FakeClient:
     def __init__(self, error: RPCError | None = None) -> None:
         self.error, self.sent = error, cast(list[tuple[str, str, str]], [])
 
-    def get_workflow_handle_for(self, run: Any, workflow_id: str) -> FakeHandle:
+    def get_workflow_handle(self, workflow_id: str) -> FakeHandle:
         return FakeHandle(self, workflow_id)
 
 

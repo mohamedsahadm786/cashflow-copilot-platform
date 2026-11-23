@@ -1322,3 +1322,48 @@ integration      CI: the bank accounts API (register with spaces, again → 200,
 ```
 
 **Interview line:** "Error analysis showed every wrong AI answer was a refund whose amount matched an invoice, because the quarantined extractor had no field to say 'refund'. A fixed-choice payment-kind field fixed it without weakening the quarantine: wrong answers on 300 hard lines went from 12 to 0, and an ablation proved the extractor earns its call."
+
+## #032 · Phase 2.5 · Tracing: OpenTelemetry + Jaeger + Langfuse Cloud · 22–23 Nov 2026
+
+**What happened (so far):** the user chose option A: Jaeger locally for every span, **Langfuse Cloud (EU, free tier)** for LLM spans, because a self-hosted Langfuse needs ~16 GB (web 4 GiB + worker 4 GiB + ClickHouse 8 GiB minimums) and the laptop has 8. Built `observability/tracing.py`, `observability/genai.py`, the gateway span, Temporal interceptors on every client, the outbox `_trace` hop, Jaeger in Compose `obs`, 13 unit tests. PR #37 open.
+
+**Decisions → why:**
+1. **Off unless an endpoint is set**: tests, CI and processes without a collector pay nothing.
+2. **Never the prompt or the answer on a span**: they hold tenant data and a trace backend is outside the residency tier; spans carry model, tokens, cost, status, prompt version.
+3. **Langfuse only gets global-tier LLM spans** (`LangfuseFilter`): a UAE tenant's calls never leave their tier, not even as metadata. UAE tiers get a self-hosted Langfuse in the cloud phase.
+4. **The GenAI attribute names live in one module** (`genai.py`): the conventions are still *Development* upstream.
+5. **The trace crosses the outbox in the payload (`_trace`)**, not a new column: no migration, and the SECURITY DEFINER claim function already returns the payload. With Kafka (later) it becomes a message header.
+
+**Problems → cause → fix:**
+1. **A tracing test failed only in the full run.** Cause: the OpenAPI export builds the app with `Settings.model_validate`, which still reads the laptop `.env`, whose OTLP endpoint switched tracing on mid-suite. Fix: the export and `tests/conftest.py` force `otel_exporter_otlp_endpoint=None`.
+2. **The laptop `.env` pointed at port 4317 (OTLP/gRPC)**; we export OTLP/HTTP on 4318. Changed that one non-secret line.
+3. **CI's mypy rejected `get_workflow_handle_for(CashApplication.run, id)` in 3 files; the laptop passed** (same mypy 2.4.1, temporalio 1.35.0 and lock; no stale cache: a cache-less local run passed too). Only difference: Linux CPython 3.13.18 in CI vs Windows 3.13.7. Cause: the method's overloads cover only `run` methods with 0 or 1 argument and `CashApplication.run` has 2, so CI's error is the correct one. Fix (`7bbb144`): `get_workflow_handle(id)` (+ `result_type=` where the test reads `result()`, or the dataclass comes back as a dict); the signaller test's fake renamed. CI green. Lesson: **CI is the type-check of record**; a green laptop is not proof. Follow-up (the user's ask): the laptop and CI now run the same patch, `backend/.python-version` = 3.13.18 (released 25 Oct), and a CI step fails if the interpreter differs from the pin. Checked too: every signal/query still goes through `CashApplication.line_changed` / `.status`, never a string, so a rename still breaks mypy and the tests.
+
+**Docs written before the proof (23 Nov):** ADR-024 (Jaeger on the laptop, Langfuse Cloud EU for global-tier LLM spans, self-hosted for UAE tiers; it also amends ADR-020's "Jaeger dropped"), TOOLS pins, STRUCTURE, lesson `docs/learn/tracing/README.md`, exam 2.5.
+
+**Proof** (23 Nov 2026, laptop, `LLM_MODE=live`, `WORKFLOWS_BACKEND=temporal`; a one-line MT940 `INV PAYMENT INV-2026-005l` AED 387,000 uploaded as Priya):
+```
+Jaeger      trace b4f4206c… · 7.2 s · 19 spans · 3 services · depth 7
+            POST /api/v1/bank-statements → StartWorkflow/RunWorkflow BankStatementIngest → RunActivity match_statement
+            → StartChildWorkflow/RunWorkflow CashApplication → RunActivity ai_suggest (worker-agents, 4.9 s)
+            → chat claude-haiku-5-5 (2.5 s, bank_reference@v2, quarantined) → chat claude-sonnet-5-5 (2.3 s, match_ambiguous@v2)
+            17 attributes per chat span, no prompt/answer text
+Langfuse    exactly 2 GENERATION observations under the same trace id, Input/Output empty, environment dev
+llm_usage   both rows trace_id = b4f4206c…
+cost        $0.000430 + $0.005795 = $0.0062 (Langfuse shows $0.002: finding 8)
+screenshots docs/proofs/2.5/01_jaeger_trace.png … 05_langfuse_generation_cost.png
+```
+**Found by the live run (unit tests passed on all of them):** see CHECKPOINT "2.5c fixes": no DB spans (SQLAlchemy 2.1.8 outside the instrumentor's range), a dead httpx instrumentor (`httpx2`), log trace ids ≠ OTel trace ids, cached tokens left out of `input_tokens`, the Anthropic SDK's own spans, Jaeger double-counting GenAI calls, a stale ErpSync schedule, Langfuse's cost 3× too low. Lesson: **a tracing setup is only proven by looking at a real trace**; every one of these passed the unit tests.
+
+**2.5c fixes (23 Nov, `8d2b75d`, `b1a9382`) and the re-proof:** all fixed except the stale ErpSync schedule (a 3.x schedules item). Two more found while fixing: worker-agents and events never instrumented their engine or flushed on stop; and FastAPI 0.162 has built-in telemetry (it steps aside when the classic instrumentor is present, so one server span in production; in tests its span made the 500 body and the log disagree, which led to the middleware taking OTel's id).
+```
+re-proof    trace aecc7b77… · 85 spans · 3 services · 68 SQL spans · GenAI calls 2
+            logs: api + agents lines carry the same trace id as Jaeger
+            chat spans: input_tokens 2,405 (74 + 2,331 cached) · cost_details {"total": 0.000252} / {"total": 0.001837}
+Langfuse    Sonnet call $0.002 = ours $0.001837; trace $0.002 = ours $0.0021; Input/Output still empty
+unit        691 passed (4 new: Langfuse cost/usage, SQLAlchemy 2.1 spans, log ids = OTel ids, SDK tracing off)
+cost        live LLM calls today $0.0062 + $0.0075 + $0.0021 = $0.016
+screenshots docs/proofs/2.5/06_jaeger_after_fixes_db_spans.png, 07_langfuse_cost_matches_ours.png
+```
+
+**Interview line:** "I added OpenTelemetry across the API, two Temporal workers and the event bus, with the trace carried through Temporal headers and the outbox payload, and one GenAI span per LLM call that never carries the prompt. LLM spans go to Langfuse only for global-tier tenants, filtered in code. Then I opened the first real trace and found eight problems the unit tests had passed: no database spans because the instrumentor silently refused our SQLAlchemy version, log ids that didn't match the trace, every LLM call counted twice because the provider SDK now traces itself, and Langfuse under-reporting cost by 3x. All fixed and re-proven the same day."

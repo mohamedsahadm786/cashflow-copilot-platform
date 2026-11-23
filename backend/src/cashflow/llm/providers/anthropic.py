@@ -33,7 +33,13 @@ class AnthropicProvider:
     ) -> None:
         # `http_client` is for tests (a MockTransport); production uses the SDK's default.
         self._client = anthropic.AsyncAnthropic(
-            api_key=api_key, max_retries=max_retries, http_client=http_client
+            api_key=api_key,
+            max_retries=max_retries,
+            http_client=http_client,
+            # The gateway's `chat {model}` span is the one GenAI span per call (it carries the
+            # tenant, tier and cost). The SDK's own span would count every call twice, and its
+            # "content" mode would put prompts on spans (ADR-024).
+            open_telemetry=False,
         )
 
     async def aclose(self) -> None:

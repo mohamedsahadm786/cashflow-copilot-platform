@@ -21,5 +21,6 @@
 | [2.3c](2.3c_SCHEDULES.md) | Schedules (skip, catch-up, jitter, reconcile), the bank poll, the heartbeating ERP sync | `backend/src/cashflow/workflows/intake.py`, `schedules.py` | ⬜ not taken | — |
 | [2.4a](2.4a_AI_MATCH.md) | The AI step: quarantine boundary, candidates, the code check, review-only | `backend/src/cashflow/matching/ai.py`, `service.py` (`ai_match_line`) | ⬜ not taken | — |
 | [2.4b](2.4b_CALIBRATION.md) | Calibration: isotonic (PAV), ECE, AUROC, Clopper–Pearson, the auto-apply gate | `backend/src/cashflow/matching/calibration.py` | ⬜ not taken | — |
+| [2.5](2.5_TRACING.md) | Tracing: setup, the Langfuse tier filter, the LLM span (no text), the outbox hop | `backend/src/cashflow/observability/tracing.py`, `genai.py`, `events/outbox.py`, `bus.py` | ⬜ not taken | — |
 
 Grades: ✅ same decision (or equally right) · ⚠️ works but weaker · ❌ a real bug. Each graded exam adds its ❌ items, with the fix, to the bottom of its exam file.

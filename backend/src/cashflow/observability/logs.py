@@ -13,6 +13,8 @@ import logging
 import sys
 from typing import Any
 
+from opentelemetry import trace
+
 from cashflow.observability import context
 
 _HANDLER_NAME = "cashflow-json"
@@ -25,6 +27,18 @@ _STANDARD_ATTRS = frozenset(vars(logging.makeLogRecord({}))) | {
     "taskName",
     "color_message",
 }
+
+
+def _otel_ids() -> dict[str, str]:
+    """The current OpenTelemetry span's ids, so a log line leads to its trace (2.5).
+    They win over the context's own ids, which are random when tracing is off."""
+    span_context = trace.get_current_span().get_span_context()
+    if not span_context.is_valid:
+        return {}
+    return {
+        "trace_id": format(span_context.trace_id, "032x"),
+        "span_id": format(span_context.span_id, "016x"),
+    }
 
 
 class JsonFormatter(logging.Formatter):
@@ -42,6 +56,7 @@ class JsonFormatter(logging.Formatter):
             "service": self.service,
             "logger": record.name,
             **context.current(),
+            **_otel_ids(),
         }
         for key, value in vars(record).items():
             if key not in _STANDARD_ATTRS and key not in line:

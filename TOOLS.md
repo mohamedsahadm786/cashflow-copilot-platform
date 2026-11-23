@@ -7,7 +7,7 @@
 ## Pinned versions (added as each phase introduces a tool; the lockfile `backend/uv.lock` is the exact truth)
 | Tool | Version | Pinned in phase |
 |---|---|---|
-| Python | 3.13.7 | 0.1 |
+| Python (patch pinned in `backend/.python-version` and checked in CI since 2.5: 3.13.7 vs CI's 3.13.18 gave different mypy results) | 3.13.18 | 0.1 (patch 2.5) |
 | uv | 0.13.7 | 0.1 |
 | make (ezwinports, via winget) | 4.4.1 | 0.1 |
 | ruff | 0.17.4 | 0.1 |
@@ -43,6 +43,11 @@
 | Vitest / jsdom (30.x needs Node ≥ 22.22.2) / Testing Library react · user-event · jest-dom | 5.0.5 / 29.1.1 / 16.3.3 · 14.6.8 · 7.0.1 | 1.9 |
 | ESLint / typescript-eslint / react-hooks plugin / Prettier | 10.14.0 / 8.72.1 / 7.1.1 / 3.9.10 | 1.9 |
 | actions/setup-node | v7.1.0 (`949feb24…`) | 1.9 |
+| OpenTelemetry API / SDK / OTLP-HTTP exporter | 1.45.2 | 2.5 |
+| OpenTelemetry instrumentation (FastAPI, SQLAlchemy, httpx) | 0.66b2 | 2.5 |
+| temporalio `[opentelemetry]` extra (`TracingInterceptor`) | 1.35.0 | 2.5 |
+| Jaeger all-in-one (laptop only, Compose `obs`, ADR-024) | 2.23.0 | 2.5 |
+| Langfuse Cloud, EU region (SaaS, global-tier LLM spans only, ADR-024) | — | 2.5 |
 
 ## Application
 | Tool | Why | ADR | Milestone |
@@ -84,7 +89,7 @@
 | Multilingual embeddings (Qwen3-Embedding-0.6B or BGE-M3, CPU) | Arabic and English retrieval | 009 | M3 |
 | MCP Python SDK | Product MCP server with OAuth | — | M4 |
 | promptfoo, Ragas, pytest eval harness | Red-teaming, retrieval metrics, gated evals | 010 | M2+ |
-| Langfuse | LLM traces, eval scores, cost | 010, 020 | M2 |
+| Langfuse (Cloud EU now for `global`; self-hosted for UAE tiers later) | LLM traces, eval scores, cost | 010, 020, 024 | M2 |
 | PEFT/TRL (GPU only: Colab or cloud) | Bilingual LoRA fine-tune experiment | 019 | M8 |
 
 ## Platform and cloud
@@ -107,7 +112,8 @@
 ## Observability and testing
 | Tool | Why | ADR | Milestone |
 |---|---|---|---|
-| OpenTelemetry SDK + Collector (GenAI semconv) | One instrumentation layer | 020 | M2 |
+| OpenTelemetry SDK + Collector (GenAI semconv) | One instrumentation layer (SDK in 2.5; Collector with Tempo) | 020, 024 | M2 |
+| Jaeger | Laptop trace viewer until Tempo + Grafana | 024 | M2 (removed in M4) |
 | Prometheus, Grafana, Loki, Tempo | Metrics, dashboards, logs, traces | 020 | M4 |
 | k6 or Locust | Load tests (including Kafka vs Postgres-poller crossover) | 006 | M7 |
 
@@ -117,7 +123,7 @@
 - **Celery:** replaced by Temporal.
 - **Strawberry/Apollo GraphQL:** REST + OpenAPI instead.
 - **K3s on one EC2:** replaced by EKS/AKS with Terraform.
-- **Jaeger:** Tempo instead.
+- **Jaeger:** Tempo instead in the cloud; kept as the laptop-only viewer until M4 (ADR-024).
 - **DPO on Llama 3.1 8B:** replaced by the bilingual experiment (ADR-019).
 
 ## Hard rules

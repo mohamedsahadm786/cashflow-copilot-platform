@@ -95,6 +95,18 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------- erp: the customer's Odoo
+  # Phase 2.5: a trace viewer for the laptop (all-in-one, in-memory storage, ~150 MB).
+  # OTLP/HTTP on 4318 (set OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318), UI on 16686.
+  # Profile `obs`: started on purpose (`make obs-up`), never by `make up`.
+  jaeger:
+    profiles: [obs]
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:16686:16686"
+    mem_limit: 256m
+    restart: unless-stopped
+
   odoo-db:
     profiles: [erp]
     # Odoo's own database: in real life the customer's ERP is a separate system, never ours.

@@ -5,7 +5,8 @@ buffer streamed responses (SSE comes in phase 2) and the ContextVars it sets are
 the route code.
 
 - trace_id: taken from an incoming W3C `traceparent` header when it's valid, so one trace
-  can span services; otherwise a new one. OpenTelemetry (phase 6) will own this later.
+  can span services; otherwise a new one. With tracing on (2.5), the OpenTelemetry server span's
+  id wins, so the problem+json body, every log line and the trace in Jaeger share one id.
 - X-Request-ID: accepted from the caller only if it's short and plain (it ends up in logs,
   so arbitrary text would allow log injection); otherwise a new one. Echoed on the response.
 - Unhandled exceptions: logged with the stack trace, answered with a bare problem+json 500.
@@ -22,7 +23,7 @@ import uuid
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from cashflow.api.problems import problem_response
-from cashflow.observability import context
+from cashflow.observability import context, tracing
 
 log = logging.getLogger("cashflow.access")
 
@@ -54,7 +55,11 @@ class RequestContextMiddleware:
             await self.app(scope, receive, send)
             return
 
-        trace_id = trace_id_from(_header(scope, b"traceparent")) or context.new_trace_id()
+        trace_id = (
+            tracing.current_trace_id()  # the OTel server span's, when tracing is on (2.5)
+            or trace_id_from(_header(scope, b"traceparent"))
+            or context.new_trace_id()
+        )
         incoming = _header(scope, b"x-request-id")
         request_id = incoming if incoming and _SAFE_REQUEST_ID.match(incoming) else uuid.uuid4().hex
         status = 500
