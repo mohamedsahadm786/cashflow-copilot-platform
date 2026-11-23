@@ -22,12 +22,12 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
+| **Current milestone** | M2: AI foundations, **done** (tag `m2-done` on `fdeebcf`, 24 Nov 2026; the tag notes the pending live SSO login). **M1 ✅** (tag `m1-done`). Next: the learning pass, then **M3** |
 | **Current phase** | **2.8 Demo 2 ✅** (rehearsed live 24 Nov; PR to merge). **M2 code complete**; ⏳ only the live SSO login is pending (pinned item 8). Before it: 2.7 SSO (#41, #42) |
 | **Last finished step** | 2.8 (24 Nov): `docs/demo/statement_2026-11-12_ai.mt940` + `DEMO_M2.md`, rehearsed live (3 runs, $0.020; screenshots `docs/proofs/2.8/01–07`); fix found in the rehearsal: the AI's no-match reason on the line's task (`details.ai_reason`, API `TaskOut.ai_reason`, red warning on screen). Docs: BLUEPRINT §8.3 note, BUILD_LOG #035, proof tracker, judge Q&A, video-script pointer, BUILD_GUIDE |
-| **Next step** | **0. RAM check.** **1. The `m2-done` tag** (ask the user: tag now with the note "live SSO pending", or after the live SSO login). **2. The learning pass before M3** (the user's plan: teach everything built in M1–M2, one topic at a time the HOW_TO_TEACH_ME way, then how it runs in production at high scale). Then M3 (3.1 mailbox). **When the user has the new Azure account:** the live Entra login (pinned item 8) |
+| **Next step** | **0. RAM check.** **1. The learning pass before M3** (the user's plan): start with a map of every M1–M2 topic so the user picks the order; then teach one topic at a time the HOW_TO_TEACH_ME way (real values from our project, the cast table, numbered INPUT → OPERATION → OUTPUT steps, the stored row, a what-if table, a one-line mind map), then how it runs in production at high scale; save each in `docs/learn/`. Then M3 (3.1 mailbox). **When the user has the new Azure account:** the live Entra login (pinned item 8) |
 | **Waiting on** | The user: the 📌 PINNED list (OpenAI credit, Docker Desktop update, contract/IP check, exams incl. the new 2.5, 2.6 and 2.7; the pending live SSO proof) |
-| **Last updated** | 24 Nov 2026, end of 2.8. **Environment:** nothing running; no cloud resources |
+| **Last updated** | 24 Nov 2026: tag `m2-done` pushed. **Environment:** nothing running; no cloud resources |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
