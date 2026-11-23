@@ -983,6 +983,14 @@ OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic c
 
 ---
 
+### 18.5 Evals and the regression gate (as built in 2.6, ADR-010)
+- **One result per suite** (`cashflow/evals/report.py`): `cases` (corpus / synthetic / production counted apart), `llm` (calls, the **live-equivalent cost** from the recorded tokens and `llm/models.toml`, tokens, latency p50/p95 from recordings, prompts, models), `details` (the suite's numbers + `outcome_by_line`). Baselines `evals/baselines/<suite>.json`. Suites: `cash` (39 corpus lines), `cash_ai` (10), `cash_calibration` (300 synthetic, 3 runs).
+- **Rules** (`evals/gates.toml`, globs over the flattened result, first match wins): `zero` (wrong auto-apply candidates, wrong AI answers), `no_drop` (precision, recall, found, the 95% lower bound, AUROC), `no_rise` (missed, ECE, the ablation's wrong answers), `equal` (set sizes, prompt version, `auto_apply_from`), `max_rise_pct` 10 (cost per case). **No tolerance on quality: replays are deterministic.** Latency is reported, not gated, in replay. A rule matching nothing fails; a gated metric that disappears fails; a suite that crashes fails with its reason. Reviewed exceptions: `evals/waivers.toml` (each with a reason).
+- **CI** (`.github/workflows/evals.yml`): PRs touching `llm/`, `matching/`, `evals/`, fixtures, corpus, the lockfile; replay only ($0, no key); compares with the **base branch's** baselines (`make eval-gate BASE=origin/main`); also fails when the results changed but the PR didn't update the baseline (`make eval w=1`, the ratchet). Report = job summary.
+- **Released prompts are immutable** (`llm/prompt_lock.py`, `llm/prompts/LOCK.json`, SHA-256 per file, LF-normalised): recordings are keyed by name@version, so an in-place edit would replay old answers and pass the gate. A unit test fails on an edit; a change is a new version.
+- **Recordings store `latency_ms`** from 2.6 on; replay reports it (0 = not recorded, shown as such, never invented).
+- **New golden sets** are JSON Lines (`cashflow/evals/golden.py`): `id`, `input`, `expected`, `tags`, `source`, `added_in`, `note`; validated by the unit tests.
+
 ## 19. Security checklist (each line has a test or a phase that proves it)
 
 - [x] RLS on every tenant table; app role without BYPASSRLS; "no tenant → 0 rows" test (1.3)

@@ -70,7 +70,7 @@ Without CI, that bug would have landed on `main`.
 1. The LLM answers were recorded **once**, on the laptop, with the API key ($1.07) → saved as fixture files in the repo.
 2. On every PR, the unit-test job runs `test_the_recorded_calibration_replays_and_matches_its_baseline`.
 3. CI has **no API key** → the gateway runs in **replay** mode → it reads the fixtures instead of calling Claude → **$0**.
-4. It recomputes everything (outcomes, ECE, AUROC, bounds) and compares with `evals/baselines/cash_calibration.json`.
+4. It recomputes everything (outcomes, ECE, AUROC, bounds) and compares with `evals/baselines/cash_calibration.json` → `details` (since 2.6 the file also holds `cases` and the cost; and the separate **eval gate** job, `evals.yml`, compares with main's baseline: `GATE.md`).
 5. A change to the prompt, the candidates or the checks that alters any answer → **CI goes red** → re-record on purpose.
 
 ## What CI has done so far, phase by phase
@@ -83,6 +83,7 @@ Without CI, that bug would have landed on `main`.
 | 1.8 | The rules eval: a test fails if precision or recall gets worse |
 | 1.9 | The frontend job + "the API types match the OpenAPI file" |
 | 2.1b | Recorded LLM answers replayed without a key; the secret scan (fixture keys allowed) |
+| 2.6 | The eval gate job (`evals.yml`): every suite vs main's baselines, cost per case, the cases that changed; released prompts hash-locked (`GATE.md`) |
 | 2.3 | Temporal workflows, the event bus, schedules, the ERP writer |
 | 2.4a | The 10-line AI eval replayed against its baseline |
 | 2.4b | The 300-line calibration replayed; the calibration maps must never open the gate |

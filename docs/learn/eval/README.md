@@ -14,5 +14,6 @@ Files 1–7 use the **v1** recording (21 Nov); `V2_RESULTS.md` has the v2 result
 | 7 | [CI.md](CI.md) | What CI checks, "replayed free in CI", and how each phase reaches `main` |
 | 8 | [V2_RESULTS.md](V2_RESULTS.md) | Phase 2.4d: Haiku reports the kind of money; wrong answers 12 → 0; the extractor measured |
 | 9 | [INTERVIEW_ANSWER.md](INTERVIEW_ANSWER.md) | The interview answer, sentence by sentence, with follow-ups |
+| 10 | [GATE.md](GATE.md) | Phase 2.6: the eval gate, traced through proof PR #39; the prompt lock |
 
 Related: Doubt 49 in `../DOUBTS.md` (the first, shorter explanation), exam `../exams/2.4b_CALIBRATION.md`, report `evals/reports/2.4b_calibration.md`, BUILD_LOG #029.

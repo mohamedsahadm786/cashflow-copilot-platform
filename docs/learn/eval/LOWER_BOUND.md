@@ -88,7 +88,7 @@ The general rule (what `lower_bound_95()` computes): the lowest p for which "k o
 ## What's stored
 | Where | Value |
 |---|---|
-| `evals/baselines/cash_calibration.json` → `models.haiku.at_threshold["0.80"]` | `auto_applied 40, correct 40, precision 1.0, precision_lower_95 0.928` |
+| `evals/baselines/cash_calibration.json` → `details.models.haiku.at_threshold["0.80"]` (v1 numbers; the file now holds v2) | `auto_applied 40, correct 40, precision 1.0, precision_lower_95 0.928` |
 | `models.sonnet.at_threshold["0.85"]` | `33, 32, 0.9697, 0.8636` |
 | `right_in_a_row_needed` | 299 |
 | `backend/src/cashflow/matching/calibrations/*.json` → `auto_apply_from` | `null` |

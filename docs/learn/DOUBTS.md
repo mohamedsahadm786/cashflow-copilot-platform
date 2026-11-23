@@ -1862,7 +1862,7 @@ Our rule (BLUEPRINT 8.4): auto-apply only when the **proven** precision is ≥ 0
 | The system under test | the real gateway + both prompts + the code check |
 | Marks | found / wrong / honest none / missed |
 | Metrics | ECE, AUROC, precision + lower bound, recall |
-| Regression guard | CI replays the fixtures and must get exactly `evals\baselines\cash_calibration.json` |
+| Regression guard | CI replays the fixtures and must get exactly `evals\baselines\cash_calibration.json` → `details`; since 2.6 the eval gate also compares with main's baseline (`eval/GATE.md`) |
 
 #### 3.10 "What is the result?"
 1. **Both models stay review-only:** the AI suggests, a person approves. Nothing changes for users.

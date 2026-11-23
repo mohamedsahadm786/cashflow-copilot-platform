@@ -22,11 +22,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | **2.5 Tracing ✅** (PR #37: OTel + Jaeger + Langfuse Cloud EU, plus the 2.5c fixes found by the live proof; squash-merged after green CI). Merged this session series: 2.4b (#34), 2.4c (#35), 2.4d (#36), 2.5 (#37) |
-| **Last finished step** | 2.5 complete (23 Nov): CI mypy fix; Python patch pinned (3.13.18, laptop + CI check); live proof in Jaeger + Langfuse (7 screenshots, `docs/proofs/2.5/`); 2.5c fixes (DB spans in all 4 processes, log ids = OTel ids, input_tokens incl. cache, Anthropic SDK tracing off, our cost to Langfuse, httpx instrumentor removed) re-proven: 85 spans, Langfuse cost = ours. Docs: BLUEPRINT §18.2–18.3 as built, ADR-024, BUILD_LOG #032, lesson `docs/learn/tracing/`, exam 2.5, INTERVIEW_PREP, proof tracker, TOOLS, STRUCTURE, progress. Live LLM spend $0.016 |
-| **Next step** | **0. RAM check** (a restart first is worth it: 7 days uptime, 16 GB committed). **1. Phase 2.6: eval harness + CI gate** (read BUILD_GUIDE 2.6 + BLUEPRINT evals; show limits/thresholds with references and get the user's OK before building). Then 2.7 OIDC SSO, 2.8 Demo 2; then the learning pass before M3 (teach everything built, then production at high scale) |
-| **Waiting on** | The user: the 📌 PINNED list (OpenAI credit, Docker Desktop update, contract/IP check, exams incl. the new 2.5) |
-| **Last updated** | 23 Nov 2026, end of 2.5. **Environment:** nothing running (0 containers, no app processes); no cloud resources |
+| **Current phase** | **2.6 Eval harness + CI gate ✅** (PR #38 merged; proof PR #39 failed the gate and was closed unmerged; docs PR follows). Before it: 2.5 tracing (#37) |
+| **Last finished step** | 2.6 (23 Nov): `cashflow/evals/` + `evals/gate.py` + `gates.toml` + `waivers.toml`, `make eval` / `eval-gate`, `.github/workflows/evals.yml` (vs the base branch's baselines), baselines migrated (identical numbers), recordings store latency, crashed suites fail with a reason, **released prompts hash-locked** (`llm/prompts/LOCK.json`, found while proving the gate). Proof screenshots `docs/proofs/2.6/01–03`. Docs: BLUEPRINT §18.5, ADR-010 note, BUILD_LOG #033, lesson `docs/learn/eval/GATE.md`, exam 2.6, INTERVIEW_PREP, proof tracker, STRUCTURE, BUILD_GUIDE. Cost $0 |
+| **Next step** | **0. RAM check.** **1. Phase 2.7: OIDC SSO** (Entra ID + Google with PKCE, BLUEPRINT §12.2): read BUILD_GUIDE 2.7 + BLUEPRINT §12; show the security numbers (token lifetimes, PKCE, state/nonce, clock skew, JWKS caching) with references and get the user's OK before building; a test directory for the proof. Then 2.8 Demo 2; then the learning pass before M3 |
+| **Waiting on** | The user: the 📌 PINNED list (OpenAI credit, Docker Desktop update, contract/IP check, exams incl. the new 2.5 and 2.6) |
+| **Last updated** | 23 Nov 2026, end of 2.6. **Environment:** nothing running; no cloud resources |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -53,7 +53,7 @@
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
-| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ⬜ · 2.7 ⬜ · 2.8 ⬜ |
+| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ⬜ · 2.8 ⬜ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |

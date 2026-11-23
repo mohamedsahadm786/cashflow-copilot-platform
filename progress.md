@@ -188,6 +188,10 @@ Last updated: 10 Nov 2026
 - Docs before the proof: ADR-024 (Jaeger on the laptop + Langfuse Cloud EU for the global tier; amends ADR-020), lesson `docs/learn/tracing/`, exam 2.5.
 - Live proof click by click (Jaeger + Langfuse, 7 screenshots). It found 8 problems the unit tests passed (no DB spans, log ids not the trace ids, double GenAI spans from the Anthropic SDK, Langfuse cost 3x low, ...): fixed as 2.5c and re-proven (85 spans; Langfuse cost = ours). Live LLM spend $0.016.
 
+### Session 23 Nov 2026 (cont.): 2.6 eval harness + CI gate
+- Plan and numbers agreed (0 tolerance on quality in replay, cost +10%, latency reported only, split a/b). Built the harness (`cashflow/evals/`, `evals/gate.py`, `gates.toml`), `make eval`, `evals.yml` comparing with main's baselines; baselines migrated with every number checked identical. PR #38 merged.
+- Proof: PR #39, R1 confidence 0.99 → 0.97, failed 6 checks (recall at 0.98 0.36 → 0); closed unmerged; 3 screenshots. Found while proving: an in-place prompt edit passed (keys are name@version) → released prompts hash-locked. Cost $0.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
