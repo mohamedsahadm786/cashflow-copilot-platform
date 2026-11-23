@@ -14,6 +14,7 @@ import logging
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 
+import httpx2
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
@@ -21,12 +22,13 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
 from cashflow import __version__
-from cashflow.api import approvals, audit, auth, bank_accounts, cash, health
+from cashflow.api import approvals, audit, auth, bank_accounts, cash, health, sso
 from cashflow.api.health import ReadinessCheck
 from cashflow.api.middleware import RequestContextMiddleware
 from cashflow.api.problems import install_problem_handlers
 from cashflow.auth.keys import load_signing_key
 from cashflow.auth.login_limits import LoginLimiter
+from cashflow.auth.oidc import OidcClient
 from cashflow.auth.service import AuthService
 from cashflow.auth.tokens import TokenIssuer
 from cashflow.config import AppEnv, Settings, load_settings
@@ -87,11 +89,14 @@ def create_app(
             rate_limiter=app.state.rate_limiter,
             refresh_rule=app.state.rate_rules.refresh,
         )
+        # SSO (2.7): one HTTP client for discovery, signing keys and the code exchange.
+        app.state.oidc = OidcClient(httpx2.AsyncClient(follow_redirects=False))
         app.state.readiness_checks = readiness_checks or default_readiness_checks(engine, redis)
         log.info("api started", extra={"version": __version__, "env": settings.app_env.value})
         try:
             yield
         finally:
+            await app.state.oidc.aclose()
             await redis.aclose()
             await engine.dispose()
             log.info("api stopped")
@@ -112,6 +117,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(auth.wellknown)
+    app.include_router(sso.router)
     app.include_router(approvals.router)
     app.include_router(audit.router)
     app.include_router(cash.router)

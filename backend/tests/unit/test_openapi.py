@@ -16,8 +16,13 @@ def test_every_api_route_has_a_documented_response() -> None:
         if not path.startswith("/api/v1/"):
             continue
         for method, op in methods.items():
-            ok = op["responses"].get("200") or op["responses"].get("204")
-            assert ok is not None, f"{method.upper()} {path}"
+            responses = op["responses"]
+            # A browser navigation (SSO, 2.7) answers with a documented redirect instead.
+            redirect = [code for code in responses if code.startswith("3")]
+            ok = responses.get("200") or responses.get("204") or redirect
+            assert ok, f"{method.upper()} {path}"
+            for code in redirect:
+                assert responses[code].get("description"), f"{method.upper()} {path} {code}"
             if "200" in op["responses"]:
                 schema = op["responses"]["200"]["content"]["application/json"]["schema"]
                 assert schema, f"{method.upper()} {path} has no response schema"

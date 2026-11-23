@@ -1,4 +1,5 @@
-"""The two pre-tenant auth lookups (docs/BLUEPRINT.md section 4.3, migration 0003)."""
+"""The pre-tenant auth lookups (docs/BLUEPRINT.md section 4.3): password login and refresh
+(migration 0003), SSO (migration 0010)."""
 
 from __future__ import annotations
 
@@ -9,7 +10,8 @@ from dataclasses import dataclass
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from cashflow.db.enums import Role
+from cashflow.auth.sso import SsoConfig
+from cashflow.db.enums import Role, SsoProvider
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,4 +72,57 @@ async def find_refresh_token(
         tenant_id=row.tenant_id,
         family_id=row.family_id,
         state=row.state,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class SsoUser:
+    identity_id: uuid.UUID
+    user_id: uuid.UUID
+    tenant_id: uuid.UUID
+    role: Role
+    is_active: bool
+    locked_at: dt.datetime | None
+
+
+async def find_sso_config(
+    sessionmaker: async_sessionmaker[AsyncSession], tenant_slug: str, provider: SsoProvider
+) -> SsoConfig | None:
+    """The tenant's directory for this provider (phase 2.7); None = no SSO for it."""
+    async with sessionmaker() as session, session.begin():
+        row = (
+            await session.execute(
+                text("SELECT * FROM auth_find_sso_config(:slug, :provider)"),
+                {"slug": tenant_slug, "provider": provider.value},
+            )
+        ).one_or_none()
+    if row is None:
+        return None
+    return SsoConfig(
+        tenant_id=row.tenant_id,
+        provider=provider,
+        issuer=row.issuer,
+        allowed_email_domains=tuple(d.lower() for d in row.allowed_email_domains),
+    )
+
+
+async def find_sso_identity(
+    sessionmaker: async_sessionmaker[AsyncSession], issuer: str, subject: str
+) -> SsoUser | None:
+    async with sessionmaker() as session, session.begin():
+        row = (
+            await session.execute(
+                text("SELECT * FROM auth_find_sso_identity(:issuer, :subject)"),
+                {"issuer": issuer, "subject": subject},
+            )
+        ).one_or_none()
+    if row is None:
+        return None
+    return SsoUser(
+        identity_id=row.identity_id,
+        user_id=row.user_id,
+        tenant_id=row.tenant_id,
+        role=Role(row.role),
+        is_active=row.is_active,
+        locked_at=row.locked_at,
     )

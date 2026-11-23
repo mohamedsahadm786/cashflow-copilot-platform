@@ -1141,6 +1141,15 @@
         "title": "Role",
         "type": "string"
       },
+      "SsoProvider": {
+        "description": "Identity providers for SSO (section 12.2, phase 2.7).",
+        "enum": [
+          "entra",
+          "google"
+        ],
+        "title": "SsoProvider",
+        "type": "string"
+      },
       "TaskOut": {
         "properties": {
           "candidates": {
@@ -1666,6 +1675,140 @@
           }
         },
         "summary": "Refresh"
+      }
+    },
+    "/api/v1/auth/sso/callback": {
+      "get": {
+        "operationId": "sso_callback_api_v1_auth_sso_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "__Secure-sso-flow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "  Secure-Sso-Flow"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "To the web app, signed in; or to /login?sso_error=\u2026"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sso Callback"
+      }
+    },
+    "/api/v1/auth/sso/{provider}/start": {
+      "get": {
+        "operationId": "sso_start_api_v1_auth_sso__provider__start_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SsoProvider"
+            }
+          },
+          {
+            "description": "Company code",
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "description": "Company code",
+              "maxLength": 63,
+              "minLength": 2,
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "To the provider's sign-in page (or back to /login?sso_error=\u2026)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sso Start"
       }
     },
     "/api/v1/bank-accounts": {

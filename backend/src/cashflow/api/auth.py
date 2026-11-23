@@ -75,17 +75,22 @@ def _service(request: Request) -> AuthService:
     return service
 
 
-def _token_response(tokens: IssuedTokens, response: Response) -> TokenResponse:
-    response.headers.update(NO_STORE)
+def set_refresh_cookie(response: Response, refresh_token: str) -> None:
+    """The one place the refresh cookie is set: password login, refresh, SSO (2.7)."""
     response.set_cookie(
         REFRESH_COOKIE,
-        tokens.refresh_token,
+        refresh_token,
         max_age=int(REFRESH_TOKEN_TTL.total_seconds()),
         path=COOKIE_PATH,
         secure=True,
         httponly=True,
         samesite="strict",
     )
+
+
+def _token_response(tokens: IssuedTokens, response: Response) -> TokenResponse:
+    response.headers.update(NO_STORE)
+    set_refresh_cookie(response, tokens.refresh_token)
     return TokenResponse(access_token=tokens.access_token, expires_in=tokens.expires_in)
 
 

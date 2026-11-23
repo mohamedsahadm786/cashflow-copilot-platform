@@ -128,6 +128,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/auth/sso/callback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sso Callback */
+    get: operations["sso_callback_api_v1_auth_sso_callback_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/sso/{provider}/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sso Start */
+    get: operations["sso_start_api_v1_auth_sso__provider__start_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/bank-accounts": {
     parameters: {
       query?: never;
@@ -792,6 +826,12 @@ export interface components {
      * @enum {string}
      */
     Role: "tenant_admin" | "controller" | "analyst" | "viewer";
+    /**
+     * SsoProvider
+     * @description Identity providers for SSO (section 12.2, phase 2.7).
+     * @enum {string}
+     */
+    SsoProvider: "entra" | "google";
     /** TaskOut */
     TaskOut: {
       /** Candidates */
@@ -1090,6 +1130,71 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["TokenResponse"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  sso_callback_api_v1_auth_sso_callback_get: {
+    parameters: {
+      query?: {
+        code?: string | null;
+        state?: string | null;
+        error?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: {
+        "__Secure-sso-flow"?: string | null;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description To the web app, signed in; or to /login?sso_error=… */
+      303: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  sso_start_api_v1_auth_sso__provider__start_get: {
+    parameters: {
+      query: {
+        /** @description Company code */
+        tenant: string;
+      };
+      header?: never;
+      path: {
+        provider: components["schemas"]["SsoProvider"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description To the provider's sign-in page (or back to /login?sso_error=…) */
+      302: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

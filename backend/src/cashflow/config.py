@@ -93,6 +93,11 @@ class Settings(BaseSettings):
     oidc_entra_client_secret: SecretStr | None = None
     oidc_google_client_id: str | None = None
     oidc_google_client_secret: SecretStr | None = None
+    # Seals the SSO login's 10-minute cookie (AES-256-GCM, 32 bytes base64; `make env`).
+    sso_flow_key: SecretStr | None = None
+    # The origin the browser uses: SSO's callback and the redirect after login (2.7). On the
+    # laptop the Vite app proxies /api, so the cookie lands where the web app runs.
+    public_web_url: str = "http://localhost:5173"
 
     # --- LLM gateway
     llm_mode: LlmMode = LlmMode.REPLAY
