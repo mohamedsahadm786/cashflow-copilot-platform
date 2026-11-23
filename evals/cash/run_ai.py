@@ -2,7 +2,7 @@
 
     cd backend && uv run python ../evals/cash/run_ai.py                  # replay (free, offline)
     cd backend && uv run python ../evals/cash/run_ai.py --mode record    # real calls, costs money
-    cd backend && uv run python ../evals/cash/run_ai.py --write          # also save the baseline
+    make eval                                                            # the gate (2.6)
 
 Same corpus and order as `run.py` (the rules eval): line by line in value-date order, the true
 allocations applied after each line. When the rules return no proposal, the AI step runs
@@ -37,6 +37,7 @@ from cashflow.config import load_settings
 from cashflow.db.enums import LlmMode
 from cashflow.llm.offline import offline_gateway
 from cashflow.llm.providers.registry import providers_from_settings
+from cashflow.llm.usage import UsageRecord
 from cashflow.matching import ai
 from cashflow.matching.clean import find_payer
 from cashflow.matching.rules import NoMatch, Proposal, decide
@@ -44,7 +45,6 @@ from cashflow.matching.rules import NoMatch, Proposal, decide
 sys.path.insert(0, str(Path(__file__).parent))
 import run as rules_eval  # the rules eval next door: same corpus, same order
 
-BASELINE = rules_eval.ROOT / "evals" / "baselines" / "cash_ai.json"
 TENANT = uuid.UUID("6f1c2d6e-0000-4000-8000-0000000a1e7a")  # fixed: part of nothing secret
 BUDGET_USD = Decimal("10")  # the agreed cap for one eval recording (20 Nov 2026)
 
@@ -74,7 +74,8 @@ def _context(book: Any, text: str | None, payer: str | None, amount: Decimal) ->
     )
 
 
-async def evaluate(mode: LlmMode) -> dict[str, Any]:
+async def evaluate(mode: LlmMode, usage_sink: list[UsageRecord] | None = None) -> dict[str, Any]:
+    """`usage_sink` receives every LLM call's usage row (the gate's cost and latency)."""
     # Replay needs no settings at all (CI has no .env); only a recording reads the API key.
     providers = providers_from_settings(load_settings()) if mode is not LlmMode.REPLAY else {}
     gateway, usage = offline_gateway(mode, dict(providers), BUDGET_USD)
@@ -115,6 +116,8 @@ async def evaluate(mode: LlmMode) -> dict[str, Any]:
     finally:
         for p in providers.values():
             await p.aclose()
+        if usage_sink is not None:
+            usage_sink.extend(usage.rows)
 
     def kind(r: dict[str, Any]) -> str:
         if r["got"]:
@@ -131,6 +134,7 @@ async def evaluate(mode: LlmMode) -> dict[str, Any]:
         "lines_seen_by_ai": len(results),
         **counts,
         "cost_usd_this_run": str(usage.cost_usd),
+        "outcome_by_line": {f"{r['file']}#{r['line_no']}": kind(r) for r in results},
         "results": [r | {"outcome": kind(r)} for r in results],
     }
 
@@ -138,7 +142,6 @@ async def evaluate(mode: LlmMode) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", choices=["replay", "record"], default="replay")
-    parser.add_argument("--write", action="store_true", help="save evals/baselines/cash_ai.json")
     args = parser.parse_args()
     report = asyncio.run(evaluate(LlmMode(args.mode)))
     for r in report["results"]:
@@ -146,11 +149,9 @@ def main() -> int:
             f"{r['outcome']:<11} {r['file']:<28} #{r['line_no']:<2} {r['amount']:>12} "
             f"conf {r['confidence']:<5} {r['got'] or '-'}  | {r['reason'][:90]}"
         )
-    baseline = {k: v for k, v in report.items() if k not in ("results", "cost_usd_this_run")}
-    print(json.dumps(baseline, indent=2), f"\ncost of this run: ${report['cost_usd_this_run']}")
-    if args.write:
-        BASELINE.write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
-        print(f"wrote {BASELINE}")
+    skip = ("results", "cost_usd_this_run", "outcome_by_line")
+    numbers = {k: v for k, v in report.items() if k not in skip}
+    print(json.dumps(numbers, indent=2), f"\ncost of this run: ${report['cost_usd_this_run']}")
     return 0
 
 

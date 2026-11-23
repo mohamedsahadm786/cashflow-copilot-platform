@@ -1,9 +1,55 @@
 {
+ "suite": "cash_ai",
+ "format": 1,
+ "cases": {
+  "total": 10,
+  "corpus": 10,
+  "synthetic": 0,
+  "production": 0
+ },
+ "llm": {
+  "calls": 16,
+  "cost_usd_live": "0.025729",
+  "cost_per_case_usd": "0.002573",
+  "tokens": {
+   "input": 2527,
+   "output": 1904,
+   "cache_read": 28056,
+   "cache_write": 4008
+  },
+  "latency_ms": {
+   "p50": null,
+   "p95": null,
+   "recorded": 0
+  },
+  "prompts": [
+   "bank_reference@v2",
+   "match_ambiguous@v2"
+  ],
+  "models": [
+   "claude-haiku-5-5",
+   "claude-sonnet-5-5"
+  ]
+ },
+ "details": {
   "prompt": "match_ambiguous@v2",
   "task": "reason",
   "lines_seen_by_ai": 10,
   "found": 3,
   "wrong": 0,
   "honest_none": 6,
-  "missed": 1
+  "missed": 1,
+  "outcome_by_line": {
+   "bank_export_2026-10-26.csv#1": "found",
+   "bank_export_2026-10-27.csv#1": "found",
+   "camt053_2026-10-30.xml#2": "missed",
+   "statement_2026-11-04.mt940#4": "honest_none",
+   "statement_2026-11-05.mt940#4": "honest_none",
+   "statement_2026-11-06.mt940#4": "found",
+   "statement_2026-11-07.mt940#4": "honest_none",
+   "statement_2026-11-08.mt940#8": "honest_none",
+   "statement_2026-11-08.mt940#9": "honest_none",
+   "statement_2026-11-09.mt940#4": "honest_none"
+  }
+ }
 }

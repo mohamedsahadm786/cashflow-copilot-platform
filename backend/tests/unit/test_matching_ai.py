@@ -270,7 +270,8 @@ def test_the_recorded_ai_eval_replays_and_matches_its_baseline() -> None:
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     report = asyncio.run(module.evaluate(LlmMode.REPLAY))
-    baseline = json.loads((REPO_ROOT / "evals" / "baselines" / "cash_ai.json").read_text())
+    committed = json.loads((REPO_ROOT / "evals" / "baselines" / "cash_ai.json").read_text())
+    baseline = committed["details"]
     assert {k: v for k, v in report.items() if k in baseline} == baseline
     assert report["cost_usd_this_run"] == "0"
     # v1 (2.4a) proposed the planted double-payment trap at 0.85, as confidently as a right

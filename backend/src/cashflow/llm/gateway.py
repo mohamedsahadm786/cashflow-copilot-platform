@@ -122,6 +122,9 @@ class _Call:
     model: str | None = None
     usage: Usage = field(default_factory=Usage)
     cost: Decimal = Decimal(0)
+    # Replay: the latency the recordings measured (0 when they predate 2.6), not the
+    # microseconds a file read takes, so an eval report never shows invented latency.
+    replayed_ms: int = 0
 
     def record(self, status: LlmCallStatus) -> UsageRecord:
         return UsageRecord(
@@ -134,7 +137,11 @@ class _Call:
             model=self.model,
             usage=self.usage,
             cost_usd=self.cost,
-            latency_ms=round((time.perf_counter() - self.started) * 1000),
+            latency_ms=(
+                self.replayed_ms
+                if self.mode is LlmMode.REPLAY
+                else round((time.perf_counter() - self.started) * 1000)
+            ),
             status=status,
             quarantined=self.ctx.quarantined,
             workflow_id=self.ctx.workflow_id,
@@ -237,6 +244,7 @@ class LlmGateway:
                 answer = self._fixtures.load(key)  # 6, replay (cost 0, no budget)
                 call.provider, call.model = answer.provider, answer.model
                 call.usage += answer.usage
+                call.replayed_ms += answer.latency_ms or 0
             else:
                 request_for = partial(self._request, rendered.system, messages, schema, task_spec)
                 answer = await self._call_tier(  # 3, 4, 6
@@ -355,6 +363,7 @@ class LlmGateway:
         except BudgetExceeded:
             await self._finish(call, LlmCallStatus.BUDGET_EXCEEDED)
             raise
+        started = time.perf_counter()
         try:
             response = await provider.complete(request)
         except BaseException:
@@ -366,7 +375,13 @@ class LlmGateway:
         call.usage += response.usage
         call.cost += cost
         call.model = response.model
-        answer = Recording(response.text, provider.name, response.model, response.usage)
+        answer = Recording(
+            response.text,
+            provider.name,
+            response.model,
+            response.usage,
+            latency_ms=round((time.perf_counter() - started) * 1000),
+        )
         if self._mode is LlmMode.RECORD:
             self._fixtures.save(key, answer, self._clock())
         return answer

@@ -412,16 +412,15 @@ def _load_eval() -> Any:
     return module
 
 
-def test_cash_eval_is_no_worse_than_the_baseline() -> None:
+def test_cash_eval_equals_its_baseline() -> None:
+    """The rules are deterministic: the eval must score exactly the committed baseline. A
+    change that moves a number goes through the gate (`make eval`, 2.6), which says whether
+    it is a regression (fails) or an improvement (re-baseline with `make eval w=1`)."""
     run = _load_eval()
     now = run.summary(run.evaluate())
     base = json.loads((REPO_ROOT / "evals/baselines/cash.json").read_text(encoding="utf-8"))
+    assert now == base["details"]
     assert now["wrong_proposals"] == [], now["wrong_proposals"]
-    assert now["proposals_correct"] >= base["proposals_correct"]
-    for t, b in base["at_threshold"].items():
-        n = now["at_threshold"][t]
-        assert n["recall"] >= b["recall"], t
-        assert (n["precision"] or 1) >= (b["precision"] or 1), t
 
 
 def test_lower_bound() -> None:

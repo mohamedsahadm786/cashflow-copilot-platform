@@ -257,8 +257,10 @@ def test_the_recorded_calibration_replays_and_matches_its_baseline() -> None:
     cal = _load("cash_calibrate", CALIBRATE)
     report, costs = asyncio.run(cal.evaluate(LlmMode.REPLAY, list(cal.MODELS)))
     assert costs == {}
-    baseline = json.loads((REPO_ROOT / "evals" / "baselines" / "cash_calibration.json").read_text())
-    assert report == baseline
+    committed = json.loads(
+        (REPO_ROOT / "evals" / "baselines" / "cash_calibration.json").read_text()
+    )
+    assert report == committed["details"]
     for run in report["models"].values():
         assert run["auto_apply_from"] is None  # review-only: the 2.4b verdict
         assert run["right_in_a_row_needed"] == 299

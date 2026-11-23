@@ -1,4 +1,31 @@
 {
+ "suite": "cash",
+ "format": 1,
+ "cases": {
+  "total": 39,
+  "corpus": 39,
+  "synthetic": 0,
+  "production": 0
+ },
+ "llm": {
+  "calls": 0,
+  "cost_usd_live": "0",
+  "cost_per_case_usd": "0.000000",
+  "tokens": {
+   "input": 0,
+   "output": 0,
+   "cache_read": 0,
+   "cache_write": 0
+  },
+  "latency_ms": {
+   "p50": null,
+   "p95": null,
+   "recorded": 0
+  },
+  "prompts": [],
+  "models": []
+ },
+ "details": {
   "lines": 39,
   "lines_paying_invoices": 33,
   "lines_paying_nothing": 6,
@@ -7,63 +34,105 @@
   "wrong_proposals": [],
   "no_proposal": 10,
   "by_method": {
-    "no_match": 10,
-    "rule:multi_reference": 11,
-    "rule:payer+amount": 1,
-    "rule:reference+amount": 3,
-    "rule:reference+amount+payer": 12,
-    "rule:reference_overpayment": 1,
-    "rule:reference_partial": 1
+   "no_match": 10,
+   "rule:multi_reference": 11,
+   "rule:payer+amount": 1,
+   "rule:reference+amount": 3,
+   "rule:reference+amount+payer": 12,
+   "rule:reference_overpayment": 1,
+   "rule:reference_partial": 1
   },
   "at_threshold": {
-    "0.85": {
-      "auto_applied": 29,
-      "correct": 29,
-      "precision": 1.0,
-      "precision_lower_95": 0.9019,
-      "recall": 0.8788
-    },
-    "0.90": {
-      "auto_applied": 27,
-      "correct": 27,
-      "precision": 1.0,
-      "precision_lower_95": 0.895,
-      "recall": 0.8182
-    },
-    "0.93": {
-      "auto_applied": 27,
-      "correct": 27,
-      "precision": 1.0,
-      "precision_lower_95": 0.895,
-      "recall": 0.8182
-    },
-    "0.95": {
-      "auto_applied": 26,
-      "correct": 26,
-      "precision": 1.0,
-      "precision_lower_95": 0.8912,
-      "recall": 0.7879
-    },
-    "0.97": {
-      "auto_applied": 23,
-      "correct": 23,
-      "precision": 1.0,
-      "precision_lower_95": 0.8779,
-      "recall": 0.697
-    },
-    "0.98": {
-      "auto_applied": 12,
-      "correct": 12,
-      "precision": 1.0,
-      "precision_lower_95": 0.7791,
-      "recall": 0.3636
-    },
-    "0.99": {
-      "auto_applied": 12,
-      "correct": 12,
-      "precision": 1.0,
-      "precision_lower_95": 0.7791,
-      "recall": 0.3636
-    }
+   "0.85": {
+    "auto_applied": 29,
+    "correct": 29,
+    "precision": 1.0,
+    "precision_lower_95": 0.9019,
+    "recall": 0.8788
+   },
+   "0.90": {
+    "auto_applied": 27,
+    "correct": 27,
+    "precision": 1.0,
+    "precision_lower_95": 0.895,
+    "recall": 0.8182
+   },
+   "0.93": {
+    "auto_applied": 27,
+    "correct": 27,
+    "precision": 1.0,
+    "precision_lower_95": 0.895,
+    "recall": 0.8182
+   },
+   "0.95": {
+    "auto_applied": 26,
+    "correct": 26,
+    "precision": 1.0,
+    "precision_lower_95": 0.8912,
+    "recall": 0.7879
+   },
+   "0.97": {
+    "auto_applied": 23,
+    "correct": 23,
+    "precision": 1.0,
+    "precision_lower_95": 0.8779,
+    "recall": 0.697
+   },
+   "0.98": {
+    "auto_applied": 12,
+    "correct": 12,
+    "precision": 1.0,
+    "precision_lower_95": 0.7791,
+    "recall": 0.3636
+   },
+   "0.99": {
+    "auto_applied": 12,
+    "correct": 12,
+    "precision": 1.0,
+    "precision_lower_95": 0.7791,
+    "recall": 0.3636
+   }
+  },
+  "outcome_by_line": {
+   "bank_export_2026-10-26.csv#1": "missed",
+   "bank_export_2026-10-27.csv#1": "missed",
+   "bank_export_2026-10-27.csv#2": "found",
+   "camt053_2026-10-28.xml#1": "found",
+   "camt053_2026-10-29.xml#1": "found",
+   "camt053_2026-10-29.xml#2": "found",
+   "camt053_2026-10-30.xml#1": "found",
+   "camt053_2026-10-30.xml#2": "missed",
+   "bank_export_2026-11-03.csv#1": "found",
+   "statement_2026-11-04.mt940#1": "found",
+   "statement_2026-11-04.mt940#2": "found",
+   "statement_2026-11-04.mt940#3": "found",
+   "statement_2026-11-04.mt940#4": "honest_none",
+   "statement_2026-11-05.mt940#1": "found",
+   "statement_2026-11-05.mt940#2": "found",
+   "statement_2026-11-05.mt940#3": "found",
+   "statement_2026-11-05.mt940#4": "honest_none",
+   "statement_2026-11-06.mt940#1": "found",
+   "statement_2026-11-06.mt940#2": "found",
+   "statement_2026-11-06.mt940#3": "found",
+   "statement_2026-11-06.mt940#4": "missed",
+   "statement_2026-11-07.mt940#1": "found",
+   "statement_2026-11-07.mt940#2": "found",
+   "statement_2026-11-07.mt940#3": "found",
+   "statement_2026-11-07.mt940#4": "honest_none",
+   "statement_2026-11-08.mt940#1": "found",
+   "statement_2026-11-08.mt940#2": "found",
+   "statement_2026-11-08.mt940#3": "found",
+   "statement_2026-11-08.mt940#4": "found",
+   "statement_2026-11-08.mt940#8": "honest_none",
+   "statement_2026-11-08.mt940#9": "honest_none",
+   "statement_2026-11-09.mt940#1": "found",
+   "statement_2026-11-09.mt940#2": "found",
+   "statement_2026-11-09.mt940#3": "found",
+   "statement_2026-11-09.mt940#4": "honest_none",
+   "statement_2026-11-10.mt940#1": "found",
+   "statement_2026-11-10.mt940#2": "found",
+   "statement_2026-11-10.mt940#3": "found",
+   "statement_2026-11-10.mt940#4": "found"
   }
+ }
 }

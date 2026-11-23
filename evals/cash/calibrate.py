@@ -2,7 +2,8 @@
 
     cd backend && uv run python ../evals/cash/calibrate.py                # replay (free, offline)
     cd backend && uv run python ../evals/cash/calibrate.py --mode record  # real calls, costs $
-    cd backend && uv run python ../evals/cash/calibrate.py --write        # + report, maps
+    cd backend && uv run python ../evals/cash/calibrate.py --write        # report + maps
+    make eval                                                             # the gate (2.6)
 
 **Data:** `synthetic_hard.json` (300 lines from `corpus/tools/generate_hard_lines.py`, labelled
 synthetic). Each line stands alone against the corpus ERP as loaded; the rules must return no
@@ -21,9 +22,9 @@ earns its call), through the real gateway (`llm.offline`):
    bound is >= 0.99, else None (review-only). With 120 test lines no threshold can pass:
    299 right in a row are needed. The run says so instead of pretending.
 
-Outputs (`--write`): `evals/reports/2.4b_calibration.md`, `evals/baselines/cash_calibration.json`
-(a unit test replays and compares), and one map per model under
+Outputs (`--write`): `evals/reports/2.4b_calibration.md` and one map per model under
 `backend/src/cashflow/matching/calibrations/` (evidence "synthetic": never unlocks auto-apply).
+The gate (`make eval`) replays it and compares with `evals/baselines/cash_calibration.json`.
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from cashflow.llm.catalog import Catalog, ModelClass, TaskSpec, load_catalog
 from cashflow.llm.offline import offline_gateway
 from cashflow.llm.providers.registry import providers_from_settings
 from cashflow.llm.types import FixtureMissing, ProviderError, ProviderUnavailable, SchemaError
+from cashflow.llm.usage import UsageRecord
 from cashflow.matching import ai, calibration
 from cashflow.matching.rules import NoMatch, Proposal, decide
 
@@ -54,7 +56,6 @@ import run_ai  # the AI context, built exactly as for the 2.4a eval
 
 LINES = Path(__file__).with_name("synthetic_hard.json")
 REPORT = rules_eval.ROOT / "evals" / "reports" / "2.4b_calibration.md"
-BASELINE = rules_eval.ROOT / "evals" / "baselines" / "cash_calibration.json"
 # run key -> (the matcher's model class, whether the quarantined extractor runs first)
 MODELS = {
     "sonnet": (ModelClass.MID, True),
@@ -105,7 +106,9 @@ def kind(got: dict[str, str], expect: dict[str, str], error: bool) -> str:
     return "missed" if expect else "honest_none"
 
 
-async def answer_all(mode: LlmMode, model: str) -> tuple[list[dict[str, Any]], Decimal]:
+async def answer_all(
+    mode: LlmMode, model: str, usage_sink: list[UsageRecord] | None = None
+) -> tuple[list[dict[str, Any]], Decimal]:
     # Replay needs no settings at all (CI has no .env); only a recording reads the API key.
     providers = providers_from_settings(load_settings()) if mode is not LlmMode.REPLAY else {}
     gateway, usage = offline_gateway(
@@ -160,6 +163,8 @@ async def answer_all(mode: LlmMode, model: str) -> tuple[list[dict[str, Any]], D
     finally:
         for p in providers.values():
             await p.aclose()
+        if usage_sink is not None:
+            usage_sink.extend(usage.rows)
     return list(results), usage.cost_usd
 
 
@@ -344,13 +349,15 @@ def report_md(
     return "\n".join(out) + "\n"
 
 
-async def evaluate(mode: LlmMode, models: list[str]) -> tuple[dict[str, Any], dict[str, str]]:
+async def evaluate(
+    mode: LlmMode, models: list[str], usage_sink: list[UsageRecord] | None = None
+) -> tuple[dict[str, Any], dict[str, str]]:
     lines = load_lines()
     fit, test = split(lines)
     runs: dict[str, Any] = {}
     costs: dict[str, str] = {}
     for m in models:
-        results, cost = await answer_all(mode, m)
+        results, cost = await answer_all(mode, m, usage_sink)
         runs[m] = measure(results, fit, test)
         if mode is LlmMode.RECORD:
             costs[m] = f"${cost}"
@@ -361,7 +368,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", choices=["replay", "record"], default="replay")
     parser.add_argument("--models", default=",".join(MODELS))
-    parser.add_argument("--write", action="store_true", help="report, baseline and maps")
+    parser.add_argument("--write", action="store_true", help="the report and the maps")
     args = parser.parse_args()
     models = [m for m in args.models.split(",") if m]
     report, costs = asyncio.run(evaluate(LlmMode(args.mode), models))
@@ -375,7 +382,6 @@ def main() -> int:
             report_md(report["models"], costs, report["fit_lines"], report["test_lines"]),
             encoding="utf-8",
         )
-        BASELINE.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         calibration.CALIBRATIONS.mkdir(exist_ok=True)
         for m, r in report["models"].items():
             if not MODELS[m][1]:
@@ -397,7 +403,7 @@ def main() -> int:
                     "eval_model_key": m,
                 }
                 path.write_text(json.dumps(cal.to_json(extra), indent=1) + "\n", encoding="utf-8")
-        print(f"wrote {REPORT}, {BASELINE} and the maps in {calibration.CALIBRATIONS}")
+        print(f"wrote {REPORT} and the maps in {calibration.CALIBRATIONS}")
     return 0
 
 
