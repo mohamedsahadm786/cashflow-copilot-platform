@@ -364,7 +364,7 @@ async def test_with_no_worker_it_answers_running_and_a_second_start_joins_the_fi
     counts = await matcher.match(uuid.UUID(TENANT), loaded("dead01"))
     assert counts.matching == "running"
     assert counts.workflow_id == f"{TENANT}:bank:dead01"
-    handle = env.client.get_workflow_handle_for(BankStatementIngest.run, counts.workflow_id)
+    handle = env.client.get_workflow_handle(counts.workflow_id, result_type=MatchSummary)
     run_id = (await handle.describe()).run_id
     await matcher.match(uuid.UUID(TENANT), loaded("dead01"))
     assert (await handle.describe()).run_id == run_id  # joined: still one run

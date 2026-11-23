@@ -132,9 +132,7 @@ async def test_ingest_approve_signal_and_remind_against_postgres(world: World) -
         review_line, proposal = str(row.line), row.proposal  # within the controller's limit
         await w.approve(proposal)
         await w.apply(proposal)
-        handle = env.client.get_workflow_handle_for(
-            CashApplication.run, line_workflow_id(t, review_line)
-        )
+        handle = env.client.get_workflow_handle(line_workflow_id(t, review_line), result_type=str)
         await handle.signal(CashApplication.line_changed, LineChanged("approval-1"))
         assert await handle.result() == "applied"
 
