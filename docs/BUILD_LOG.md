@@ -1367,3 +1367,36 @@ screenshots docs/proofs/2.5/06_jaeger_after_fixes_db_spans.png, 07_langfuse_cost
 ```
 
 **Interview line:** "I added OpenTelemetry across the API, two Temporal workers and the event bus, with the trace carried through Temporal headers and the outbox payload, and one GenAI span per LLM call that never carries the prompt. LLM spans go to Langfuse only for global-tier tenants, filtered in code. Then I opened the first real trace and found eight problems the unit tests had passed: no database spans because the instrumentor silently refused our SQLAlchemy version, log ids that didn't match the trace, every LLM call counted twice because the provider SDK now traces itself, and Langfuse under-reporting cost by 3x. All fixed and re-proven the same day."
+
+## #033 · Phase 2.6 · Eval harness + CI gate · 23 Nov 2026
+
+**What happened:** the user agreed the plan and the numbers (split 2.6a harness / 2.6b CI; 0 tolerance on quality in replay; cost per case +10%; latency reported not gated; a deliberate regression PR closed unmerged as the proof). Built `cashflow/evals/` (`report.py`, `gate.py`, `markdown.py`, `golden.py`), `evals/gate.py` (the suite registry and CLI), `evals/gates.toml`, `evals/waivers.toml`, `evals/README.md`, `make eval` / `eval-gate`, `.github/workflows/evals.yml`; recordings now store `latency_ms`. PR #38 merged; PR #39 (the regression) failed and was closed.
+
+**Decisions → why:**
+1. **Compare with the base branch's baselines in CI**, not the PR's own file: otherwise a PR can regress and rewrite its baseline to match (an honour-system gate).
+2. **A better result with an un-updated baseline fails** ("ratchet"): `main`'s baseline must equal what `main` scores, or a later drop back to the old level would pass.
+3. **No tolerance on quality, +10% on cost, latency not gated in replay:** replay is deterministic (CI on Linux and the laptop gave the same cost to the millionth of a dollar), so any quality movement is real; cost can drift with a growing prompt; replay latency isn't real.
+4. **Globs over flattened results, first rule wins:** the Sonnet-without-extractor ablation legitimately has 8 wrong answers, so a specific `no_rise` sits above the general `zero`. A rule that matches nothing fails (typo protection).
+5. **No new dependency** (stdlib `tomllib`, `fnmatch`; no promptfoo yet): promptfoo comes with the red-team suite (3.8).
+6. **Baselines migrated, not regenerated blind:** the old files were set aside and every new `details` compared with them: identical for all three suites. Against `main`'s old format the gate reports "new suite" once.
+
+**Problems → cause → fix:**
+1. **An in-place prompt edit passed the gate** (found while proving it): `match_ambiguous/v2.md` + one sentence → the eval replayed the old answers and passed. Cause: fixture keys are prompt name + version, not the words. Fix: `llm/prompt_lock.py` + `prompts/LOCK.json` (SHA-256 per released file, CRLF/LF-normalised) and a unit test; the same edit now fails with "edited after release: put the change in a new version file".
+2. **A suite that crashes (e.g. `FixtureMissing`) would end the gate with a traceback.** Fix: each suite runs on its own; a crash is a ❌ check with its reason in the report.
+3. **CRLF baselines from Windows**: written with `newline="\n"`.
+4. **A ResourceWarning (unclosed SQLite) surfaced in an unrelated test**: the 2.5c SQLAlchemy-span test never disposed its engine; fixed.
+5. **The Windows console couldn't print the report's icons** (cp1252): stdout reconfigured to UTF-8.
+
+**Proof** (23 Nov 2026):
+```
+make eval (main)    ✅ 154 checks: cash 26 · cash_ai 7 · cash_calibration 121; $0; ~20 s
+live-equivalent     cash_ai $0.025729 (16 calls; the 2.4a/2.4d recordings cost $0.026) · calibration $1.830415 (1,209 calls)
+PR #39 (regression) R1 confidence 0.99 → 0.97: evals ❌ 6 checks in cash (recall at 0.98: 0.3636 → 0.0; lower bound
+                    0.7791 → 0.0; precision 1.0 → undefined; same at 0.99); cash_ai and calibration ✅; unit + integration ❌ too
+                    closed unmerged · screenshots docs/proofs/2.6/01–03
+prompt lock         the in-place v2 edit → unit test ❌ "match_ambiguous@v2 was edited after release"
+unit                733 passed (40 new: rules, compare, waivers, crash, markdown, golden format, the committed config, prompt lock)
+cost                $0 (replay only)
+```
+
+**Interview line:** "Every LLM feature has an eval suite, and CI replays all of them from recorded answers on every relevant PR: no API key, no cost, deterministic, so quality has zero tolerance. It compares with main's baselines, so a PR can't lower the bar for itself, and it reports cost per case and which cases changed. I proved it with a PR that tweaked one rule's confidence: the gate failed it and named the six metrics. Proving it also found a hole: an in-place prompt edit replayed old answers and passed, so released prompts are now locked by hash."

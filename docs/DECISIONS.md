@@ -134,6 +134,7 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
   - Online evals run on sampled production traces in Langfuse.
   - Cost and latency are reported next to quality.
 - **Tools:** pytest-based harness, promptfoo for red-teaming, Ragas for retrieval metrics, Langfuse.
+- **As built in 2.6:** a small in-repo harness (no new dependency): `make eval` / `evals.yml`, rules in `evals/gates.toml`, CI compares with the base branch's baselines, cost per case gated at +10%, quality with no tolerance (deterministic replay), released prompts locked by SHA-256 (BLUEPRINT §18.5). Proof: PR #39, a deliberate regression, failed the gate and was closed unmerged.
 
 ## ADR-011: Kubernetes with Helm and ArgoCD for deployment; Compose for development
 - **Status:** Accepted

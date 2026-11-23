@@ -294,7 +294,7 @@ Split into two PRs (decided 15 Nov 2026), like 1.4.
 - **2.4c Statement account check** ✅ (added 21 Nov 2026, built 22 Nov, PR #35): migration for `tenant_bank_accounts` (`tenant_id`, `iban`, `format`, RLS; seeded from `master_data.json` → `tenant.bank_accounts` by `make demo`); `ingest_bank_file()` refuses a statement whose IBAN isn't registered for the tenant (file to `rejected/`, audit `bank_file.rejected_unknown_account`, task `unknown_bank_account`). Why: a misrouted bank file or a wrong manual upload would otherwise load another company's money as the tenant's (wrong cash numbers, wasted tasks, a wrongly approved match, a privacy leak). Odoo makes the same check when a statement is imported. 📌 An unregistered file → 0 lines + 1 task, via the folder poll and via the upload.
 - **2.4d Payment kind + bank accounts admin** ✅ (the user, 22 Nov 2026, "do all the pending items before 2.5"): `bank_reference` v2 `payment_kind`, non-customer credits stop before the matcher, `match_ambiguous` v2; the eval's run without the extractor; `/bank-accounts` API + screen. Re-recorded ($1.75). 📌 Wrong answers on the 300 synthetic lines 12 → 0.
 - **2.5 Tracing:** OTel + Langfuse. 📌 A trace screenshot from the request to the LLM call.
-- **2.6 Eval CI gate:** baselines + `evals.yml`. 📌 A PR that regresses and fails.
+- **2.6 Eval CI gate** ✅ (PR #38, 23 Nov 2026): baselines + `evals.yml` (BLUEPRINT §18.5). 📌 PR #39, a deliberate regression, failed the gate and was closed unmerged.
 - **2.7 SSO:** Entra ID + Google with PKCE (§12.2). 📌 Login with a test directory.
 - **2.8 Demo 2.**
 

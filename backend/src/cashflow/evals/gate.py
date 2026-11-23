@@ -151,7 +151,7 @@ def judge(rule: Rule, base: Any, now: Any, limit: Decimal | None = None) -> tupl
     if now == base:
         return Verdict.SAME, ""
     if n is None:
-        return Verdict.FAILED, "now missing or not a number"
+        return Verdict.FAILED, "now undefined" if now is None else "now not a number"
     if b is None:  # e.g. AUROC undefined before (no wrong answer to rank), defined now
         return Verdict.IMPROVED, "newly measurable"
     if rule is Rule.NO_DROP:

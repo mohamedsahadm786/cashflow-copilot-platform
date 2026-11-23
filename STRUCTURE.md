@@ -45,6 +45,7 @@ CRM_ERP_Application/
 │   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines; ingest.py (S3 + rows + events), accounts.py (2.4c: the tenant's registered accounts)
 │   │   ├── storage/             ← ObjectStore: S3 / RustFS via boto3 (+ an in-memory store for tests)
 │   │   ├── matching/            ← cash matching: clean.py, rules.py (R1–R6), subset_sum.py, service.py (apply, manual match), ai.py (2.4a), calibration.py + calibrations/ (2.4b maps + the auto-apply gate)
+│   │   ├── evals/               ← the eval harness (2.6): report.py (one result per suite), gate.py (rules, compare, waivers), markdown.py (the report), golden.py (JSONL golden-set format)
 │   │   ├── demo/                ← seed.py: the Rimalcrest demo tenant (`make seed-demo`)
 │   │   ├── disputes/            ← quarantined extractor, dispute agent (LangGraph)
 │   │   ├── collections/         ← tone policy, drafting, bilingual templates
@@ -63,7 +64,7 @@ CRM_ERP_Application/
 ├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind (1.9): src/api (client + generated schema.ts from openapi.json), src/pages (login, queue, line detail, reassign, invoices), src/test
 │   └── src/ (routes/, components/, api/ generated client, hooks/)
 │
-├── evals/                       ← golden sets + harness: cash/ (1.8: golden.json + run.py; 2.4a run_ai.py; 2.4b calibrate.py + synthetic_hard.json), reports/ (2.4b calibration report), disputes/, dunning/, retrieval/, redteam/ (promptfoo); baselines/
+├── evals/                       ← golden sets + the gate (2.6): gate.py (suite registry + CLI), gates.toml (rules), waivers.toml, README.md, baselines/<suite>.json, cash/ (1.8 run.py + golden.json; 2.4a run_ai.py; 2.4b calibrate.py + synthetic_hard.json), reports/ (latest.md generated; 2.4b report); later disputes/, dunning/, retrieval/, redteam/ (promptfoo)
 ├── data/                        ← lakehouse: dbt project (dbt-duckdb), Iceberg sink config
 ├── training/                    ← bilingual fine-tune notebook + benchmark (GPU only, never laptop)
 ├── corpus/                      ← demo data (fixed and extended in M0; never regenerate wholesale)
