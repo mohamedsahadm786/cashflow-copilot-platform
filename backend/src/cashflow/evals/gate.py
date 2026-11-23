@@ -97,6 +97,13 @@ class SuiteGate:
         return not self.failed
 
 
+def crashed(suite: str, why: str) -> SuiteGate:
+    """A suite that couldn't run fails the gate, with the reason in the report."""
+    return SuiteGate(
+        suite, [Check("suite", Rule.EQUAL, "runs", "crashed", Verdict.FAILED, why)], [], []
+    )
+
+
 def parse_gates(config: Mapping[str, Any], suite: str) -> list[Gate]:
     """`[cash.rules] "details.wrong_proposals" = "zero"`; `max_rise_pct` takes `[rule, pct]`."""
     rules = config.get(suite, {}).get("rules", {})

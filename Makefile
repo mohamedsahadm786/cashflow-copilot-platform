@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: eval eval-gate obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: eval eval-gate prompt-lock obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -91,6 +91,9 @@ eval:  ## Eval gate (2.6): replay every suite, compare with evals/baselines (w=1
 
 eval-gate:  ## CI: the gate against another ref's baselines (BASE=origin/main SUMMARY=file)
 	cd backend && uv run python ../evals/gate.py --base $(BASE) $(if $(SUMMARY),--summary $(SUMMARY),)
+
+prompt-lock:  ## Lock new prompt files (released prompts are immutable: 2.6)
+	cd backend && uv run python -m cashflow.llm.prompt_lock
 
 eval-cash:  ## Print the cash rules eval line by line (the gate is `make eval`)
 	cd backend && uv run python ../evals/cash/run.py

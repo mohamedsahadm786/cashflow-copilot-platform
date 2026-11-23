@@ -260,3 +260,13 @@ def test_every_rule_in_gates_toml_matches_the_committed_baseline(suite: str) -> 
 def test_no_waiver_is_committed_without_a_reason() -> None:
     waivers = gate.parse_waivers(tomllib.loads((EVALS / "waivers.toml").read_text("utf-8")))
     assert all(w.reason for w in waivers)
+
+
+def test_a_suite_that_crashes_fails_with_its_reason() -> None:
+    """The usual LLM regression: a prompt edited but not re-recorded."""
+    why = "FixtureMissing: no recording for match_ambiguous@v2 (key 3f2a91c0b7aa…)"
+    result = gate.crashed("cash_ai", why)
+    assert not result.passed
+    text = markdown.render({}, {"cash_ai": result}, "origin/main", stale=[])
+    assert "| `cash_ai` | — | ❌ crashed |" in text
+    assert why in text

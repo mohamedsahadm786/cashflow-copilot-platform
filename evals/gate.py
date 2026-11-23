@@ -97,9 +97,18 @@ def _committed(suite: str, base: str | None) -> dict[str, Any] | None:
     return committed if committed.get("format") == report.FORMAT else None
 
 
-async def _run(names: list[str]) -> dict[str, dict[str, Any]]:
+async def _run(names: list[str]) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+    """Each suite's result, or why it crashed (e.g. a prompt edited but not re-recorded:
+    `FixtureMissing`). A crash fails the gate with its reason instead of a bare traceback."""
     catalog = load_catalog()
-    return {n: _normal(report.result(n, await SUITES[n](), catalog)) for n in names}
+    results: dict[str, dict[str, Any]] = {}
+    crashed: dict[str, str] = {}
+    for n in names:
+        try:
+            results[n] = _normal(report.result(n, await SUITES[n](), catalog))
+        except Exception as exc:  # any failure of a suite is a failed gate
+            crashed[n] = f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}"
+    return results, crashed
 
 
 def main() -> int:
@@ -117,9 +126,11 @@ def main() -> int:
     waivers = gate.parse_waivers(
         tomllib.loads((EVALS / "waivers.toml").read_text(encoding="utf-8"))
     )
-    results = asyncio.run(_run(names))
+    results, crashed = asyncio.run(_run(names))
     gates = {
-        n: gate.compare(
+        n: gate.crashed(n, crashed[n])
+        if n in crashed
+        else gate.compare(
             n, _committed(n, args.base), results[n], gate.parse_gates(config, n), waivers
         )
         for n in names

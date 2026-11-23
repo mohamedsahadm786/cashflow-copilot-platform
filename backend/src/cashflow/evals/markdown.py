@@ -55,8 +55,12 @@ def render(
         "| Latency p50 / p95 |",
         "|---|---|---|---|---|---|---|",
     ]
-    for name, res in results.items():
-        g, llm = gates[name], res["llm"]
+    for name, g in gates.items():
+        res = results.get(name)
+        if res is None:
+            out.append(f"| `{name}` | — | ❌ crashed | — | — | — | — |")
+            continue
+        llm = res["llm"]
         if g.new_suite:
             verdict = "🆕 new (no baseline)"
         else:
