@@ -1341,4 +1341,16 @@ integration      CI: the bank accounts API (register with spaces, again → 200,
 
 **Docs written before the proof (23 Nov):** ADR-024 (Jaeger on the laptop, Langfuse Cloud EU for global-tier LLM spans, self-hosted for UAE tiers; it also amends ADR-020's "Jaeger dropped"), TOOLS pins, STRUCTURE, lesson `docs/learn/tracing/README.md`, exam 2.5.
 
-**Proof:** pending (the live trace in Jaeger and Langfuse, next session).
+**Proof** (23 Nov 2026, laptop, `LLM_MODE=live`, `WORKFLOWS_BACKEND=temporal`; a one-line MT940 `INV PAYMENT INV-2026-005l` AED 387,000 uploaded as Priya):
+```
+Jaeger      trace b4f4206c… · 7.2 s · 19 spans · 3 services · depth 7
+            POST /api/v1/bank-statements → StartWorkflow/RunWorkflow BankStatementIngest → RunActivity match_statement
+            → StartChildWorkflow/RunWorkflow CashApplication → RunActivity ai_suggest (worker-agents, 4.9 s)
+            → chat claude-haiku-5-5 (2.5 s, bank_reference@v2, quarantined) → chat claude-sonnet-5-5 (2.3 s, match_ambiguous@v2)
+            17 attributes per chat span, no prompt/answer text
+Langfuse    exactly 2 GENERATION observations under the same trace id, Input/Output empty, environment dev
+llm_usage   both rows trace_id = b4f4206c…
+cost        $0.000430 + $0.005795 = $0.0062 (Langfuse shows $0.002: finding 8)
+screenshots docs/proofs/2.5/01_jaeger_trace.png … 05_langfuse_generation_cost.png
+```
+**Found by the live run (unit tests passed on all of them):** see CHECKPOINT "2.5c fixes": no DB spans (SQLAlchemy 2.1.8 outside the instrumentor's range), a dead httpx instrumentor (`httpx2`), log trace ids ≠ OTel trace ids, cached tokens left out of `input_tokens`, the Anthropic SDK's own spans, Jaeger double-counting GenAI calls, a stale ErpSync schedule, Langfuse's cost 3× too low. Lesson: **a tracing setup is only proven by looking at a real trace**; every one of these passed the unit tests.
