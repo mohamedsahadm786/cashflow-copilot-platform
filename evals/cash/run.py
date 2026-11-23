@@ -1,7 +1,7 @@
 """Cash matching eval: the rules against the golden set (BUILD_GUIDE 1.8 step 5, BLUEPRINT 8.4).
 
     cd backend && uv run python ../evals/cash/run.py            # print the report
-    cd backend && uv run python ../evals/cash/run.py --write    # also save the baseline
+    make eval                                                   # the gate (2.6): all suites
 
 **What it does.** Reads the 13 corpus bank files with the real parsers, and the corpus
 customers (with their aliases) and 100 invoices. Then, line by line in value-date order, it
@@ -21,8 +21,8 @@ applies the **true** allocations, so one wrong answer doesn't spoil the lines af
 Also: every proposal regardless of threshold (`proposals_correct` is what a reviewer sees as
 the first suggestion) and the lines where any proposal would be wrong.
 
-The same numbers are the baseline in `evals/baselines/cash.json`; a unit test fails when a
-change makes precision or recall worse.
+The gate (`make eval`, 2.6) compares these numbers with `evals/baselines/cash.json` under
+the rules in `evals/gates.toml`, plus each line's outcome (`outcome_by_line`).
 """
 
 from __future__ import annotations
@@ -46,7 +46,6 @@ from cashflow.matching.rules import InvoiceFacts, MatchFacts, NoMatch, Proposal,
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "corpus"
 GOLDEN = Path(__file__).with_name("golden.json")
-BASELINE = ROOT / "evals" / "baselines" / "cash.json"
 THRESHOLDS = ("0.85", "0.90", "0.93", "0.95", "0.97", "0.98", "0.99")
 CENT = Decimal("0.01")
 NS = uuid.UUID("6f1c2d6e-0000-4000-8000-00000000ca5e")  # stable ids for the corpus rows
@@ -202,15 +201,23 @@ def _count(values: Any) -> dict[str, int]:
     return dict(sorted(out.items()))
 
 
+def outcome(r: dict[str, Any]) -> str:
+    """The same four words as the AI evals: found, wrong, honest_none, missed."""
+    if r["got"]:
+        return "found" if r["got"] == r["expect"] else "wrong"
+    return "missed" if r["expect"] else "honest_none"
+
+
 def summary(report: dict[str, Any]) -> dict[str, Any]:
-    """The baseline: every number, without the per-line details."""
-    return {k: v for k, v in report.items() if k != "results"}
+    """The gate's details: every number, and each line's outcome instead of its details."""
+    numbers = {k: v for k, v in report.items() if k != "results"}
+    by_line = {f"{r['file']}#{r['line_no']}": outcome(r) for r in report["results"]}
+    return numbers | {"outcome_by_line": by_line}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--write", action="store_true", help="save evals/baselines/cash.json")
-    args = parser.parse_args()
+    parser.parse_args()
     report = evaluate()
     for r in report["results"]:
         mark = "ok " if r["correct"] else "MISS"
@@ -218,10 +225,8 @@ def main() -> int:
             f"{mark} {r['file']:<28} #{r['line_no']:<2} {r['amount']:>12} "
             f"{(r['method'] or 'no_match'):<28} {r['confidence'] or '':<5} {r['reason']}"
         )
-    print(json.dumps(summary(report), indent=2))
-    if args.write:
-        BASELINE.write_text(json.dumps(summary(report), indent=2) + "\n", encoding="utf-8")
-        print(f"wrote {BASELINE}")
+    numbers = {k: v for k, v in summary(report).items() if k != "outcome_by_line"}
+    print(json.dumps(numbers, indent=2))
     return 0
 
 

@@ -42,6 +42,8 @@ class Recording:
     provider: str
     model: str
     usage: Usage
+    # The provider call's wall time when it was recorded (2.6); None in older recordings.
+    latency_ms: int | None = None
 
 
 def fixture_key(
@@ -90,27 +92,31 @@ class FixtureStore:
             provider=data["answer"]["provider"],
             model=data["answer"]["model"],
             usage=Usage(**data["answer"]["usage"]),
+            latency_ms=data["answer"].get("latency_ms"),
         )
 
     def save(self, key: FixtureKey, recording: Recording, now: dt.datetime) -> Path:
         path = self.path(key)
         path.parent.mkdir(parents=True, exist_ok=True)
+        answer: dict[str, Any] = {
+            "provider": recording.provider,
+            "model": recording.model,
+            "usage": {
+                "input_tokens": recording.usage.input_tokens,
+                "output_tokens": recording.usage.output_tokens,
+                "cache_read_tokens": recording.usage.cache_read_tokens,
+                "cache_write_tokens": recording.usage.cache_write_tokens,
+            },
+            "text": recording.text,
+        }
+        if recording.latency_ms is not None:
+            answer["latency_ms"] = recording.latency_ms
         body = {
             "format": FIXTURE_FORMAT,
             "key": key.digest,
             "recorded_at": now.isoformat(),
             "request": key.parts,
-            "answer": {
-                "provider": recording.provider,
-                "model": recording.model,
-                "usage": {
-                    "input_tokens": recording.usage.input_tokens,
-                    "output_tokens": recording.usage.output_tokens,
-                    "cache_read_tokens": recording.usage.cache_read_tokens,
-                    "cache_write_tokens": recording.usage.cache_write_tokens,
-                },
-                "text": recording.text,
-            },
+            "answer": answer,
         }
         # Write then rename: a crash mid-write never leaves half a fixture behind.
         tmp = path.with_suffix(".tmp")

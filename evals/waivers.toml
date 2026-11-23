@@ -1,0 +1,10 @@
+# Reviewed exceptions to the eval gate (phase 2.6). Empty is the normal state.
+#
+# A waiver turns one failing check into a visible "waived" in the report: for a trade-off
+# made on purpose (e.g. recall given up for a much cheaper model), never to silence a bug.
+# Every entry needs a reason, and is removed once the baseline is rewritten.
+#
+# [[waiver]]
+# suite = "cash_ai"
+# metric = "details.missed"          # a glob, like the rules
+# reason = "Haiku instead of Sonnet: 1 more missed line for 80% less cost (PR #NN)"

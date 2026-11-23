@@ -259,8 +259,11 @@ def test_sqlalchemy_2_1_statements_become_spans(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(tracing, "_configured", _provider)
     engine = create_engine("sqlite://")
     tracing.instrument_engine(SimpleNamespace(sync_engine=engine))
-    with engine.connect() as connection:
-        connection.execute(text("SELECT 1"))
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    finally:
+        engine.dispose()  # else the pooled SQLite connection is reported by a later test
     names = [span.name for span in EXPORTER.get_finished_spans()]
     assert "SELECT" in names or any(n.startswith("SELECT") for n in names), names
 

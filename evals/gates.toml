@@ -1,0 +1,53 @@
+# The eval gate's rules (phase 2.6, agreed with the user 23 Nov 2026). See
+# backend/src/cashflow/evals/gate.py for what each rule means.
+#
+# Keys are globs over the flattened result (`details.at_threshold.*.recall`); the FIRST rule
+# that matches a path decides it, so exceptions go above the general rule. A rule matching
+# nothing fails the gate (a typo must not switch a check off).
+#
+# Replays are deterministic: a quality metric may not move the wrong way at all. Cost per
+# case may rise by up to 10% (a judgement call, not a standard: it catches a prompt that
+# quietly grows, not a token of drift). Latency is reported, never gated in replay.
+
+[cash.rules]
+"details.wrong_proposals" = "zero"                      # money: a wrong auto-apply candidate
+"details.proposals_correct" = "no_drop"
+"details.at_threshold.*.precision" = "no_drop"
+"details.at_threshold.*.precision_lower_95" = "no_drop"
+"details.at_threshold.*.recall" = "no_drop"
+"details.lines" = "equal"                               # the golden set itself
+"details.lines_paying_invoices" = "equal"
+"cases.total" = "equal"
+
+[cash_ai.rules]
+"details.wrong" = "zero"                                # 2.4d: the refund trap, 1 → 0
+"details.found" = "no_drop"
+"details.honest_none" = "no_drop"
+"details.missed" = "no_rise"
+"details.lines_seen_by_ai" = "equal"                    # changes only if the rules change
+"details.prompt" = "equal"                              # a new prompt version: re-baseline on purpose
+"llm.cost_per_case_usd" = ["max_rise_pct", 10]
+
+[cash_calibration.rules]
+# The 2.4d ablation (Sonnet without the extractor) is a comparison, not a production path:
+# its 8 wrong answers are the finding. It may not get worse; it need not be 0.
+"details.models.sonnet_no_extractor.outcomes_*.wrong" = "no_rise"
+"details.models.sonnet_no_extractor.test_wrong_proposals" = "no_rise"
+"details.models.sonnet_no_extractor.by_pattern.*.wrong" = "no_rise"
+"details.models.*.outcomes_*.wrong" = "zero"
+"details.models.*.test_wrong_proposals" = "zero"
+"details.models.*.by_pattern.*.wrong" = "zero"
+"details.models.*.outcomes_*.error" = "no_rise"
+"details.models.*.outcomes_*.found" = "no_drop"
+"details.models.*.outcomes_*.honest_none" = "no_drop"
+"details.models.*.outcomes_*.missed" = "no_rise"
+"details.models.*.at_threshold.*.precision_lower_95" = "no_drop"
+"details.models.*.at_threshold.*.recall" = "no_drop"
+"details.models.*.auroc_stated" = "no_drop"
+"details.models.*.ece_calibrated" = "no_rise"
+"details.models.*.auto_apply_from" = "equal"            # synthetic evidence never opens the gate
+"details.models.*.right_in_a_row_needed" = "equal"
+"details.fit_lines" = "equal"
+"details.test_lines" = "equal"
+"cases.synthetic" = "equal"
+"llm.cost_per_case_usd" = ["max_rise_pct", 10]
