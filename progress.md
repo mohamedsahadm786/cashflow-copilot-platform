@@ -197,6 +197,10 @@ Last updated: 10 Nov 2026
 - Built 2.7a (migration 0010, our OIDC client, the identity rules, the sealed login cookie, the endpoints; PR #41) and 2.7b (the buttons, `make sso-config` / `make invite`). Tests with a fake provider that signs RS256 and checks PKCE: 30 unit + 7 end to end.
 - The live Microsoft login couldn't run: the user's personal Microsoft account has no Entra directory. Pending until the next Azure account (in ~15 days); not claimed anywhere.
 
+### Session 24 Nov 2026 (00:00–01:30): 2.8 Demo 2, live
+- After a PC restart (2.0 GB free), the user asked for the real AI, not a replay. Demo file with a typo'd reference and a VAT refund; rehearsed click by click with the full stack. The first amount (AED 387,000) was above every approval limit → switched to AED 24,085 / 24,050.
+- Found in the rehearsal: the AI's "not a customer payment" was only in the audit log while the screen offered the equal-amount invoice as a candidate → the reason now goes on the task and shows in red. 3 live runs, $0.020. `DEMO_M2.md`, 7 screenshots.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

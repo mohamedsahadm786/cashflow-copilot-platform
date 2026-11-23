@@ -23,11 +23,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI on the ambiguous payments (**M1 ✅** 17 Nov 2026; tag `m1-done` pushed after PR #22) |
-| **Current phase** | **2.7 OIDC SSO ✅ code** (PR #41 merged; 2.7b PR with the buttons + operator tool + docs). **⏳ the live Microsoft login is pending** (📌 pinned item 8). Before it: 2.6 eval gate (#38, #40) |
-| **Last finished step** | 2.7 (23 Nov): migration 0010 (`tenant_sso_config`, `sso_identities`, 2 lookups), `auth/oidc.py` (no library: PyJWT + httpx2), `auth/sso.py` (tid+oid / sub, never email), `auth/sso_flow.py` (AES-GCM login cookie, 10 min, Lax), `AuthService.sso_login`, `api/sso.py`, login buttons, `make sso-config` / `make invite`; ADR-017 amended; 30 unit + 7 end-to-end SSO tests. Docs: BLUEPRINT §12.2 as built, BUILD_LOG #034, lesson `docs/learn/sso/`, Doubt 50, exam 2.7, INTERVIEW_PREP, proof tracker (live login ⏳). Cost $0 |
-| **Next step** | **0. RAM check.** **1. Phase 2.8: Demo 2** (read BUILD_GUIDE/BUILD_PLAN 2.8: the M2 demo script; what it shows: the AI step on a hard line, the trace, the eval gate, SSO buttons; show the plan to the user first). Then the learning pass before M3. **When the user has the new Azure account:** the live Entra login (pinned item 8) |
+| **Current phase** | **2.8 Demo 2 ✅** (rehearsed live 24 Nov; PR to merge). **M2 code complete**; ⏳ only the live SSO login is pending (pinned item 8). Before it: 2.7 SSO (#41, #42) |
+| **Last finished step** | 2.8 (24 Nov): `docs/demo/statement_2026-11-12_ai.mt940` + `DEMO_M2.md`, rehearsed live (3 runs, $0.020; screenshots `docs/proofs/2.8/01–07`); fix found in the rehearsal: the AI's no-match reason on the line's task (`details.ai_reason`, API `TaskOut.ai_reason`, red warning on screen). Docs: BLUEPRINT §8.3 note, BUILD_LOG #035, proof tracker, judge Q&A, video-script pointer, BUILD_GUIDE |
+| **Next step** | **0. RAM check.** **1. The `m2-done` tag** (ask the user: tag now with the note "live SSO pending", or after the live SSO login). **2. The learning pass before M3** (the user's plan: teach everything built in M1–M2, one topic at a time the HOW_TO_TEACH_ME way, then how it runs in production at high scale). Then M3 (3.1 mailbox). **When the user has the new Azure account:** the live Entra login (pinned item 8) |
 | **Waiting on** | The user: the 📌 PINNED list (OpenAI credit, Docker Desktop update, contract/IP check, exams incl. the new 2.5, 2.6 and 2.7; the pending live SSO proof) |
-| **Last updated** | 23 Nov 2026, end of 2.7. **Environment:** nothing running; no cloud resources |
+| **Last updated** | 24 Nov 2026, end of 2.8. **Environment:** nothing running; no cloud resources |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -54,7 +54,7 @@
 | M0 | 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅ |
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
-| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ⬜ |
+| **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ✅ |
 | **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |

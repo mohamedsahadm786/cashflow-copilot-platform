@@ -1,5 +1,7 @@
 # Demo video script (OUTDATED: rewrite in W5)
 
+> **24 Nov 2026 (2.8):** the cash-matching scene is rehearsed live in `docs/demo/DEMO_M2.md` (typo'd reference → AI suggestion at 0.70 with reasons → approve; VAT refund → "not a customer payment" warning; the trace's cost). Use it, with its exact numbers, when this script is rewritten. The Arabic remittance-email match below is **not built** (needs M3 email intake): don't say it.
+
 > ⚠️ The official rules (17 Nov 2026, [00_OFFICIAL_GUIDE.md](00_OFFICIAL_GUIDE.md) §6–7): **max 2 minutes**, a screen recording of the real agent **with a corner webcam overlay**, following the 6-block 120-second storyboard, embedded in deck slide 4. The draft below (3 minutes) is kept only as scene ideas.
 
 Everything shown must run for real on the prototype (M3). Demo data = the fictional Rimalcrest Distribution LLC.

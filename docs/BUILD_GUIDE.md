@@ -296,7 +296,7 @@ Split into two PRs (decided 15 Nov 2026), like 1.4.
 - **2.5 Tracing:** OTel + Langfuse. 📌 A trace screenshot from the request to the LLM call.
 - **2.6 Eval CI gate** ✅ (PR #38, 23 Nov 2026): baselines + `evals.yml` (BLUEPRINT §18.5). 📌 PR #39, a deliberate regression, failed the gate and was closed unmerged.
 - **2.7 SSO** ✅ code (PRs #41 + 2.7b, 23 Nov 2026): Entra ID + Google with PKCE (§12.2 as built). 📌 Proven with a fake provider in tests; **⏳ the live login with a test directory waits for the next Azure account** (a personal Microsoft account has no Entra directory).
-- **2.8 Demo 2.**
+- **2.8 Demo 2** ✅ (24 Nov 2026): `docs/demo/DEMO_M2.md`, rehearsed live (no video: D5). 📌 `docs/proofs/2.8/`.
 
 ### M3: Disputes (main steps)
 - **3.1** Mailbox: `FakeMailbox` first, then Gmail; webhook + `webhook_receipts` + `EmailIngest`.

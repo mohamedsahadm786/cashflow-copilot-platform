@@ -1431,3 +1431,31 @@ live         ⏳ pending: Microsoft login with a real directory (needs the next 
 ```
 
 **Interview line:** "SSO only answers 'who is this?' at login; after that it's our own short-lived JWT, so RLS and approval limits work the same for every way in. I wrote the OIDC client on top of PyJWT instead of using Authlib, because Authlib had ten security advisories in six weeks. Every check is a tested attack: alg none, key swap, nonce replay, a rolled key. Users are identified by directory plus object id, never by email, which is how the 'nOAuth' takeovers happened."
+
+## #035 · Phase 2.8 · Demo 2: an ambiguous payment matched by the live AI · 24 Nov 2026
+
+**What happened:** the plan (BUILD_PLAN 2.8: "ambiguous payment matched by AI, with explanation and confidence; the trace shows cost"). The user asked for **live model calls, not a replay** ("how it really works"), and to start right after a PC restart (2.0 GB available). Built `docs/demo/statement_2026-11-12_ai.mt940` (two hard lines) and `docs/demo/DEMO_M2.md`; rehearsed click by click in the user's browser with the full stack (Temporal, both workers, the event bus, API, web, Jaeger). No video: decision D5 moved video to the competition recording.
+
+**Decisions → why:**
+1. **Live, not replayed** (the user): the demo shows the real system, including that the AI's wording changes between runs while its verdicts don't (the same in all 3 runs).
+2. **Two lines that tell the whole story:** a typo'd invoice number (`INV-2026-0O76`, a letter O) → the AI finds INV-2026-0076 by its unique amount and says 0.70, not more; and a VAT refund whose amount equals another open invoice → recognised as a refund, stopped before the matcher (2.4d).
+3. **Amounts a person can approve:** the first file used AED 387,000 (INV-2026-0051), above every role's limit (analyst 25,000, controller 250,000): approving would only record step 1. Switched to AED 24,085 / 24,050 (unique open amounts under Priya's limit).
+
+**Problems → cause → fix:**
+1. **The AI's "no" was invisible where the person works** (found in the rehearsal): the refund line said "No suggestion: nothing matched by rule" and listed INV-2026-0016 as a candidate; the AI's "not a customer payment (refund)" was only in the audit log. A busy analyst could have matched a tax refund to a customer invoice by hand. Fix: `ai_match_line` writes the reason onto the open unmatched task (`details.ai_reason`), the API returns it, the screen shows it in red above the candidates. Tests: the integration test of a rejected AI answer, a frontend test that the warning comes before the candidates. Screenshots before/after: `docs/proofs/2.8/04_…`, `06_…`.
+2. **Approval limits vs the demo amount** (decision 3).
+
+**Proof** (24 Nov 2026, live, `LLM_MODE=live`, `WORKFLOWS_BACKEND=temporal`):
+```
+upload       2 lines → rules: 0 applied, 2 unmatched → AI step in worker-agents → Review 17 → 18, Unmatched 10 → 11
+AI line      AED 24,085 "INV PAYMENT INV-2026-0O76" → ai:match_ambiguous@v2 → INV-2026-0076, confidence 0.70, reasons shown
+             (incl. "INV-2026-0016 (24050.00) does not fit exactly"); Priya approved → applied, invoice paid, ERP posted
+refund line  AED 24,050 "VAT REFUND FTA REF 57827" → Haiku: payment_kind refund → never reached Sonnet → "⚠ AI: not a
+             customer payment (refund); a person decides" on the line (after the fix)
+trace        145a7be1…: 2 × Haiku + 1 × Sonnet; chat claude-sonnet-5-5 cost_usd 0.005819, mode live, no prompt text
+cost         3 runs: $0.0065 + $0.0068 + $0.0066 = $0.020
+tests        unit 781 · frontend 25 · AI integration 3 (+ the ai_reason assertion)
+screenshots  docs/proofs/2.8/01–07
+```
+
+**Interview line:** "In the demo the AI matched a payment whose reference had a typo, and said only 0.70 because the amount was the only link, so a person approved it. The other line was a VAT refund that happened to equal an invoice; the extractor labelled it a refund and code kept it away from the matcher. Rehearsing the demo showed the analyst couldn't see that 'no', so the AI's reason now sits on the task, above the candidate it would otherwise tempt her into."

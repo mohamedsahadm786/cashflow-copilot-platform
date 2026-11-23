@@ -348,6 +348,21 @@ async def _close_unmatched_task(s: AsyncSession, line_id: uuid.UUID) -> None:
     await s.flush()
 
 
+async def _note_on_unmatched_task(s: AsyncSession, line_id: uuid.UUID, reason: str) -> None:
+    """The AI's "no" goes where the reviewer looks, not only into the audit log (found in
+    the 2.8 rehearsal: a VAT refund whose amount equals an invoice still listed that invoice
+    as a candidate, with nothing saying the AI had found it was a refund)."""
+    await s.execute(
+        update(ArTask)
+        .where(
+            ArTask.kind == ArTaskKind.UNMATCHED_CASH,
+            ArTask.status == ArTaskStatus.OPEN,
+            ArTask.details["bank_line_id"].astext == str(line_id),
+        )
+        .values(details=ArTask.details.op("||")(func.jsonb_build_object("ai_reason", reason)))
+    )
+
+
 async def _locked_line(s: AsyncSession, line_id: uuid.UUID) -> BankLine | None:
     return (
         await s.execute(
@@ -506,6 +521,7 @@ async def ai_match_line(
                 subject_id=locked.id,
                 details={"reason": decision.reason[:400], "prompt": str(ai.MATCH_PROMPT)},
             )
+            await _note_on_unmatched_task(s, locked.id, decision.reason[:400])
             return LineOutcome(locked.id, locked.status, reason=decision.reason)
         await _close_unmatched_task(s, locked.id)
         auto = calibration.auto_apply_allowed(decision, tenant.auto_apply_threshold)
