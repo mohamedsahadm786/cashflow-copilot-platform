@@ -252,7 +252,7 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
     - agent quality
     - cost per tenant
     - queue and consumer lag
-- **Dropped:** Jaeger (Tempo keeps it all in one Grafana stack).
+- **Dropped:** Jaeger (Tempo keeps it all in one Grafana stack). *Amended by ADR-024 (2.5): Jaeger stays as the laptop-only trace viewer until the collector + Tempo land; Langfuse is split by residency tier.*
 
 ## ADR-021: CRM connector (Salesforce) as a planned integration, not a requirement
 - **Status:** Accepted (3 Nov 2026; phase 4.0). Replaces "CRM optional" in earlier docs.
@@ -299,3 +299,25 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
   - Odoo 18 with XML-RPC: teaches an API on its way out.
   - The `odoorpc` library: JSON-RPC (deprecated), unmaintained since 2023.
 - **Removal trigger:** a design partner runs Odoo 17/18. Then add an XML-RPC transport behind the same `OdooClient.call` (the connector above it doesn't change).
+
+## ADR-024: Traces now: Jaeger on the laptop, Langfuse Cloud (EU) for global-tier LLM spans only
+- **Status:** Accepted (22 Nov 2026, phase 2.5; the user chose option A). Amends ADR-020.
+- **Context:**
+  - ADR-020's target is OTel → Collector → Tempo + Grafana, plus Langfuse for LLM traces. Tempo + Grafana arrive with the dashboards in M4; M2 needs a trace viewer now.
+  - A self-hosted Langfuse v3 is six services (web, worker, ClickHouse, Redis, S3, Postgres); the minimums for web 4 GiB + worker 4 GiB + ClickHouse 8 GiB are ~16 GB. The laptop has 8 GB.
+  - Langfuse Cloud has an EU region and a free plan, but it is outside the UAE. CLAUDE.md: a tenant's data never leaves its residency tier.
+  - Jaeger v2 all-in-one is one container that keeps traces in memory (`mem_limit: 256m` in Compose).
+- **Decision:**
+  - Every process exports **OTLP over HTTP to one endpoint** (`OTEL_EXPORTER_OTLP_ENDPOINT`); the code doesn't know which backend is behind it. Off when unset (tests, CI).
+  - **Laptop:** that endpoint is Jaeger 2.23.0 in Compose profile `obs` (`make obs-up`, UI :16686). Every span: HTTP → DB → workflow → activity → LLM.
+  - **Langfuse Cloud (EU)** gets a second copy of **only `chat` spans of `global`-tier tenants** (`LangfuseFilter` in `observability/tracing.py`), over its OTLP endpoint with Basic auth. `uae_managed` / `uae_selfhosted` spans never go there, not even as metadata.
+  - **No span carries a prompt or an answer**, in any backend: model, tokens, cost, status, prompt version only (`observability/genai.py`).
+  - **Cloud (M4/M6):** the endpoint becomes an OTel Collector → Tempo; UAE tiers get a self-hosted Langfuse inside the tier's cluster.
+- **Alternatives:**
+  - Self-hosted Langfuse on the laptop: ~16 GB, doesn't fit.
+  - Tempo + Grafana now: two more containers and object storage for traces we only look at by hand; it's the M4 plan anyway.
+  - Every span to Langfuse: breaks residency for UAE tenants and buries the LLM calls in DB spans.
+  - Prompt text on spans (Langfuse's usual setup): puts invoices, payers and amounts into a third-party store.
+- **Removal triggers:**
+  - **Jaeger:** removed from Compose when the OTel Collector + Tempo + Grafana run (M4); nothing in the code changes (same OTLP endpoint).
+  - **Langfuse Cloud:** replaced by a self-hosted Langfuse when **the first `uae_*` tenant goes live**, when a customer contract forbids a third-party processor for metadata, or when the free plan's limits are hit. The filter then points at the self-hosted URL (`LANGFUSE_HOST`).

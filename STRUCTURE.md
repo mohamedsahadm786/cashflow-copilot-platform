@@ -54,7 +54,7 @@ CRM_ERP_Application/
 │   │   ├── events/              ← outbox writer, envelope schemas, postgres poller, kafka consumers
 │   │   ├── mcp/                 ← MCP server (tools, OAuth)
 │   │   ├── audit/               ← hash-chained audit log
-│   │   └── observability/       ← OTel setup, metrics, logging
+│   │   └── observability/       ← tracing.py (OTel setup, Langfuse tier filter, outbox inject/extract), genai.py (LLM span attributes, no text), logs.py (JSON lines), context.py (trace/tenant ContextVars)
 │   └── tests/                   ← unit, integration (testcontainers), RLS isolation tests
 │
 │   (docs/demo/ holds the Demo 1 script DEMO_M1.md and its bank file)
