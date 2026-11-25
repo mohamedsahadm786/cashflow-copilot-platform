@@ -38,7 +38,7 @@ from cashflow.llm.types import SchemaError
 from cashflow.mail.classify import CORPUS_LABELS
 from cashflow.mail.limits import MAX_RAW_EMAIL_BYTES
 from cashflow.mail.push import PushVerifier
-from cashflow.ratelimit import RateLimiter
+from cashflow.ratelimit import RateLimiter, Rule
 from cashflow.security.envelope import kms_from_settings
 from cashflow.storage.objects import MemoryObjectStore
 from cashflow.sync.connections import create_connection, open_mailbox_connector
@@ -109,6 +109,9 @@ class Setup:
             self.store,
             RateLimiter(self.app.state.redis),
             allow_fake=True,
+            # The corpus has 110 emails, above the real 80/min cap: the limiter itself is
+            # unit-tested; here it must not make the full sync wait a minute.
+            fetch_rule=Rule("M1 gmail-fetch", 1000, 60),
             **kwargs,
         )
 

@@ -155,9 +155,13 @@ class MailActivities:
         *,
         allow_fake: bool,
         open_connector: Callable[..., Any] = open_mailbox_connector,
+        fetch_rule: Rule = GMAIL_FETCH_RULE,
     ) -> None:
         self._sessions, self._store, self._limiter = sessionmaker, store, limiter
         self._allow_fake = allow_fake
+        # Production always uses GMAIL_FETCH_RULE (80/min). Tests that fetch the whole
+        # 110-email corpus in one go pass a wider rule, or they would wait on the limiter.
+        self._fetch_rule = fetch_rule
         self._open = open_connector  # tests swap in a connector of their own
 
     async def _connector(
@@ -285,7 +289,7 @@ class MailActivities:
         if kind is not ConnectionKind.GMAIL:
             return
         decision = await self._limiter.hit(
-            gmail_fetch_key(tenant_id, connection_id), GMAIL_FETCH_RULE
+            gmail_fetch_key(tenant_id, connection_id), self._fetch_rule
         )
         if decision is None or decision.allowed:
             return
