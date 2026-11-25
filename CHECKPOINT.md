@@ -23,11 +23,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI foundations, **done** (tag `m2-done` on `fdeebcf`, 24 Nov 2026; the tag notes the pending live SSO login). **M1 ✅** (tag `m1-done`). Next: the learning pass, then **M3** |
-| **Current phase** | **M3.** 3.1a ✅ (#47) · **3.2 ✅** (#49, `12ed5f3`, 25 Nov 2026: `classify_email@v1`, 110-email corpus, `evals/email_classify`) · 3.1b ⬜ next (the user's order: 3.2, then 3.1b) |
-| **Last finished step** | 25 Nov 2026: 3.2 merged (PR #49) after 3 CI rounds (our own 80/min limit vs 110 emails in a test; 2 tests outside an activity context; a cursor test that assumed 70 emails). Live eval 109/110, disputes 17/17, $0.007. Docs: BUILD_LOG #037, proof tracker (2 rows), INTERVIEW_PREP |
-| **Next step** | **0. RAM check.** **1. Phase 3.1b (real Gmail)**: get the user's decisions first (shown 25 Nov): (a) a Google Cloud project with Pub/Sub, free tier but **needs a billing account: ask, never set up without OK**; (b) push to the laptop via a free `cloudflared` tunnel (recommended) or a pull subscription; (c) confirm in Google's docs: Testing-mode refresh tokens expire after 7 days; `gmail.readonly` is a restricted scope. **2. Then 3.3** (the quarantined extractor, ✍️ exam). Note: spam-classified emails must stay visible to a person (route them to a reviewable folder in 3.3/3.9, never drop them: the one live miss was a real customer query labelled spam). Learning pass resumes later. **When the new Azure account exists:** pinned 8 |
+| **Current phase** | **M3.** 3.1 ✅ (a #47; **b #51 + live proof 26 Nov**) · 3.2 ✅ (#49) · next **3.3** |
+| **Last finished step** | 26 Nov 2026 ~02:15: **3.1b live proof**: a real email to the test Gmail → Pub/Sub push → webhook 202 → S3 + row → `classify_email@v1` live → dispute 0.97 ($0.000265); no backfill. BUILD_LOG #038, `docs/proofs/3.1b/`, runbook lessons. Google Cloud `cashflow-copilot-demo` (free trial, $1 alarm); the test inbox is connected until ~2 Dec (Testing-mode 7 days) |
+| **Next step** | **0. RAM check (one line).** **1. Phase 3.3: the quarantined extractor** (✍️ exam): show the plan + values with references first, get OK. Keep in mind: spam-classified emails must stay visible to a person (3.3/3.9). **Gmail live again later:** new tunnel URL → `.env` `GMAIL_PUSH_AUDIENCE` + edit the subscription's endpoint/audience (runbook); after ~2 Dec run `make gmail-connect` again; before `make schedules` with live LLM, disable the demo's fake mailbox. **Pinned:** the user's card had a US$50 Google authorisation hold on 26 Nov: if it isn't released by ~6 Dec, contact Google billing support. Learning pass resumes later. **When the new Azure account exists:** pinned 8 |
 | **Waiting on** | The user: pinned 1–8 (the live SSO proof, OpenAI credit, Docker update, contract/IP check, exams) |
-| **Last updated** | 24 Nov 2026, session wind-up (context ~72% full). **Environment:** nothing running, 0 containers; no cloud resources; branch `main` clean |
+| **Last updated** | 26 Nov 2026 ~02:20. **Environment:** nothing running, 0 containers; cloudflared 2026.10.7 installed (laptop tool); Google Cloud project `cashflow-copilot-demo` exists (Pub/Sub topic + push subscription to an expired tunnel URL; costs $0); `main` clean |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -55,7 +55,7 @@
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
 | **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ✅ |
-| **M3** | 3.1 🔄 (a ✅, b ⬜) · 3.2 ✅ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
+| **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
 | **M6** | 6.1 ⬜ · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |

@@ -62,7 +62,7 @@
 | PyJWT 2.15.1 (`[crypto]`, cryptography 50.0.2) + argon2-cffi 25.1.0 | ES256 access tokens, Argon2id password hashing (pinned in 1.4a; joserfc 1.8.0 skipped: 11 days old at the time) | 017 | M1 |
 | Our own OIDC client (`httpx2` + PyJWT, no new library; Authlib dropped in 2.7, ADR-017 amendment) | OIDC SSO (Entra ID, Google) | 017 | M2 |
 | Our own Gmail connector (`httpx2` against the Gmail REST API v1 and Google's token endpoint; no google-api-python-client / google-auth) | The AR mailbox (3.1b): watch, history, raw fetch, token refresh; `make gmail-connect` (RFC 8252 loopback consent) | — | M3 |
-| cloudflared quick tunnel (laptop only, installed separately, not a project dependency) | A temporary public HTTPS URL for `POST /webhooks/gmail` in demos (`docs/runbooks/gmail.md`) | — | M3 |
+| cloudflared quick tunnel (laptop only, installed separately, not a project dependency) | A temporary public HTTPS URL for `POST /webhooks/gmail` in demos (`docs/runbooks/gmail.md`) | **2026.10.7** (`winget install --id Cloudflare.cloudflared -e --version 2026.10.7`; built 30 Oct 2026) | M3 |
 | React 19, Vite, TypeScript, TanStack Router/Query, Tailwind | Dashboard and review queues | 016 | M1 |
 | openapi-typescript + openapi-fetch | Generated typed API client from the committed `frontend/src/api/openapi.json` (`make openapi`; a backend test and CI fail when it is stale). Chosen over orval: types only, no generated hooks to review | 015 | M1 |
 | ruff, mypy/pyright, pytest, testcontainers | Lint, types, tests against real Postgres and Kafka | — | M0 |

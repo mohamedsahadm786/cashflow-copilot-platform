@@ -63,12 +63,20 @@ cloudflared tunnel --url http://localhost:8000
 The URL changes every time you start it: steps 3 and the `.env` follow it. Stop the tunnel
 when the demo is over.
 
+**Each new session** (a new tunnel URL): put the new URL in `GMAIL_PUSH_AUDIENCE`, **edit** the
+subscription's endpoint and audience (Pub/Sub → Subscriptions → `gmail-push-to-webhook` → Edit),
+then start the API (it reads `.env` at start). Check: `POST https://<tunnel>/webhooks/gmail` with no
+token → **401** (404 = the two push settings are missing).
+
 ## 3. The push subscription (Pub/Sub → Subscriptions → Create)
 
 - Topic: the one from step 1.4. Delivery type **Push**.
 - Endpoint URL: `https://<tunnel>/webhooks/gmail`.
 - **Enable authentication**: service account = the one from step 1.6; **audience** = the same
-  endpoint URL (set it explicitly).
+  endpoint URL (set it explicitly; it must equal `GMAIL_PUSH_AUDIENCE` character for character,
+  or every push gets 401).
+- **Retry policy: "Retry after exponential backoff delay"** (10 s min, 600 s max). The console's
+  default "Retry immediately" would hammer the webhook while it is down.
 - Then in `.env`:
   ```
   GMAIL_PUSH_AUDIENCE=https://<tunnel>/webhooks/gmail
@@ -130,3 +138,19 @@ Testing mode with named test users is fine for demos and pilots.
 | Pushes answer 401 | `GMAIL_PUSH_AUDIENCE` / `_SERVICE_ACCOUNT` differ from the subscription's auth settings |
 | Pushes answer 404 | the two push settings are unset, or the API was not restarted after editing `.env` |
 | A task "needs to be connected again" | the 7-day Testing expiry or a revoked access: step 4 |
+
+## Lessons from the first live run (26 Nov 2026, `docs/proofs/3.1b/`)
+- **Billing:** Pub/Sub needs a billing account even inside the free tier. Google places a temporary
+  **US$50 card authorisation** (released by the bank, usually within a week); say so before step 1.
+  Add a **budget alarm of $1** with the credits ("Savings") **unticked**, so it fires on real usage,
+  not only after the trial credit is gone.
+- `make gmail-connect` needs the labels: `MAILBOX=<address>` (without it the tool refuses: "not a
+  mailbox address: ''", and nothing changes).
+- After `make demo`, the demo's **fake** mailbox connection exists next to the real one (different
+  address). `make schedules` would start syncing the fake one too (110 corpus emails, classified
+  with live calls if `LLM_MODE=live`): disconnect or disable it first when running live.
+- Google sends one push right after every `watch` ("watch started"): it is received and starts nothing.
+- Without Jaeger running, the `.env` OTLP endpoint makes every process log export errors
+  (`localhost:4318 refused`): harmless; start `make obs-up` or unset `OTEL_EXPORTER_OTLP_ENDPOINT`.
+- Testing-mode authorisation and the watch both end 7 days after connecting: the reconnect task
+  appears; run `make gmail-connect` again.
