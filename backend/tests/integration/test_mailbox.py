@@ -305,13 +305,19 @@ async def test_the_watch_is_renewed_in_place(setup: Setup) -> None:
     assert dt.timedelta(days=6) < expires - dt.datetime.now(dt.UTC) <= dt.timedelta(days=7)
 
 
+async def test_a_fake_mailbox_is_refused_outside_dev(setup: Setup) -> None:
+    async with tenant_transaction(setup.app.state.sessionmaker, setup.tenant_id) as s:
+        with pytest.raises(PermanentConnectorError, match="outside dev/test"):
+            await open_mailbox_connector(s, setup.connection_id, allow_fake=False)
+
+
 async def test_a_real_gmail_url_waits_for_3_1b(setup: Setup) -> None:
     other = await _tenant_with_mailbox(setup.app, url="https://gmail.googleapis.com")
     try:
         async with tenant_transaction(setup.app.state.sessionmaker, other.tenant_id) as s:
             with pytest.raises(PermanentConnectorError, match=r"3\.1b"):
                 await open_mailbox_connector(s, other.connection_id, allow_fake=True)
-            with pytest.raises(PermanentConnectorError, match="outside dev/test"):
+            with pytest.raises(PermanentConnectorError, match=r"3\.1b"):
                 await open_mailbox_connector(s, other.connection_id)
     finally:
         await drop_tenant(setup.app, other.tenant_id, TABLES)
