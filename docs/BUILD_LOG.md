@@ -1488,3 +1488,32 @@ cost         $0
 ```
 
 **Interview line:** "A Gmail push doesn't tell you which email arrived, only that the mailbox moved to a new history id. So the webhook just verifies Google's signed token, records the receipt and signals one sync workflow per mailbox; the sync lists the new message ids and starts one ingest workflow per message, keyed by its id. Every hop is idempotent, so Pub/Sub's retries, our 15-minute catch-up and a crash mid-fetch can't create a duplicate."
+
+## #037 · Phase 3.2 · Email classifier + 40 labelled corpus emails · 25 Nov 2026
+
+**What happened:** the user approved the plan and the targets (option b: extend the corpus so every class has ~10 examples). Built by a helper agent from a written spec, reviewed in the main session. PR #49.
+
+**Decisions → why:**
+1. **Six classes, mapped from the corpus's ten labels** (dispute ×4 kinds → `dispute`; payment confirmation + remittance advice → `remittance`; noise → `other`; injection + phishing → `spam`): routing needs the class; the dispute *reason* is the extractor's job (3.3).
+2. **The classifier is quarantined:** no tools, the email delimited as untrusted data (its own `<email>` tags are escaped so it can't close the block), output only `{classification, language, confidence}`; an invalid answer → `needs_review`, never a guess. The stated confidence is stored, not used for routing (not calibrated yet, as in 2.4b).
+3. **Corpus extension by a deterministic generator from `master_data.json`** (`generate_emails_extra.py`): 40 emails, 15 Arabic/bilingual, with the hard cases written in (a dispute with a partial payment, a promise phrased as a question, a supplier invoice, bank-details fraud, new injections incl. one that dictates the JSON). A new corpus label `phishing` (fraud is not an injection).
+4. **Targets fixed before the run; one live run, no prompt tuning on the eval set.**
+5. **No sampling parameters sent:** the agent found Haiku 5.5 refuses non-default ones (HTTP 400); repeatability comes from record/replay.
+
+**Problems → cause → fix:**
+1. **The full-sync integration test hit our own rate limit:** 110 emails > the approved 80 fetches/min per mailbox, so the test waited on 23 rate-limited retries and timed out. The limiter worked as designed. Fix: the fetch rule is injectable (production keeps 80/min); the full-sync test uses a wide rule; the dedicated limiter test (empty bucket → "try later") still covers the real path.
+2. **Three tests written without a database never ran until CI** (laptop RAM 0.36–0.73 GB): two called the classify activity outside an activity context (fix: `ActivityEnvironment`), one assumed the mailbox ended at 70 emails. Lesson, again: **CI is the integration test of record when the laptop can't run Docker**; a helper's "written, not run" tests need a CI pass before they count.
+
+**Proof** (25 Nov 2026):
+```
+live eval    classify_email@v1, claude-haiku-5-5, 110 emails, 0 repairs, first run (no v2)
+             disputes 17/17 · injection/phishing in an action class 0 · overall 109/110 (Wilson lower 0.950)
+             Arabic/bilingual 34/35 · one miss: #115 (customer asks us to confirm our IBAN) → spam
+cost         $0.007061 for 110 calls (prompt caching: 203,838 cache-read tokens) · p50 1.1 s, p95 2.1 s
+corpus       110 emails; make check 3,282 checks, 0 errors
+CI           unit 885 · integration 203 (full sync = 110 rows, all classified from the recordings,
+             110 ar.email.classified events) · eval gate ✅
+```
+**Caveat (said everywhere):** the corpus is synthetic and 40 emails were written by a model of the same family as the classifier; real-inbox accuracy is unmeasured until a design partner's labelled emails.
+
+**Interview line:** see INTERVIEW_PREP, "How did you evaluate your email classifier, and do you trust the 99%?"
