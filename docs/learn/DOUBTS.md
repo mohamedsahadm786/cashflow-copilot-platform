@@ -1975,3 +1975,105 @@ Exam: `docs/learn/exams/2.4b_CALIBRATION.md` covers this.
 ```
 Priya → "Sign in with Microsoft" → Microsoft checks password + MFA → code back to us → we swap code (+PKCE) for a signed ID token → check it → find Priya's tenant user → our normal tokens
 ```
+
+## Doubt 51 (24 Nov 2026): "Can the UAE government reject an e-invoice? If it is rejected after we already sent it to the customer, how do we take it back? What if the customer already paid?" (learning pass, before topic 1)
+
+**First, a correction of Claude's own words** (24 Nov): "an invoice the tax authority rejects" was wrong. The rejection comes from the **buyer's ASP**, which checks the file. The FTA receives a copy of the tax data; it is not an approval step (sources: `docs/discovery/pint-ae-notes.md` §1, §3).
+
+### Your version | the real version
+| Your version | The real version |
+|---|---|
+| The ERP sends the invoice straight to the customer and a copy to the government | After go-live the invoice **travels through the ASPs**: Rimalcrest's ASP (C2) → Al Noor's ASP (C3) → Al Noor (C4). Both ASPs send the tax data to the FTA (C5) |
+| The government accepts or rejects | The **buyer's ASP (C3)** checks the file against the PINT AE rules and answers with an **MLS** (Message Level Status): `AP`/`AB` accepted or `RE` rejected. It is a **technical** check (a missing field, a bad TRN), not "we refuse to pay" |
+| It is rejected after the customer already has it, so we must take it back | A rejected file is **stopped at C3**: the customer never receives it as an e-invoice. Nothing to take back: fix it and send it again |
+| "Next year June or July" | **1 Jul 2027** for companies under AED 50M (our target); **1 Jan 2027** for AED 50M and above (`docs/RESEARCH_2026-11.md` §B) |
+
+### The cast (real values from `corpus/`)
+| Name | Example value | What it is | Where it lives |
+|---|---|---|---|
+| C1 seller | Rimalcrest, its Odoo | Issues the invoice | Odoo |
+| Invoice | `INV-2026-0078`, Al Noor Medical Supplies, AED 40,145.00, not due | The debt | `corpus/odoo_seeds/invoices.json` → our `invoices` |
+| C2 | `C2-SUPPLIER-ASP` | Rimalcrest's ASP | outside us |
+| C3 | `C3-BUYER-ASP` | Al Noor's ASP; validates the file | outside us |
+| C4 buyer | Al Noor | Receives the e-invoice | outside us |
+| C5 | FTA | Gets the tax data from C2 and C3 | outside us |
+| MLS | `MLS-INV-2026-0078.xml`: `RE`, reason `SV`, "Mandatory element cbc:DueDate is missing" | C3's answer | `corpus/einvoices/mls/` |
+| Status row | `e_invoice_status` | Append-only history, latest row = current | our DB (BLUEPRINT §5.3) |
+| Task | `ar_tasks.kind = einvoice_rejected` | Priya's to-do | our DB |
+
+### Part 1: the rejection (numbered)
+1. Odoo issues INV-2026-0078 → **PINT AE XML** → C2.
+2. C2 → **Peppol network** → C3.
+3. C3 validates: `cbc:DueDate` missing → **MLS `RE`, `SV`**. The invoice is **not delivered** to Al Noor.
+4. C3 → C2 → **our webhook** `POST /webhooks/asp` (HMAC-signed: a forged call gets `401`).
+5. Ours, **one transaction**: a new `e_invoice_status` row + outbox `ar.einvoice.status_changed` → an `ar_tasks` row `einvoice_rejected`: "INV-2026-0078 rejected (due date missing). It won't be paid until it is reissued."
+6. Priya asks billing to add the due date in Odoo → Odoo/C2 resubmit → C3 answers `AP` → a **second** `e_invoice_status` row; the task closes.
+
+### The stored rows
+| `e_invoice_status` | row 1 | row 2 |
+|---|---|---|
+| invoice | INV-2026-0078 | INV-2026-0078 |
+| `mls_code` | `RE` | `AP` |
+| `status` | `rejected` | `accepted` |
+| `reason_code` | `SV` | — |
+| `reason_text` | Mandatory element cbc:DueDate is missing | — |
+
+### Part 2: "the customer already paid, then it was rejected"
+- **The debt comes from the sale** (the order, the delivered goods, the MSA terms), **not from the e-invoice.** The e-invoice is the legal **tax document**.
+- So if Al Noor pays AED 40,145, it is a real payment of a real debt. The bank line is matched to INV-2026-0078 in the ERP like any other payment.
+- But Al Noor needs a **valid** tax invoice to reclaim its 5% VAT, so the reissue still matters, and "we never got a valid invoice" is a common reason to pay late. That is our wedge: the rejection is on Priya's screen the next morning, not 60 days later.
+
+### What if
+| Something happens | Result |
+|---|---|
+| `RE` and nobody notices | Al Noor never gets a valid invoice → pays late; ours puts the task on screen at once |
+| `RE`, but Al Noor already paid | The payment is matched normally; the task stays open: reissue so Al Noor has a valid tax invoice |
+| `AP` (accepted), later the amount is found wrong | An issued e-invoice is **never edited or deleted**: issue a **credit note** (also an e-invoice, pointing to the original, IBT-025) and a new invoice; the payment moves to the new one (`CreditNoteSaga`, BLUEPRINT §11) |
+| `AP`, but Al Noor says "the goods were damaged" | Not a technical rejection: a **business dispute** (an email, or an optional Invoice Response `UQ`/`RE`) → M3 |
+| A fake webhook says `RE` | HMAC check fails → `401`, nothing stored |
+
+**Built yet?** No. E-invoice intake is **phase 4.3 (M4)**. Today only the sample files exist (`corpus/einvoices/`: 10 invoices, 2 `RE`). **Still to check in 4.3** (MoF guidelines): whether a corrected resubmission keeps the same invoice number, and whether the FTA (C5) can send its own status back.
+
+### Mind map
+```
+Odoo invoice → C2 → C3 checks file → AP (delivered) | RE (stopped) → MLS → our webhook → status row + task → billing fixes → resend → AP
+debt = the sale · e-invoice = the tax paper · payment matches the debt · wrong after AP → credit note + new invoice
+```
+
+## Doubt 52 (24 Nov 2026): "The ASPs talk to each other; that's their job, not ours. So why do we build a webhook? And when an invoice is rejected, is it our worker that gives it to the analyst, or does the ASP do that?" (learning pass)
+
+**Short answer:** we never build ASP-to-ASP communication. Our webhook is a **door into our own app** that Rimalcrest's ASP (C2) knocks on to tell us the result. Turning that result into work for Priya is **our** job; the ASP doesn't know Priya, tasks or dunning exist.
+
+### Who does what
+| Step | Who | Built by |
+|---|---|---|
+| Odoo creates INV-2026-0078 and hands it to C2 | Odoo + C2 | Odoo / the ASP vendor |
+| C2 → Peppol → C3, C3 checks the file | the two ASPs | the ASP vendors (Peppol) |
+| C3 → C2: MLS `RE`, `SV` | the two ASPs | the ASP vendors |
+| C2 tells its client (Rimalcrest) the result | C2 → Odoo (and → **us**, if Rimalcrest subscribes us) | the ASP vendor (its webhook/API) |
+| **Receive** that message: check the HMAC signature, store `e_invoice_status` | **our** `POST /webhooks/asp` | **us** (phase 4.3) |
+| Link it to our invoice, open `ar_tasks` `einvoice_rejected`, stop chasing that invoice | **our** `EInvoiceStatus` workflow (worker) | **us** |
+| Priya / billing fix it in Odoo, resubmit | people + Odoo + C2 | — |
+
+### Why the ASP's own notice isn't enough
+- C2's notice lands in **Odoo** (a status field on the invoice) or an inbox. Nobody in AR watches it. Rimalcrest finds out ~60 days later when Al Noor says "we never got a valid invoice".
+- We put it **where collections work happens**: a task on Priya's queue, the invoice marked "do not chase" (no dunning on an invoice the customer never legally received), the reason shown.
+- A **webhook** is just "call me when something happens" instead of us asking every minute (**polling**). If an ASP has no webhook, we poll its API instead; same result.
+
+### Mind map
+```
+ASP ↔ ASP (Peppol) = their job · C2 → our webhook = their call, our door · status row → task → Priya → "don't chase" = our job
+```
+
+## Doubt 53 (25 Nov 2026): "Is our auth OAuth 2.0, JWT, Microsoft SSO or Google SSO? Explain the difference and how our auth works from scratch: where the JWT is stored, how it is created, the refresh token and its logic, and how auth connects to authorization." (learning pass, topic 3)
+
+**Answer:** the full lesson is `docs/learn/pass/03_auth.md`. In short: OAuth 2.0 gives the token *shapes*, OIDC answers "who is this" at SSO login, SSO is the Microsoft/Google button, JWT is the *format* of our access token. Password or SSO, both end with **our** tokens: an ES256 JWT access token (15 min, in the web app's memory, never localStorage) and a random refresh token (7 days, HttpOnly cookie, SHA-256 in `refresh_tokens`, rotated on every use, reuse = the whole family revoked). Each call: verify the JWT (who) → rate limit → permission (role) → RLS (tenant from `tid`) → approval limit (amount).
+
+**Corrections:** the JWT is not in browser storage (memory only); the refresh token is not a JWT; "JWT is stateless" is true for the access token, but the session is stateful (the refresh row).
+**Open finding:** no cross-tab Web Lock in `frontend/src/api/client.ts` → two tabs refreshing at the same moment log Priya out.
+
+### Mind map
+```
+password | SSO(OIDC) → we know Priya → JWT 15 min (memory) + refresh 7 d (HttpOnly cookie, hash in DB)
+→ verify (who) → limit → permission → RLS → amount · expired → rotate · old token again → revoke family
+```

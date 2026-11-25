@@ -1,5 +1,7 @@
 # Lesson 05: How our system is designed, and why (and why not the other way)
 
+> **Illustrative story (written before the corpus existed, Oct-Nov 2026).** Names and amounts here are made up for teaching: the tenant "Zayan" became **Rimalcrest** (phase 0.4), and "Al Noor pays AED 78,500" is **not** real demo data (in the corpus, `statement_2026-11-04.mt940` line 4 "Payment AED 78500" has no payer and pays nothing: `evals/cash/golden.json`). For values that match the real corpus and code, see `docs/learn/pass/` (running example: Demo 2, AED 24,085 → INV-2026-0076, Al Noor Medical Supplies).
+
 > **Goal of this lesson:** understand the 11 biggest design decisions in Cashflow Copilot. For each one you'll see:
 > - **the problem** (in the restaurant or in Zayan's office),
 > - **the options** we could pick,
