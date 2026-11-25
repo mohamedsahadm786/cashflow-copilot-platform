@@ -7,8 +7,9 @@
   extractor (3.3) reads only this, so a 60 MB mail can't become a 60 MB prompt.
 - **Gmail fetches: 80 a minute per mailbox** (Redis bucket `t:{t}:rl:gmail:{connection}`).
   Gmail allows 6,000 quota units per minute per user
-  (developers.google.com/workspace/gmail/api/reference/quota). We budget 60 units per raw
-  fetch (the approved, deliberately high figure): 80 x 60 = 4,800, leaving 20 % for
+  (developers.google.com/workspace/gmail/api/reference/quota). `messages.get` costs 20 units,
+  60 with format raw/full/html (checked 25 Nov 2026); we fetch raw: 80 x 60 = 4,800,
+  leaving 20 % for
   `history.list`, `watch` and any other app on the same user. Over the cap, the fetch is
   retried later by Temporal, never dropped.
 
