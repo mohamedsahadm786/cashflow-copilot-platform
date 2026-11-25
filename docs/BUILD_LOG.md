@@ -1517,3 +1517,33 @@ CI           unit 885 · integration 203 (full sync = 110 rows, all classified f
 **Caveat (said everywhere):** the corpus is synthetic and 40 emails were written by a model of the same family as the classifier; real-inbox accuracy is unmeasured until a design partner's labelled emails.
 
 **Interview line:** see INTERVIEW_PREP, "How did you evaluate your email classifier, and do you trust the 99%?"
+
+## #038 · Phase 3.1b · The real Gmail connector, live · 25–26 Nov 2026
+
+**What happened:** the user agreed the three decisions (a Google Cloud project with Pub/Sub and a billing account; a cloudflared tunnel; their existing test Gmail). A helper agent built the connector against a fake Google (PR #51, CI green on the first run incl. 8 new integration tests) while the user set up Google Cloud click by click. Then the live run on the laptop.
+
+**Decisions → why:**
+1. **REST with httpx2, no Google client library:** the same approach as the OIDC client; fewer dependencies, full control of errors (never repeat Google's response bodies: they can hold mail data).
+2. **`gmail.readonly` only, an RFC 8252 loopback connect tool with PKCE, the account checked against `MAILBOX`,** the refresh token envelope-encrypted like the Odoo key.
+3. **No backfill:** the first `watch` sets the cursor; only mail after connecting is read (the test inbox's old ads were never touched).
+4. **Never a silent failure:** `invalid_grant` or a second 401 → connection `error` + one `mailbox_reauth_required` task; history 404 → re-watch + a task naming the gap.
+5. **Pinned cloudflared 2026.10.7** (the newest build older than 14 days).
+
+**Problems → cause → fix:**
+1. **A US$50 card authorisation surprised the user** at the billing step; Claude had said "a small verification charge". Cause: the instructions were written from memory of older flows. Fix: the runbook now says it up front, plus a $1 budget alarm with credits unticked (fires on real usage). Lesson: **state every money effect exactly before a click, including holds.**
+2. `make gmail-connect` without the `MAILBOX=` label → the tool refused ("not a mailbox address: ''") and changed nothing: the input check worked; the runbook now shows the full command.
+3. The console's default retry policy is "Retry immediately"; changed to exponential backoff (the approved 10–600 s) and written into the runbook.
+4. OTLP export errors in every process (Jaeger not started): harmless, documented.
+5. Found: after `make demo` the fake mailbox connection stays next to the real one; `make schedules` would sync both. Documented; not run during the proof.
+
+**Proof** (26 Nov 2026, `docs/proofs/3.1b/README.md`):
+```
+connect   gmail/active, token sealed, cursor history 34757, watch until 2026-12-02, audit connection.connected
+email     "Dispute – damaged goods – INV-2026-0076" sent from another account
+push      POST /webhooks/gmail 202 (Google token verified) → MailboxSync → EmailIngest
+stored    7,583-byte .eml in S3 + email_messages row; outbox ar.email.received + ar.email.classified
+AI        classify_email@v1 live, Haiku, quarantined: dispute, en, 0.97 · $0.000265 · 1.8 s
+backfill  none (1 email stored from a full inbox)
+```
+
+**Interview line:** see INTERVIEW_PREP, "How does your system receive customer emails from Gmail, and what can go wrong?"
