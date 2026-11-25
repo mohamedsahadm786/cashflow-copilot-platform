@@ -23,9 +23,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI foundations, **done** (tag `m2-done` on `fdeebcf`, 24 Nov 2026; the tag notes the pending live SSO login). **M1 ✅** (tag `m1-done`). Next: the learning pass, then **M3** |
-| **Current phase** | **M2 ✅ done** (tag `m2-done` → `fdeebcf`; `main` = `b91a909` + the learning-pass docs PR). Phases 2.5 (#37), 2.6 (#38, #40), 2.7 (#41, #42), 2.8 (#43) merged 23–24 Nov. Only the live SSO login is pending (pinned 8) |
-| **Last finished step** | 25 Nov 2026: learning pass started and **paused by the user after topic 3** (auth: `docs/learn/pass/03_auth.md`; Doubts 51–53: e-invoice rejection, who builds the ASP webhook, auth). Old lessons 01/03/04/05/05c got an "illustrative story" banner (the 78,500 example isn't real corpus data); HOW_TO_TEACH_ME now says to check every example value against the corpus |
-| **Next step** | **0. RAM check** (read-only). **1. M3, phase 3.1 (mailbox)**: FakeMailbox → Gmail, webhooks, EmailIngest. First show the plan and the limit/security values **with references**, get the user's OK, then build (a/b split welcome). The learning pass resumes later ("in the next phase", the user's words, 25 Nov): topics left = the map below minus 3, 16, 17, 19. **When the new Azure account exists:** pinned 8 |
+| **Current phase** | **M3, phase 3.1** (mailbox). **3.1a ✅ merged** (#47, `e0626fb`, 25 Nov 2026): fake Gmail over the 70 corpus emails, `POST /webhooks/gmail` (Pub/Sub OIDC verified), `MailboxSync` / `EmailIngest` / `MailSubscriptionRenew`, migration 0011. **3.1b ⬜** (real Gmail) |
+| **Last finished step** | 25 Nov 2026: 3.1a merged (PR #47; CI unit 859 + integration 201 incl. the 70-email proof, run twice = 70). Built by a helper agent from the approved spec, reviewed here: quota wording corrected (raw `messages.get` = 60 units), one wrong test fixed after the first CI run. Integration tests were **not** run on the laptop (0.49 GB free RAM); CI ran them |
+| **Next step** | **0. RAM check.** **1. Phase 3.1b (real Gmail)** needs the user's decisions first (shown 25 Nov): (a) a Google Cloud project with Pub/Sub — free tier but **needs a billing account: ask, never set up without OK**; (b) push to the laptop via a free `cloudflared` tunnel (recommended) or a pull subscription; (c) known gotchas: OAuth app in Testing mode = refresh tokens expire after 7 days; `gmail.readonly` is a restricted scope (Google verification before selling); confirm both in Google's docs. If the user prefers, do **3.2 (classifier + eval)** first: it needs no Google account. **2.** Optional laptop check after a PC restart: `make demo`, `make mail-sync TENANT=rimalcrest`, 70 rows. Learning pass resumes later (topics left: the map minus 3, 16, 17, 19). **When the new Azure account exists:** pinned 8 |
 | **Waiting on** | The user: pinned 1–8 (the live SSO proof, OpenAI credit, Docker update, contract/IP check, exams) |
 | **Last updated** | 24 Nov 2026, session wind-up (context ~72% full). **Environment:** nothing running, 0 containers; no cloud resources; branch `main` clean |
 
@@ -55,7 +55,7 @@
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
 | **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ✅ |
-| **M3** | 3.1 ⬜ · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
+| **M3** | 3.1 🔄 (a ✅, b ⬜) · 3.2 ⬜ · 3.3 ⬜ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
 | **M6** | 6.1 ⬜ · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |

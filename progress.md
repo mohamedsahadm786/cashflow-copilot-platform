@@ -204,6 +204,10 @@ Last updated: 10 Nov 2026
 ### Session 23–24 Nov 2026: wind-up
 - M2 finished and tagged (`m2-done`): 2.5 tracing, 2.6 eval gate, 2.7 SSO (live login pending), 2.8 Demo 2 rehearsed live. PRs #37–#44. Spend $0.036 (live LLM calls). The next session starts the learning pass (topic map in CHECKPOINT's hand-off), then M3.
 
+### Session 24–25 Nov 2026: learning pass started, then 3.1a
+- RAM check; topic map shown. The user corrected the running example (AED 78,500 is nobody's payment; use Demo 2's AED 24,085 → INV-2026-0076). Doubts 51–55 (e-invoice rejection, who builds the ASP webhook, auth, why Temporal with webhooks, the 1,000-email flow). Lesson `docs/learn/pass/03_auth.md`; old lessons got an "illustrative story" banner. PR #46.
+- The user paused the learning pass to continue building. 3.1 plan + values with references approved; 3.1a built (helper agent, reviewed), PR #47 merged after one CI test fix. Design gap found and fixed: Gmail pushes carry a history id, so a MailboxSync step sits before EmailIngest. Spend $0.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

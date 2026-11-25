@@ -1459,3 +1459,32 @@ screenshots  docs/proofs/2.8/01–07
 ```
 
 **Interview line:** "In the demo the AI matched a payment whose reference had a typo, and said only 0.70 because the amount was the only link, so a person approved it. The other line was a VAT refund that happened to equal an invoice; the extractor labelled it a refund and code kept it away from the matcher. Rehearsing the demo showed the analyst couldn't see that 'no', so the AI's reason now sits on the task, above the candidate it would otherwise tempt her into."
+
+## #036 · Phase 3.1a · Mailbox ingest (fake Gmail), push webhook, sync workflows · 25 Nov 2026
+
+**What happened:** the user approved the 3.1 plan and its values with references (Pub/Sub retry 10 s–600 s; push OIDC checks; watch renewed daily, hard limit 7 days; catch-up `history.list` every 15 min because Google says pushes can be delayed or dropped; Gmail 6,000 quota units/min/user and raw `messages.get` = 60 units → 80 fetches/min per mailbox; 70 MB max raw email; 100 KB of body for the extractor; attachments never opened). Built by a helper agent from a written spec, reviewed in the main session. PR #47.
+
+**Decisions → why:**
+1. **A `MailboxSync` workflow between the webhook and `EmailIngest`** (found while answering Doubt 55): a Gmail push carries only a mailbox-wide `historyId`, not a message id, so `history.list` must turn it into message ids first. One sync per mailbox (`{t}:mailsync:{connection}`), reached by signal-with-start, so 200 pushes in a burst land on one running sync.
+2. **Idempotent at every hop:** `webhook_receipts` (tenant, provider, Pub/Sub messageId) → one `EmailIngest` per message id (`{t}:email:{connection}:{message}`, duplicate start refused) → `email_messages` UNIQUE (tenant, connection, message id); the cursor only moves forward. A schedule run and a webhook run at the same time are harmless.
+3. **The signal is sent inside the receipt transaction:** if Temporal can't be reached, the receipt rolls back and the 503 makes Pub/Sub retry; an unknown mailbox gets 202 + a warning (an error would only make Pub/Sub retry for days).
+4. **Uniqueness per tenant under RLS** (`webhook_subscriptions`, `webhook_receipts`): a global unique key would let one tenant's row block, and reveal, another's.
+5. **S3 first, then the row** (as with bank files): `tenants/{t}/email/{date}/{sha256}.eml`. Emails over 70 MB get a row with no object (`needs_review`) and a task for the tenant admin.
+6. **`send` is not on the connector yet:** it joins with its first caller (M4 dunning), like `create_credit_note`.
+
+**Problems → cause → fix:**
+1. **Integration tests couldn't run on the laptop** (0.49 GB free RAM). CI ran them; one failed: a test expected "outside dev/test" for a *real* Gmail URL, but that refusal is only for a *fake* URL in production. The code was right; the test was split into the two real cases.
+2. **The quota figure:** the agent doubted "60 units" (it remembered 5, an old figure). Google's quota page (checked 25 Nov 2026) lists `messages.get` at 20 units, 60 for raw/full/html; the docstring and BLUEPRINT now say so.
+
+**Proof** (CI, 25 Nov 2026):
+```
+unit         859 passed (34 new: parser incl. Arabic/HTML-only/attachments, fake mailbox paging, push token
+             checks: wrong aud/email, email_verified false, alg none, expired, unknown key; mail workflows on the
+             time-skipping server: paging, child dedupe, a signal during a run, continue-as-new)
+integration  201 passed: migration 0011 up/down, RLS on the 3 tables, the lookup function, the webhook end to end
+             (signed push → receipt → signal; the same push twice → one receipt), full fake sync → 70 email rows +
+             70 objects; run again → still 70
+cost         $0
+```
+
+**Interview line:** "A Gmail push doesn't tell you which email arrived, only that the mailbox moved to a new history id. So the webhook just verifies Google's signed token, records the receipt and signals one sync workflow per mailbox; the sync lists the new message ids and starts one ingest workflow per message, keyed by its id. Every hop is idempotent, so Pub/Sub's retries, our 15-minute catch-up and a crash mid-fetch can't create a duplicate."
