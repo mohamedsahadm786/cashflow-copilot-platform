@@ -67,3 +67,26 @@ JITTER = timedelta(seconds=60)  # 1,000 tenants must not all start at :00
 # The AI step makes two model calls (extract, then match): twice the LLM timeout.
 AI_SUGGEST_TIMEOUT = 2 * LLM_TIMEOUT
 LLM_CONCURRENCY = 4  # model calls at once per worker-agents process (provider rate limits)
+
+# The AR mailbox (phase 3.1a; values approved 25 Nov 2026). Size and speed limits are in
+# `cashflow.mail.limits`.
+# Catch-up sync per mailbox. Push (the Gmail watch) is the fast path; this catches anything a
+# lost or late push missed. Gmail: "notifications may be delayed or dropped", so poll too
+# (developers.google.com/workspace/gmail/api/guides/push).
+MAIL_SYNC_EVERY = timedelta(minutes=15)
+# Renew the watch daily: it expires after 7 days, and Google recommends calling watch daily.
+MAIL_RENEW_EVERY = timedelta(hours=24)
+MAIL_PAGE_SIZE = 100  # message ids per `mail_list_new` (one history.list page)
+# A sync run starts at most this many EmailIngest children, then continues as new with the
+# saved cursor: the history stays small (each child start is a few events).
+MAIL_CONTINUE_AS_NEW_AFTER = 500
+# fetch_email: a rate-limited fetch comes back after a spread-out wait (`next_retry_delay`),
+# so 500 children of one burst take their turn at 80/minute instead of all failing. More
+# attempts than a plain connector call, still bounded (a burst of ~1,000 drains in time).
+MAIL_FETCH_RETRY = RetryPolicy(
+    initial_interval=timedelta(seconds=2),
+    backoff_coefficient=2.0,
+    maximum_interval=timedelta(minutes=5),
+    maximum_attempts=30,
+    non_retryable_error_types=NON_RETRYABLE,
+)

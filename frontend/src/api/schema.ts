@@ -402,6 +402,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/webhooks/gmail": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Gmail push notification (Pub/Sub push, Google-signed OIDC token) */
+    post: operations["gmail_push_webhooks_gmail_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -803,6 +820,14 @@ export interface components {
       status: components["schemas"]["AllocationStatus"];
       /** Total */
       total: string;
+    };
+    /** PushAck */
+    PushAck: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "accepted" | "duplicate" | "ignored";
     };
     /**
      * QueueCounts
@@ -1637,6 +1662,30 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+    };
+  };
+  gmail_push_webhooks_gmail_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PushAck"];
         };
       };
     };

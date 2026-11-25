@@ -143,6 +143,42 @@ class ConnectionStatus(StrEnum):
     DISABLED = "disabled"
 
 
+class MailProvider(StrEnum):
+    """Mailbox providers (section 5.2, phase 3.1): the `connections.kind` values that are mail."""
+
+    GMAIL = "gmail"
+    M365 = "m365"
+
+
+class EmailStatus(StrEnum):
+    """Section 5.6. `fetched` (3.1) → `extracted` (3.3) → `processed`; `needs_review` when a
+    person must look (too large to read, an extraction that doesn't validate)."""
+
+    FETCHED = "fetched"
+    EXTRACTED = "extracted"
+    NEEDS_REVIEW = "needs_review"
+    PROCESSED = "processed"
+
+
+class EmailClassification(StrEnum):
+    """Section 5.6; set by the classifier (phase 3.2)."""
+
+    DISPUTE = "dispute"
+    REMITTANCE = "remittance"
+    PROMISE_TO_PAY = "promise_to_pay"
+    QUERY = "query"
+    OTHER = "other"
+    SPAM = "spam"
+
+
+class EmailLanguage(StrEnum):
+    """An email's language (set in 3.2). `mixed`: the corpus has bilingual mails."""
+
+    EN = "en"
+    AR = "ar"
+    MIXED = "mixed"
+
+
 class ApprovalSubject(StrEnum):
     PAYMENT_PROPOSAL = "payment_proposal"
     CREDIT_NOTE = "credit_note"

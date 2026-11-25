@@ -5,8 +5,10 @@
 One process, two Temporal workers sharing one client and one database pool:
 - `wf`: workflow code. It holds no connections and does no I/O; a workflow task is replayed
   from history, so this worker can die at any moment and another one carries on.
-- `io`: the activities that touch Postgres. `max_concurrent_activities` caps how many run at
-  once, so a big file can't open more database connections than the pool holds.
+- `io`: the activities that touch Postgres, S3 and the outside systems (bank drop, ERP, and
+  from 3.1a the mailbox). `max_concurrent_activities` caps how many run at once, so a big
+  file can't open more database connections than the pool holds. The mailbox's fetch limit
+  is a Redis token bucket, so this process holds a Redis client too.
 The `llm` queue gets its own process (`worker-agents`) in 2.4, so slow model calls never hold
 up database work and each fleet can be scaled on its own.
 
@@ -20,6 +22,7 @@ import logging
 import signal
 from contextlib import AsyncExitStack, suppress
 
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from temporalio.client import Client
 from temporalio.worker import Worker
@@ -27,11 +30,14 @@ from temporalio.worker import Worker
 from cashflow.config import AppEnv, Settings, load_settings
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
+from cashflow.ratelimit import RateLimiter
 from cashflow.security.envelope import kms_from_settings
 from cashflow.storage.objects import object_store_from_settings
 from cashflow.workflows.activities import BankActivities, ErpActivities, PollActivities
 from cashflow.workflows.bank import BankStatementIngest, CashApplication
 from cashflow.workflows.intake import BankStatementPoll, ErpSync
+from cashflow.workflows.mail import EmailIngest, MailboxSync, MailSubscriptionRenew
+from cashflow.workflows.mail_activities import MailActivities
 from cashflow.workflows.policies import IO_QUEUE, WF_QUEUE
 
 log = logging.getLogger(__name__)
@@ -48,6 +54,12 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
         connect_args={"timeout": 5},
     )
     tracing.instrument_engine(engine)
+    # The mailbox fetch limit (3.1a: 80 a minute per Gmail mailbox) lives in Redis, shared
+    # by every worker, as the API's limits are.
+    redis = Redis.from_url(
+        settings.redis_url.get_secret_value(), socket_connect_timeout=2, socket_timeout=2
+    )
+    allow_fake = settings.app_env is not AppEnv.PROD
     try:
         client = await Client.connect(
             settings.temporal_address,
@@ -60,18 +72,23 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
         activities = [
             *BankActivities(sessions).all(),
             *PollActivities(sessions, store, settings.bank_drop_dir).all(),
-            *ErpActivities(
-                sessions,
-                kms_from_settings(settings),
-                allow_fake=settings.app_env is not AppEnv.PROD,
-            ).all(),
+            *ErpActivities(sessions, kms_from_settings(settings), allow_fake=allow_fake).all(),
+            *MailActivities(sessions, store, RateLimiter(redis), allow_fake=allow_fake).all(),
         ]
         async with AsyncExitStack() as stack:
             await stack.enter_async_context(
                 Worker(
                     client,
                     task_queue=WF_QUEUE,
-                    workflows=[BankStatementIngest, CashApplication, BankStatementPoll, ErpSync],
+                    workflows=[
+                        BankStatementIngest,
+                        CashApplication,
+                        BankStatementPoll,
+                        ErpSync,
+                        MailboxSync,
+                        EmailIngest,
+                        MailSubscriptionRenew,
+                    ],
                 )
             )
             await stack.enter_async_context(
@@ -86,6 +103,7 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
             await stop.wait()
             log.info("worker stopping")
     finally:
+        await redis.aclose()
         await engine.dispose()
         tracing.shutdown_tracing()
 

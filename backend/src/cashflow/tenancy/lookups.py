@@ -28,3 +28,28 @@ async def list_active_tenants(
             text("SELECT tenant_id, slug FROM platform_list_active_tenants()")
         )
         return [ActiveTenant(tenant_id=r.tenant_id, slug=r.slug) for r in rows]
+
+
+@dataclass(frozen=True, slots=True)
+class MailConnectionRef:
+    tenant_id: uuid.UUID
+    connection_id: uuid.UUID
+
+
+async def find_mail_connection(
+    sessionmaker: async_sessionmaker[AsyncSession], provider: str, mailbox: str
+) -> MailConnectionRef | None:
+    """The tenant and connection a push for `mailbox` belongs to (3.1a, migration 0011).
+
+    None when no active mailbox connection has that address, **or more than one does**
+    (two tenants claiming one mailbox): a push is never routed by guessing."""
+    async with sessionmaker() as session, session.begin():
+        rows = (
+            await session.execute(
+                text("SELECT tenant_id, connection_id FROM mail_find_connection(:p, :m)"),
+                {"p": provider, "m": mailbox},
+            )
+        ).all()
+    if len(rows) != 1:
+        return None
+    return MailConnectionRef(tenant_id=rows[0].tenant_id, connection_id=rows[0].connection_id)

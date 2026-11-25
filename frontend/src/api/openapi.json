@@ -1096,6 +1096,24 @@
         "title": "ProposalOut",
         "type": "object"
       },
+      "PushAck": {
+        "properties": {
+          "status": {
+            "enum": [
+              "accepted",
+              "duplicate",
+              "ignored"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "PushAck",
+        "type": "object"
+      },
       "QueueCounts": {
         "description": "The number on each tab of the queue (for the same date range as the list).",
         "properties": {
@@ -2655,6 +2673,37 @@
         "summary": "Readyz",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/webhooks/gmail": {
+      "post": {
+        "operationId": "gmail_push_webhooks_gmail_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Gmail push notification (Pub/Sub push, Google-signed OIDC token)",
+        "tags": [
+          "webhooks"
         ]
       }
     }

@@ -56,6 +56,20 @@ class ProviderMetadata:
     jwks_uri: str
 
 
+def rsa_signing_keys(jwks: Mapping[str, Any]) -> dict[str, jwt.PyJWK]:
+    """A JWKS document → its RSA signing keys by `kid` (only those can verify RS256). Also
+    used for Google's keys behind the Gmail push (`cashflow.mail.push`)."""
+    keys: dict[str, jwt.PyJWK] = {}
+    for raw in jwks.get("keys", []):
+        if raw.get("kty") != "RSA" or not raw.get("kid") or raw.get("use", "sig") != "sig":
+            continue
+        try:
+            keys[raw["kid"]] = jwt.PyJWK(raw, algorithm="RS256")
+        except jwt.PyJWKError:
+            continue
+    return keys
+
+
 def random_value() -> str:
     """32 random bytes, base64url: `state`, `nonce` and the PKCE verifier (43 characters)."""
     return secrets.token_urlsafe(32)
@@ -132,16 +146,7 @@ class OidcClient:
         return meta
 
     async def _keys(self, meta: ProviderMetadata) -> dict[str, jwt.PyJWK]:
-        jwks = await self._get_json(meta.jwks_uri)
-        keys: dict[str, jwt.PyJWK] = {}
-        for raw in jwks.get("keys", []):
-            if raw.get("kty") != "RSA" or not raw.get("kid") or raw.get("use", "sig") != "sig":
-                continue  # only RSA signing keys can verify an RS256 token
-            try:
-                keys[raw["kid"]] = jwt.PyJWK(raw, algorithm="RS256")
-            except jwt.PyJWKError:
-                continue
-        return keys
+        return rsa_signing_keys(await self._get_json(meta.jwks_uri))
 
     async def _key_for(self, discovery_url: str, kid: str) -> jwt.PyJWK:
         cached = self._cache.get(discovery_url)

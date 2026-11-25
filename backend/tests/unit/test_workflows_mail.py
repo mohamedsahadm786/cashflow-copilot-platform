@@ -1,0 +1,254 @@
+"""The mailbox workflows (phase 3.1a) on the time-skipping server with fake activities:
+pages and children, children deduped, a push during a run, continue-as-new, the watch
+renewal, the webhook's signal-with-start, and the schedules' values."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import AsyncIterator, Callable
+from contextlib import AsyncExitStack, asynccontextmanager
+from datetime import timedelta
+from typing import Any
+
+import pytest
+from temporalio import activity
+from temporalio.client import ScheduleOverlapPolicy
+from temporalio.testing import WorkflowEnvironment
+from temporalio.worker import Worker
+
+from cashflow.workflows import policies as p
+from cashflow.workflows.mail import (
+    EmailIngest,
+    MailboxSync,
+    MailSubscriptionRenew,
+    email_workflow_id,
+    mailsync_workflow_id,
+)
+from cashflow.workflows.runner import TemporalMailSyncStarter
+from cashflow.workflows.schedules import mail_renew_schedule, mail_sync_schedule
+from cashflow.workflows.types import (
+    EmailRef,
+    FetchedEmail,
+    MailCursor,
+    MailPage,
+    MailRenewRef,
+    MailSyncRef,
+    MailSyncSummary,
+    RenewedSubscription,
+    TenantRef,
+)
+from tests.unit.test_workflows_bank import TENANT
+
+CONNECTION = "0c0c0c0c-0000-4000-8000-000000000002"
+REF = MailSyncRef(TENANT, CONNECTION)
+
+
+class FakeMail:
+    """The five mail activities by their real names, over an in-memory mailbox."""
+
+    def __init__(self, messages: int, page: int = 3) -> None:
+        self.mailbox = [f"m{i:04d}" for i in range(1, messages + 1)]
+        self.page = page
+        self.cursor = 0
+        self.lists = 0
+        self.fetched: list[str] = []
+        self.renewed: list[str] = []
+        self.on_list: Callable[[int], Any] | None = None  # runs inside the n-th list call
+
+    @activity.defn(name="mail_list_new")
+    async def mail_list_new(self, ref: MailSyncRef) -> MailPage:
+        self.lists += 1
+        if self.on_list is not None:
+            await self.on_list(self.lists)
+        ids = self.mailbox[self.cursor : self.cursor + self.page]
+        end = self.cursor + len(ids)
+        return MailPage(ids, str(end) if ids else None, end < len(self.mailbox))
+
+    @activity.defn(name="mail_save_cursor")
+    async def mail_save_cursor(self, cursor: MailCursor) -> bool:
+        moved = int(cursor.history_id) > self.cursor
+        self.cursor = max(self.cursor, int(cursor.history_id))  # forward only, like the real one
+        return moved
+
+    @activity.defn(name="fetch_email")
+    async def fetch_email(self, ref: EmailRef) -> FetchedEmail:
+        self.fetched.append(ref.message_id)
+        return FetchedEmail(f"id-{ref.message_id}", "stored")
+
+    @activity.defn(name="list_mail_connections")
+    async def list_mail_connections(self, ref: TenantRef) -> list[str]:
+        return ["c1", "c2"]
+
+    @activity.defn(name="mail_renew")
+    async def mail_renew(self, ref: MailSyncRef) -> RenewedSubscription:
+        self.renewed.append(ref.connection_id)
+        return RenewedSubscription(ref.connection_id, "2026-12-02T09:00:00+00:00")
+
+    def all(self) -> list[Callable[..., Any]]:
+        return [
+            self.mail_list_new,
+            self.mail_save_cursor,
+            self.fetch_email,
+            self.list_mail_connections,
+            self.mail_renew,
+        ]
+
+
+@pytest.fixture
+async def env() -> AsyncIterator[WorkflowEnvironment]:
+    async with await WorkflowEnvironment.start_time_skipping() as e:
+        yield e
+
+
+@asynccontextmanager
+async def workers(env: WorkflowEnvironment, mail: FakeMail) -> AsyncIterator[None]:
+    async with AsyncExitStack() as stack:
+        await stack.enter_async_context(
+            Worker(
+                env.client,
+                task_queue=p.WF_QUEUE,
+                workflows=[MailboxSync, EmailIngest, MailSubscriptionRenew],
+            )
+        )
+        await stack.enter_async_context(
+            Worker(env.client, task_queue=p.IO_QUEUE, activities=mail.all())
+        )
+        yield
+
+
+async def _sync(env: WorkflowEnvironment, workflow_id: str | None = None) -> Any:
+    return await env.client.execute_workflow(
+        MailboxSync.run,
+        REF,
+        id=workflow_id or mailsync_workflow_id(TENANT, CONNECTION),
+        task_queue=p.WF_QUEUE,
+    )
+
+
+async def _children_done(env: WorkflowEnvironment, ids: list[str]) -> None:
+    for message_id in ids:
+        handle = env.client.get_workflow_handle(
+            email_workflow_id(TENANT, CONNECTION, message_id), result_type=FetchedEmail
+        )
+        assert await handle.result() == FetchedEmail(f"id-{message_id}", "stored")
+
+
+async def test_a_sync_pages_through_and_starts_one_ingest_per_message(
+    env: WorkflowEnvironment,
+) -> None:
+    mail = FakeMail(messages=7, page=3)
+    async with workers(env, mail):
+        summary = await _sync(env)
+        await _children_done(env, mail.mailbox)
+    assert (summary.pages, summary.children_started, summary.cursor) == (3, 7, "7")
+    assert mail.cursor == 7
+    assert sorted(mail.fetched) == mail.mailbox
+
+
+async def test_children_are_deduped_when_two_syncs_list_the_same_mail(
+    env: WorkflowEnvironment,
+) -> None:
+    mail = FakeMail(messages=4, page=10)
+    async with workers(env, mail):
+        await _sync(env)
+        await _children_done(env, mail.mailbox)
+        mail.cursor = 0  # a second sync (the schedule's) that saw the same page
+        again = await _sync(env, f"{mailsync_workflow_id(TENANT, CONNECTION)}-scheduled")
+    assert again.children_started == 4  # it tried...
+    assert sorted(mail.fetched) == mail.mailbox  # ...but no message was fetched twice
+
+
+async def test_a_push_during_the_run_makes_it_look_again(env: WorkflowEnvironment) -> None:
+    mail = FakeMail(messages=3, page=10)
+    workflow_id = mailsync_workflow_id(TENANT, CONNECTION)
+
+    async def push_on_first_list(n: int) -> None:
+        if n == 1:  # a new email arrives and its push lands while the first page is listed
+            mail.mailbox.append("m9999")
+            await env.client.get_workflow_handle(workflow_id).signal(MailboxSync.changed, "77")
+
+    mail.on_list = push_on_first_list
+    async with workers(env, mail):
+        summary = await _sync(env)
+        await _children_done(env, mail.mailbox)
+    assert summary.children_started == 4 and summary.cursor == "4"
+    assert mail.lists >= 2  # looked again after the signal
+    assert sorted(mail.fetched) == mail.mailbox
+
+
+async def test_it_continues_as_new_after_enough_children(env: WorkflowEnvironment) -> None:
+    mail = FakeMail(messages=7, page=2)
+    async with workers(env, mail):
+        handle = await env.client.start_workflow(
+            MailboxSync.run,
+            MailSyncRef(TENANT, CONNECTION, continue_after=5),  # 500 in production
+            id=mailsync_workflow_id(TENANT, CONNECTION),
+            task_queue=p.WF_QUEUE,
+        )
+        last = await handle.result()  # follows the continued runs to the last one
+        await _children_done(env, mail.mailbox)
+    assert handle.result_run_id != handle.run_id  # the result came from a later run
+    assert (last.children_started, last.cursor) == (1, "7")  # which did the rest
+    assert sorted(mail.fetched) == mail.mailbox and mail.cursor == 7
+
+
+async def test_the_webhook_starter_signals_with_start(env: WorkflowEnvironment) -> None:
+    mail = FakeMail(messages=2, page=10)
+    async with workers(env, mail):
+        starter = TemporalMailSyncStarter(env.client)
+        await starter.changed(uuid.UUID(TENANT), uuid.UUID(CONNECTION), "123")
+        handle = env.client.get_workflow_handle(
+            mailsync_workflow_id(TENANT, CONNECTION), result_type=MailSyncSummary
+        )
+        assert (await handle.result()).children_started == 2
+        await _children_done(env, mail.mailbox)
+
+
+async def test_the_renewal_renews_one_mailbox_or_all_of_them(env: WorkflowEnvironment) -> None:
+    mail = FakeMail(messages=0)
+    async with workers(env, mail):
+        one = await env.client.execute_workflow(
+            MailSubscriptionRenew.run,
+            MailRenewRef(TENANT, "c9"),
+            id=f"{TENANT}:mail-renew:c9",
+            task_queue=p.WF_QUEUE,
+        )
+        every = await env.client.execute_workflow(
+            MailSubscriptionRenew.run,
+            MailRenewRef(TENANT),
+            id=f"{TENANT}:mail-renew:all",
+            task_queue=p.WF_QUEUE,
+        )
+    assert [r.connection_id for r in one] == ["c9"]
+    assert [r.connection_id for r in every] == ["c1", "c2"]
+    assert mail.renewed == ["c9", "c1", "c2"]
+
+
+# ------------------------------------------------------------------ the schedules' values
+
+
+def test_the_mail_sync_schedule() -> None:
+    tenant, connection = uuid.UUID(TENANT), uuid.UUID(CONNECTION)
+    schedule_id, schedule = mail_sync_schedule(tenant, connection)
+    assert schedule_id == f"{TENANT}:sched:mail-sync:{CONNECTION}"
+    assert [i.every for i in schedule.spec.intervals] == [timedelta(minutes=15)]
+    assert schedule.spec.jitter == timedelta(seconds=60)
+    assert schedule.policy.overlap is ScheduleOverlapPolicy.SKIP
+    assert schedule.policy.catchup_window == timedelta(minutes=10)
+    assert schedule.action.args == [REF]  # type: ignore[attr-defined]
+
+
+def test_the_mail_renew_schedule() -> None:
+    tenant, connection = uuid.UUID(TENANT), uuid.UUID(CONNECTION)
+    schedule_id, schedule = mail_renew_schedule(tenant, connection)
+    assert schedule_id == f"{TENANT}:sched:mail-renew:{CONNECTION}"
+    assert [i.every for i in schedule.spec.intervals] == [timedelta(hours=24)]
+    assert schedule.policy.overlap is ScheduleOverlapPolicy.SKIP
+    assert schedule.action.args == [MailRenewRef(TENANT, CONNECTION)]  # type: ignore[attr-defined]
+
+
+def test_the_approved_values() -> None:
+    assert p.MAIL_PAGE_SIZE == 100
+    assert p.MAIL_CONTINUE_AS_NEW_AFTER == 500
+    assert p.MAIL_SYNC_EVERY.total_seconds() == 15 * 60
+    assert p.MAIL_RENEW_EVERY.total_seconds() == 24 * 3600

@@ -49,6 +49,8 @@ NO_OUTSIDE_SECRETS: dict[str, Any] = {
     "oidc_entra_client_secret": None,
     "oidc_google_client_id": None,
     "oidc_google_client_secret": None,
+    "gmail_push_audience": None,
+    "gmail_push_service_account": None,
 }
 
 

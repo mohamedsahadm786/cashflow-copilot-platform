@@ -1,0 +1,501 @@
+"""The AR mailbox against Postgres + Redis (phase 3.1a).
+
+The phase's proof: a full sync of the corpus fake mailbox stores exactly 70 emails (70 rows,
+70 `.eml` objects, 70 `ar.email.received` events); syncing again changes nothing. Also: RLS
+on the three new tables, the pre-tenant mailbox lookup, `fetch_email` run twice and the
+too-large path, the cursor only moving forward, the watch renewal, and the Gmail webhook end
+to end (a signed push → one receipt → one signal; the same push twice → still one).
+"""
+
+from __future__ import annotations
+
+import base64
+import datetime as dt
+import json
+import time
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack
+from typing import Any
+
+import httpx2
+import pytest
+from fastapi import FastAPI
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+from temporalio.testing import WorkflowEnvironment
+from temporalio.worker import Worker
+
+from cashflow.connectors.base import PermanentConnectorError
+from cashflow.connectors.mail.base import MessagePage, MessageRef, RawEmail, Subscription
+from cashflow.connectors.mail.fake import corpus_emails
+from cashflow.db.enums import ConnectionKind
+from cashflow.mail.limits import MAX_RAW_EMAIL_BYTES
+from cashflow.mail.push import PushVerifier
+from cashflow.ratelimit import RateLimiter
+from cashflow.security.envelope import kms_from_settings
+from cashflow.storage.objects import MemoryObjectStore
+from cashflow.sync.connections import create_connection, open_mailbox_connector
+from cashflow.tenancy.context import tenant_transaction
+from cashflow.tenancy.lookups import find_mail_connection
+from cashflow.workflows import policies as p
+from cashflow.workflows.mail import (
+    EmailIngest,
+    MailboxSync,
+    email_workflow_id,
+    mailsync_workflow_id,
+)
+from cashflow.workflows.mail_activities import MailActivities
+from cashflow.workflows.types import EmailRef, MailCursor, MailSyncRef, MailSyncSummary
+from tests.fake_idp import FakeIdp
+from tests.integration.helpers import client, drop_tenant, migrate_test_db, running_app
+
+pytestmark = pytest.mark.integration
+
+TABLES = (
+    "outbox",
+    "ar_tasks",
+    "email_messages",
+    "webhook_receipts",
+    "webhook_subscriptions",
+    "connections",
+)
+AUDIENCE = "https://api.cashflow.example/webhooks/gmail"
+PUSHER = "gmail-push@cashflow-demo.iam.gserviceaccount.com"
+CORPUS_IDS = [int(e["id"]) for e in corpus_emails()]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _migrated() -> None:
+    migrate_test_db()
+
+
+class Setup:
+    def __init__(
+        self, app: FastAPI, tenant_id: uuid.UUID, connection_id: uuid.UUID, mailbox: str
+    ) -> None:
+        self.app, self.tenant_id, self.connection_id = app, tenant_id, connection_id
+        self.mailbox = mailbox
+        self.store = MemoryObjectStore()
+
+    @property
+    def ref(self) -> MailSyncRef:
+        return MailSyncRef(str(self.tenant_id), str(self.connection_id))
+
+    def activities(self, **kwargs: Any) -> MailActivities:
+        return MailActivities(
+            self.app.state.sessionmaker,
+            self.store,
+            RateLimiter(self.app.state.redis),
+            allow_fake=True,
+            **kwargs,
+        )
+
+    async def count(self, sql: str, **params: object) -> int:
+        async with tenant_transaction(self.app.state.sessionmaker, self.tenant_id) as s:
+            return int((await s.execute(text(sql), params)).scalar_one())
+
+    async def scalar(self, sql: str, **params: object) -> Any:
+        async with tenant_transaction(self.app.state.sessionmaker, self.tenant_id) as s:
+            return (await s.execute(text(sql), params)).scalar_one()
+
+
+async def _tenant_with_mailbox(app: FastAPI, **config: Any) -> Setup:
+    tid = uuid.uuid4()
+    mailbox = f"ar-{tid.hex[:8]}@rimalcrest-distribution.example.com"
+    async with tenant_transaction(app.state.sessionmaker, tid) as s:
+        await s.execute(
+            text("INSERT INTO tenants (id, slug, name) VALUES (:i, :s, :s)"),
+            {"i": tid, "s": f"mb-{tid.hex[:8]}"},
+        )
+        conn = await create_connection(
+            s,
+            kms_from_settings(app.state.settings),
+            tenant_id=tid,
+            kind=ConnectionKind.GMAIL,
+            display_name="AR mailbox",
+            config={"url": "fake://corpus", "mailbox": mailbox} | config,
+            secret=None,
+        )
+    return Setup(app, tid, conn.id, mailbox)
+
+
+@pytest.fixture
+async def setup() -> AsyncIterator[Setup]:
+    async with running_app() as app:
+        await app.state.redis.flushdb()
+        st = await _tenant_with_mailbox(app)
+        yield st
+        await drop_tenant(app, st.tenant_id, TABLES)
+        await app.state.redis.flushdb()
+
+
+async def _run_sync(st: Setup, env: WorkflowEnvironment, workflow_id: str) -> MailSyncSummary:
+    async with AsyncExitStack() as stack:
+        await stack.enter_async_context(
+            Worker(env.client, task_queue=p.WF_QUEUE, workflows=[MailboxSync, EmailIngest])
+        )
+        await stack.enter_async_context(
+            Worker(env.client, task_queue=p.IO_QUEUE, activities=st.activities().all())
+        )
+        summary = await env.client.execute_workflow(
+            MailboxSync.run, st.ref, id=workflow_id, task_queue=p.WF_QUEUE
+        )
+        if summary.children_started:  # wait for the abandoned children to finish
+            for message_id in [f"fake-{i:04d}" for i in CORPUS_IDS]:
+                await env.client.get_workflow_handle(
+                    email_workflow_id(str(st.tenant_id), str(st.connection_id), message_id)
+                ).result()
+    return summary
+
+
+# ================================================================== the proof
+
+
+async def test_a_full_sync_stores_70_emails_and_again_changes_nothing(setup: Setup) -> None:
+    st = setup
+    async with await WorkflowEnvironment.start_time_skipping() as env:
+        first = await _run_sync(
+            st, env, mailsync_workflow_id(str(st.tenant_id), str(st.connection_id))
+        )
+        assert (first.children_started, first.cursor) == (70, "70")
+        assert await st.count("SELECT count(*) FROM email_messages") == 70
+        assert len(st.store.objects) == 70
+        assert (
+            await st.count("SELECT count(*) FROM outbox WHERE event_type = 'ar.email.received'")
+            == 70
+        )
+        assert await st.scalar("SELECT cursor->>'history_id' FROM connections") == "70"
+
+        again = await _run_sync(st, env, f"{st.tenant_id}:mailsync:again")
+        assert again.children_started == 0  # nothing after the cursor
+
+    # Even from the start again (cursor lost) in a fresh Temporal: still 70, no new event.
+    async with tenant_transaction(st.app.state.sessionmaker, st.tenant_id) as s:
+        await s.execute(text("UPDATE connections SET cursor = '{}'"))
+    async with await WorkflowEnvironment.start_time_skipping() as env:
+        replay = await _run_sync(st, env, f"{st.tenant_id}:mailsync:from-zero")
+    assert replay.children_started == 70
+    assert await st.count("SELECT count(*) FROM email_messages") == 70
+    assert len(st.store.objects) == 70
+    assert await st.count("SELECT count(*) FROM outbox") == 70
+
+    # What a row holds: lower-cased sender, UTC time, the key under the tenant's prefix.
+    row = (
+        await _rows(
+            st,
+            "SELECT from_email, received_at, object_key, status, sha256,"
+            " octet_length(body_text) AS n FROM email_messages"
+            " WHERE provider_message_id = 'fake-0001'",
+        )
+    )[0]
+    assert row.from_email == row.from_email.lower() and row.status == "fetched"
+    assert row.object_key == (
+        f"tenants/{st.tenant_id}/email/{row.received_at.astimezone(dt.UTC).date()}/{row.sha256}.eml"
+    )
+    assert 0 < row.n <= 102_400
+    arabic = await st.count("SELECT count(*) FROM email_messages WHERE subject ~ '[؀-ۿ]'")
+    assert arabic >= 15
+
+
+async def _rows(st: Setup, sql: str) -> list[Any]:
+    async with tenant_transaction(st.app.state.sessionmaker, st.tenant_id) as s:
+        return list((await s.execute(text(sql))).all())
+
+
+# ================================================================== the activities
+
+
+async def test_fetch_email_twice_stores_once(setup: Setup) -> None:
+    acts = setup.activities()
+    ref = EmailRef(str(setup.tenant_id), str(setup.connection_id), "fake-0003")
+    first = await acts.fetch_email(ref)
+    second = await acts.fetch_email(ref)
+    assert first.outcome == "stored" and second.outcome == "duplicate"
+    assert first.email_id == second.email_id
+    assert await setup.count("SELECT count(*) FROM email_messages") == 1
+    assert await setup.count("SELECT count(*) FROM outbox") == 1
+    assert len(setup.store.objects) == 1
+
+
+class HugeMailbox:
+    """Reports a message just over 70 MB, as Gmail's `sizeEstimate` would, with no data."""
+
+    async def subscribe(self) -> Subscription:
+        raise PermanentConnectorError("not used")
+
+    async def renew(self, sub: Subscription) -> Subscription:
+        raise PermanentConnectorError("not used")
+
+    async def list_new(self, cursor: str | None, limit: int) -> MessagePage:
+        return MessagePage((MessageRef("huge-1"),), "1", False)
+
+    async def fetch(self, ref: MessageRef) -> RawEmail:
+        return RawEmail(b"", MAX_RAW_EMAIL_BYTES + 1)
+
+    async def aclose(self) -> None:
+        return None
+
+
+async def test_a_message_over_70_mb_is_kept_for_a_person_not_fetched(setup: Setup) -> None:
+    async def huge(*_: Any, **__: Any) -> HugeMailbox:
+        return HugeMailbox()
+
+    acts = setup.activities(open_connector=huge)
+    ref = EmailRef(str(setup.tenant_id), str(setup.connection_id), "huge-1")
+    first = await acts.fetch_email(ref)
+    again = await acts.fetch_email(ref)
+    assert first.outcome == "too_large" and again.outcome == "duplicate"
+    row = (
+        await _rows(
+            setup, "SELECT status, object_key, sha256, body_text, size_bytes FROM email_messages"
+        )
+    )[0]
+    assert (row.status, row.object_key, row.sha256, row.body_text) == (
+        "needs_review",
+        None,
+        None,
+        None,
+    )
+    assert row.size_bytes == MAX_RAW_EMAIL_BYTES + 1
+    task = await _rows(setup, "SELECT kind, assignee_role, status, details FROM ar_tasks")
+    assert len(task) == 1
+    assert (task[0].kind, task[0].assignee_role, task[0].status) == (
+        "manual_action",
+        "tenant_admin",
+        "open",
+    )
+    assert task[0].details["reason"] == "email_too_large"
+    assert setup.store.objects == {}
+    assert await setup.count("SELECT count(*) FROM outbox") == 0  # nothing to process
+
+
+async def test_the_fetch_rate_limit_says_try_later(setup: Setup) -> None:
+    from temporalio.exceptions import ApplicationError
+
+    acts = setup.activities()
+    key = f"t:{setup.tenant_id}:rl:gmail:{setup.connection_id}"
+    await setup.app.state.redis.hset(key, mapping={"tokens": "0", "ts": str(time.time() + 3600)})
+    ref = EmailRef(str(setup.tenant_id), str(setup.connection_id), "fake-0004")
+    with pytest.raises(ApplicationError) as caught:
+        await acts.fetch_email(ref)
+    assert caught.value.type == "RateLimited" and not caught.value.non_retryable
+    assert caught.value.next_retry_delay is not None
+    assert await setup.count("SELECT count(*) FROM email_messages") == 0
+
+
+async def test_the_cursor_only_moves_forward(setup: Setup) -> None:
+    acts = setup.activities()
+    assert await acts.mail_save_cursor(MailCursor(setup.ref, "10")) is True
+    assert await acts.mail_save_cursor(MailCursor(setup.ref, "9")) is False  # numeric, not text
+    assert await acts.mail_save_cursor(MailCursor(setup.ref, "10")) is False
+    assert await acts.mail_save_cursor(MailCursor(setup.ref, "100")) is True
+    assert await setup.scalar("SELECT cursor->>'history_id' FROM connections") == "100"
+    page = await acts.mail_list_new(setup.ref)
+    assert page.message_ids == [] and page.cursor == "100"
+
+
+async def test_the_watch_is_renewed_in_place(setup: Setup) -> None:
+    acts = setup.activities()
+    first = await acts.mail_renew(setup.ref)
+    second = await acts.mail_renew(setup.ref)
+    assert await setup.count("SELECT count(*) FROM webhook_subscriptions") == 1
+    assert second.expires_at >= first.expires_at
+    expires = dt.datetime.fromisoformat(second.expires_at)
+    assert dt.timedelta(days=6) < expires - dt.datetime.now(dt.UTC) <= dt.timedelta(days=7)
+
+
+async def test_a_real_gmail_url_waits_for_3_1b(setup: Setup) -> None:
+    other = await _tenant_with_mailbox(setup.app, url="https://gmail.googleapis.com")
+    try:
+        async with tenant_transaction(setup.app.state.sessionmaker, other.tenant_id) as s:
+            with pytest.raises(PermanentConnectorError, match=r"3\.1b"):
+                await open_mailbox_connector(s, other.connection_id, allow_fake=True)
+            with pytest.raises(PermanentConnectorError, match="outside dev/test"):
+                await open_mailbox_connector(s, other.connection_id)
+    finally:
+        await drop_tenant(setup.app, other.tenant_id, TABLES)
+
+
+# ================================================================== tenancy
+
+
+async def test_tenant_b_cannot_see_tenant_a_mail(setup: Setup) -> None:
+    acts = setup.activities()
+    await acts.fetch_email(EmailRef(str(setup.tenant_id), str(setup.connection_id), "fake-0001"))
+    await acts.mail_renew(setup.ref)
+    async with tenant_transaction(setup.app.state.sessionmaker, setup.tenant_id) as s:
+        await s.execute(
+            text(
+                "INSERT INTO webhook_receipts (tenant_id, provider, notification_id)"
+                " VALUES (:t, 'gmail', 'n-1')"
+            ),
+            {"t": setup.tenant_id},
+        )
+    other = await _tenant_with_mailbox(setup.app)
+    try:
+        for table in ("email_messages", "webhook_subscriptions", "webhook_receipts"):
+            assert await setup.count(f"SELECT count(*) FROM {table}") == 1  # noqa: S608
+            assert await other.count(f"SELECT count(*) FROM {table}") == 0  # noqa: S608
+        # B can't write a row for A's connection (the composite FK + RLS).
+        with pytest.raises(DBAPIError):
+            async with tenant_transaction(setup.app.state.sessionmaker, other.tenant_id) as s:
+                await s.execute(
+                    text(
+                        "INSERT INTO email_messages (tenant_id, connection_id,"
+                        " provider_message_id, received_at, size_bytes, status)"
+                        " VALUES (:t, :c, 'x', now(), 0, 'needs_review')"
+                    ),
+                    {"t": other.tenant_id, "c": setup.connection_id},
+                )
+    finally:
+        await drop_tenant(setup.app, other.tenant_id, TABLES)
+
+
+async def test_the_mailbox_lookup(setup: Setup) -> None:
+    sessions = setup.app.state.sessionmaker
+    found = await find_mail_connection(sessions, "gmail", setup.mailbox.upper())
+    assert found is not None
+    assert (found.tenant_id, found.connection_id) == (setup.tenant_id, setup.connection_id)
+    assert await find_mail_connection(sessions, "m365", setup.mailbox) is None
+    assert await find_mail_connection(sessions, "odoo", setup.mailbox) is None
+    assert await find_mail_connection(sessions, "gmail", "nobody@example.com") is None
+    # Two tenants claiming one address: nobody gets the push.
+    twin = await _tenant_with_mailbox(setup.app, mailbox=setup.mailbox)
+    try:
+        assert await find_mail_connection(sessions, "gmail", setup.mailbox) is None
+    finally:
+        await drop_tenant(setup.app, twin.tenant_id, TABLES)
+    # A disabled mailbox gets nothing either.
+    async with tenant_transaction(sessions, setup.tenant_id) as s:
+        await s.execute(text("UPDATE connections SET status = 'disabled'"))
+    assert await find_mail_connection(sessions, "gmail", setup.mailbox) is None
+
+
+async def test_the_lookup_function_is_narrow_and_hardened(setup: Setup) -> None:
+    async with setup.app.state.sessionmaker() as s:
+        fn = (
+            await s.execute(
+                text(
+                    "SELECT p.prosecdef AS definer, r.rolname AS owner, p.proconfig AS config,"
+                    " pg_get_function_result(p.oid) AS result"
+                    " FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner"
+                    " WHERE p.proname = 'mail_find_connection'"
+                )
+            )
+        ).one()
+    assert fn.definer and fn.owner == "cashflow_lookup"
+    assert fn.config == ["search_path=pg_catalog, public"]
+    assert fn.result == "TABLE(tenant_id uuid, connection_id uuid)"
+
+
+# ================================================================== the webhook
+
+
+class RecordingStarter:
+    def __init__(self) -> None:
+        self.calls: list[tuple[uuid.UUID, uuid.UUID, str]] = []
+
+    async def changed(
+        self, tenant_id: uuid.UUID, connection_id: uuid.UUID, history_id: str
+    ) -> None:
+        self.calls.append((tenant_id, connection_id, history_id))
+
+
+def _push(mailbox: str, history_id: int, message_id: str) -> bytes:
+    data = json.dumps({"emailAddress": mailbox, "historyId": history_id}).encode()
+    return json.dumps(
+        {
+            "message": {
+                "data": base64.b64encode(data).decode(),
+                "messageId": message_id,
+                "publishTime": "2026-11-25T09:00:00Z",
+            },
+            "subscription": "projects/x/subscriptions/gmail-push",
+        }
+    ).encode()
+
+
+def _token(google: FakeIdp) -> str:
+    now = int(time.time())
+    return google.sign(
+        {
+            "iss": "https://accounts.google.com",
+            "aud": AUDIENCE,
+            "sub": "1",
+            "email": PUSHER,
+            "email_verified": True,
+            "iat": now,
+            "exp": now + 3600,
+        }
+    )
+
+
+async def test_a_signed_push_is_received_once_and_signals_the_sync() -> None:
+    async with running_app(gmail_push_audience=AUDIENCE, gmail_push_service_account=PUSHER) as app:
+        st = await _tenant_with_mailbox(app)
+        google = FakeIdp("https://accounts.google.com")
+        await app.state.push_verifier.aclose()
+        app.state.push_verifier = PushVerifier(
+            httpx2.AsyncClient(transport=google.transport()),
+            audience=AUDIENCE,
+            service_account=PUSHER,
+            certs_url=f"{google.issuer}/keys",
+        )
+        starter = app.state.mail_sync_starter = RecordingStarter()
+        headers = {"Authorization": f"Bearer {_token(google)}"}
+        try:
+            async with client(app, ip="64.233.160.1") as http:
+                first = await http.post(
+                    "/webhooks/gmail",
+                    headers=headers,
+                    content=_push(st.mailbox.upper(), 4321, "pubsub-1"),
+                )
+                again = await http.post(
+                    "/webhooks/gmail", headers=headers, content=_push(st.mailbox, 4321, "pubsub-1")
+                )
+                unknown = await http.post(
+                    "/webhooks/gmail",
+                    headers=headers,
+                    content=_push("who@else.example", 1, "pubsub-2"),
+                )
+                unsigned = await http.post(
+                    "/webhooks/gmail", content=_push(st.mailbox, 4322, "pubsub-3")
+                )
+            assert (first.status_code, first.json()) == (202, {"status": "accepted"})
+            assert (again.status_code, again.json()) == (202, {"status": "duplicate"})
+            assert (unknown.status_code, unknown.json()) == (202, {"status": "ignored"})
+            assert unsigned.status_code == 401
+            assert starter.calls == [(st.tenant_id, st.connection_id, "4321")]
+            assert await st.count("SELECT count(*) FROM webhook_receipts") == 1
+        finally:
+            await drop_tenant(app, st.tenant_id, TABLES)
+
+
+async def test_a_push_whose_signal_fails_leaves_no_receipt() -> None:
+    class Down:
+        async def changed(self, *_: object) -> None:
+            raise ConnectionError("temporal is down")
+
+    async with running_app(gmail_push_audience=AUDIENCE, gmail_push_service_account=PUSHER) as app:
+        st = await _tenant_with_mailbox(app)
+        google = FakeIdp("https://accounts.google.com")
+        await app.state.push_verifier.aclose()
+        app.state.push_verifier = PushVerifier(
+            httpx2.AsyncClient(transport=google.transport()),
+            audience=AUDIENCE,
+            service_account=PUSHER,
+            certs_url=f"{google.issuer}/keys",
+        )
+        app.state.mail_sync_starter = Down()
+        try:
+            async with client(app) as http:
+                response = await http.post(
+                    "/webhooks/gmail",
+                    headers={"Authorization": f"Bearer {_token(google)}"},
+                    content=_push(st.mailbox, 1, "pubsub-9"),
+                )
+            assert response.status_code == 503  # Pub/Sub will deliver it again
+            assert await st.count("SELECT count(*) FROM webhook_receipts") == 0
+        finally:
+            await drop_tenant(app, st.tenant_id, TABLES)

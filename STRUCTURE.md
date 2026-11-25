@@ -40,7 +40,8 @@ CRM_ERP_Application/
 │   │   ├── auth/                ← JWT, refresh tokens, RBAC, approval limits, OIDC SSO; 2.7 SSO: oidc.py (our OIDC client), sso.py (who it is), sso_flow.py (the sealed login cookie), sso_admin.py (make sso-config / invite)
 │   │   ├── tenancy/             ← tenant context, RLS session setup
 │   │   ├── db/                  ← SQLAlchemy models, sessions, Alembic migrations
-│   │   ├── connectors/          ← base interface + odoo/, sap_b1/, dynamics_bc/, salesforce/, gmail/, m365/
+│   │   ├── connectors/          ← base interface + odoo/, sap_b1/, dynamics_bc/, salesforce/; mail/ (3.1a: base.py the MailboxConnector, fake.py the corpus mailbox; Gmail 3.1b, M365 later)
+│   │   ├── mail/                ← 3.1a: limits.py (70 MB, 100 KB, 80 fetches/min), parse.py (RFC 5322 → stored fields), push.py (the Gmail Pub/Sub push token + body checks)
 │   │   ├── einvoice/            ← PINT AE (UBL XML) parser, MLS status, mock ASP client
 │   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines; ingest.py (S3 + rows + events), accounts.py (2.4c: the tenant's registered accounts)
 │   │   ├── storage/             ← ObjectStore: S3 / RustFS via boto3 (+ an in-memory store for tests)
@@ -51,7 +52,7 @@ CRM_ERP_Application/
 │   │   ├── collections/         ← tone policy, drafting, bilingual templates
 │   │   ├── retrieval/           ← PageIndex, hybrid search, embeddings
 │   │   ├── llm/                 ← gateway.py (ONLY entry point), providers/, tiers, metering
-│   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints
+│   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints; mail.py + mail_activities.py (3.1a: MailboxSync, EmailIngest, MailSubscriptionRenew), mail_sync.py (`make mail-sync`)
 │   │   ├── events/              ← outbox writer, envelope schemas, postgres poller, kafka consumers
 │   │   ├── mcp/                 ← MCP server (tools, OAuth)
 │   │   ├── audit/               ← hash-chained audit log

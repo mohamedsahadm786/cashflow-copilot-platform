@@ -22,7 +22,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
 from cashflow import __version__
-from cashflow.api import approvals, audit, auth, bank_accounts, cash, health, sso
+from cashflow.api import approvals, audit, auth, bank_accounts, cash, health, sso, webhooks
 from cashflow.api.health import ReadinessCheck
 from cashflow.api.middleware import RequestContextMiddleware
 from cashflow.api.problems import install_problem_handlers
@@ -32,6 +32,7 @@ from cashflow.auth.oidc import OidcClient
 from cashflow.auth.service import AuthService
 from cashflow.auth.tokens import TokenIssuer
 from cashflow.config import AppEnv, Settings, load_settings
+from cashflow.mail.push import PushVerifier
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.ratelimit import RateLimiter, Rules
@@ -91,12 +92,23 @@ def create_app(
         )
         # SSO (2.7): one HTTP client for discovery, signing keys and the code exchange.
         app.state.oidc = OidcClient(httpx2.AsyncClient(follow_redirects=False))
+        # Gmail push (3.1a): Google's keys, fetched and cached by the verifier. Off (None)
+        # unless both push settings are set; the webhook then answers 404.
+        app.state.push_verifier = None
+        if settings.gmail_push_audience and settings.gmail_push_service_account:
+            app.state.push_verifier = PushVerifier(
+                httpx2.AsyncClient(follow_redirects=False),
+                audience=settings.gmail_push_audience,
+                service_account=settings.gmail_push_service_account,
+            )
         app.state.readiness_checks = readiness_checks or default_readiness_checks(engine, redis)
         log.info("api started", extra={"version": __version__, "env": settings.app_env.value})
         try:
             yield
         finally:
             await app.state.oidc.aclose()
+            if app.state.push_verifier is not None:
+                await app.state.push_verifier.aclose()
             await redis.aclose()
             await engine.dispose()
             log.info("api stopped")
@@ -122,6 +134,7 @@ def create_app(
     app.include_router(audit.router)
     app.include_router(cash.router)
     app.include_router(bank_accounts.router)
+    app.include_router(webhooks.router)
 
     if settings.cors_origins:
         app.add_middleware(

@@ -1,0 +1,170 @@
+"""The AR mailbox as workflows (BLUEPRINT 9.4; phase 3.1a, approved 25 Nov 2026).
+
+    MailboxSync            `{t}:mailsync:{c}`          list what's new → one EmailIngest each
+    EmailIngest            `{t}:email:{c}:{message}`   fetch_email (3.1); classify, extract next
+    MailSubscriptionRenew  schedule, daily             renew the mailbox's watch
+
+**Why a sync workflow at all** (BLUEPRINT had the webhook start `EmailIngest` directly): a
+Gmail push carries no message id, only the mailbox and its new `historyId`. What arrived has
+to be asked for (`history.list` from the position we saved), page by page, and the saved
+position must move only once every message of a page has its own workflow. That is
+`MailboxSync`; the webhook just tells it "something changed".
+
+**MailboxSync**, started by the webhook (signal-with-start, signal `changed`) and by the
+15-minute catch-up schedule:
+1. `mail_list_new` → up to 100 new message ids after the saved cursor;
+2. one `EmailIngest` child per id, **abandoned** (the sync is done once they exist);
+3. `mail_save_cursor` → the next page; until the provider says there is no more;
+4. a `changed` signal that came in meanwhile → once more from step 1, then finish;
+5. after 500 children it continues as new (the next run starts from the saved cursor), so
+   its history stays small however much mail arrives.
+
+**Two syncs at once are harmless** (the schedule's run, `{t}:mailsync:{c}-<time>`, and the
+webhook's, `{t}:mailsync:{c}`, can overlap): a child's id is the message's, so a second start
+is refused (`WorkflowAlreadyStartedError`, suppressed; a finished child is not run again:
+`ALLOW_DUPLICATE_FAILED_ONLY`), `fetch_email` returns the existing row, and the cursor
+moves only forward. The worst case is a page listed twice.
+
+Workflow code here is deterministic: no I/O, no clock, no random. Email content never enters
+it: ids and positions only.
+"""
+
+from __future__ import annotations
+
+import contextlib
+
+from temporalio import workflow
+from temporalio.common import WorkflowIDReusePolicy
+from temporalio.exceptions import WorkflowAlreadyStartedError
+from temporalio.workflow import ParentClosePolicy
+
+with workflow.unsafe.imports_passed_through():
+    from cashflow.workflows import policies as p
+    from cashflow.workflows.mail_activities import MailActivities
+    from cashflow.workflows.types import (
+        EmailRef,
+        FetchedEmail,
+        MailCursor,
+        MailRenewRef,
+        MailSyncRef,
+        MailSyncSummary,
+        RenewedSubscription,
+        TenantRef,
+    )
+
+
+def mailsync_workflow_id(tenant_id: str, connection_id: str) -> str:
+    return f"{tenant_id}:mailsync:{connection_id}"
+
+
+def email_workflow_id(tenant_id: str, connection_id: str, message_id: str) -> str:
+    return f"{tenant_id}:email:{connection_id}:{message_id}"
+
+
+@workflow.defn(name="EmailIngest")
+class EmailIngest:
+    """3.1: fetch and store the message. Next: `classify` (3.2, llm queue) and the quarantined
+    `extract_facts` (3.3), then the route (dispute, payment reply, remittance)."""
+
+    @workflow.run
+    async def run(self, ref: EmailRef) -> FetchedEmail:
+        return await workflow.execute_activity_method(
+            MailActivities.fetch_email,
+            ref,
+            task_queue=p.IO_QUEUE,
+            start_to_close_timeout=p.CONNECTOR_TIMEOUT,
+            retry_policy=p.MAIL_FETCH_RETRY,
+        )
+
+
+@workflow.defn(name="MailboxSync")
+class MailboxSync:
+    def __init__(self) -> None:
+        self._changed = False
+
+    @workflow.signal(name="changed")
+    def changed(self, history_id: str) -> None:
+        """A push said the mailbox moved to `history_id`. Only a hint to look again: what
+        arrived is read from the provider, after our own saved cursor."""
+        self._changed = True
+
+    @workflow.run
+    async def run(self, ref: MailSyncRef) -> MailSyncSummary:
+        limit = ref.continue_after or p.MAIL_CONTINUE_AS_NEW_AFTER
+        pages = started = 0
+        cursor: str | None = None
+        while True:
+            self._changed = False  # anything that arrived before this pass, it will see
+            more = True
+            while more:
+                page = await workflow.execute_activity_method(
+                    MailActivities.mail_list_new,
+                    ref,
+                    task_queue=p.IO_QUEUE,
+                    start_to_close_timeout=p.CONNECTOR_TIMEOUT,
+                    retry_policy=p.CONNECTOR_RETRY,
+                )
+                pages += 1
+                for message_id in page.message_ids:
+                    await self._start(ref, message_id)
+                started += len(page.message_ids)
+                if page.cursor is not None:
+                    cursor = page.cursor
+                    await workflow.execute_activity_method(
+                        MailActivities.mail_save_cursor,
+                        MailCursor(ref, page.cursor),
+                        task_queue=p.IO_QUEUE,
+                        start_to_close_timeout=p.IO_TIMEOUT,
+                        retry_policy=p.IO_RETRY,
+                    )
+                more = page.more and bool(page.message_ids)
+                if started >= limit and (more or self._changed):
+                    # A fresh history; the next run resumes from the saved cursor.
+                    workflow.continue_as_new(ref)
+            if not self._changed:
+                return MailSyncSummary(pages, started, cursor)
+
+    @staticmethod
+    async def _start(ref: MailSyncRef, message_id: str) -> None:
+        # Already running or done: another sync (or a replay after a crash) started it.
+        with contextlib.suppress(WorkflowAlreadyStartedError):
+            await workflow.start_child_workflow(
+                EmailIngest.run,
+                EmailRef(ref.tenant_id, ref.connection_id, message_id),
+                id=email_workflow_id(ref.tenant_id, ref.connection_id, message_id),
+                task_queue=p.WF_QUEUE,
+                parent_close_policy=ParentClosePolicy.ABANDON,
+                id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE_FAILED_ONLY,
+            )
+
+
+@workflow.defn(name="MailSubscriptionRenew")
+class MailSubscriptionRenew:
+    """Renew the watch of one mailbox (the daily schedule passes it) or of every mailbox
+    of the tenant (no connection given). A watch that can't be renewed fails this run
+    visibly; the next day's run tries again, well inside the 7 days a watch lives."""
+
+    @workflow.run
+    async def run(self, ref: MailRenewRef) -> list[RenewedSubscription]:
+        if ref.connection_id is not None:
+            ids = [ref.connection_id]
+        else:
+            ids = await workflow.execute_activity_method(
+                MailActivities.list_mail_connections,
+                TenantRef(ref.tenant_id),
+                task_queue=p.IO_QUEUE,
+                start_to_close_timeout=p.IO_TIMEOUT,
+                retry_policy=p.IO_RETRY,
+            )
+        renewed = []
+        for connection_id in ids:
+            renewed.append(
+                await workflow.execute_activity_method(
+                    MailActivities.mail_renew,
+                    MailSyncRef(ref.tenant_id, connection_id),
+                    task_queue=p.IO_QUEUE,
+                    start_to_close_timeout=p.CONNECTOR_TIMEOUT,
+                    retry_policy=p.CONNECTOR_RETRY,
+                )
+            )
+        return renewed
