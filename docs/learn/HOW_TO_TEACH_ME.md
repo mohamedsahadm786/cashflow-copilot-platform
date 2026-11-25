@@ -56,9 +56,10 @@ When the user explains it back with mistakes, don't just re-explain: show **"You
 - Finish with the **updated mind map**.
 
 ## Style rules (always)
+- **Check every example value against `corpus/`, `evals/cash/golden.json` or the DB before teaching it.** A value that isn't real makes the lesson false (24 Nov 2026: "Al Noor AED 78,500" turned out to be nobody's payment).
 - Short, plain English. Tables over paragraphs. One idea per sentence.
 - The user is a self-described slow learner and a hard worker: never hand-wave, never skip a step "because it's obvious".
-- Use our own project's names (Rimalcrest, Priya, Omar, Al Noor AED 78,500, `connections`, `run_erp_sync`), not abstract "Alice and Bob".
+- Use our own project's names (Rimalcrest, Priya, Omar, the Demo 2 payment AED 24,085 → INV-2026-0076 Al Noor, `connections`, `run_erp_sync`), not abstract "Alice and Bob".
 - Say where it lives in the repo (`backend\src\...`, Windows paths when talking to the user).
 - No jargon without its plain meaning next to it the first time ("AES-GCM, the public lock algorithm").
 - Don't stop at the concept: always connect it to what we **built** and what we **tested**.

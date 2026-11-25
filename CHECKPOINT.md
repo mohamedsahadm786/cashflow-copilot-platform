@@ -23,9 +23,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI foundations, **done** (tag `m2-done` on `fdeebcf`, 24 Nov 2026; the tag notes the pending live SSO login). **M1 ✅** (tag `m1-done`). Next: the learning pass, then **M3** |
-| **Current phase** | **M2 ✅ done** (tag `m2-done` → `fdeebcf`; `main` = `0d70226`). Phases 2.5 (#37), 2.6 (#38, #40), 2.7 (#41, #42), 2.8 (#43) merged 23–24 Nov. Only the live SSO login is pending (pinned 8) |
-| **Last finished step** | Session wind-up, 24 Nov 2026 ~02:00: every doc current (BUILD_LOG #032–#035, BLUEPRINT §8.3/§12.2/§18.3/§18.5 as built, ADR-017 amendment + ADR-024, lessons, exams 2.5–2.7, INTERVIEW_PREP, proof tracker, progress). See **Session hand-off** below |
-| **Next step** | **0. RAM check** (read-only). **1. The learning pass before M3** (the user's plan, memory `project-learning-pass-after-m2`): first show a **map** of every M1–M2 topic (the list is in the hand-off below) so the user picks the order; then one topic at a time, the HOW_TO_TEACH_ME way (real values from our project, the cast, numbered INPUT → OPERATION → OUTPUT, the stored row, a what-if table, a one-line mind map), then how it runs in production at high scale; save each lesson in `docs/learn/` and every question in `DOUBTS.md`. **2. Then M3** (3.1 mailbox: FakeMailbox → Gmail, webhooks, EmailIngest; show values with references first). **When the new Azure account exists:** pinned 8 |
+| **Current phase** | **M2 ✅ done** (tag `m2-done` → `fdeebcf`; `main` = `b91a909` + the learning-pass docs PR). Phases 2.5 (#37), 2.6 (#38, #40), 2.7 (#41, #42), 2.8 (#43) merged 23–24 Nov. Only the live SSO login is pending (pinned 8) |
+| **Last finished step** | 25 Nov 2026: learning pass started and **paused by the user after topic 3** (auth: `docs/learn/pass/03_auth.md`; Doubts 51–53: e-invoice rejection, who builds the ASP webhook, auth). Old lessons 01/03/04/05/05c got an "illustrative story" banner (the 78,500 example isn't real corpus data); HOW_TO_TEACH_ME now says to check every example value against the corpus |
+| **Next step** | **0. RAM check** (read-only). **1. M3, phase 3.1 (mailbox)**: FakeMailbox → Gmail, webhooks, EmailIngest. First show the plan and the limit/security values **with references**, get the user's OK, then build (a/b split welcome). The learning pass resumes later ("in the next phase", the user's words, 25 Nov): topics left = the map below minus 3, 16, 17, 19. **When the new Azure account exists:** pinned 8 |
 | **Waiting on** | The user: pinned 1–8 (the live SSO proof, OpenAI credit, Docker update, contract/IP check, exams) |
 | **Last updated** | 24 Nov 2026, session wind-up (context ~72% full). **Environment:** nothing running, 0 containers; no cloud resources; branch `main` clean |
 
@@ -89,6 +89,7 @@
 - Approval limits in the demo: analyst AED 25,000, controller 250,000: nobody can fully approve more (choose demo amounts accordingly).
 
 **Open findings (not blocking; pick up in the phase named):**
+- **No cross-tab refresh lock** (found 25 Nov while teaching auth): `service.py` says the web app must refresh under a Web Lock, but `frontend/src/api/client.ts` only shares the refresh inside one tab, so two tabs refreshing at the same moment look like token reuse and log the user out. Small fix (`navigator.locks`); agree before building.
 - A stale `ErpSync` Temporal schedule after `make demo` points to a deleted connection (fails each run): prune in the 3.x schedules work.
 - Redis has no spans yet (M4 observability). FastAPI 0.162's built-in telemetry could replace the instrumentor later (ADR-024 trigger).
 - An intermittent unit-test ResourceWarning (seen once on 24 Nov, not reproducible): watch.
