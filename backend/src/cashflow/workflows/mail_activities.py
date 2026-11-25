@@ -10,7 +10,13 @@ reported back):
   (`INSERT ... ON CONFLICT DO NOTHING`: a concurrent fetch of the same message writes
   nothing and no second event). The S3 key holds the SHA-256, so a retry rewrites the same
   bytes at the same place;
-- `mail_renew` upserts the one subscription row of the connection;
+- `mail_renew` upserts the one subscription row of the connection, and starts the cursor at
+  the watch's position only if there is none (3.1b: a new Gmail mailbox is never backfilled);
+- a mailbox whose authorization is gone (3.1b: `MailboxAuthExpired`) goes to `error` with
+  **one** open reconnect task, however often the sync meets it (a row lock + a lookup);
+- a saved position the provider no longer knows (`MailboxCursorExpired`) is replaced by a
+  fresh watch's, with a task naming the gap, once (the reset only happens if the cursor is
+  still the expired one);
 - `classify_email` (3.2, the `llm` queue: `MailAiActivities`) leaves an email that is not
   `fetched` or already has a class alone, and writes its answer with a conditional UPDATE
   (`WHERE status = 'fetched' AND classification IS NULL`), so two runs at once store one
@@ -23,11 +29,12 @@ sit in Temporal's history, readable by anyone with access to it).
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import hashlib
 import random
 import uuid
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from decimal import Decimal
 from typing import Any, Protocol
 
@@ -38,16 +45,24 @@ from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
 from cashflow.audit import log as audit
-from cashflow.connectors.mail.base import MailboxConnector, MessageRef, Subscription
+from cashflow.connectors.base import PermanentConnectorError
+from cashflow.connectors.mail.base import (
+    MailboxAuthExpired,
+    MailboxConnector,
+    MailboxCursorExpired,
+    MessageRef,
+    Subscription,
+)
+from cashflow.connectors.mail.gmail import GmailApp
 from cashflow.db.enums import (
     ActorType,
     ArTaskKind,
+    ArTaskStatus,
     ConnectionKind,
     ConnectionStatus,
     EmailClassification,
     EmailLanguage,
     EmailStatus,
-    MailProvider,
     Role,
 )
 from cashflow.db.models.customers import ArTask
@@ -60,8 +75,9 @@ from cashflow.mail import classify as classifier
 from cashflow.mail.limits import GMAIL_FETCH_RULE, MAX_RAW_EMAIL_BYTES, gmail_fetch_key
 from cashflow.mail.parse import parse_email
 from cashflow.ratelimit import Decision, Rule
+from cashflow.security.envelope import Kms
 from cashflow.storage.objects import ObjectStore, tenant_prefix
-from cashflow.sync.connections import MAIL_KINDS, open_mailbox_connector
+from cashflow.sync.connections import MAIL_KINDS, open_mailbox_connector, record_subscription
 from cashflow.tenancy.context import tenant_transaction
 from cashflow.workflows import policies as p
 from cashflow.workflows.types import (
@@ -104,6 +120,16 @@ def _invalid(what: str) -> ApplicationError:
     return ApplicationError(what, type="ValidationError", non_retryable=True)
 
 
+def _permanent(what: str) -> ApplicationError:
+    """A named permanent error (a subclass) keeps the type Temporal's retry policy knows:
+    the policy matches the type *name*, and `MailboxAuthExpired` is not in it."""
+    return ApplicationError(what, type="PermanentConnectorError", non_retryable=True)
+
+
+REAUTH_REASON = "mailbox_reauth_required"
+HISTORY_REASON = "mailbox_history_expired"
+
+
 async def mark_needs_review(
     sessionmaker: async_sessionmaker[AsyncSession],
     tenant_id: uuid.UUID,
@@ -140,6 +166,70 @@ async def mark_needs_review(
     return moved is not None
 
 
+async def mark_reauth_required(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    tenant_id: uuid.UUID,
+    connection_id: uuid.UUID,
+    message: str,
+) -> bool:
+    """The mailbox's authorization is gone: the connection → `error` (its message, never a
+    token) and **one** open `manual_action` task for the tenant admin to reconnect. The
+    connection row is locked first, so two activities failing at once still write one
+    task; a repeat while the task is open writes nothing new. True if a task was opened."""
+    async with tenant_transaction(sessionmaker, tenant_id) as s:
+        config = (
+            await s.execute(
+                select(Connection.config).where(Connection.id == connection_id).with_for_update()
+            )
+        ).scalar_one_or_none()
+        if config is None:
+            return False
+        await s.execute(
+            update(Connection)
+            .where(Connection.id == connection_id)
+            .values(
+                status=ConnectionStatus.ERROR,
+                last_error=message[:200],
+                last_error_at=text("now()"),
+            )
+        )
+        open_task = (
+            await s.execute(
+                select(ArTask.id).where(
+                    ArTask.kind == ArTaskKind.MANUAL_ACTION,
+                    ArTask.status == ArTaskStatus.OPEN,
+                    ArTask.details["reason"].astext == REAUTH_REASON,
+                    ArTask.details["connection_id"].astext == str(connection_id),
+                )
+            )
+        ).first()
+        if open_task is not None:
+            return False
+        mailbox = str(config.get("mailbox", "the mailbox"))
+        details = {"reason": REAUTH_REASON, "connection_id": str(connection_id), "mailbox": mailbox}
+        s.add(
+            ArTask(
+                tenant_id=tenant_id,
+                kind=ArTaskKind.MANUAL_ACTION,
+                title=f"Mailbox {mailbox} needs to be connected again (its authorization "
+                "expired or was revoked)",
+                details=details,
+                assignee_role=Role.TENANT_ADMIN,
+            )
+        )
+        await audit.append(
+            s,
+            tenant_id=tenant_id,
+            actor_type=ActorType.SYSTEM,
+            actor_id=None,
+            action="connection.error",
+            subject_type="connection",
+            subject_id=connection_id,
+            details=details | {"error": message[:200]},
+        )
+    return True
+
+
 def email_object_key(tenant_id: uuid.UUID, received: dt.datetime, sha256: str) -> str:
     """`tenants/{t}/email/{received date, UTC}/{sha256}.eml` (BLUEPRINT 16, as built 3.1a)."""
     day = received.astimezone(dt.UTC).date().isoformat()
@@ -156,6 +246,8 @@ class MailActivities:
         allow_fake: bool,
         open_connector: Callable[..., Any] = open_mailbox_connector,
         fetch_rule: Rule = GMAIL_FETCH_RULE,
+        kms: Kms | None = None,
+        gmail: GmailApp | None = None,
     ) -> None:
         self._sessions, self._store, self._limiter = sessionmaker, store, limiter
         self._allow_fake = allow_fake
@@ -163,6 +255,7 @@ class MailActivities:
         # 110-email corpus in one go pass a wider rule, or they would wait on the limiter.
         self._fetch_rule = fetch_rule
         self._open = open_connector  # tests swap in a connector of their own
+        self._kms, self._gmail = kms, gmail  # a real Gmail mailbox's token + our OAuth client
 
     async def _connector(
         self, tenant_id: uuid.UUID, connection_id: uuid.UUID
@@ -174,7 +267,7 @@ class MailActivities:
                 )
             ).one_or_none()
             connector: MailboxConnector = await self._open(
-                s, connection_id, allow_fake=self._allow_fake
+                s, connection_id, allow_fake=self._allow_fake, kms=self._kms, gmail=self._gmail
             )
         if row is None:  # pragma: no cover - the open above already refused it
             raise _invalid("mail connection not found")
@@ -187,14 +280,95 @@ class MailActivities:
         saves the cursor only once a child exists for every id of the page."""
         tenant_id, connection_id = uuid.UUID(ref.tenant_id), uuid.UUID(ref.connection_id)
         connector, _, cursor = await self._connector(tenant_id, connection_id)
+        stored = cursor.get("history_id")
+        saved = stored if isinstance(stored, str) else None
         try:
-            saved = cursor.get("history_id")
-            page = await connector.list_new(
-                saved if isinstance(saved, str) else None, p.MAIL_PAGE_SIZE
-            )
+            async with self._guard(tenant_id, connection_id):
+                try:
+                    page = await connector.list_new(saved, p.MAIL_PAGE_SIZE)
+                except MailboxCursorExpired:
+                    return await self._history_expired(tenant_id, connection_id, connector, saved)
         finally:
             await connector.aclose()
         return MailPage([r.message_id for r in page.refs], page.cursor, page.more)
+
+    async def _history_expired(
+        self,
+        tenant_id: uuid.UUID,
+        connection_id: uuid.UUID,
+        connector: MailboxConnector,
+        expired: str | None,
+    ) -> MailPage:
+        """The provider forgot our position (Gmail keeps history about a week): watch again,
+        start from its fresh position, and tell a person which window may hold mail we
+        never listed. No silent gap. Only the run that still sees the expired cursor
+        resets it (under the row lock); a concurrent one just reads the new position."""
+        sub = await connector.subscribe()
+        if sub.start_cursor is None or not sub.start_cursor.isdecimal():
+            raise _permanent("mailbox history expired and the new watch has no position")
+        now = dt.datetime.now(dt.UTC).replace(microsecond=0)
+        async with tenant_transaction(self._sessions, tenant_id) as s:
+            row = (
+                await s.execute(
+                    select(Connection.cursor, Connection.last_synced_at, Connection.kind)
+                    .where(Connection.id == connection_id)
+                    .with_for_update()
+                )
+            ).one()
+            current = row.cursor.get("history_id")
+            if current != expired:  # another run reset (or moved) it already
+                return MailPage([], current if isinstance(current, str) else None, False)
+            await record_subscription(s, tenant_id, connection_id, row.kind, sub)
+            await s.execute(
+                update(Connection)
+                .where(Connection.id == connection_id)
+                .values(cursor={**row.cursor, "history_id": sub.start_cursor})
+            )
+            since = row.last_synced_at
+            details = {
+                "reason": HISTORY_REASON,
+                "connection_id": str(connection_id),
+                "expired_cursor": expired,
+                "new_cursor": sub.start_cursor,
+                "gap_from": since.astimezone(dt.UTC).isoformat() if since else None,
+                "gap_to": now.isoformat(),
+            }
+            when = f"{since.astimezone(dt.UTC):%Y-%m-%d %H:%M} UTC" if since else "the last sync"
+            s.add(
+                ArTask(
+                    tenant_id=tenant_id,
+                    kind=ArTaskKind.MANUAL_ACTION,
+                    title=f"Mailbox history expired: mail between {when} and "
+                    f"{now:%Y-%m-%d %H:%M} UTC may need a manual check",
+                    details=details,
+                    assignee_role=Role.TENANT_ADMIN,
+                )
+            )
+            await audit.append(
+                s,
+                tenant_id=tenant_id,
+                actor_type=ActorType.SYSTEM,
+                actor_id=None,
+                action="mailbox.history_reset",
+                subject_type="connection",
+                subject_id=connection_id,
+                details=details,
+            )
+        return MailPage([], sub.start_cursor, False)
+
+    @contextlib.asynccontextmanager
+    async def _guard(self, tenant_id: uuid.UUID, connection_id: uuid.UUID) -> AsyncIterator[None]:
+        """Around every provider call: a lost authorization → the connection in `error` +
+        one reconnect task; any named permanent error → the type Temporal won't retry."""
+        try:
+            yield
+        except MailboxAuthExpired as exc:
+            await mark_reauth_required(self._sessions, tenant_id, connection_id, str(exc))
+            raise _permanent(str(exc)) from None
+        except PermanentConnectorError as exc:
+            if type(exc) is PermanentConnectorError:
+                raise
+            raise _permanent(str(exc)) from None
 
     @activity.defn(name="mail_save_cursor")
     async def mail_save_cursor(self, cursor: MailCursor) -> bool:
@@ -218,7 +392,8 @@ class MailActivities:
         connector, kind, _ = await self._connector(tenant_id, connection_id)
         try:
             await self._rate_limit(tenant_id, connection_id, kind)
-            raw = await connector.fetch(MessageRef(ref.message_id))
+            async with self._guard(tenant_id, connection_id):
+                raw = await connector.fetch(MessageRef(ref.message_id))
         finally:
             await connector.aclose()
         if raw.size > MAX_RAW_EMAIL_BYTES:
@@ -395,24 +570,13 @@ class MailActivities:
             )
         connector, kind, _ = await self._connector(tenant_id, connection_id)
         try:
-            sub = await (connector.renew(old) if old is not None else connector.subscribe())
+            async with self._guard(tenant_id, connection_id):
+                sub = await (connector.renew(old) if old is not None else connector.subscribe())
         finally:
             await connector.aclose()
-        values = {
-            "provider": MailProvider(kind.value),
-            "external_id": sub.external_id,
-            "client_state_hash": sub.client_state_hash,
-            "expires_at": sub.expires_at,
-        }
         async with tenant_transaction(self._sessions, tenant_id) as s:
-            await s.execute(
-                insert(WebhookSubscription)
-                .values(tenant_id=tenant_id, connection_id=connection_id, **values)
-                .on_conflict_do_update(
-                    index_elements=["tenant_id", "connection_id"],
-                    set_={**values, "updated_at": text("now()")},
-                )
-            )
+            # The first watch also starts the cursor (a new mailbox is read from now on).
+            await record_subscription(s, tenant_id, connection_id, kind, sub)
         return RenewedSubscription(
             str(connection_id), sub.expires_at.astimezone(dt.UTC).isoformat()
         )

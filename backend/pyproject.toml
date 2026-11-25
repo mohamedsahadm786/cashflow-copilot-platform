@@ -87,6 +87,7 @@ select = [
 "**/cashflow/api/openapi_export.py" = ["T201"]   # a command-line tool: printing is its output   # eval runners: printing the report is their output
 "**/cashflow/llm/prompt_lock.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/auth/sso_admin.py" = ["T201"]   # a command-line tool: printing is its output
+"**/cashflow/connectors/mail/gmail_connect.py" = ["T201"]   # a command-line tool: printing is its output
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]

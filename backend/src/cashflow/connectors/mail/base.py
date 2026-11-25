@@ -1,6 +1,6 @@
 """What every mailbox connector promises (docs/BLUEPRINT.md section 15; phase 3.1a).
 
-    connector = FakeMailbox("ar@rimalcrest-distribution.example.com")   # gmail/ in 3.1b
+    connector = FakeMailbox("ar@rimalcrest-distribution.example.com")   # GmailMailbox: 3.1b
     sub = await connector.subscribe()                  # start push notifications
     page = await connector.list_new(cursor, limit=100) # what arrived after the cursor
     raw = await connector.fetch(page.refs[0])          # the message's RFC 5322 bytes
@@ -20,6 +20,11 @@ Different from BLUEPRINT's sketch, on purpose: `subscribe()` takes no arguments 
 needs the Pub/Sub topic, a Graph subscription the notification URL and client state: each
 connector reads its own from the connection's config), and `send()` is not here yet: it
 joins with its first caller, the approved outbound message (M4).
+
+Two permanent errors are named (3.1b), because the sync answers them differently from a plain
+"no": `MailboxAuthExpired` (the mailbox owner's consent is gone: the connection goes to
+`error` and the tenant admin gets one reconnect task) and `MailboxCursorExpired` (the saved
+position is too old for the provider: the sync starts again from now and says so in a task).
 """
 
 from __future__ import annotations
@@ -28,12 +33,28 @@ import datetime as dt
 from dataclasses import dataclass
 from typing import Protocol
 
+from cashflow.connectors.base import PermanentConnectorError
+
+
+class MailboxAuthExpired(PermanentConnectorError):
+    """The mailbox's authorization is revoked or expired (Gmail: `invalid_grant`). Only a
+    person can fix it, by connecting the mailbox again."""
+
+
+class MailboxCursorExpired(PermanentConnectorError):
+    """The saved position is older than the provider keeps (Gmail: `history.list` answers
+    404 for a `startHistoryId` that is too old, typically after about a week)."""
+
 
 @dataclass(frozen=True, slots=True)
 class Subscription:
     external_id: str  # Gmail: the mailbox (a watch has no id); Graph: the subscriptionId
     expires_at: dt.datetime
     client_state_hash: str | None = None  # Graph only: SHA-256 of the echoed secret
+    # The mailbox position when the watch started (Gmail: the watch's `historyId`). The
+    # first one becomes the sync cursor, so mail from before the connection is never read.
+    # None: the provider has no position (the fake: the demo reads the whole corpus).
+    start_cursor: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,7 +76,7 @@ class RawEmail:
 
 
 class MailboxConnector(Protocol):
-    """Fake now (3.1a); Gmail in 3.1b; Microsoft 365 designed, then built."""
+    """Fake (3.1a); Gmail (3.1b); Microsoft 365 designed, then built."""
 
     async def subscribe(self) -> Subscription: ...
 

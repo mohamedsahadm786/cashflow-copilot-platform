@@ -59,6 +59,7 @@ from cashflow.workflows.types import (
     MailSyncRef,
     MailSyncSummary,
 )
+from tests.fake_google import FakeGoogle
 from tests.fake_idp import FakeIdp
 from tests.integration.helpers import (
     client,
@@ -439,14 +440,21 @@ async def test_a_fake_mailbox_is_refused_outside_dev(setup: Setup) -> None:
             await open_mailbox_connector(s, setup.connection_id, allow_fake=False)
 
 
-async def test_a_real_gmail_url_waits_for_3_1b(setup: Setup) -> None:
+async def test_a_real_gmail_url_needs_our_client_and_a_token(setup: Setup) -> None:
+    """3.1b: a Gmail connection opens `GmailMailbox` (tests/integration/test_gmail.py);
+    without our OAuth client, or without a sealed token, it is refused, never guessed."""
     other = await _tenant_with_mailbox(setup.app, url="https://gmail.googleapis.com")
     try:
         async with tenant_transaction(setup.app.state.sessionmaker, other.tenant_id) as s:
-            with pytest.raises(PermanentConnectorError, match=r"3\.1b"):
+            with pytest.raises(PermanentConnectorError, match="GMAIL_OAUTH_CLIENT_ID"):
                 await open_mailbox_connector(s, other.connection_id, allow_fake=True)
-            with pytest.raises(PermanentConnectorError, match=r"3\.1b"):
-                await open_mailbox_connector(s, other.connection_id)
+            with pytest.raises(PermanentConnectorError, match="has no secret"):
+                await open_mailbox_connector(
+                    s,
+                    other.connection_id,
+                    kms=kms_from_settings(setup.app.state.settings),
+                    gmail=FakeGoogle().app(),
+                )
     finally:
         await drop_tenant(setup.app, other.tenant_id, TABLES)
 

@@ -28,6 +28,7 @@ from temporalio.client import Client
 from temporalio.worker import Worker
 
 from cashflow.config import AppEnv, Settings, load_settings
+from cashflow.connectors.mail.gmail import gmail_app_from_settings
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.ratelimit import RateLimiter
@@ -73,7 +74,14 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
             *BankActivities(sessions).all(),
             *PollActivities(sessions, store, settings.bank_drop_dir).all(),
             *ErpActivities(sessions, kms_from_settings(settings), allow_fake=allow_fake).all(),
-            *MailActivities(sessions, store, RateLimiter(redis), allow_fake=allow_fake).all(),
+            *MailActivities(
+                sessions,
+                store,
+                RateLimiter(redis),
+                allow_fake=allow_fake,
+                kms=kms_from_settings(settings),
+                gmail=gmail_app_from_settings(settings),
+            ).all(),
         ]
         async with AsyncExitStack() as stack:
             await stack.enter_async_context(

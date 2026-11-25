@@ -102,6 +102,10 @@ class Settings(BaseSettings):
     # and this service account. Either unset → `POST /webhooks/gmail` answers 404.
     gmail_push_audience: str | None = None
     gmail_push_service_account: str | None = None
+    # Our OAuth client at Google (3.1b), type "Desktop app": `make gmail-connect` asks the
+    # mailbox owner for gmail.readonly with it, and the worker refreshes access tokens with it.
+    gmail_oauth_client_id: str | None = None
+    gmail_oauth_client_secret: SecretStr | None = None
 
     # --- LLM gateway
     llm_mode: LlmMode = LlmMode.REPLAY

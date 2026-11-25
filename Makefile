@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -26,6 +26,8 @@ help:  ## List the available commands
 	@echo "llm-smoke  2 real model calls through the gateway (record + live, cache check; costs cents)"
 	@echo "schedules  Create/update the tenants' schedules; intake-proof = the 2.3c proof (drop a file, matched)"
 	@echo "mail-sync  Sync a tenant's mailboxes now: TENANT=rimalcrest (make up + make worker first)"
+	@echo "gmail-connect     Connect a real Gmail mailbox: TENANT=… MAILBOX=… TOPIC=… (docs/runbooks/gmail.md)"
+	@echo "gmail-disconnect  Stop its watch and disable it: TENANT=… [MAILBOX=…]"
 	@echo "events     The event bus (outbox poller + signaller); events-proof = the 2.3b proof"
 	@echo "agents     The AI worker (llm queue, at most 4 model calls at once)"
 	@echo "worker     The Temporal worker (queues wf + io); workflow-proof = the 2.3 kill-the-worker proof"
@@ -122,6 +124,12 @@ events-proof:  ## 2.3b proof: approvals end their workflows via the outbox; the 
 
 schedules:  ## Create or update every tenant's Temporal schedules (bank poll 10 min, ERP and mail sync 15 min, mail watch renewal daily)
 	cd backend && uv run python -m cashflow.workflows.schedules
+
+gmail-connect:  ## Connect a real Gmail mailbox (3.1b): TENANT=… MAILBOX=… TOPIC=projects/<id>/topics/<name> (docs/runbooks/gmail.md)
+	cd backend && uv run python -m cashflow.connectors.mail.gmail_connect connect --tenant "$(TENANT)" --mailbox "$(MAILBOX)" --topic "$(TOPIC)"
+
+gmail-disconnect:  ## Stop a Gmail mailbox's watch and disable it (3.1b): TENANT=… [MAILBOX=…]
+	cd backend && uv run python -m cashflow.connectors.mail.gmail_connect disconnect --tenant "$(TENANT)" $(if $(MAILBOX),--mailbox "$(MAILBOX)",)
 
 mail-sync:  ## Sync a tenant's mailboxes now (3.1a): TENANT=rimalcrest (make up + make worker first)
 	cd backend && uv run python -m cashflow.workflows.mail_sync --tenant "$(TENANT)"
