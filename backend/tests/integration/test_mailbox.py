@@ -26,7 +26,7 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
-from temporalio.testing import WorkflowEnvironment
+from temporalio.testing import ActivityEnvironment, WorkflowEnvironment
 from temporalio.worker import Worker
 
 from cashflow.connectors.base import PermanentConnectorError
@@ -284,8 +284,9 @@ async def test_classify_twice_writes_one_class_and_one_event(setup: Setup) -> No
     )
     ai = st.ai_activities()
     email = EmailToClassify(str(st.tenant_id), fetched.email_id)
-    first = await ai.classify_email(email)
-    again = await ai.classify_email(email)
+    env = ActivityEnvironment()  # the activity reads its context (attempt, heartbeats)
+    first = await env.run(ai.classify_email, email)
+    again = await env.run(ai.classify_email, email)
     assert (first.outcome, first.classification) == ("classified", "spam")  # the injection
     assert (again.outcome, again.classification) == ("unchanged", "spam")
     row = (
@@ -321,7 +322,9 @@ async def test_an_answer_that_never_fits_sends_the_email_to_a_person(setup: Setu
         EmailRef(str(st.tenant_id), str(st.connection_id), "fake-0001")
     )
     ai = st.ai_activities(NeverFits())
-    out = await ai.classify_email(EmailToClassify(str(st.tenant_id), fetched.email_id))
+    out = await ActivityEnvironment().run(
+        ai.classify_email, EmailToClassify(str(st.tenant_id), fetched.email_id)
+    )
     assert out.outcome == "needs_review" and out.classification is None
     row = (await _rows(st, "SELECT status, classification FROM email_messages"))[0]
     assert (row.status, row.classification) == ("needs_review", None)
@@ -413,10 +416,11 @@ async def test_the_cursor_only_moves_forward(setup: Setup) -> None:
     assert await acts.mail_save_cursor(MailCursor(setup.ref, "10")) is True
     assert await acts.mail_save_cursor(MailCursor(setup.ref, "9")) is False  # numeric, not text
     assert await acts.mail_save_cursor(MailCursor(setup.ref, "10")) is False
-    assert await acts.mail_save_cursor(MailCursor(setup.ref, "100")) is True
-    assert await setup.scalar("SELECT cursor->>'history_id' FROM connections") == "100"
+    # Past the end of the corpus (110 emails since 3.2): nothing new to list.
+    assert await acts.mail_save_cursor(MailCursor(setup.ref, "500")) is True
+    assert await setup.scalar("SELECT cursor->>'history_id' FROM connections") == "500"
     page = await acts.mail_list_new(setup.ref)
-    assert page.message_ids == [] and page.cursor == "100"
+    assert page.message_ids == [] and page.cursor == "500"
 
 
 async def test_the_watch_is_renewed_in_place(setup: Setup) -> None:
