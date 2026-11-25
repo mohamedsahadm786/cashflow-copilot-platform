@@ -207,6 +207,7 @@ Last updated: 10 Nov 2026
 ### Session 24–25 Nov 2026: learning pass started, then 3.1a
 - RAM check; topic map shown. The user corrected the running example (AED 78,500 is nobody's payment; use Demo 2's AED 24,085 → INV-2026-0076). Doubts 51–55 (e-invoice rejection, who builds the ASP webhook, auth, why Temporal with webhooks, the 1,000-email flow). Lesson `docs/learn/pass/03_auth.md`; old lessons got an "illustrative story" banner. PR #46.
 - The user paused the learning pass to continue building. 3.1 plan + values with references approved; 3.1a built (helper agent, reviewed), PR #47 merged after one CI test fix. Design gap found and fixed: Gmail pushes carry a history id, so a MailboxSync step sits before EmailIngest. Spend $0.
+- 3.2 (same day): plan + targets approved (option b, +40 labelled emails). Built by a helper agent, reviewed; PR #49 merged after 3 CI fixes (our own rate limit in a test, activity context, a 70-email assumption). Live eval 109/110, disputes 17/17, $0.007; caveat recorded: synthetic corpus.
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
