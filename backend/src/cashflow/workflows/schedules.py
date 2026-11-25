@@ -2,10 +2,15 @@
 
     make schedules        (= uv run python -m cashflow.workflows.schedules)
 
-| Schedule id              | Every  | Starts                                   |
-|--------------------------|--------|------------------------------------------|
-| `{t}:sched:bank-poll`    | 10 min | `BankStatementPoll` (the tenant's drop)  |
-| `{t}:sched:erp-sync:{c}` | 15 min | `ErpSync` for each ERP connection `c`    |
+| Schedule id                | Every  | Starts                                          |
+|----------------------------|--------|-------------------------------------------------|
+| `{t}:sched:bank-poll`      | 10 min | `BankStatementPoll` (the tenant's drop)         |
+| `{t}:sched:erp-sync:{c}`   | 15 min | `ErpSync` for each ERP connection `c`           |
+| `{t}:sched:mail-sync:{c}`  | 15 min | `MailboxSync` per mailbox `c` (catch-up, 3.1a)  |
+| `{t}:sched:mail-renew:{c}` | 24 h   | `MailSubscriptionRenew` per mailbox `c` (3.1a)  |
+
+The mail sync is the catch-up behind the push (a lost or late Gmail push is picked up within
+15 minutes); the renewal keeps the Gmail watch alive (it lasts 7 days).
 
 Every schedule: **overlap = skip** (a run still going → no second one), **catch-up window =
 10 min** (Temporal's default is 1 year: after a day-long outage it would make up every missed
@@ -48,7 +53,8 @@ from cashflow.tenancy.context import tenant_transaction
 from cashflow.tenancy.lookups import list_active_tenants
 from cashflow.workflows import policies as p
 from cashflow.workflows.intake import BankStatementPoll, ErpSync
-from cashflow.workflows.types import ErpSyncRef, PollRef
+from cashflow.workflows.mail import MailboxSync, MailSubscriptionRenew
+from cashflow.workflows.types import ErpSyncRef, MailRenewRef, MailSyncRef, PollRef
 
 # Only the per-tenant schedules made here: `{tenant uuid}:sched:...` (never `platform:...`).
 TENANT_SCHEDULE = re.compile(
@@ -88,6 +94,34 @@ def erp_sync_schedule(tenant_id: uuid.UUID, connection_id: uuid.UUID) -> tuple[s
     )
 
 
+def mail_sync_schedule(tenant_id: uuid.UUID, connection_id: uuid.UUID) -> tuple[str, Schedule]:
+    spec, policy = _timing(p.MAIL_SYNC_EVERY)
+    action = ScheduleActionStartWorkflow(
+        MailboxSync.run,
+        MailSyncRef(str(tenant_id), str(connection_id)),
+        id=f"{tenant_id}:mailsync:{connection_id}",  # + the start time, from Temporal
+        task_queue=p.WF_QUEUE,
+    )
+    return (
+        f"{tenant_id}:sched:mail-sync:{connection_id}",
+        Schedule(action=action, spec=spec, policy=policy),
+    )
+
+
+def mail_renew_schedule(tenant_id: uuid.UUID, connection_id: uuid.UUID) -> tuple[str, Schedule]:
+    spec, policy = _timing(p.MAIL_RENEW_EVERY)
+    action = ScheduleActionStartWorkflow(
+        MailSubscriptionRenew.run,
+        MailRenewRef(str(tenant_id), str(connection_id)),
+        id=f"{tenant_id}:mail-renew:{connection_id}",
+        task_queue=p.WF_QUEUE,
+    )
+    return (
+        f"{tenant_id}:sched:mail-renew:{connection_id}",
+        Schedule(action=action, spec=spec, policy=policy),
+    )
+
+
 async def upsert_schedule(client: Client, schedule_id: str, schedule: Schedule) -> str:
     """Create it, or replace the existing one's definition. Returns "created" or "updated"."""
     try:
@@ -105,20 +139,25 @@ async def upsert_schedule(client: Client, schedule_id: str, schedule: Schedule) 
 async def wanted_schedules(
     sessionmaker: async_sessionmaker[AsyncSession],
 ) -> list[tuple[str, Schedule]]:
-    """Every active tenant's bank poll, and an ERP sync per ERP connection not disabled."""
+    """Every active tenant's bank poll, an ERP sync per ERP connection, and a mail sync and
+    a watch renewal per mailbox (GMAIL / M365) connection; disabled connections get none."""
     out = []
     for tenant in await list_active_tenants(sessionmaker):
         out.append(bank_poll_schedule(tenant.tenant_id, tenant.slug))
         async with tenant_transaction(sessionmaker, tenant.tenant_id) as s:
-            connection_ids = (
-                await s.scalars(
-                    select(Connection.id).where(
-                        Connection.kind == ConnectionKind.ODOO,
-                        Connection.status != ConnectionStatus.DISABLED,
-                    )
+            rows = (
+                await s.execute(
+                    select(Connection.id, Connection.kind)
+                    .where(Connection.status != ConnectionStatus.DISABLED)
+                    .order_by(Connection.created_at, Connection.id)
                 )
             ).all()
-        out.extend(erp_sync_schedule(tenant.tenant_id, c) for c in connection_ids)
+        for c, kind in rows:
+            if kind is ConnectionKind.ODOO:
+                out.append(erp_sync_schedule(tenant.tenant_id, c))
+            elif kind in (ConnectionKind.GMAIL, ConnectionKind.M365):
+                out.append(mail_sync_schedule(tenant.tenant_id, c))
+                out.append(mail_renew_schedule(tenant.tenant_id, c))
     return out
 
 

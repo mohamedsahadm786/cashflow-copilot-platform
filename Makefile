@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -25,6 +25,7 @@ help:  ## List the available commands
 	@echo "fe-install / fe-check / web   Frontend: install, check (what CI runs), dev server"
 	@echo "llm-smoke  2 real model calls through the gateway (record + live, cache check; costs cents)"
 	@echo "schedules  Create/update the tenants' schedules; intake-proof = the 2.3c proof (drop a file, matched)"
+	@echo "mail-sync  Sync a tenant's mailboxes now: TENANT=rimalcrest (make up + make worker first)"
 	@echo "events     The event bus (outbox poller + signaller); events-proof = the 2.3b proof"
 	@echo "agents     The AI worker (llm queue, at most 4 model calls at once)"
 	@echo "worker     The Temporal worker (queues wf + io); workflow-proof = the 2.3 kill-the-worker proof"
@@ -119,8 +120,11 @@ events:  ## The Postgres-mode event bus: outbox poller + consumers (make up firs
 events-proof:  ## 2.3b proof: approvals end their workflows via the outbox; the bus killed and restarted loses nothing (make up + make demo first)
 	cd backend && uv run python -m cashflow.events.proof
 
-schedules:  ## Create or update every tenant's Temporal schedules (bank poll 10 min, ERP sync 15 min)
+schedules:  ## Create or update every tenant's Temporal schedules (bank poll 10 min, ERP and mail sync 15 min, mail watch renewal daily)
 	cd backend && uv run python -m cashflow.workflows.schedules
+
+mail-sync:  ## Sync a tenant's mailboxes now (3.1a): TENANT=rimalcrest (make up + make worker first)
+	cd backend && uv run python -m cashflow.workflows.mail_sync --tenant "$(TENANT)"
 
 intake-proof:  ## 2.3c proof: a file dropped in var/bank_drop/rimalcrest/ is loaded and matched by the schedule (make up + make demo first)
 	cd backend && uv run python -m cashflow.workflows.intake_proof

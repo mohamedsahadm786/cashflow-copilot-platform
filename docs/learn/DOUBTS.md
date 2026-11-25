@@ -2077,3 +2077,75 @@ ASP ↔ ASP (Peppol) = their job · C2 → our webhook = their call, our door ·
 password | SSO(OIDC) → we know Priya → JWT 15 min (memory) + refresh 7 d (HttpOnly cookie, hash in DB)
 → verify (who) → limit → permission → RLS → amount · expired → rotate · old token again → revoke family
 ```
+
+## Doubt 54 (25 Nov 2026): "With a webhook, a new email notifies us instantly, so nobody needs to poll. Why do we need Temporal here?" (before phase 3.1)
+
+**Short answer:** the webhook only says **"something changed"**. Temporal does the **work** that follows, and makes sure it finishes even when a step fails. Temporal is not there to poll. (Its only scheduled jobs here are the renewal and the safety net below.)
+
+### The cast
+| Name | Example value | What it is |
+|---|---|---|
+| The email | corpus email 25, `riyad.sabbagh@alnoormedical.example.com`, "Dispute – Damaged Goods – INV-2026-0076" | Al Noor disputes the same invoice as Demo 2 |
+| Gmail push message | `{"emailAddress": "ar@rimalcrest…", "historyId": "98431"}` (fake id) | **Only a pointer**: no sender, no subject, no body |
+| Our webhook | `POST /webhooks/gmail` | Our door; must answer in seconds |
+| `webhook_receipts` | one row per push message | Proof we got it; dedupes repeats |
+| `EmailIngest` | workflow id `rimalcrest:email:<message id>` | The durable work |
+
+### The steps
+1. Al Noor sends email 25 → Gmail → Google Pub/Sub → **our webhook**: `{"historyId": "98431"}`.
+2. Webhook (fast, < 1 s): check it really came from Google → insert `webhook_receipts` → **start `EmailIngest`** → `200`. If we answer slowly or fail, Google **retries**, so the same push can arrive twice.
+3. `EmailIngest` (Temporal, can take seconds to minutes, each step retried on failure):
+   a. **ask Gmail** "what changed since history 98431?" → the new message id;
+   b. **download** the full email (headers, body, attachments) → can hit Gmail's rate limit (`429`) or time out → retry with backoff;
+   c. store the raw email in S3 `tenants/rimalcrest/email/…` → save the `emails` row (once, even if steps run twice);
+   d. hand it on (later phases): the quarantined extractor → dispute triage.
+
+### Why not do it all inside the webhook?
+| If the webhook did everything | What goes wrong | With Temporal |
+|---|---|---|
+| Gmail API returns `429` at step 3b | the request fails; the email is lost or retried blindly | retried with backoff until it works |
+| The API pod restarts mid-download | half-done, nobody knows | the workflow continues on another worker from the last finished step |
+| Google sends the same push twice | two copies | `webhook_receipts` + one workflow id per message → stored once |
+| 300 emails arrive in one minute | 300 slow requests block the API | the webhook only queues; workers process at their own pace |
+
+### The two scheduled jobs that still exist (Temporal Schedules)
+| Job | Why |
+|---|---|
+| **Renew the Gmail watch** (daily) | A Gmail push subscription expires after 7 days (Google recommends renewing daily). Expired = silence, no error |
+| **Catch-up sync** (e.g. every 15 min) | Google says push messages can be delayed or dropped; a periodic "anything since my last history id?" catches the missed ones |
+(Exact values with references come in the 3.1 plan.)
+
+### Mind map
+```
+email → Gmail → push "history 98431" → webhook (verify, receipt, start, 200) → EmailIngest (fetch, S3, row, retries) → triage
+Temporal Schedules: renew watch daily + catch-up sync (missed pushes)
+```
+
+## Doubt 55 (25 Nov 2026): "1,000 emails arrive → the webhook writes 1,000 messages with unique numbers to the DB → Temporal sees them and queues 1,000 jobs → a worker downloads each by its history id, stores it in S3 and the address in the DB → Temporal queues the next job → another worker uses AI on it and pushes a notification. Right?" (before phase 3.1)
+
+### Your version | the real version
+| # | Your version | The real version |
+|---|---|---|
+| 1 | 1,000 emails → 1,000 webhook messages | **Not one per email.** A Gmail push says "the mailbox changed up to history id X". Several new emails can be covered by **one** push, so 1,000 emails may give fewer than 1,000 pushes |
+| 2 | Each has a unique tracking number (the history id) | The **history id** is a counter for the **whole mailbox** (like a page number in its change log), not an email's id. Each email's own id is the Gmail **message id** (e.g. `18c2f…`) |
+| 3 | The webhook writes to the DB and Temporal "sees" it there | Temporal **never reads our DB**. Our webhook code does two things: writes `webhook_receipts` (dedupe) **and calls Temporal itself** ("start this workflow"), then answers `202` |
+| 4 | Temporal writes jobs and gives them to workers | Temporal **stores** the work in a **task queue**; workers **pull** from it when they have capacity (Temporal never pushes). That is the built-in back-pressure: 1,000 emails just wait in the queue |
+| 5 | "Temporal writes the next job" | **Our workflow code** decides the next step (`fetch_email` → `classify` → `extract_facts` → route). Temporal **remembers** how far it got (the event history), so a crash resumes at the next step, not the start |
+| 6 | Download by history id | Two calls: `history.list(since X)` → the new **message ids**; then `messages.get(id)` for each → raw email to S3 `tenants/rimalcrest/email/…`, the row in `emails` |
+| 7 | Another worker uses AI | ✅ Mostly. The AI steps run on the **`worker-agents`** task queue (as in 2.4). Untrusted email text only reaches the **quarantined extractor** (no tools); the later agents see validated fields only (ADR-008) |
+| 8 | …and pushes a notification | ❌ **Nothing goes out automatically.** A dispute becomes a `disputes` row + a task/approval on Priya's screen (child workflow `DisputeTriage`). Any reply to the customer waits for a human approval |
+
+### The corrected story (1,000 emails, one of them corpus email 25: Al Noor, "Dispute – Damaged Goods – INV-2026-0076")
+1. Gmail → Pub/Sub → `POST /webhooks/gmail` `{historyId: 98431}` (maybe ~200 pushes for 1,000 emails).
+2. Webhook: verify it is Google → `webhook_receipts` (a repeat → ignore) → **start a mailbox-sync workflow** → `202`.
+3. Sync: `history.list(since 98000)` → 1,000 new **message ids** → **start one `EmailIngest` per message id**, workflow id `rimalcrest:email:<message id>` (Temporal refuses a second workflow with the same id → no duplicates).
+4. Workers pull `EmailIngest` tasks at their pace: `fetch_email` (Gmail → S3 → `emails` row) → `classify` → `extract_facts` (quarantined) → email 25 is a dispute → child `DisputeTriage` → a task for Priya.
+
+**Design gap found while answering (to fix in the 3.1 plan):** BLUEPRINT §11 says the webhook starts `EmailIngest` with the **message id** as workflow id, but a Gmail push carries only a **history id**. Gmail needs the extra sync step (3) in between. (Microsoft 365 Graph notifications do name the message, so there the webhook can start `EmailIngest` directly.)
+
+### Mind map
+```
+1,000 emails → fewer pushes (history id = mailbox counter) → webhook: verify, receipt, start sync, 202
+→ sync: history.list → 1,000 message ids → 1,000 EmailIngest (id = message id, no duplicates)
+→ workers PULL: fetch → S3 + row → classify → quarantined extract → dispute → DisputeTriage → Priya's task (no auto-send)
+```

@@ -98,6 +98,10 @@ class Settings(BaseSettings):
     # The origin the browser uses: SSO's callback and the redirect after login (2.7). On the
     # laptop the Vite app proxies /api, so the cookie lands where the web app runs.
     public_web_url: str = "http://localhost:5173"
+    # Gmail push (3.1a): Pub/Sub signs each push with a Google OIDC token for this audience
+    # and this service account. Either unset → `POST /webhooks/gmail` answers 404.
+    gmail_push_audience: str | None = None
+    gmail_push_service_account: str | None = None
 
     # --- LLM gateway
     llm_mode: LlmMode = LlmMode.REPLAY

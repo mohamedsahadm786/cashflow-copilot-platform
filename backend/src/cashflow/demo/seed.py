@@ -10,6 +10,9 @@ What it does, in order (each step is the real code path, not a shortcut):
 3. an Odoo connection (envelope-encrypted) and `run_erp_sync` against the corpus fake ERP:
    10 customers, 100 invoices; then the customers' aliases from `master_data.json` (the AR
    team keeps them, the ERP doesn't);
+3b. (3.1a) the AR mailbox: a GMAIL connection to the corpus fake mailbox (70 emails). Nothing
+   is fetched here: `make schedules` + `make worker` (or `make mail-sync TENANT=rimalcrest`)
+   do that, through the real workflows;
 4. `ingest_bank_file` for the 13 corpus files (originals into RustFS);
 5. `match_new_lines`: 12 auto-applied, 17 for review, 10 tasks.
 
@@ -100,6 +103,15 @@ async def seed(password: str) -> int:
                 display_name="Rimalcrest Odoo (demo)",
                 config={"url": "fake://corpus", "database": "rimalcrest"},
                 secret=secrets.token_urlsafe(16),
+            )
+            await create_connection(
+                s,
+                kms_from_settings(settings),
+                tenant_id=tid,
+                kind=ConnectionKind.GMAIL,
+                display_name="Rimalcrest AR mailbox (demo)",
+                config={"url": "fake://corpus", "mailbox": master["tenant"]["ar_mailbox"]},
+                secret=None,
             )
         sync = await run_erp_sync(sessions, tid, conn.id, FakeErpConnector())
         print(f"erp sync: {sync}")

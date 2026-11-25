@@ -99,3 +99,64 @@ class ErpSyncSummary:
 @dataclass(frozen=True)
 class TenantRef:
     tenant_id: str
+
+
+# ------------------------------------------------------------------ the AR mailbox (3.1a)
+
+
+@dataclass(frozen=True)
+class MailSyncRef:
+    tenant_id: str
+    connection_id: str
+    # MailboxSync only: children per run before it continues as new. 0 = the policy's 500;
+    # tests pass a small number (the workflow sandbox can't see a patched constant).
+    continue_after: int = 0
+
+
+@dataclass(frozen=True)
+class MailPage:
+    """One page of new message ids and the cursor to save once their children exist."""
+
+    message_ids: list[str]
+    cursor: str | None
+    more: bool
+
+
+@dataclass(frozen=True)
+class MailCursor:
+    ref: MailSyncRef
+    history_id: str
+
+
+@dataclass(frozen=True)
+class MailSyncSummary:
+    pages: int
+    children_started: int  # start attempts this run (one already running or done counts too)
+    cursor: str | None
+
+
+@dataclass(frozen=True)
+class EmailRef:
+    tenant_id: str
+    connection_id: str
+    message_id: str  # the provider's id
+
+
+@dataclass(frozen=True)
+class FetchedEmail:
+    """`fetch_email`'s answer: an id and what happened, never the email's content."""
+
+    email_id: str
+    outcome: str  # stored | duplicate (fetched before) | too_large (a person must look)
+
+
+@dataclass(frozen=True)
+class MailRenewRef:
+    tenant_id: str
+    connection_id: str | None = None  # None: every mailbox of the tenant
+
+
+@dataclass(frozen=True)
+class RenewedSubscription:
+    connection_id: str
+    expires_at: str  # ISO 8601, UTC

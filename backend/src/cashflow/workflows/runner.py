@@ -1,4 +1,5 @@
-"""How the upload API hands a loaded bank file over to matching (`WORKFLOWS_BACKEND`).
+"""How the API hands work to the workflows (`WORKFLOWS_BACKEND`): a loaded bank file's
+matching, and (3.1a) a mailbox push.
 
     inline    match_new_lines() inside the request (1.9 behaviour: tests, the demo, up-lite)
     temporal  start `BankStatementIngest` and wait up to 20 s for its answer
@@ -8,11 +9,15 @@ request waits for the summary because the rules take milliseconds. If the worker
 or down, the request still answers after 20 s with `matching: "running"`; nothing is lost,
 since the workflow is already recorded and runs as soon as a worker is free. The workflow id
 `{t}:bank:{sha256}` makes the start safe to repeat: a second start joins the first run.
+
+A Gmail push becomes a `changed` signal to the mailbox's `MailboxSync` (signal-with-start);
+with the inline backend there is nothing to signal, so it is only logged.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from dataclasses import dataclass
 from typing import Literal, Protocol
@@ -25,9 +30,11 @@ from cashflow.bankfiles.ingest import IngestResult
 from cashflow.db.enums import BankLineStatus
 from cashflow.matching.service import match_new_lines
 from cashflow.workflows.bank import BankStatementIngest, statement_workflow_id
+from cashflow.workflows.mail import MailboxSync, mailsync_workflow_id
 from cashflow.workflows.policies import WF_QUEUE
-from cashflow.workflows.types import StatementRef
+from cashflow.workflows.types import MailSyncRef, StatementRef
 
+log = logging.getLogger(__name__)
 WAIT_FOR_SUMMARY_S = 20.0
 
 
@@ -81,4 +88,49 @@ class TemporalMatcher:
             return MatchCounts("running", workflow_id=workflow_id)
         return MatchCounts(
             "done", summary.auto_applied, summary.review, summary.unmatched, workflow_id
+        )
+
+
+# ------------------------------------------------------------------ the mailbox push (3.1a)
+
+
+class MailSyncStarter(Protocol):
+    """What the Gmail webhook calls once a push is accepted: "this mailbox changed"."""
+
+    async def changed(
+        self, tenant_id: uuid.UUID, connection_id: uuid.UUID, history_id: str
+    ) -> None: ...
+
+
+class TemporalMailSyncStarter:
+    """Signal-with-start: the mailbox's `MailboxSync` gets the `changed` signal, and is
+    started first if none is running. Many pushes in a row → one running sync that loops
+    once more (the signal is a hint, the cursor decides what is new)."""
+
+    def __init__(self, client: Client) -> None:
+        self._client = client
+
+    async def changed(
+        self, tenant_id: uuid.UUID, connection_id: uuid.UUID, history_id: str
+    ) -> None:
+        await self._client.start_workflow(
+            MailboxSync.run,
+            MailSyncRef(str(tenant_id), str(connection_id)),
+            id=mailsync_workflow_id(str(tenant_id), str(connection_id)),
+            task_queue=WF_QUEUE,
+            start_signal="changed",
+            start_signal_args=[history_id],
+        )
+
+
+class LoggedMailSyncStarter:
+    """`WORKFLOWS_BACKEND=inline` (tests, `make up-lite`): no Temporal to start anything on.
+    The receipt is stored; `make mail-sync` (with the workers up) fetches what arrived."""
+
+    async def changed(
+        self, tenant_id: uuid.UUID, connection_id: uuid.UUID, history_id: str
+    ) -> None:
+        log.info(
+            "mailbox changed; no workflow backend to sync it",
+            extra={"connection_id": str(connection_id), "history_id": history_id},
         )
