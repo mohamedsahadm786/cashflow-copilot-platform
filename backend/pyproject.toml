@@ -75,6 +75,7 @@ select = [
 "**/migrations/versions/*.py" = ["E501", "S105", "S608"]   # long SQL strings; DDL built from constants, never user input
 "**/corpus/tools/*.py" = ["T201"]   # command-line tools: printing is their output
 "**/corpus/tools/generate_extras.py" = ["T201", "E501", "RUF001"]   # holds email texts: long lines, en dashes
+"**/corpus/tools/generate_emails_extra.py" = ["T201", "E501", "RUF001"]   # the 3.2 email texts, same reason
 "**/evals/**/*.py" = ["T201"]
 "**/cashflow/demo/seed.py" = ["T201"]
 "**/cashflow/llm/smoke.py" = ["T201"]   # a command-line tool: printing is its output

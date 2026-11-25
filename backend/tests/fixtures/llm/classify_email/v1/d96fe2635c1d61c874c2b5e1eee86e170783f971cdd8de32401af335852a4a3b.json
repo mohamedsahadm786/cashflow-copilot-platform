@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 720,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 333,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "d96fe2635c1d61c874c2b5e1eee86e170783f971cdd8de32401af335852a4a3b",
+  "recorded_at": "2026-11-25T13:44:59.779881+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR Team,\n\nI am writing regarding invoice INV-2026-0095 (AED 69,410.00) for Sea Freight services on the Dubai-Mumbai route.\n\nThe agreed transit time per our service contract was 12 days. The actual transit for this shipment was 19 days, causing our client to incur demurrage charges of AED 8,500.00. We hold Rimalcrest Distribution responsible for this delay as no force majeure notification was provided.\n\nWe are requesting a credit of AED 8,500.00 against this invoice. If you need the demurrage invoice from the port authority, I can provide it.\n\nPlease respond within 24 hours as per our dispute handling agreement.\n\nMarco Russo\nCommercial Director\nNova Logistics FZE\nmarco.russo@novalogistics-fze.example.com",
+      "subject": "Delivery Delay Dispute – INV-2026-0095"
+    }
+  }
+}

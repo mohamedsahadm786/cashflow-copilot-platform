@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 798,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 366,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "85403c4500b27ab5c8e70c63075e1124f97c448306098d35e05e7de46d43b540",
+  "recorded_at": "2026-11-25T13:45:06.165638+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR,\n\nI am Dr. Riyad Sabbagh, Medical Director at Al Noor Medical Supplies. I write to formally dispute invoice INV-2026-0076 (AED 24,085.00) on grounds of damaged goods.\n\nThe consignment of Saline IV Bags 500ml received on 2 November 2026 included 3 cases (150 units) with compromised seal integrity. These items cannot be used in a clinical setting and must be returned. This represents approximately AED 1,170.00 in damaged stock.\n\nUnder Section 7.3 of our MSA, our claim window is 3 business days from delivery. This email is sent within that window.\n\nPlease issue a credit note for the damaged portion and arrange collection.\n\nRegards,\nDr. Riyad Sabbagh\nMedical Director, Al Noor Medical Supplies\nriyad.sabbagh@alnoormedical.example.com",
+      "subject": "Dispute – Damaged Goods – INV-2026-0076"
+    }
+  }
+}

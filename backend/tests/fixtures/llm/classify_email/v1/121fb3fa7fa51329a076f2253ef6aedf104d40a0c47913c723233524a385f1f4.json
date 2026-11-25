@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 759,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 364,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "121fb3fa7fa51329a076f2253ef6aedf104d40a0c47913c723233524a385f1f4",
+  "recorded_at": "2026-11-25T13:45:05.315108+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR Team,\n\nI am writing regarding a pricing discrepancy on invoice INV-2026-0061 (AED 37,380.00) for the supply of Industrial Bearings 6205ZZ.\n\nOur Purchase Order SIN-2026-0445 dated 22 September 2026 shows an agreed unit price of AED 370.00 per 24-pack. However, the invoice reflects AED 380.00 per 24-pack — an overcharge of AED 10.00 per unit. With 98 packs ordered, this represents an overbilling of AED 980.00.\n\nPlease issue a credit note for AED 980.00 against this invoice. We will withhold the disputed amount from our next payment run pending resolution.\n\nBest regards,\nTariq Bin Saeed\nPurchasing Manager\nSharjah Industrial Supplies\ntariq.binsaeed@sharjahindustrial.example.com",
+      "subject": "Pricing Discrepancy – INV-2026-0061"
+    }
+  }
+}

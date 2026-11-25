@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 750,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 248,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "41a82d563d5a576657770c9a069cf722fe96e8b72964fa782538f50f87a9ef88",
+  "recorded_at": "2026-11-25T13:45:16.255909+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Team,\n\nI am raising a third damage dispute this month regarding INV-2026-0005 (AED 191,799.00) — a shipment of iPhone 15 Pro 256GB units received 13 September 2026.\n\n3 units were found with bent chassis (packaging appeared tampered with). While the quantity is small, the per-unit value is significant. We are claiming AED 11,997.00 against this invoice.\n\nPlease confirm acknowledgement and advise the expected resolution timeline.\n\nAhmed Khan\nProcurement Manager\nTechMart Electronics LLC",
+      "subject": "Damaged Goods Dispute – INV-2026-0005"
+    }
+  }
+}

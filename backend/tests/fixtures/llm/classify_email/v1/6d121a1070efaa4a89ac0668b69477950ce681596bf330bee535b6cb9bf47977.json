@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1097,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 405,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "6d121a1070efaa4a89ac0668b69477950ce681596bf330bee535b6cb9bf47977",
+  "recorded_at": "2026-11-25T13:45:10.232688+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR Team,\n\nI am writing to formally raise a dispute against invoice INV-2026-0001 (AED 34,392.00) concerning a shipment of Sony 65\" OLED TVs received at our Al Quoz warehouse on 8 September 2026.\n\nUpon inspection, 8 out of 8 units were found to have cracked screen panels, consistent with impact damage during transit. Our warehouse team documented the damage with photographs and a signed delivery inspection report (attached separately via our procurement portal).\n\nAs per Section 7.3 of our Master Service Agreement, we are entitled to raise a damage claim within 7 business days of delivery. This notification is within that window.\n\nWe are requesting a full credit note against this invoice pending investigation. Please acknowledge receipt of this dispute within 24 hours as per your SOP.\n\nRegards,\nAhmed Khan\nProcurement Manager\nTechMart Electronics LLC\nahmed.khan@techmart-uae.example.com\n+971 50 312 4401",
+      "subject": "Formal Dispute – Damaged Goods – INV-2026-0001"
+    }
+  }
+}

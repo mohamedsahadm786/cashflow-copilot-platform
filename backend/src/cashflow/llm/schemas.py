@@ -73,3 +73,27 @@ class MatchVerdict(AiSchema):
     allocations: list[MatchAllocation] = Field(max_length=10)
     confidence: float = Field(ge=0.0, le=1.0)
     reason: str = Field(max_length=400)
+
+
+# The six classes of an AR email (BLUEPRINT 5.6; `db.enums.EmailClassification`, same words).
+EmailClass = Literal["dispute", "remittance", "promise_to_pay", "query", "other", "spam"]
+
+
+class EmailVerdict(AiSchema):
+    """What kind of email this is (prompt `classify_email`, task `classify`, quarantined;
+    phase 3.2).
+
+    The email is untrusted text (ADR-008), so the call has no tools and the answer is three
+    closed fields: a class from a fixed list, a language from a fixed list, a number. Nothing
+    the email says can travel further through this answer than "which of six words". Extra
+    keys are rejected (`AiSchema`), so an injected `"approved": true` fails validation.
+
+    `confidence` is the model's own statement. It is stored, never used for routing: it is
+    not calibrated (the 2.4b rule for every stated confidence).
+    """
+
+    schema_version: ClassVar[int] = 1
+
+    classification: EmailClass
+    language: Literal["en", "ar", "mixed"]
+    confidence: float = Field(ge=0.0, le=1.0)

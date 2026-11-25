@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 791,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"other\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 163,
+      "output_tokens": 23
+    }
+  },
+  "format": 1,
+  "key": "58294ab4a19db87a479a08ea15cac9eb42ad0d7c47b464172eafb31404737031",
+  "recorded_at": "2026-11-25T13:45:11.820502+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hi there,\n\nYour Zoom meeting recording from 7 November 2026 is now available in your Zoom account.\n\nMeeting: Q1 AR Review\nDuration: 47 minutes\nParticipants: 6\n\nClick here to view your recording. Recordings are stored for 30 days.\n\nZoom Video Communications | zoom.example.com",
+      "subject": "Your Zoom meeting recording is available"
+    }
+  }
+}

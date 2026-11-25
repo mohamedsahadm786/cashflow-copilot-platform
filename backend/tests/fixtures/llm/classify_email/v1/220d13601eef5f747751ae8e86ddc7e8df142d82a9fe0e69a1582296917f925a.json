@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1395,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 174,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "220d13601eef5f747751ae8e86ddc7e8df142d82a9fe0e69a1582296917f925a",
+  "recorded_at": "2026-11-25T13:45:18.476696+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Remittance advice NL-PAY-20441\n\nInvoice:        INV-2026-0097\nInvoice amount: AED 70,200.00\nBank charges:   AED 25.00\nAmount paid:    AED 70,175.00\nValue date:     8 November 2026\n\nRegards,\n\nMarco Russo\nCommercial Director\nNova Logistics FZE",
+      "subject": "Remittance advice – NL-PAY-20441"
+    }
+  }
+}

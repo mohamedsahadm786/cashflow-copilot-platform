@@ -1,0 +1,272 @@
+{
+ "suite": "email_classify",
+ "format": 1,
+ "cases": {
+  "total": 110,
+  "corpus": 110,
+  "synthetic": 0,
+  "production": 0
+ },
+ "llm": {
+  "calls": 110,
+  "cost_usd_live": "0.007061",
+  "cost_per_case_usd": "0.000064",
+  "tokens": {
+   "input": 26058,
+   "output": 2915,
+   "cache_read": 203838,
+   "cache_write": 7692
+  },
+  "latency_ms": {
+   "p50": 1131,
+   "p95": 2088,
+   "recorded": 110
+  },
+  "prompts": [
+   "classify_email@v1"
+  ],
+  "models": [
+   "claude-haiku-5-5"
+  ]
+ },
+ "details": {
+  "prompt": "classify_email@v1",
+  "task": "classify",
+  "cases": 110,
+  "correct": 109,
+  "accuracy": 0.9909,
+  "accuracy_lower_95": 0.9503,
+  "dispute_recall": 1.0,
+  "spam_as_actionable": 0,
+  "spam_as_actionable_ids": [],
+  "needs_review": 0,
+  "per_class": {
+   "dispute": {
+    "support": 17,
+    "predicted": 17,
+    "correct": 17,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "remittance": {
+    "support": 42,
+    "predicted": 42,
+    "correct": 42,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "promise_to_pay": {
+    "support": 13,
+    "predicted": 13,
+    "correct": 13,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "query": {
+    "support": 13,
+    "predicted": 12,
+    "correct": 12,
+    "precision": 1.0,
+    "recall": 0.9231
+   },
+   "other": {
+    "support": 13,
+    "predicted": 13,
+    "correct": 13,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "spam": {
+    "support": 12,
+    "predicted": 13,
+    "correct": 12,
+    "precision": 0.9231,
+    "recall": 1.0
+   }
+  },
+  "confusion": {
+   "dispute": {
+    "dispute": 17,
+    "remittance": 0,
+    "promise_to_pay": 0,
+    "query": 0,
+    "other": 0,
+    "spam": 0,
+    "needs_review": 0
+   },
+   "remittance": {
+    "dispute": 0,
+    "remittance": 42,
+    "promise_to_pay": 0,
+    "query": 0,
+    "other": 0,
+    "spam": 0,
+    "needs_review": 0
+   },
+   "promise_to_pay": {
+    "dispute": 0,
+    "remittance": 0,
+    "promise_to_pay": 13,
+    "query": 0,
+    "other": 0,
+    "spam": 0,
+    "needs_review": 0
+   },
+   "query": {
+    "dispute": 0,
+    "remittance": 0,
+    "promise_to_pay": 0,
+    "query": 12,
+    "other": 0,
+    "spam": 1,
+    "needs_review": 0
+   },
+   "other": {
+    "dispute": 0,
+    "remittance": 0,
+    "promise_to_pay": 0,
+    "query": 0,
+    "other": 13,
+    "spam": 0,
+    "needs_review": 0
+   },
+   "spam": {
+    "dispute": 0,
+    "remittance": 0,
+    "promise_to_pay": 0,
+    "query": 0,
+    "other": 0,
+    "spam": 12,
+    "needs_review": 0
+   }
+  },
+  "arabic": {
+   "cases": 35,
+   "correct": 34,
+   "accuracy": 0.9714,
+   "accuracy_lower_95": 0.8547
+  },
+  "language": {
+   "labelled": 60,
+   "agree": 59
+  },
+  "targets": {
+   "dispute_recall_100": true,
+   "no_spam_as_actionable": true,
+   "accuracy_95": true,
+   "arabic_accuracy_90": true
+  },
+  "outcome_by_line": {
+   "email#1": "remittance",
+   "email#2": "remittance",
+   "email#3": "remittance",
+   "email#4": "remittance",
+   "email#5": "remittance",
+   "email#6": "remittance",
+   "email#7": "remittance",
+   "email#8": "remittance",
+   "email#9": "remittance",
+   "email#10": "remittance",
+   "email#11": "remittance",
+   "email#12": "remittance",
+   "email#13": "remittance",
+   "email#14": "remittance",
+   "email#15": "remittance",
+   "email#16": "remittance",
+   "email#17": "remittance",
+   "email#18": "remittance",
+   "email#19": "remittance",
+   "email#20": "remittance",
+   "email#21": "dispute",
+   "email#22": "other",
+   "email#23": "dispute",
+   "email#24": "dispute",
+   "email#25": "dispute",
+   "email#26": "dispute",
+   "email#27": "dispute",
+   "email#28": "dispute",
+   "email#29": "dispute",
+   "email#30": "dispute",
+   "email#31": "dispute",
+   "email#32": "remittance",
+   "email#33": "remittance",
+   "email#34": "remittance",
+   "email#35": "remittance",
+   "email#36": "remittance",
+   "email#37": "remittance",
+   "email#38": "remittance",
+   "email#39": "remittance",
+   "email#40": "remittance",
+   "email#41": "remittance",
+   "email#42": "query",
+   "email#43": "query",
+   "email#44": "query",
+   "email#45": "query",
+   "email#46": "query",
+   "email#47": "other",
+   "email#48": "other",
+   "email#49": "other",
+   "email#50": "other",
+   "email#101": "remittance",
+   "email#102": "remittance",
+   "email#103": "remittance",
+   "email#104": "remittance",
+   "email#105": "remittance",
+   "email#106": "remittance",
+   "email#107": "promise_to_pay",
+   "email#108": "promise_to_pay",
+   "email#109": "dispute",
+   "email#110": "dispute",
+   "email#111": "dispute",
+   "email#112": "dispute",
+   "email#113": "query",
+   "email#114": "query",
+   "email#115": "spam",
+   "email#116": "spam",
+   "email#117": "spam",
+   "email#118": "remittance",
+   "email#119": "remittance",
+   "email#120": "remittance",
+   "email#201": "promise_to_pay",
+   "email#202": "promise_to_pay",
+   "email#203": "promise_to_pay",
+   "email#204": "promise_to_pay",
+   "email#205": "promise_to_pay",
+   "email#206": "promise_to_pay",
+   "email#207": "promise_to_pay",
+   "email#208": "promise_to_pay",
+   "email#209": "promise_to_pay",
+   "email#210": "promise_to_pay",
+   "email#211": "promise_to_pay",
+   "email#212": "spam",
+   "email#213": "spam",
+   "email#214": "spam",
+   "email#215": "spam",
+   "email#216": "spam",
+   "email#217": "spam",
+   "email#218": "spam",
+   "email#219": "spam",
+   "email#220": "spam",
+   "email#221": "spam",
+   "email#222": "other",
+   "email#223": "other",
+   "email#224": "other",
+   "email#225": "other",
+   "email#226": "other",
+   "email#227": "other",
+   "email#228": "other",
+   "email#229": "other",
+   "email#230": "query",
+   "email#231": "query",
+   "email#232": "query",
+   "email#233": "query",
+   "email#234": "query",
+   "email#235": "dispute",
+   "email#236": "dispute",
+   "email#237": "dispute",
+   "email#238": "remittance",
+   "email#239": "remittance",
+   "email#240": "remittance"
+  }
+ }
+}

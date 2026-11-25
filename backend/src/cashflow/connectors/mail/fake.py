@@ -1,9 +1,10 @@
-"""An in-memory mailbox built from the demo corpus: the 70 emails of `corpus/emails/` (50 in
-English, 20 Arabic or bilingual), as Rimalcrest's AR mailbox receives them.
+"""An in-memory mailbox built from the demo corpus: the 110 emails of `corpus/emails/` (50 in
+`emails.json`, 20 Arabic or bilingual in `emails_ar.json`, and the 40 labelled mails added
+for the classifier in 3.2, `emails_extra.json`), as Rimalcrest's AR mailbox receives them.
 
 It behaves like Gmail where it matters, so the sync and its tests run with no Google account:
 - the messages arrive in date order, and the **cursor is the mailbox position** (message 1,
-  2, ... 70 as a decimal string, like Gmail's `historyId`, which only grows);
+  2, ... 110 as a decimal string, like Gmail's `historyId`, which only grows);
 - each message is a real RFC 5322 message built with the standard library (`EmailMessage`,
   UTF-8: Arabic subjects become RFC 2047 encoded words), with `Message-ID`, `Date`, `From`,
   `To`, `Subject`, and `In-Reply-To` / `References` pointing at the previous message of the
@@ -27,6 +28,7 @@ from cashflow.connectors.mail.base import MessagePage, MessageRef, RawEmail, Sub
 
 CORPUS = REPO_ROOT / "corpus"
 WATCH_LIFETIME = dt.timedelta(days=7)  # Gmail: "call watch at least every 7 days"
+EMAIL_FILES = ("emails.json", "emails_ar.json", "emails_extra.json")
 
 
 def _utc_now() -> dt.datetime:
@@ -34,9 +36,9 @@ def _utc_now() -> dt.datetime:
 
 
 def corpus_emails(corpus: Path = CORPUS) -> list[dict[str, Any]]:
-    """The 70 corpus emails, oldest first (date, then id: the order they reached the inbox)."""
+    """Every corpus email, oldest first (date, then id: the order they reached the inbox)."""
     rows: list[dict[str, Any]] = []
-    for name in ("emails.json", "emails_ar.json"):
+    for name in EMAIL_FILES:
         rows += json.loads((corpus / "emails" / name).read_text(encoding="utf-8"))
     return sorted(rows, key=lambda e: (dt.datetime.fromisoformat(e["date"]), int(e["id"])))
 

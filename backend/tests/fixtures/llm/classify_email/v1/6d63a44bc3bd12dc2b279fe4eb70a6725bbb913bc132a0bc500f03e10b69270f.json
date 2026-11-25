@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2922,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.93}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 229,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "6d63a44bc3bd12dc2b279fe4eb70a6725bbb913bc132a0bc500f03e10b69270f",
+  "recorded_at": "2026-11-25T13:45:22.298930+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe have today paid AED 60,697.87 against INV-2026-0013 (invoice total AED 69,369.00). This covers the goods that arrived in good condition.\n\nWe are withholding the remaining AED 8,671.13: twelve units in the same shipment arrived with cracked screens, and our warehouse report and photos are attached. Please arrange collection of the damaged units and issue a credit note for that amount.\n\nRegards,\n\nPriya Nair\nFinance Officer\nTechMart Electronics LLC",
+      "subject": "INV-2026-0013 – part payment, damaged units"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1659,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 182,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "7755f4f2a774498f20c3a878243e9da3b27623107c454cbe262d975234d0ccf8",
+  "recorded_at": "2026-11-25T13:44:53.515958+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello,\n\nConfirming payment for the following:\n  INV-2026-0067: AED 220,400.00\n  INV-2026-0072: AED 174,680.00\n  Total: AED 395,080.00\n\nFAB Reference: FAB260413-0992\nDate: 26 October 2026.\n\nBest,\nJames Walsh, Abu Dhabi Hospitality Group",
+      "subject": "Payment – INV-2026-0067 & INV-2026-0072"
+    }
+  }
+}

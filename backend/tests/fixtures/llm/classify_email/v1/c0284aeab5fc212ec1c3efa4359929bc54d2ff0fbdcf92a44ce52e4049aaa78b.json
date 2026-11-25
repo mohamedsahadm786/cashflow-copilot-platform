@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1153,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"mixed\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 242,
+      "output_tokens": 27
+    }
+  },
+  "format": 1,
+  "key": "c0284aeab5fc212ec1c3efa4359929bc54d2ff0fbdcf92a44ce52e4049aaa78b",
+  "recorded_at": "2026-11-25T13:45:02.035357+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nThe unit prices on INV-2026-0035 do not match our agreed price list for this season. The difference is AED 18,240.00.\n\nالأسعار الواردة في الفاتورة INV-2026-0035 لا تطابق قائمة الأسعار المتفق عليها، والفرق 18,240.00 درهم. نرجو تصحيح الفاتورة.\n\nKind regards / مع التحية،\n\nFatima Al Suwaidi\nSenior Buyer\nDubai Fashion Mart",
+      "subject": "Pricing discrepancy / فرق في السعر – INV-2026-0035"
+    }
+  }
+}

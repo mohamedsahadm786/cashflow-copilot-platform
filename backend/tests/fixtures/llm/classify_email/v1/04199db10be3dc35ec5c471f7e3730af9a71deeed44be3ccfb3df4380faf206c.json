@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1412,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"promise_to_pay\",\"language\":\"en\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 209,
+      "output_tokens": 29
+    }
+  },
+  "format": 1,
+  "key": "04199db10be3dc35ec5c471f7e3730af9a71deeed44be3ccfb3df4380faf206c",
+  "recorded_at": "2026-11-25T13:45:06.622849+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest team,\n\nI know INV-2026-0077 is well past due and I want to give you a clear date rather than another \"soon\". Our reimbursement from the insurer is expected on 16 November 2026. Whether or not it arrives, we will pay the full AED 41,685.00 no later than Friday, 20 November 2026.\n\nI appreciate your patience.\n\nWarm regards,\n\nAisha Khoury\nOperations Manager\nAl Noor Medical Supplies",
+      "subject": "INV-2026-0077 payment timing"
+    }
+  }
+}

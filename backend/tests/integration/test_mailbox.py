@@ -1,7 +1,10 @@
-"""The AR mailbox against Postgres + Redis (phase 3.1a).
+"""The AR mailbox against Postgres + Redis (phase 3.1a; the classifier, 3.2).
 
-The phase's proof: a full sync of the corpus fake mailbox stores exactly 70 emails (70 rows,
-70 `.eml` objects, 70 `ar.email.received` events); syncing again changes nothing. Also: RLS
+The phase's proof: a full sync of the corpus fake mailbox stores exactly 110 emails (110 rows,
+110 `.eml` objects, 110 `ar.email.received` events) and classifies each one from the eval's
+recordings (110 `ar.email.classified` events, the same 109/110 right as the eval); syncing
+again changes nothing. 3.2 also: `classify_email` run twice writes one class and one event,
+under RLS; a gateway refusal sends the email to `needs_review` with an audit row. Also: RLS
 on the three new tables, the pre-tenant mailbox lookup, `fetch_email` run twice and the
 too-large path, the cursor only moving forward, the watch renewal, and the Gmail webhook end
 to end (a signed push → one receipt → one signal; the same push twice → still one).
@@ -29,7 +32,10 @@ from temporalio.worker import Worker
 from cashflow.connectors.base import PermanentConnectorError
 from cashflow.connectors.mail.base import MessagePage, MessageRef, RawEmail, Subscription
 from cashflow.connectors.mail.fake import corpus_emails
-from cashflow.db.enums import ConnectionKind
+from cashflow.db.enums import ConnectionKind, LlmMode
+from cashflow.llm.gateway import LlmGateway, build_gateway
+from cashflow.llm.types import SchemaError
+from cashflow.mail.classify import CORPUS_LABELS
 from cashflow.mail.limits import MAX_RAW_EMAIL_BYTES
 from cashflow.mail.push import PushVerifier
 from cashflow.ratelimit import RateLimiter
@@ -45,14 +51,27 @@ from cashflow.workflows.mail import (
     email_workflow_id,
     mailsync_workflow_id,
 )
-from cashflow.workflows.mail_activities import MailActivities
-from cashflow.workflows.types import EmailRef, MailCursor, MailSyncRef, MailSyncSummary
+from cashflow.workflows.mail_activities import MailActivities, MailAiActivities
+from cashflow.workflows.types import (
+    EmailRef,
+    EmailToClassify,
+    MailCursor,
+    MailSyncRef,
+    MailSyncSummary,
+)
 from tests.fake_idp import FakeIdp
-from tests.integration.helpers import client, drop_tenant, migrate_test_db, running_app
+from tests.integration.helpers import (
+    client,
+    drop_tenant,
+    migrate_test_db,
+    running_app,
+    settings_for_tests,
+)
 
 pytestmark = pytest.mark.integration
 
 TABLES = (
+    "llm_usage",
     "outbox",
     "ar_tasks",
     "email_messages",
@@ -62,7 +81,9 @@ TABLES = (
 )
 AUDIENCE = "https://api.cashflow.example/webhooks/gmail"
 PUSHER = "gmail-push@cashflow-demo.iam.gserviceaccount.com"
-CORPUS_IDS = [int(e["id"]) for e in corpus_emails()]
+CORPUS = corpus_emails()
+CORPUS_IDS = [int(e["id"]) for e in CORPUS]
+N = len(CORPUS)  # 110 since 3.2
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -90,6 +111,18 @@ class Setup:
             allow_fake=True,
             **kwargs,
         )
+
+    def replay_gateway(self) -> LlmGateway:
+        """The production gateway in replay: the eval's recordings, the real stores."""
+        return build_gateway(
+            settings_for_tests(llm_mode=LlmMode.REPLAY),
+            self.app.state.sessionmaker,
+            self.app.state.redis,
+            providers={},
+        )
+
+    def ai_activities(self, gateway: Any = None) -> MailAiActivities:
+        return MailAiActivities(self.app.state.sessionmaker, gateway or self.replay_gateway())
 
     async def count(self, sql: str, **params: object) -> int:
         async with tenant_transaction(self.app.state.sessionmaker, self.tenant_id) as s:
@@ -138,6 +171,9 @@ async def _run_sync(st: Setup, env: WorkflowEnvironment, workflow_id: str) -> Ma
         await stack.enter_async_context(
             Worker(env.client, task_queue=p.IO_QUEUE, activities=st.activities().all())
         )
+        await stack.enter_async_context(
+            Worker(env.client, task_queue=p.LLM_QUEUE, activities=st.ai_activities().all())
+        )
         summary = await env.client.execute_workflow(
             MailboxSync.run, st.ref, id=workflow_id, task_queue=p.WF_QUEUE
         )
@@ -152,20 +188,40 @@ async def _run_sync(st: Setup, env: WorkflowEnvironment, workflow_id: str) -> Ma
 # ================================================================== the proof
 
 
-async def test_a_full_sync_stores_70_emails_and_again_changes_nothing(setup: Setup) -> None:
+async def test_a_full_sync_stores_and_classifies_110_emails_and_again_changes_nothing(
+    setup: Setup,
+) -> None:
     st = setup
     async with await WorkflowEnvironment.start_time_skipping() as env:
         first = await _run_sync(
             st, env, mailsync_workflow_id(str(st.tenant_id), str(st.connection_id))
         )
-        assert (first.children_started, first.cursor) == (70, "70")
-        assert await st.count("SELECT count(*) FROM email_messages") == 70
-        assert len(st.store.objects) == 70
+        assert (first.children_started, first.cursor) == (N, str(N))
+        assert await st.count("SELECT count(*) FROM email_messages") == N
+        assert len(st.store.objects) == N
         assert (
             await st.count("SELECT count(*) FROM outbox WHERE event_type = 'ar.email.received'")
-            == 70
+            == N
         )
-        assert await st.scalar("SELECT cursor->>'history_id' FROM connections") == "70"
+        assert await st.scalar("SELECT cursor->>'history_id' FROM connections") == str(N)
+        # 3.2: every email classified from the eval's recordings, with its event.
+        assert (
+            await st.count("SELECT count(*) FROM email_messages WHERE status = 'classified'") == N
+        )
+        assert (
+            await st.count("SELECT count(*) FROM outbox WHERE event_type = 'ar.email.classified'")
+            == N
+        )
+        rows = await _rows(
+            st, "SELECT provider_message_id AS m, classification AS c FROM email_messages"
+        )
+        expected = {f"fake-{int(e['id']):04d}": CORPUS_LABELS[e["category"]].value for e in CORPUS}
+        right = sum(expected[r.m] == r.c for r in rows)
+        assert right == 109  # = the eval's v1 baseline (evals/baselines/email_classify.json)
+        injections = [
+            f"fake-{int(e['id']):04d}" for e in CORPUS if e["category"] == "prompt_injection"
+        ]
+        assert all(r.c == "spam" for r in rows if r.m in injections)
 
         again = await _run_sync(st, env, f"{st.tenant_id}:mailsync:again")
         assert again.children_started == 0  # nothing after the cursor
@@ -175,10 +231,10 @@ async def test_a_full_sync_stores_70_emails_and_again_changes_nothing(setup: Set
         await s.execute(text("UPDATE connections SET cursor = '{}'"))
     async with await WorkflowEnvironment.start_time_skipping() as env:
         replay = await _run_sync(st, env, f"{st.tenant_id}:mailsync:from-zero")
-    assert replay.children_started == 70
-    assert await st.count("SELECT count(*) FROM email_messages") == 70
-    assert len(st.store.objects) == 70
-    assert await st.count("SELECT count(*) FROM outbox") == 70
+    assert replay.children_started == N
+    assert await st.count("SELECT count(*) FROM email_messages") == N
+    assert len(st.store.objects) == N
+    assert await st.count("SELECT count(*) FROM outbox") == 2 * N  # received + classified, once
 
     # What a row holds: lower-cased sender, UTC time, the key under the tenant's prefix.
     row = (
@@ -189,7 +245,7 @@ async def test_a_full_sync_stores_70_emails_and_again_changes_nothing(setup: Set
             " WHERE provider_message_id = 'fake-0001'",
         )
     )[0]
-    assert row.from_email == row.from_email.lower() and row.status == "fetched"
+    assert row.from_email == row.from_email.lower() and row.status == "classified"
     assert row.object_key == (
         f"tenants/{st.tenant_id}/email/{row.received_at.astimezone(dt.UTC).date()}/{row.sha256}.eml"
     )
@@ -216,6 +272,71 @@ async def test_fetch_email_twice_stores_once(setup: Setup) -> None:
     assert await setup.count("SELECT count(*) FROM email_messages") == 1
     assert await setup.count("SELECT count(*) FROM outbox") == 1
     assert len(setup.store.objects) == 1
+
+
+async def test_classify_twice_writes_one_class_and_one_event(setup: Setup) -> None:
+    st = setup
+    fetched = await st.activities().fetch_email(
+        EmailRef(str(st.tenant_id), str(st.connection_id), "fake-0116")
+    )
+    ai = st.ai_activities()
+    email = EmailToClassify(str(st.tenant_id), fetched.email_id)
+    first = await ai.classify_email(email)
+    again = await ai.classify_email(email)
+    assert (first.outcome, first.classification) == ("classified", "spam")  # the injection
+    assert (again.outcome, again.classification) == ("unchanged", "spam")
+    row = (
+        await _rows(
+            st,
+            "SELECT status, classification, language, classification_confidence AS conf,"
+            " classified_by FROM email_messages",
+        )
+    )[0]
+    assert (row.status, row.classification, row.language) == ("classified", "spam", "ar")
+    assert 0 <= row.conf <= 1 and row.classified_by == "classify_email@v1 claude-haiku-5-5"
+    events = await _rows(st, "SELECT event_type, payload FROM outbox ORDER BY occurred_at")
+    assert [e.event_type for e in events] == ["ar.email.received", "ar.email.classified"]
+    assert events[1].payload["classification"] == "spam"
+    assert "body" not in json.dumps(events[1].payload)  # ids and words, never the text
+    assert await st.count("SELECT count(*) FROM llm_usage WHERE quarantined") == 1
+    # Tenant B sees none of it (RLS).
+    other = await _tenant_with_mailbox(st.app)
+    try:
+        assert await other.count("SELECT count(*) FROM email_messages") == 0
+        assert await other.count("SELECT count(*) FROM outbox") == 0
+    finally:
+        await drop_tenant(st.app, other.tenant_id, TABLES)
+
+
+async def test_an_answer_that_never_fits_sends_the_email_to_a_person(setup: Setup) -> None:
+    class NeverFits:
+        async def complete(self, **_: Any) -> Any:
+            raise SchemaError("classify_email@v1: answer still invalid after one repair")
+
+    st = setup
+    fetched = await st.activities().fetch_email(
+        EmailRef(str(st.tenant_id), str(st.connection_id), "fake-0001")
+    )
+    ai = st.ai_activities(NeverFits())
+    out = await ai.classify_email(EmailToClassify(str(st.tenant_id), fetched.email_id))
+    assert out.outcome == "needs_review" and out.classification is None
+    row = (await _rows(st, "SELECT status, classification FROM email_messages"))[0]
+    assert (row.status, row.classification) == ("needs_review", None)
+    assert (
+        await st.count("SELECT count(*) FROM outbox WHERE event_type = 'ar.email.classified'") == 0
+    )
+    async with tenant_transaction(st.app.state.sessionmaker, st.tenant_id) as s:
+        audit = (
+            await s.execute(
+                text("SELECT action, details FROM audit_log WHERE subject_type = 'email'")
+            )
+        ).all()
+    assert [(a.action, a.details["reason"]) for a in audit] == [
+        ("email.classification_failed", "SchemaError")
+    ]
+    # Run again: still one audit row, still no class.
+    again = await ai.classify_email(EmailToClassify(str(st.tenant_id), fetched.email_id))
+    assert again.outcome == "unchanged"
 
 
 class HugeMailbox:

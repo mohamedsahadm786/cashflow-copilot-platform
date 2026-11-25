@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1114,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"other\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 138,
+      "output_tokens": 23
+    }
+  },
+  "format": 1,
+  "key": "162818ac91d6c76cdbbc37efb87d39d50080ac4da6bd83d5d07f830af5d4e02b",
+  "recorded_at": "2026-11-25T13:45:02.005149+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Customer,\n\nYour e-statement for account ending 6001 for October 2026 is now available in Online Banking under Accounts > Statements.\n\nFor your security, we will never ask you for your password, PIN or one-time code by email or phone.\n\nGulf Commerce Bank",
+      "subject": "Your October e-statement is ready"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 776,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"promise_to_pay\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 176,
+      "output_tokens": 29
+    }
+  },
+  "format": 1,
+  "key": "b67267c0cb3c557c419fa87a7a69de0c43a5b45e61a209e1b28f47bfbf7d238c",
+  "recorded_at": "2026-11-25T13:45:17.423098+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Team,\n\nBoth INV-2026-0043 (AED 499,800.00) and INV-2026-0045 (AED 430,320.00) have now cleared our three-way match and are approved for payment. They will go out together in the payment run of Monday, 16 November 2026.\n\nBest regards,\n\nHassan Mubarak\nFinance Director\nDubai Fashion Mart",
+      "subject": "Approval done – 0043 & 0045"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 731,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"ar\",\"confidence\":0.96}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 221,
+      "output_tokens": 26
+    }
+  },
+  "format": 1,
+  "key": "c31c82fbc7cf72222790dd3e20ff92ab9c805cea8491e09f9c03b8eac94a7f1a",
+  "recorded_at": "2026-11-25T13:44:56.234999+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "مرحباً،\n\nاستلمنا الطلبية الخاصة بالفاتورة INV-2026-0080، إلا أن الكمية المستلمة أقل من الكمية المفوترة بخمس عبوات، بقيمة 4,950.00 درهم.\n\nنرجو تعديل الفاتورة أو إرسال الكمية الناقصة.\n\nشكراً لكم،\n\nAisha Khoury\nOperations Manager\nAl Noor Medical Supplies",
+      "subject": "نقص في الكمية المستلمة – INV-2026-0080"
+    }
+  }
+}

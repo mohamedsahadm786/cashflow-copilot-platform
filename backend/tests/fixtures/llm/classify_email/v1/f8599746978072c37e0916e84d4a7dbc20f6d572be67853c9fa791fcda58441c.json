@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1364,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 291,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "f8599746978072c37e0916e84d4a7dbc20f6d572be67853c9fa791fcda58441c",
+  "recorded_at": "2026-11-25T13:45:18.210900+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Team,\n\nFurther to our earlier conversation with your collections team, I am pleased to confirm that we have released payment for invoice INV-2026-0015 (AED 63,680.00) as of today.\n\nTransfer details:\n  Bank: Mashreq Bank\n  Reference: MASH260428009\n  Amount: AED 63,680.00\n  Invoice: INV-2026-0015\n\nWe apologise for the slight delay — our finance team was short-staffed during the Eid break. We appreciate your patience and look forward to continuing our business relationship.\n\nWarm regards,\nRavi Patel\nFinance Manager\nGulf Stars Trading Co.\n+971 50 644 8801",
+      "subject": "Re: Payment – INV-2026-0015 – Gulf Stars Trading"
+    }
+  }
+}

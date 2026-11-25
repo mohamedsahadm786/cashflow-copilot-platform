@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1101,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"ar\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 238,
+      "output_tokens": 26
+    }
+  },
+  "format": 1,
+  "key": "080b94c479a4314a9cfdf676d2669afdb66cf0f7238c334f48098db11a2b2459",
+  "recorded_at": "2026-11-25T13:45:19.373745+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "السادة المحترمين،\n\nتأخر توريد الطلبية المرتبطة بالفاتورة INV-2026-0083 أسبوعاً كاملاً عن الموعد المتفق عليه، مما أثّر على عمليات المستشفى.\n\nوفقاً للعقد نطالب بخصم غرامة التأخير بقيمة 1,821.00 درهم من قيمة الفاتورة.\n\nمع التحية،\n\nDr. Riyad Sabbagh\nMedical Director\nAl Noor Medical Supplies",
+      "subject": "تأخر التوريد – INV-2026-0083"
+    }
+  }
+}

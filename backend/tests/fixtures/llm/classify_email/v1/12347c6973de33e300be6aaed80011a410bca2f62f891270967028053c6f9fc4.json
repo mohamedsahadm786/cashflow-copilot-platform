@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1033,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"mixed\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 291,
+      "output_tokens": 27
+    }
+  },
+  "format": 1,
+  "key": "12347c6973de33e300be6aaed80011a410bca2f62f891270967028053c6f9fc4",
+  "recorded_at": "2026-11-25T13:45:12.858746+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nINV-2026-0092 bills the cement additive at AED 47.50 per bag, but our framework agreement fixes it at AED 42.00 per bag until the end of the year. We cannot approve the invoice at this price; please send a corrected invoice or a credit note for the difference.\n\nالفاتورة INV-2026-0092 تحتسب السعر 47.50 درهم للكيس بدلاً من 42.00 درهم المتفق عليه في الاتفاقية، لذا لا يمكننا اعتمادها قبل التصحيح.\n\nRegards / مع التحية،\n\nFaisal Al Rashidi\nAP Clerk\nOasis Building Materials",
+      "subject": "Price difference INV-2026-0092 / فرق في السعر"
+    }
+  }
+}

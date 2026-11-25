@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1090,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 283,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "0ad9fda595af9f603cd18dc4800ec32753c6779fa149ca627e454090e5fe6f4f",
+  "recorded_at": "2026-11-25T13:45:03.100770+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe have reviewed invoice INV-2026-0017 (AED 71,030.00) and identified a pricing discrepancy on the Commercial Shelving Units line item.\n\nOur signed quotation (QTN-2025-1147) clearly states AED 400.00 per unit. The invoice charges AED 420.00 per unit for 50 units — resulting in an overcharge of AED 1,000.00. We request a corrected invoice or credit note for this difference.\n\nWe will process payment for the undisputed amount of AED 70,030.00 on our next payment run.\n\nRegards,\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+      "subject": "Invoice Pricing Dispute – INV-2026-0017"
+    }
+  }
+}

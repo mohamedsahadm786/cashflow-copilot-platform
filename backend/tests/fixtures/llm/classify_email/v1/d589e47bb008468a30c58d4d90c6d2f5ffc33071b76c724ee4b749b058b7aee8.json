@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1422,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"query\",\"language\":\"en\",\"confidence\":0.85}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 169,
+      "output_tokens": 23
+    }
+  },
+  "format": 1,
+  "key": "d589e47bb008468a30c58d4d90c6d2f5ffc33071b76c724ee4b749b058b7aee8",
+  "recorded_at": "2026-11-25T13:45:17.077688+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello,\n\nOur AP system rejected INV-2026-0098 because it doesn't show our purchase order number. Could you reissue it with PO NL-PO-55102 printed on it? Once we have the corrected copy it can go into our normal cycle.\n\nThanks,\n\nVivek Sharma\nOperations Manager\nNova Logistics FZE",
+      "subject": "INV-2026-0098 – PO number missing"
+    }
+  }
+}

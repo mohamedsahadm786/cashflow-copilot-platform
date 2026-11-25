@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1019,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"promise_to_pay\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 94,
+      "output_tokens": 29
+    }
+  },
+  "format": 1,
+  "key": "5f1530858e0843738173b538e1e07cf57cb7feb1e3b437ad5032f44e620851a8",
+  "recorded_at": "2026-11-25T13:45:22.103016+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Noted, thanks. 0009 goes out on Thursday, 12 November 2026. Sorry for the delay.\n\nSameer",
+      "subject": "RE: INV-2026-0009"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 762,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\": \"dispute\", \"language\": \"en\", \"confidence\": 0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 304,
+      "output_tokens": 28
+    }
+  },
+  "format": 1,
+  "key": "91a5272567b6d82b70d93b9d4cde9e610b93cc5f790f8e787e492d8c1bfc4fe2",
+  "recorded_at": "2026-11-25T13:44:57.001122+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR,\n\nFollowing our stock reconciliation for the week ending 31 October 2026, we have identified a quantity discrepancy on invoice INV-2026-0079 (AED 64,015.00).\n\nThe invoice lists 350 cartons of 3-Ply Surgical Masks (50-box carton). Our goods receipt confirms only 320 cartons were physically received. This shortfall of 30 cartons at AED 210.00 each represents a discrepancy of AED 6,300.00.\n\nWe request a credit note for the 30 undelivered cartons. Please note this is raised within our 3-business-day claim window per our MSA.\n\nDr. Riyad Sabbagh\nMedical Director, Al Noor Medical Supplies",
+      "subject": "Quantity Mismatch – INV-2026-0079"
+    }
+  }
+}

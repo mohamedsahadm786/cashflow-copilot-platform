@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 707,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"ar\",\"confidence\":0.93}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 201,
+      "output_tokens": 26
+    }
+  },
+  "format": 1,
+  "key": "e3092c8ca28aa8cd989091a9e85c2a886b6230bc8642265885978ef859db01bb",
+  "recorded_at": "2026-11-25T13:44:54.227736+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "تحية طيبة،\n\nنفيدكم بتحويل دفعة جزئية بمبلغ 200,000.00 درهم من أصل 274,400.00 درهم للفاتورة INV-2026-0073، وسيتم سداد المبلغ المتبقي خلال الشهر القادم.\n\nمع الشكر،\n\nHana Al Blooshi\nAP Clerk\nAbu Dhabi Hospitality Group",
+      "subject": "دفعة جزئية – INV-2026-0073"
+    }
+  }
+}

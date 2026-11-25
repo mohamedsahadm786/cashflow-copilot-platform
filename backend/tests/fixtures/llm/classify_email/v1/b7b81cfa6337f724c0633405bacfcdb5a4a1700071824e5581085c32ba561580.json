@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 725,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 214,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "b7b81cfa6337f724c0633405bacfcdb5a4a1700071824e5581085c32ba561580",
+  "recorded_at": "2026-11-25T13:44:55.765006+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello AR Team,\n\nConfirming payment for two Al Rahma invoices:\n\n  INV-2026-0028: AED 137,315.00\n  INV-2026-0029: AED 41,968.00\n  Total: AED 179,283.00\n\nADCB Reference: ADCB260416-0229\nTransfer Date: 29 October 2026\n\nBest,\nLayla Mansour\nAccounts Payable, Al Rahma Foodstuff LLC",
+      "subject": "Payment Confirmation – INV-2026-0028 & INV-2026-0029"
+    }
+  }
+}

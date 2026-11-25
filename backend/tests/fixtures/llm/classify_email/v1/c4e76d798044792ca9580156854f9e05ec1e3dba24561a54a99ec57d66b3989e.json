@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1149,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 223,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "c4e76d798044792ca9580156854f9e05ec1e3dba24561a54a99ec57d66b3989e",
+  "recorded_at": "2026-11-25T13:44:51.713240+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe have transferred AED 89,525.00 covering invoices INV-2026-0020 (AED 15,225.00) and INV-2026-0021 (AED 74,300.00).\n\nMashreq Reference: MASH260411-0033\nDate: 24 October 2026.\n\nApologies for the 18-day delay on INV-2026-0020 — internal approval was held up. It will not recur.\n\nBest,\nRavi Patel, Gulf Stars Trading Co.",
+      "subject": "Payment – INV-2026-0020 & INV-2026-0021"
+    }
+  }
+}
