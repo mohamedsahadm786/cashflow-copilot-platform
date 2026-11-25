@@ -24,10 +24,10 @@ def _box(corpus: Path | None = None) -> FakeMailbox:
     return FakeMailbox(MAILBOX, corpus=corpus, clock=lambda: NOW)
 
 
-async def test_all_70_corpus_emails_oldest_first() -> None:
+async def test_all_110_corpus_emails_oldest_first() -> None:
     box = _box()
-    page = await box.list_new(None, 100)
-    assert len(page.refs) == 70 and page.cursor == "70" and not page.more
+    page = await box.list_new(None, 200)
+    assert len(page.refs) == 110 and page.cursor == "110" and not page.more
     dates = []
     for ref in page.refs:
         parsed = parse_email((await box.fetch(ref)).data)
@@ -36,20 +36,22 @@ async def test_all_70_corpus_emails_oldest_first() -> None:
     assert dates == sorted(dates)
     arabic = sum(any("؀" <= ch <= "ۿ" for ch in d["subject"]) for d in corpus_emails())
     assert arabic >= 15  # the Arabic / bilingual mails are in there
+    files = {int(e["id"]) // 100 for e in corpus_emails()}
+    assert files == {0, 1, 2}  # emails.json (1-50), emails_ar.json (101-), emails_extra (201-)
 
 
 async def test_pages_follow_the_cursor() -> None:
     box = _box()
-    first = await box.list_new(None, 30)
-    second = await box.list_new(first.cursor, 30)
-    third = await box.list_new(second.cursor, 30)
-    assert (first.cursor, first.more) == ("30", True)
-    assert (second.cursor, second.more) == ("60", True)
-    assert (third.cursor, third.more, len(third.refs)) == ("70", False, 10)
+    first = await box.list_new(None, 50)
+    second = await box.list_new(first.cursor, 50)
+    third = await box.list_new(second.cursor, 50)
+    assert (first.cursor, first.more) == ("50", True)
+    assert (second.cursor, second.more) == ("100", True)
+    assert (third.cursor, third.more, len(third.refs)) == ("110", False, 10)
     ids = [r.message_id for p in (first, second, third) for r in p.refs]
-    assert len(set(ids)) == 70
-    empty = await box.list_new("70", 30)  # nothing new: the cursor stays
-    assert (empty.refs, empty.cursor, empty.more) == ((), "70", False)
+    assert len(set(ids)) == 110
+    empty = await box.list_new("110", 30)  # nothing new: the cursor stays
+    assert (empty.refs, empty.cursor, empty.more) == ((), "110", False)
 
 
 async def test_a_bad_cursor_or_message_is_a_permanent_error() -> None:
@@ -92,7 +94,8 @@ async def test_a_reply_points_at_the_previous_message_of_its_thread(tmp_path: Pa
         },
     ]
     (tmp_path / "emails" / "emails.json").write_text(json.dumps(emails), encoding="utf-8")
-    (tmp_path / "emails" / "emails_ar.json").write_text("[]", encoding="utf-8")
+    for name in ("emails_ar.json", "emails_extra.json"):
+        (tmp_path / "emails" / name).write_text("[]", encoding="utf-8")
     box = _box(tmp_path)
     page = await box.list_new(None, 10)
     assert [r.message_id for r in page.refs] == ["fake-0001", "fake-0002"]  # by date

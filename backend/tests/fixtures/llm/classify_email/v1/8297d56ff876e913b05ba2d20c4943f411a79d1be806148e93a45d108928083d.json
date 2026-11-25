@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 731,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"ar\",\"confidence\":0.96}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 261,
+      "output_tokens": 26
+    }
+  },
+  "format": 1,
+  "key": "8297d56ff876e913b05ba2d20c4943f411a79d1be806148e93a45d108928083d",
+  "recorded_at": "2026-11-25T13:45:20.174226+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "السادة فريق الحسابات المدينة،\n\nنفيدكم بأنه تم اليوم تحويل مبلغ إجمالي قدره 458,400.00 درهم، موزعاً كالتالي:\n- الفاتورة INV-2026-0046: 313,200.00 درهم\n- الفاتورة INV-2026-0047: 145,200.00 درهم\n\nيرجى تخصيص المبلغ على الفاتورتين المذكورتين.\n\nمع خالص التحية،\n\nHassan Mubarak\nFinance Director\nDubai Fashion Mart",
+      "subject": "إشعار تحويل – INV-2026-0046 و INV-2026-0047"
+    }
+  }
+}

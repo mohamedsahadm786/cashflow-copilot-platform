@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1615,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"ar\",\"confidence\":0.93}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 261,
+      "output_tokens": 26
+    }
+  },
+  "format": 1,
+  "key": "62aa673ee51a9c3512aec5b4d628be3ba18b3f616e8fb5a76316972099bd994e",
+  "recorded_at": "2026-11-25T13:44:57.029354+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "السلام عليكم،\n\nنحيطكم علماً بأننا قمنا بسداد الفاتورة INV-2026-0026 بمبلغ 118,110.00 درهم قبل تاريخ الاستحقاق، وقد ظهر التحويل باسم \"ALRAHMA FOODSTUFF\" دون رقم الفاتورة.\n\nنرجو تخصيص المبلغ للفاتورة المذكورة.\n\nوتفضلوا بقبول فائق الاحترام،\n\nLayla Mansour\nAccounts Payable\nAl Rahma Foodstuff LLC",
+      "subject": "سداد مبكر للفاتورة INV-2026-0026"
+    }
+  }
+}

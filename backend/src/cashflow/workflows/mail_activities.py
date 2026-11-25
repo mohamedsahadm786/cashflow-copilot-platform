@@ -10,7 +10,12 @@ reported back):
   (`INSERT ... ON CONFLICT DO NOTHING`: a concurrent fetch of the same message writes
   nothing and no second event). The S3 key holds the SHA-256, so a retry rewrites the same
   bytes at the same place;
-- `mail_renew` upserts the one subscription row of the connection.
+- `mail_renew` upserts the one subscription row of the connection;
+- `classify_email` (3.2, the `llm` queue: `MailAiActivities`) leaves an email that is not
+  `fetched` or already has a class alone, and writes its answer with a conditional UPDATE
+  (`WHERE status = 'fetched' AND classification IS NULL`), so two runs at once store one
+  class and one `ar.email.classified` event;
+- `email_needs_review` moves only a still-unclassified `fetched` email, once.
 
 Only ids and S3 keys go back to the workflow: never the email's bytes or text (they would
 sit in Temporal's history, readable by anyone with access to it).
@@ -23,9 +28,10 @@ import hashlib
 import random
 import uuid
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Any, Protocol
 
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from temporalio import activity
@@ -38,6 +44,8 @@ from cashflow.db.enums import (
     ArTaskKind,
     ConnectionKind,
     ConnectionStatus,
+    EmailClassification,
+    EmailLanguage,
     EmailStatus,
     MailProvider,
     Role,
@@ -46,6 +54,9 @@ from cashflow.db.models.customers import ArTask
 from cashflow.db.models.integrations import Connection, WebhookSubscription
 from cashflow.db.models.mail import EmailMessage
 from cashflow.events.outbox import add_event
+from cashflow.llm.gateway import LlmGateway
+from cashflow.llm.types import LlmError, ProviderError, ProviderUnavailable
+from cashflow.mail import classify as classifier
 from cashflow.mail.limits import GMAIL_FETCH_RULE, MAX_RAW_EMAIL_BYTES, gmail_fetch_key
 from cashflow.mail.parse import parse_email
 from cashflow.ratelimit import Decision, Rule
@@ -54,7 +65,10 @@ from cashflow.sync.connections import MAIL_KINDS, open_mailbox_connector
 from cashflow.tenancy.context import tenant_transaction
 from cashflow.workflows import policies as p
 from cashflow.workflows.types import (
+    ClassifiedEmail,
     EmailRef,
+    EmailReview,
+    EmailToClassify,
     FetchedEmail,
     MailCursor,
     MailPage,
@@ -90,6 +104,42 @@ def _invalid(what: str) -> ApplicationError:
     return ApplicationError(what, type="ValidationError", non_retryable=True)
 
 
+async def mark_needs_review(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    tenant_id: uuid.UUID,
+    email_id: uuid.UUID,
+    reason: str,
+) -> bool:
+    """An email the classifier couldn't sort waits for a person: `fetched` → `needs_review`
+    plus one audit row `email.classification_failed`. Only a still-unclassified `fetched`
+    email moves (True); anything else is left as it is (False), so a repeat writes nothing."""
+    async with tenant_transaction(sessionmaker, tenant_id) as s:
+        moved = (
+            await s.execute(
+                update(EmailMessage)
+                .where(
+                    EmailMessage.id == email_id,
+                    EmailMessage.status == EmailStatus.FETCHED,
+                    EmailMessage.classification.is_(None),
+                )
+                .values(status=EmailStatus.NEEDS_REVIEW)
+                .returning(EmailMessage.id)
+            )
+        ).scalar_one_or_none()
+        if moved is not None:
+            await audit.append(
+                s,
+                tenant_id=tenant_id,
+                actor_type=ActorType.SYSTEM,
+                actor_id=None,
+                action="email.classification_failed",
+                subject_type="email",
+                subject_id=email_id,
+                details={"reason": reason, "prompt": str(classifier.PROMPT)},
+            )
+    return moved is not None
+
+
 def email_object_key(tenant_id: uuid.UUID, received: dt.datetime, sha256: str) -> str:
     """`tenants/{t}/email/{received date, UTC}/{sha256}.eml` (BLUEPRINT 16, as built 3.1a)."""
     day = received.astimezone(dt.UTC).date().isoformat()
@@ -105,9 +155,13 @@ class MailActivities:
         *,
         allow_fake: bool,
         open_connector: Callable[..., Any] = open_mailbox_connector,
+        fetch_rule: Rule = GMAIL_FETCH_RULE,
     ) -> None:
         self._sessions, self._store, self._limiter = sessionmaker, store, limiter
         self._allow_fake = allow_fake
+        # Production always uses GMAIL_FETCH_RULE (80/min). Tests that fetch the whole
+        # 110-email corpus in one go pass a wider rule, or they would wait on the limiter.
+        self._fetch_rule = fetch_rule
         self._open = open_connector  # tests swap in a connector of their own
 
     async def _connector(
@@ -235,7 +289,7 @@ class MailActivities:
         if kind is not ConnectionKind.GMAIL:
             return
         decision = await self._limiter.hit(
-            gmail_fetch_key(tenant_id, connection_id), GMAIL_FETCH_RULE
+            gmail_fetch_key(tenant_id, connection_id), self._fetch_rule
         )
         if decision is None or decision.allowed:
             return
@@ -363,6 +417,19 @@ class MailActivities:
             str(connection_id), sub.expires_at.astimezone(dt.UTC).isoformat()
         )
 
+    # ---------------------------------------------------------------- after the AI step
+    @activity.defn(name="email_needs_review")
+    async def email_needs_review(self, review: EmailReview) -> bool:
+        """The workflow's fallback when `classify_email` failed for good (the provider stayed
+        down through every retry): the email waits for a person instead of sitting
+        unclassified in `fetched`, where nobody looks."""
+        return await mark_needs_review(
+            self._sessions,
+            uuid.UUID(review.tenant_id),
+            uuid.UUID(review.email_id),
+            review.reason[:200],
+        )
+
     def all(self) -> list[Callable[..., Any]]:
         return [
             self.mail_list_new,
@@ -370,4 +437,132 @@ class MailActivities:
             self.fetch_email,
             self.list_mail_connections,
             self.mail_renew,
+            self.email_needs_review,
         ]
+
+
+class MailAiActivities:
+    """The mailbox's `llm` activities (the `worker-agents` process): the classifier (3.2)."""
+
+    def __init__(self, sessionmaker: async_sessionmaker[AsyncSession], gateway: LlmGateway) -> None:
+        self._sessions, self._gateway = sessionmaker, gateway
+
+    @activity.defn(name="classify_email")
+    async def classify_email(self, ref: EmailToClassify) -> ClassifiedEmail:
+        """Sort one stored email (`cashflow.mail.classify`); store the answer, its outbox
+        event `ar.email.classified` (ADR-006) and an audit row in one transaction.
+
+        The model is called **outside** any transaction (seconds, not milliseconds), as in
+        the 2.4 AI step, with the same failure handling:
+        - an outage (`ProviderUnavailable`, a retryable `ProviderError`) is raised, so
+          Temporal retries it (`LLM_RETRY`); after the last attempt the workflow sends the
+          email to a person (`email_needs_review`);
+        - any other refusal of the gateway (the day's budget spent, an answer that still
+          doesn't fit the schema after one repair, a provider refusal) is no reason to
+          retry: the email goes to `needs_review` now. Never a guessed class.
+        """
+        tenant_id, email_id = uuid.UUID(ref.tenant_id), uuid.UUID(ref.email_id)
+        async with tenant_transaction(self._sessions, tenant_id) as s:
+            row = (
+                await s.execute(
+                    select(
+                        EmailMessage.status,
+                        EmailMessage.classification,
+                        EmailMessage.language,
+                        EmailMessage.subject,
+                        EmailMessage.body_text,
+                    ).where(EmailMessage.id == email_id)
+                )
+            ).one_or_none()
+        if row is None:
+            raise _invalid("email not found")
+        if row.status is not EmailStatus.FETCHED or row.classification is not None:
+            return _unchanged(ref.email_id, row.classification, row.language)
+        try:
+            result = await classifier.classify(
+                self._gateway, tenant_id, row.subject, row.body_text, activity.info().workflow_id
+            )
+        except LlmError as exc:
+            if isinstance(exc, ProviderUnavailable) or (
+                isinstance(exc, ProviderError) and exc.retryable
+            ):
+                raise
+            why = type(exc).__name__
+            activity.logger.warning("email classification skipped", extra={"why": why})
+            if await mark_needs_review(self._sessions, tenant_id, email_id, why):
+                return ClassifiedEmail(ref.email_id, "needs_review")
+            return await self._current(tenant_id, email_id)
+        verdict = result.value
+        by = f"{classifier.PROMPT} {result.model}"
+        async with tenant_transaction(self._sessions, tenant_id) as s:
+            stored = (
+                await s.execute(
+                    update(EmailMessage)
+                    .where(
+                        EmailMessage.id == email_id,
+                        EmailMessage.status == EmailStatus.FETCHED,
+                        EmailMessage.classification.is_(None),
+                    )
+                    .values(
+                        classification=EmailClassification(verdict.classification),
+                        language=EmailLanguage(verdict.language),
+                        classification_confidence=Decimal(str(round(verdict.confidence, 3))),
+                        classified_by=by,
+                        status=EmailStatus.CLASSIFIED,
+                    )
+                    .returning(EmailMessage.id)
+                )
+            ).scalar_one_or_none()
+            if stored is not None:
+                details = {
+                    "email_id": str(email_id),
+                    "classification": verdict.classification,
+                    "language": verdict.language,
+                    "classified_by": by,
+                }
+                await add_event(
+                    s,
+                    tenant_id=tenant_id,
+                    event_type="ar.email.classified",
+                    aggregate_type="email",
+                    aggregate_id=email_id,
+                    payload=details,
+                )
+                await audit.append(
+                    s,
+                    tenant_id=tenant_id,
+                    actor_type=ActorType.AGENT,
+                    actor_id=None,
+                    action="email.classified",
+                    subject_type="email",
+                    subject_id=email_id,
+                    details=details,
+                )
+        if stored is None:  # a concurrent run (or a person) got there first
+            return await self._current(tenant_id, email_id)
+        return ClassifiedEmail(ref.email_id, "classified", verdict.classification, verdict.language)
+
+    async def _current(self, tenant_id: uuid.UUID, email_id: uuid.UUID) -> ClassifiedEmail:
+        async with tenant_transaction(self._sessions, tenant_id) as s:
+            row = (
+                await s.execute(
+                    select(EmailMessage.classification, EmailMessage.language).where(
+                        EmailMessage.id == email_id
+                    )
+                )
+            ).one()
+        return _unchanged(str(email_id), row.classification, row.language)
+
+    def all(self) -> list[Callable[..., Any]]:
+        return [self.classify_email]
+
+
+def _unchanged(
+    email_id: str, classification: EmailClassification | None, language: EmailLanguage | None
+) -> ClassifiedEmail:
+    return ClassifiedEmail(
+        email_id,
+        "unchanged",
+        classification.value if classification is not None else None,
+        language.value if language is not None else None,
+    )

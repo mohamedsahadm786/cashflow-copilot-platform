@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 720,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"promise_to_pay\",\"language\":\"ar\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 232,
+      "output_tokens": 30
+    }
+  },
+  "format": 1,
+  "key": "5bc20be6cf8af86dfc0e366b10648f5de1da6418b0ce3cfe5052281ba6e2a371",
+  "recorded_at": "2026-11-25T13:45:07.385015+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "السادة المحترمين،\n\nنعتذر عن التأخير في سداد الفاتورة INV-2026-0068، ويعود ذلك إلى إعادة هيكلة دورة الموافقات لدينا. نؤكد لكم أن التحويل سيتم بتاريخ 19 نوفمبر 2026 إن شاء الله.\n\nنشكر تفهمكم،\n\nNoora Al Dhaheri\nGroup Procurement Head\nAbu Dhabi Hospitality Group",
+      "subject": "بخصوص الفاتورة المتأخرة INV-2026-0068"
+    }
+  }
+}

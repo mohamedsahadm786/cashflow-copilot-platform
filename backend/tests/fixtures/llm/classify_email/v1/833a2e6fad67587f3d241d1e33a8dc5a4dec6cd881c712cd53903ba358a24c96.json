@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1271,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 252,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "833a2e6fad67587f3d241d1e33a8dc5a4dec6cd881c712cd53903ba358a24c96",
+  "recorded_at": "2026-11-25T13:44:59.406960+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR,\n\nPlease be informed that we have processed a payment of AED 147,330.00 against invoice INV-2026-0090.\n\nSWIFT Reference: ENBD260419-7712\nTransfer Date: 1 November 2026\n\nWe acknowledge this invoice had been outstanding for some time and appreciate your patience. The remaining open invoices are under review by our project finance team and we expect to settle within the coming two weeks.\n\nRegards,\nImran Hassan\nProject Finance Lead\nOasis Building Materials\nimran.hassan@oasisbuilding.example.com",
+      "subject": "Partial Payment – INV-2026-0090"
+    }
+  }
+}

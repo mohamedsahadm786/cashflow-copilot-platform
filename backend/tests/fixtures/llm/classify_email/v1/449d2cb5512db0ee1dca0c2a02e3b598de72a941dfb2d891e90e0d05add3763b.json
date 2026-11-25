@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 786,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\": \"other\", \"language\": \"en\", \"confidence\": 0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 169,
+      "output_tokens": 26
+    }
+  },
+  "format": 1,
+  "key": "449d2cb5512db0ee1dca0c2a02e3b598de72a941dfb2d891e90e0d05add3763b",
+  "recorded_at": "2026-11-25T13:45:20.962625+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hi team,\n\nJust a quick note to say thanks to your logistics crew for getting the linen and amenities delivery to our Corniche property on Saturday morning, ahead of the conference weekend. The driver was very helpful with the unloading.\n\nMuch appreciated,\n\nJames Walsh\nHotel Operations Director\nAbu Dhabi Hospitality Group",
+      "subject": "Thank you – Saturday delivery"
+    }
+  }
+}

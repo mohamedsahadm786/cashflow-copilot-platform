@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1222,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"promise_to_pay\",\"language\":\"en\",\"confidence\":0.93}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 186,
+      "output_tokens": 29
+    }
+  },
+  "format": 1,
+  "key": "190650fec1960faff2c797c0b30830d415c4f843a6284b5268da5c9ce62f0e62",
+  "recorded_at": "2026-11-25T13:45:21.275512+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello team,\n\nQuick question regarding INV-2026-0086 for AED 74,000.00: would it be acceptable to you if we settle it on Thursday, 19 November 2026? Our project account is funded the day before, and we intend to release the full amount from it then.\n\nLet me know if that date causes any issue on your side.\n\nThanks,\n\nImran Hassan\nProject Finance Lead\nOasis Building Materials",
+      "subject": "Question on INV-2026-0086"
+    }
+  }
+}

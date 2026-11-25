@@ -151,10 +151,13 @@ class MailProvider(StrEnum):
 
 
 class EmailStatus(StrEnum):
-    """Section 5.6. `fetched` (3.1) → `extracted` (3.3) → `processed`; `needs_review` when a
-    person must look (too large to read, an extraction that doesn't validate)."""
+    """Section 5.6. `fetched` (3.1) → `classified` (3.2) → `extracted` (3.3) → `processed`;
+    `needs_review` when a person must look (too large to read, a classification or extraction
+    that doesn't validate, the AI budget spent). `classified` was added in 3.2 (migration
+    0012): none of the 3.1 values meant "sorted, not yet read for facts"."""
 
     FETCHED = "fetched"
+    CLASSIFIED = "classified"
     EXTRACTED = "extracted"
     NEEDS_REVIEW = "needs_review"
     PROCESSED = "processed"

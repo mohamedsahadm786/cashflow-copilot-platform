@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1354,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"query\",\"language\":\"en\",\"confidence\":0.93}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 174,
+      "output_tokens": 23
+    }
+  },
+  "format": 1,
+  "key": "0ca553a6fb2facb58d302a859b115503feacf0c795ea8a0f5b9f49ad6e1aeb19",
+  "recorded_at": "2026-11-25T13:45:07.979861+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hi,\n\nLast week we sent a single transfer without an invoice number on it. Could you tell us whether it was applied to INV-2026-0019 or INV-2026-0020? Our ledger needs to match yours before month-end. A statement of all our open items would help too.\n\nThanks,\n\nSanjay Mehta\nOperations Director\nGulf Stars Trading Co.",
+      "subject": "Which invoice did our last payment go to?"
+    }
+  }
+}

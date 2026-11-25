@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1150,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"query\",\"language\":\"ar\",\"confidence\":0.96}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 191,
+      "output_tokens": 24
+    }
+  },
+  "format": 1,
+  "key": "fd695d4b08cf2485982324dfb072a3bc028eee29c8624b90853aa8ad6624f8d7",
+  "recorded_at": "2026-11-25T13:44:54.299548+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "مرحباً،\n\nنرجو إرسال نسخة PDF من الفاتورة الإلكترونية INV-2026-0054 مع ملف XML، حيث لم يصلنا عبر مزود الخدمة لدينا حتى الآن.\n\nمع التقدير،\n\nOmar Al Shamsi\nTreasury Analyst\nEmirates Retail Holdings",
+      "subject": "نسخة من الفاتورة الإلكترونية INV-2026-0054"
+    }
+  }
+}

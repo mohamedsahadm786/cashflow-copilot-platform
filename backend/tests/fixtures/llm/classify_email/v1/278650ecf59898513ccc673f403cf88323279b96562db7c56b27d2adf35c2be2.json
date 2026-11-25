@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2855,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 1923,
+      "input_tokens": 218,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "278650ecf59898513ccc673f403cf88323279b96562db7c56b27d2adf35c2be2",
+  "recorded_at": "2026-11-25T13:44:50.729221+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR,\n\nThree invoices settled today:\n  INV-2026-0044: AED 449,280.00\n  INV-2026-0046: AED 313,200.00\n  INV-2026-0048: AED 292,320.00\n  Total: AED 1,054,800.00\n\nADCB Reference: ADCB260409-2201\nDate: 22 October 2026.\n\nHassan Mubarak, Finance Director, Dubai Fashion Mart",
+      "subject": "Payment – INV-2026-0044 & INV-2026-0046 & INV-2026-0048"
+    }
+  }
+}

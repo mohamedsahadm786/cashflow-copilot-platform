@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 800,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"query\",\"language\":\"en\",\"confidence\":0.85}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 241,
+      "output_tokens": 23
+    }
+  },
+  "format": 1,
+  "key": "4e9b5b73ca3754ee95256cb61fb56bfcd5a396a36f3b101a88abc9b36910019c",
+  "recorded_at": "2026-11-25T13:45:07.232592+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello,\n\nOur accounts team has flagged a discrepancy in our records for September 2026. We show invoice INV-2026-0018 (AED 79,695.00) as under dispute but it appears on your statement as open overdue. Could you clarify the status from your end?\n\nAlso, please confirm whether INV-2026-0015 has been applied to our March payment batch (MASH2611100009).\n\nThanks,\nSanjay Mehta\nOperations Director\nGulf Stars Trading Co.\nsanjay.mehta@gulfstars-trading.example.com",
+      "subject": "Reconciliation Query – Gulf Stars Trading"
+    }
+  }
+}

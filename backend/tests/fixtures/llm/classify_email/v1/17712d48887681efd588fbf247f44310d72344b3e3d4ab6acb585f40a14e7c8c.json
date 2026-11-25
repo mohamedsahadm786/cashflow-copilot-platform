@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1234,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"promise_to_pay\",\"language\":\"en\",\"confidence\":0.93}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 161,
+      "output_tokens": 29
+    }
+  },
+  "format": 1,
+  "key": "17712d48887681efd588fbf247f44310d72344b3e3d4ab6acb585f40a14e7c8c",
+  "recorded_at": "2026-11-25T13:45:13.864659+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Good morning,\n\nMy apologies, this one slipped through the cracks during our ERP migration. Our CFO signed it off this morning and the transfer of AED 52,020.00 is scheduled for Thursday, 12 November 2026.\n\nBest,\n\nMarco Russo\nCommercial Director\nNova Logistics FZE",
+      "subject": "INV-2026-0096 – sorry for the delay"
+    }
+  }
+}

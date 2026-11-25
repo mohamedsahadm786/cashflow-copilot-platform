@@ -2,5 +2,11 @@
   "as_of_date": "2026-11-10",
   "seller": "Rimalcrest Distribution LLC",
   "tenant_slug": "rimalcrest",
-  "timestamps_shifted": true
+  "timestamps_shifted": true,
+  "emails": {
+    "emails.json": 50,
+    "emails_ar.json": 20,
+    "emails_extra.json": 40,
+    "total": 110
+  }
 }

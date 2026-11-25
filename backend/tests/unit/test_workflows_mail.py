@@ -1,6 +1,8 @@
 """The mailbox workflows (phase 3.1a) on the time-skipping server with fake activities:
 pages and children, children deduped, a push during a run, continue-as-new, the watch
-renewal, the webhook's signal-with-start, and the schedules' values."""
+renewal, the webhook's signal-with-start, and the schedules' values. 3.2: EmailIngest
+classifies after the fetch (llm queue), skips a message too large to read, and sends the
+email to a person when the classifier fails for good."""
 
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ from typing import Any
 import pytest
 from temporalio import activity
 from temporalio.client import ScheduleOverlapPolicy
+from temporalio.exceptions import ApplicationError
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
@@ -27,7 +30,10 @@ from cashflow.workflows.mail import (
 from cashflow.workflows.runner import TemporalMailSyncStarter
 from cashflow.workflows.schedules import mail_renew_schedule, mail_sync_schedule
 from cashflow.workflows.types import (
+    ClassifiedEmail,
     EmailRef,
+    EmailReview,
+    EmailToClassify,
     FetchedEmail,
     MailCursor,
     MailPage,
@@ -54,6 +60,8 @@ class FakeMail:
         self.fetched: list[str] = []
         self.renewed: list[str] = []
         self.on_list: Callable[[int], Any] | None = None  # runs inside the n-th list call
+        self.too_large: set[str] = set()
+        self.log: list[str] = []  # fetch / classify / review, in the order they ran
 
     @activity.defn(name="mail_list_new")
     async def mail_list_new(self, ref: MailSyncRef) -> MailPage:
@@ -73,7 +81,9 @@ class FakeMail:
     @activity.defn(name="fetch_email")
     async def fetch_email(self, ref: EmailRef) -> FetchedEmail:
         self.fetched.append(ref.message_id)
-        return FetchedEmail(f"id-{ref.message_id}", "stored")
+        self.log.append(f"fetch:{ref.message_id}")
+        outcome = "too_large" if ref.message_id in self.too_large else "stored"
+        return FetchedEmail(f"id-{ref.message_id}", outcome)
 
     @activity.defn(name="list_mail_connections")
     async def list_mail_connections(self, ref: TenantRef) -> list[str]:
@@ -84,6 +94,11 @@ class FakeMail:
         self.renewed.append(ref.connection_id)
         return RenewedSubscription(ref.connection_id, "2026-12-02T09:00:00+00:00")
 
+    @activity.defn(name="email_needs_review")
+    async def email_needs_review(self, review: EmailReview) -> bool:
+        self.log.append(f"review:{review.email_id}:{review.reason}")
+        return True
+
     def all(self) -> list[Callable[..., Any]]:
         return [
             self.mail_list_new,
@@ -91,7 +106,22 @@ class FakeMail:
             self.fetch_email,
             self.list_mail_connections,
             self.mail_renew,
+            self.email_needs_review,
         ]
+
+
+class FakeClassifier:
+    """`classify_email` by its real name, on the llm queue; `down` makes it fail for good."""
+
+    def __init__(self, mail: FakeMail) -> None:
+        self.mail, self.down = mail, False
+
+    @activity.defn(name="classify_email")
+    async def classify_email(self, email: EmailToClassify) -> ClassifiedEmail:
+        if self.down:
+            raise ApplicationError("every provider in the tier is failing", non_retryable=True)
+        self.mail.log.append(f"classify:{email.email_id}")
+        return ClassifiedEmail(email.email_id, "classified", "query", "en")
 
 
 @pytest.fixture
@@ -101,7 +131,10 @@ async def env() -> AsyncIterator[WorkflowEnvironment]:
 
 
 @asynccontextmanager
-async def workers(env: WorkflowEnvironment, mail: FakeMail) -> AsyncIterator[None]:
+async def workers(
+    env: WorkflowEnvironment, mail: FakeMail, classifier: FakeClassifier | None = None
+) -> AsyncIterator[None]:
+    classifier = classifier or FakeClassifier(mail)
     async with AsyncExitStack() as stack:
         await stack.enter_async_context(
             Worker(
@@ -112,6 +145,9 @@ async def workers(env: WorkflowEnvironment, mail: FakeMail) -> AsyncIterator[Non
         )
         await stack.enter_async_context(
             Worker(env.client, task_queue=p.IO_QUEUE, activities=mail.all())
+        )
+        await stack.enter_async_context(
+            Worker(env.client, task_queue=p.LLM_QUEUE, activities=[classifier.classify_email])
         )
         yield
 
@@ -143,6 +179,37 @@ async def test_a_sync_pages_through_and_starts_one_ingest_per_message(
     assert (summary.pages, summary.children_started, summary.cursor) == (3, 7, "7")
     assert mail.cursor == 7
     assert sorted(mail.fetched) == mail.mailbox
+
+
+async def test_each_email_is_classified_after_its_fetch(env: WorkflowEnvironment) -> None:
+    mail = FakeMail(messages=3, page=10)
+    mail.too_large = {"m0002"}
+    async with workers(env, mail):
+        await _sync(env)
+        for message_id in mail.mailbox:
+            await env.client.get_workflow_handle(
+                email_workflow_id(TENANT, CONNECTION, message_id)
+            ).result()
+    for message_id in ("m0001", "m0003"):
+        fetched = mail.log.index(f"fetch:{message_id}")
+        assert mail.log.index(f"classify:id-{message_id}") > fetched
+    assert "classify:id-m0002" not in mail.log  # too large: no text, a person already has it
+    assert not any(e.startswith("review:") for e in mail.log)
+
+
+async def test_a_classifier_that_stays_down_sends_the_email_to_a_person(
+    env: WorkflowEnvironment,
+) -> None:
+    mail = FakeMail(messages=1, page=10)
+    classifier = FakeClassifier(mail)
+    classifier.down = True
+    async with workers(env, mail, classifier):
+        await _sync(env)
+        result = await env.client.get_workflow_handle(
+            email_workflow_id(TENANT, CONNECTION, "m0001"), result_type=FetchedEmail
+        ).result()
+    assert result == FetchedEmail("id-m0001", "stored")  # the ingest itself completes
+    assert mail.log == ["fetch:m0001", "review:id-m0001:classifier_unavailable"]
 
 
 async def test_children_are_deduped_when_two_syncs_list_the_same_mail(

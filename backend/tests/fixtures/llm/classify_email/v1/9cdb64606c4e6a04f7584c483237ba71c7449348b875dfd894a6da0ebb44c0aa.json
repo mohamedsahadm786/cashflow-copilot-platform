@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 730,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"mixed\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 201,
+      "output_tokens": 27
+    }
+  },
+  "format": 1,
+  "key": "9cdb64606c4e6a04f7584c483237ba71c7449348b875dfd894a6da0ebb44c0aa",
+  "recorded_at": "2026-11-25T13:44:55.409855+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello,\n\nPayment of AED 118,980.00 for INV-2026-0094 was released today. Our bank may show the reference as \"INV0094\".\n\nتم تحويل قيمة الفاتورة INV-2026-0094 اليوم، وقد يظهر المرجع لدى البنك بصيغة \"INV0094\".\n\nRegards,\n\nImran Hassan\nProject Finance Lead\nOasis Building Materials",
+      "subject": "Remittance / إشعار تحويل – INV-2026-0094"
+    }
+  }
+}

@@ -151,6 +151,32 @@ class FetchedEmail:
 
 
 @dataclass(frozen=True)
+class EmailToClassify:
+    tenant_id: str
+    email_id: str
+
+
+@dataclass(frozen=True)
+class ClassifiedEmail:
+    """`classify_email`'s answer: the class and language words, never the email's text."""
+
+    email_id: str
+    # classified | unchanged (classified or sent for review before) | needs_review
+    outcome: str
+    classification: str | None = None
+    language: str | None = None
+
+
+@dataclass(frozen=True)
+class EmailReview:
+    """Send an email to a person (`email_needs_review`): the classifier could not run."""
+
+    tenant_id: str
+    email_id: str
+    reason: str
+
+
+@dataclass(frozen=True)
 class MailRenewRef:
     tenant_id: str
     connection_id: str | None = None  # None: every mailbox of the tenant

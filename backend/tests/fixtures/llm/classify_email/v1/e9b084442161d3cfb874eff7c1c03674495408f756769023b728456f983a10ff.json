@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 762,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"promise_to_pay\",\"language\":\"ar\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 272,
+      "output_tokens": 30
+    }
+  },
+  "format": 1,
+  "key": "e9b084442161d3cfb874eff7c1c03674495408f756769023b728456f983a10ff",
+  "recorded_at": "2026-11-25T13:45:09.893723+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "السادة قسم الحسابات المدينة،\nتحية طيبة وبعد،\n\nإشارةً إلى رسالتكم بخصوص الفاتورة INV-2026-0024 بمبلغ 191,012.00 درهم، نود إفادتكم بأن الفاتورة قد اعتُمدت من الإدارة المالية، وسيتم تحويل كامل المبلغ بتاريخ 16/11/2026.\n\nنشكركم على صبركم وحسن تعاونكم.\n\nمع خالص التحية،\n\nLayla Mansour\nAccounts Payable\nAl Rahma Foodstuff LLC",
+      "subject": "موعد سداد الفاتورة INV-2026-0024"
+    }
+  }
+}

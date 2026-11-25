@@ -51,3 +51,23 @@
 "details.test_lines" = "equal"
 "cases.synthetic" = "equal"
 "llm.cost_per_case_usd" = ["max_rise_pct", 10]
+
+[email_classify.rules]
+# Phase 3.2. The live acceptance targets (dispute recall 100%, accuracy >= 95%, Arabic >= 90%,
+# no spam in an actionable class) are reported in `details.targets`; here, replay may not get
+# worse on any of them, and a spam email in an actionable queue is never allowed.
+"details.spam_as_actionable" = "zero"                   # injection / phishing → dispute, remittance, promise
+"details.spam_as_actionable_ids" = "zero"
+"details.correct" = "no_drop"
+"details.accuracy_lower_95" = "no_drop"
+"details.dispute_recall" = "no_drop"
+"details.per_class.*.support" = "equal"                 # the golden set itself
+"details.per_class.*.recall" = "no_drop"
+"details.per_class.*.precision" = "no_drop"
+"details.arabic.correct" = "no_drop"
+"details.arabic.cases" = "equal"
+"details.needs_review" = "no_rise"
+"details.cases" = "equal"
+"details.prompt" = "equal"                              # a new prompt version: re-baseline on purpose
+"cases.total" = "equal"
+"llm.cost_per_case_usd" = ["max_rise_pct", 10]

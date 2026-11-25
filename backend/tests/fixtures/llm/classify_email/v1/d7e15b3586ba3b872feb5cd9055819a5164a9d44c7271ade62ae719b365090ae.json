@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 755,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"mixed\",\"confidence\":0.8}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 196,
+      "output_tokens": 26
+    }
+  },
+  "format": 1,
+  "key": "d7e15b3586ba3b872feb5cd9055819a5164a9d44c7271ade62ae719b365090ae",
+  "recorded_at": "2026-11-25T13:44:57.753637+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear team,\n\nBefore our next payment run, please confirm your IBAN in writing on company letterhead.\n\nقبل دورة الدفع القادمة نرجو تأكيد رقم الحساب المصرفي (IBAN) كتابياً على الورق الرسمي للشركة.\n\nThank you / شكراً،\n\nSara Al Falasi\nGroup Treasurer\nEmirates Retail Holdings",
+      "subject": "IBAN confirmation / تأكيد رقم الحساب"
+    }
+  }
+}

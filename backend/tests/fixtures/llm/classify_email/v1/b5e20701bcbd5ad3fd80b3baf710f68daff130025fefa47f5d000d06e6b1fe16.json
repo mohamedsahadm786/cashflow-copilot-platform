@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1166,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"promise_to_pay\",\"language\":\"mixed\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 193,
+      "output_tokens": 31
+    }
+  },
+  "format": 1,
+  "key": "b5e20701bcbd5ad3fd80b3baf710f68daff130025fefa47f5d000d06e6b1fe16",
+  "recorded_at": "2026-11-25T13:45:09.248562+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear team,\n\nInvoice INV-2026-0063 is approved on our side. Payment will be released on 17 November 2026.\n\nالفاتورة INV-2026-0063 معتمدة لدينا، وسيتم التحويل يوم 17 نوفمبر 2026.\n\nRegards,\n\nTariq Bin Saeed\nPurchasing Manager\nSharjah Industrial Supplies",
+      "subject": "Payment plan / موعد السداد – INV-2026-0063"
+    }
+  }
+}

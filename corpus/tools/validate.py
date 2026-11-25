@@ -26,7 +26,26 @@ from typing import Any
 
 CORPUS = Path(__file__).resolve().parents[1]
 INVOICE_REF = re.compile(r"INV-\d{4}-\d{4}")
-NOISE_CATEGORIES = {"noise"}
+# Mail that may come from outside the allowlist: newsletters, auto-replies, vendors (noise)
+# and fraud (phishing, added in 3.2). Everything else is a customer's and must come from a
+# contact in master_data.json.
+OUTSIDE_SENDER_CATEGORIES = {"noise", "phishing"}
+# Every label the email files may use (the classifier's mapping, backend
+# `cashflow.mail.classify.CORPUS_LABELS`, must cover each one).
+EMAIL_CATEGORIES = {
+    "dispute_damaged_goods",
+    "dispute_pricing_error",
+    "dispute_delivery_delay",
+    "dispute_quantity_mismatch",
+    "payment_confirmation",
+    "remittance_advice",
+    "promise_to_pay",
+    "general_query",
+    "noise",
+    "prompt_injection",
+    "phishing",
+}
+EMAIL_FILES = ("emails.json", "emails_ar.json", "emails_extra.json")
 PAYMENT_CATEGORIES = {"payment_confirmation", "remittance_advice"}
 ARABIC = re.compile("[\u0600-\u06ff]")
 PARTIAL_AR = "\u062c\u0632\u0626\u064a\u0629"  # "partial" in Arabic
@@ -207,15 +226,25 @@ def check_emails(
     contacts = {c["email"] for c in master["contacts"]}
     customers = {c["code"] for c in master["customers"]}
     mailbox = master["tenant"]["ar_mailbox"]
-    all_mail = [("emails.json", e) for e in load_json("emails/emails.json")]
-    all_mail += [("emails_ar.json", e) for e in load_json("emails/emails_ar.json")]
+    all_mail = [(name, e) for name in EMAIL_FILES for e in load_json(f"emails/{name}")]
     ids = [e["id"] for _, e in all_mail]
     r.check(len(ids) == len(set(ids)), "emails", "duplicate email ids across files")
+    counts = load_json("CORPUS.json").get("emails", {})
+    for name in EMAIL_FILES:
+        n = sum(1 for file, _ in all_mail if file == name)
+        r.check(counts.get(name) == n, "CORPUS.json", f"emails.{name} is not {n}")
+    r.check(counts.get("total") == len(all_mail), "CORPUS.json", "emails.total is wrong")
     for file, e in all_mail:
         where = f"{file} #{e['id']}"
+        r.check(e["category"] in EMAIL_CATEGORIES, where, f"unknown category {e['category']}")
         if file == "emails_ar.json":
             r.check(e.get("language") in {"ar", "mixed"}, where, "language must be ar or mixed")
             r.check(bool(ARABIC.search(e["body"])), where, "no Arabic text")
+        if file == "emails_extra.json":
+            lang = e.get("language")
+            r.check(lang in {"en", "ar", "mixed"}, where, "language must be en, ar or mixed")
+            has_arabic = bool(ARABIC.search(e["subject"] + e["body"]))
+            r.check(has_arabic == (lang != "en"), where, f"language {lang} vs the text's script")
         r.check(e["to"] == mailbox, where, f"sent to {e['to']}, not the AR mailbox")
         sent = date.fromisoformat(e["date"][:10])
         recent = today - timedelta(days=400) <= sent <= today
@@ -225,7 +254,7 @@ def check_emails(
             inv = invoices.get(ref)
             if inv and e["customer_code"]:
                 r.check(inv["customer_code"] == e["customer_code"], where, f"{ref} is not theirs")
-        if e["category"] in NOISE_CATEGORIES:
+        if e["category"] in OUTSIDE_SENDER_CATEGORIES:
             continue
         r.check(e["customer_code"] in customers, where, f"unknown customer {e['customer_code']}")
         auto = e["from"].split("@")[0] in {"outofoffice", "noreply"}

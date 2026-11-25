@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1335,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"promise_to_pay\",\"language\":\"ar\",\"confidence\":0.93}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 292,
+      "output_tokens": 30
+    }
+  },
+  "format": 1,
+  "key": "61ea15bb74b44d76584703ced1fca60dd57fefeac67105be91a574128bf4cb97",
+  "recorded_at": "2026-11-25T13:45:07.505363+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "السلام عليكم ورحمة الله،\n\nنظراً لظروف السيولة الحالية لدينا، نقترح سداد الفاتورة INV-2026-0062 على دفعتين:\n- الدفعة الأولى بمبلغ 93,270.00 درهم بتاريخ 19/11/2026\n- الدفعة الثانية بمبلغ 93,270.00 درهم بتاريخ 03/12/2026\n\nنلتزم بهذين الموعدين، ونرجو تأكيد موافقتكم.\n\nوتفضلوا بقبول الاحترام،\n\nYusuf Sheikh\nAccounts Manager\nSharjah Industrial Supplies",
+      "subject": "طلب تقسيط الفاتورة INV-2026-0062"
+    }
+  }
+}

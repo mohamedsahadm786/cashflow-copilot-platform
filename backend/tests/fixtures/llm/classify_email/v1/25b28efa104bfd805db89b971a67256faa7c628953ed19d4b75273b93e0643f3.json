@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1255,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 294,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "25b28efa104bfd805db89b971a67256faa7c628953ed19d4b75273b93e0643f3",
+  "recorded_at": "2026-11-25T13:45:14.119293+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nFollowing our earlier dispute on INV-2026-0001, I wish to raise an additional damage claim on invoice INV-2026-0002 (AED 114,756.00) relating to a Lenovo ThinkPad T14 Gen3 consignment delivered on 9 September 2026.\n\n14 units out of the 20 received showed damage to the screen hinges, rendering them unsaleable. This represents a loss of AED 80,329.20. We have raised this within our 7-business-day claim window.\n\nPlease log this as a second dispute and advise on the consolidated credit note process.\n\nRegards,\nAhmed Khan\nProcurement Manager, TechMart Electronics LLC",
+      "subject": "Re: Formal Dispute – Damaged Goods – INV-2026-0002"
+    }
+  }
+}

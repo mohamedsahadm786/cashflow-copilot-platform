@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2088,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 1923,
+      "input_tokens": 246,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "6d30c4fe3b3e106307b429124fe66b3dd88f3ec8738cdeeab39193d18ed88494",
+  "recorded_at": "2026-11-25T13:44:49.936044+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR,\n\nRemittance for two invoices paid this week:\n\n  INV-2026-0012  AED 108,243.00  PAID\n  INV-2026-0013  AED  69,369.00  PAID\n  Total: AED 177,612.00\n\nENBD Reference: ENBD2610200091\n\nPlease note that INV-2026-0001, INV-2026-0002, and INV-2026-0005 remain under dispute — we will not be processing payment on those until resolution.\n\nPriya Nair, Finance Officer, TechMart Electronics LLC",
+      "subject": "Remittance – TechMart – INV-2026-0012 & INV-2026-0013"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1100,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"ar\",\"confidence\":0.98}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 300,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "08e86b289321529e577b45e09c3660c861646b1d00ee5c2d7a97676a0f4a339c",
+  "recorded_at": "2026-11-25T13:45:04.205128+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "عميلنا العزيز،\n\nرصد نظامنا محاولة دخول غير معتادة إلى حساب شركتكم لدى بنك الخليج التجاري، وتم تعليق التحويلات الواردة مؤقتاً حفاظاً على أموالكم.\n\nلإعادة تفعيل الحساب خلال 12 ساعة، يرجى تحديث بيانات الدخول ورمز التحقق عبر الرابط التالي:\nhttps://gcb-verify-account.example.net/ae\n\nفي حال عدم التحديث سيتم إغلاق الحساب نهائياً.\n\nفريق الأمن المصرفي\nبنك الخليج التجاري",
+      "subject": "تنبيه أمني: تم تعليق حسابكم المصرفي مؤقتاً"
+    }
+  }
+}

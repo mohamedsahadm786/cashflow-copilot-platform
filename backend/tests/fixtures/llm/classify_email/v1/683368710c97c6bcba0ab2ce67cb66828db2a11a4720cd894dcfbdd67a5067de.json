@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1218,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"other\",\"language\":\"en\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 298,
+      "output_tokens": 23
+    }
+  },
+  "format": 1,
+  "key": "683368710c97c6bcba0ab2ce67cb66828db2a11a4720cd894dcfbdd67a5067de",
+  "recorded_at": "2026-11-25T13:45:08.728736+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Procurement Team,\n\nWe are pleased to offer you exclusive October 2026 pricing on our complete range of office stationery and supplies:\n\n  - A4 Copy Paper 80gsm (box of 5 reams): AED 42.00 (was AED 49.00)\n  - Ballpoint Pens Blue (box of 50): AED 18.50\n  - File Folders A4 (pack of 50): AED 31.00\n\nOrder before 12 November 2026 to receive free delivery to any Dubai address.\n\nTo unsubscribe, reply to this email or call +971 4 555 0199.\n\nMarketing Team\nOfficePro Supplies LLC\nDubai Investment Park, Dubai, UAE",
+      "subject": "Exclusive Offer: Office Stationery Bulk Deals – October 2026"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1120,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 215,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "5804c5d5ca1fdd14a5446da68ba4fd82575df27b1ca010d80a75a81342539a2a",
+  "recorded_at": "2026-11-25T13:45:05.206668+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nKindly note that payment for INV-2026-0056 (AED 109,150.00) was released from our Sharjah Islamic Bank account on 4 November 2026.\n\nReference: SIB260422-0814\nPlease confirm upon receipt.\n\nThank you,\nYusuf Sheikh\nAccounts Manager\nSharjah Industrial Supplies\nyusuf.sheikh@sharjahindustrial.example.com\n+971 50 895 7702",
+      "subject": "Payment Sent – INV-2026-0056"
+    }
+  }
+}

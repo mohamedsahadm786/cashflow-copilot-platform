@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1098,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 322,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "c044dacef357dc84a8b8883d3ff3fe58502a951dff36442609f7d0e1a4af1a9b",
+  "recorded_at": "2026-11-25T13:44:58.130918+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe are disputing delivery delays affecting invoices INV-2026-0086 (AED 74,000.00) and INV-2026-0087 (AED 134,700.00).\n\nBoth invoices relate to a cement and rebar delivery for our project at Dubai South. The agreed delivery window was 5-19 September 2026. Actual delivery was 26 September 2026 — a delay of 7 days that resulted in project downtime costs of approximately AED 22,000.00.\n\nWe are requesting a penalty credit equivalent to 2% of the combined invoice value (AED 4,174.00) as stipulated in our delivery SLA addendum. We will withhold this amount from our next payment.\n\nBilal Qureshi\nProcurement Director\nOasis Building Materials",
+      "subject": "Delivery Delay – INV-2026-0086 & INV-2026-0087"
+    }
+  }
+}

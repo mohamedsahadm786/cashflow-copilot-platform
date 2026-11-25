@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1271,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"ar\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 183,
+      "output_tokens": 26
+    }
+  },
+  "format": 1,
+  "key": "e915333432e5c82141d931e997cf01281d1ce2af889e3427d2462b975d73b679",
+  "recorded_at": "2026-11-25T13:44:53.146021+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "الإخوة الكرام،\n\nتم تحويل مبلغ 186,540.00 درهم صباح اليوم عن الفاتورة INV-2026-0062. نعتذر عن التأخير البسيط في السداد.\n\nمع أطيب التحيات،\n\nYusuf Sheikh\nAccounts Manager\nSharjah Industrial Supplies",
+      "subject": "تحويل قيمة الفاتورة INV-2026-0062"
+    }
+  }
+}

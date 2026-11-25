@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 779,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"promise_to_pay\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 257,
+      "output_tokens": 29
+    }
+  },
+  "format": 1,
+  "key": "a712ef4f696c6084e6e0f82929b21791351bb4a78939db42ff309012438cffbc",
+  "recorded_at": "2026-11-25T13:45:18.124869+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hi,\n\nBeing upfront with you: our collections from two large retail customers slipped this month, so cash is tight on our side. We are not disputing anything.\n\nHere is what we can commit to:\n- INV-2026-0017, AED 71,030.00: paid in full by 23 November 2026\n- INV-2026-0018, AED 79,695.00: paid in full by 3 December 2026\n\nIf that works for you, please hold off on further reminders until then. I'll send the remittance advice for each one as it goes out.\n\nThanks for bearing with us,\n\nRavi Patel\nFinance Manager\nGulf Stars Trading Co.",
+      "subject": "Payment schedule for 0017 / 0018"
+    }
+  }
+}

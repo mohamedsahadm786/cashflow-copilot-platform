@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1635,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 280,
+      "output_tokens": 24
+    }
+  },
+  "format": 1,
+  "key": "89edbd45f77c1dbca2c7c5c266f87c9bb5471fa99dd96e88959e2b7cbb386b8d",
+  "recorded_at": "2026-11-25T13:45:15.758729+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Valued Supplier,\n\nPlease be informed that due to an ongoing audit of our previous bank, all refunds and balance settlements to TechMart Electronics LLC must now be sent to our new account with immediate effect:\n\nBank: First Horizon Capital Bank, Ras Al Khaimah\nAccount name: TME General Trading\nIBAN: AE51 0990 0000 4481 2290 371\n\nKindly refund the overpayment of AED 18,450.00 on our account to the new IBAN today and confirm by return email. Do not use the old account details or call our office, as the lines are being changed.\n\nRegards,\nAccounts Department\nTechMart Electronics LLC",
+      "subject": "URGENT: Change of bank details – TechMart Electronics"
+    }
+  }
+}

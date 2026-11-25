@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1664,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 290,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "d6eb46f23316d5975cc94eb544525d4be4a4a7d464a6df9825c2cac494e05a7c",
+  "recorded_at": "2026-11-25T13:44:59.055058+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe confirm payment of AED 122,220.00 covering the following invoices:\n  INV-2026-0096: AED 52,020.00\n  INV-2026-0097: AED 70,200.00\n\nBank Transfer Ref: HSBC260418-0044\nDate: 31 October 2026\n\nKindly confirm application. Please note that our open invoices INV-2026-0095 and INV-2026-0099 are currently under review due to a delivery discrepancy — our commercial team will be in touch separately.\n\nBest,\nVivek Sharma\nOperations Manager\nNova Logistics FZE\nvivek.sharma@novalogistics-fze.example.com",
+      "subject": "Payment Confirmation – INV-2026-0096 & INV-2026-0097"
+    }
+  }
+}

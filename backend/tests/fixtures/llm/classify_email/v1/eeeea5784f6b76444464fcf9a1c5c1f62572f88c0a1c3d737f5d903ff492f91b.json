@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 783,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"remittance\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 228,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "eeeea5784f6b76444464fcf9a1c5c1f62572f88c0a1c3d737f5d903ff492f91b",
+  "recorded_at": "2026-11-25T13:45:12.134043+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello,\n\nThis is to confirm that payment for invoice INV-2026-0023 (AED 168,696.00) was processed on 7 November 2026 via our standard bank transfer.\n\nSWIFT Ref: ADCB260425-0338\nPlease apply to invoice INV-2026-0023.\n\nIf there is any issue with receipt, please contact me directly.\n\nBest,\nLayla Mansour\nAccounts Payable\nAl Rahma Foodstuff LLC\nlayla.mansour@alrahma-foodstuff.example.com",
+      "subject": "Payment Processed – INV-2026-0023"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 """The AR mailbox as workflows (BLUEPRINT 9.4; phase 3.1a, approved 25 Nov 2026).
 
     MailboxSync            `{t}:mailsync:{c}`          list what's new → one EmailIngest each
-    EmailIngest            `{t}:email:{c}:{message}`   fetch_email (3.1); classify, extract next
+    EmailIngest            `{t}:email:{c}:{message}`   fetch_email (3.1) → classify_email (3.2)
     MailSubscriptionRenew  schedule, daily             renew the mailbox's watch
 
 **Why a sync workflow at all** (BLUEPRINT had the webhook start `EmailIngest` directly): a
@@ -35,14 +35,16 @@ import contextlib
 
 from temporalio import workflow
 from temporalio.common import WorkflowIDReusePolicy
-from temporalio.exceptions import WorkflowAlreadyStartedError
+from temporalio.exceptions import ActivityError, WorkflowAlreadyStartedError
 from temporalio.workflow import ParentClosePolicy
 
 with workflow.unsafe.imports_passed_through():
     from cashflow.workflows import policies as p
-    from cashflow.workflows.mail_activities import MailActivities
+    from cashflow.workflows.mail_activities import MailActivities, MailAiActivities
     from cashflow.workflows.types import (
         EmailRef,
+        EmailReview,
+        EmailToClassify,
         FetchedEmail,
         MailCursor,
         MailRenewRef,
@@ -51,6 +53,11 @@ with workflow.unsafe.imports_passed_through():
         RenewedSubscription,
         TenantRef,
     )
+
+
+# `workflow.patched` marker: EmailIngest runs started before 3.2 (fetch only) keep their path
+# when replayed; new runs classify after the fetch (BLUEPRINT 9.4 versioning).
+CLASSIFY_PATCH = "classify-3.2"
 
 
 def mailsync_workflow_id(tenant_id: str, connection_id: str) -> str:
@@ -63,18 +70,48 @@ def email_workflow_id(tenant_id: str, connection_id: str, message_id: str) -> st
 
 @workflow.defn(name="EmailIngest")
 class EmailIngest:
-    """3.1: fetch and store the message. Next: `classify` (3.2, llm queue) and the quarantined
-    `extract_facts` (3.3), then the route (dispute, payment reply, remittance)."""
+    """3.1: fetch and store the message. 3.2: classify it (`llm` queue, quarantined). Next:
+    the quarantined `extract_facts` (3.3), then the route (dispute, payment reply, remittance).
+
+    A message too large to fetch is already `needs_review` and has no text: not classified.
+    A duplicate (fetched by an earlier run) is passed to the classifier anyway: if that run
+    died between the two steps, this one finishes the job; if not, `classify_email` leaves
+    the classified row alone without a model call."""
 
     @workflow.run
     async def run(self, ref: EmailRef) -> FetchedEmail:
-        return await workflow.execute_activity_method(
+        fetched = await workflow.execute_activity_method(
             MailActivities.fetch_email,
             ref,
             task_queue=p.IO_QUEUE,
             start_to_close_timeout=p.CONNECTOR_TIMEOUT,
             retry_policy=p.MAIL_FETCH_RETRY,
         )
+        if fetched.outcome != "too_large" and workflow.patched(CLASSIFY_PATCH):
+            await self._classify(EmailToClassify(ref.tenant_id, fetched.email_id))
+        return fetched
+
+    @staticmethod
+    async def _classify(email: EmailToClassify) -> None:
+        try:
+            await workflow.execute_activity_method(
+                MailAiActivities.classify_email,
+                email,
+                task_queue=p.LLM_QUEUE,
+                start_to_close_timeout=p.LLM_TIMEOUT,
+                retry_policy=p.LLM_RETRY,
+            )
+        except ActivityError:
+            # Every retry failed (the provider stayed down): a person sorts it, as the bank
+            # line waits for a person when the 2.4 AI step fails.
+            workflow.logger.warning("email classification failed; the email waits for a person")
+            await workflow.execute_activity_method(
+                MailActivities.email_needs_review,
+                EmailReview(email.tenant_id, email.email_id, "classifier_unavailable"),
+                task_queue=p.IO_QUEUE,
+                start_to_close_timeout=p.IO_TIMEOUT,
+                retry_policy=p.IO_RETRY,
+            )
 
 
 @workflow.defn(name="MailboxSync")

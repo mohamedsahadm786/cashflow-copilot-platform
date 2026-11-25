@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1148,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"query\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 284,
+      "output_tokens": 23
+    }
+  },
+  "format": 1,
+  "key": "41914502a079fd842ba09edd17642a855a32eec62c9b826a116a7fa0e6e51f64",
+  "recorded_at": "2026-11-25T13:45:04.345142+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest Distribution AR,\n\nAs we approach the mid-year review, I would like to request a formal review of the group credit limit for Emirates Retail Holdings and its subsidiaries (TechMart Electronics LLC and Dubai Fashion Mart).\n\nGiven the growth in our procurement volumes over H1 2026, we believe the current limits are constraining our ordering flexibility. I would welcome a meeting with your finance team to discuss. Please have the appropriate contact reach out to me directly.\n\nKhalid Al Mansoori\nGroup CFO\nEmirates Retail Holdings\nkhalid.almansoori@emiratesretail-holdings.example.com\n+971 50 451 3301",
+      "subject": "Group Credit Limit Review Request"
+    }
+  }
+}

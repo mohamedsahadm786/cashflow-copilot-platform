@@ -4,7 +4,9 @@ One row per message per mailbox connection. The raw message (`.eml`) lives in S3
 `tenants/{t}/email/{received date}/{sha256}.eml`; the row keeps what the rest of the app
 needs without opening it again: who sent it, the subject, when, and the plain text of the
 body, capped at 100 KB. That text is **untrusted** (ADR-008): it is read only by the
-quarantined classifier and extractor (3.2, 3.3), never by a privileged agent.
+quarantined classifier and extractor (3.2, 3.3), never by a privileged agent. The classifier
+writes `classification`, `language`, its stated confidence and `classified_by`, and moves
+the row `fetched` → `classified` (or `needs_review`).
 
 Attachments are listed (name, type, size) but never opened, unpacked or run.
 
@@ -29,7 +31,16 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from cashflow.db.base import Base, CreatedAt, TenantFk, Timestamp, UpdatedAt, UuidPk, db_enum
+from cashflow.db.base import (
+    Base,
+    CreatedAt,
+    Score,
+    TenantFk,
+    Timestamp,
+    UpdatedAt,
+    UuidPk,
+    db_enum,
+)
 from cashflow.db.enums import EmailClassification, EmailLanguage, EmailStatus
 
 # 100 KB of UTF-8 text: what the extractor reads (`cashflow.mail.limits.MAX_BODY_TEXT_BYTES`).
@@ -64,6 +75,10 @@ class EmailMessage(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
             name="body_text_capped",
         ),
         CheckConstraint("jsonb_typeof(attachments) = 'array'", name="attachments_is_a_list"),
+        CheckConstraint(
+            "classification_confidence IS NULL OR classification_confidence BETWEEN 0 AND 1",
+            name="classification_confidence_range",
+        ),
     )
 
     connection_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
@@ -83,6 +98,10 @@ class EmailMessage(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     classification: Mapped[EmailClassification | None] = mapped_column(
         db_enum(EmailClassification, "email_classification")
     )
+    # 3.2: the model's stated confidence (stored for a later calibration, never used for
+    # routing) and who classified it: `classify_email@v1 claude-haiku-5-5`.
+    classification_confidence: Mapped[Score | None]
+    classified_by: Mapped[str | None] = mapped_column(Text)
     status: Mapped[EmailStatus] = mapped_column(
         db_enum(EmailStatus, "email_status"), server_default=EmailStatus.FETCHED.value
     )
