@@ -9,16 +9,18 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cashflow.connectors.base import ErpConnector, PermanentConnectorError
 from cashflow.connectors.fake import FakeErpConnector
-from cashflow.connectors.mail.base import MailboxConnector
+from cashflow.connectors.mail.base import MailboxConnector, Subscription
 from cashflow.connectors.mail.fake import FakeMailbox
+from cashflow.connectors.mail.gmail import GMAIL_API, GmailApp, GmailMailbox
 from cashflow.connectors.odoo import OdooConnector
-from cashflow.db.enums import ConnectionKind, ConnectionStatus
-from cashflow.db.models.integrations import Connection
+from cashflow.db.enums import ConnectionKind, ConnectionStatus, MailProvider
+from cashflow.db.models.integrations import Connection, WebhookSubscription
 from cashflow.security.envelope import Kms, Sealed, context_for, open_sealed, seal
 
 
@@ -89,13 +91,22 @@ MAIL_KINDS = frozenset({ConnectionKind.GMAIL, ConnectionKind.M365})
 
 
 async def open_mailbox_connector(
-    s: AsyncSession, connection_id: uuid.UUID, *, allow_fake: bool = False
+    s: AsyncSession,
+    connection_id: uuid.UUID,
+    *,
+    allow_fake: bool = False,
+    kms: Kms | None = None,
+    gmail: GmailApp | None = None,
 ) -> MailboxConnector:
     """Build the mailbox connector for a GMAIL or M365 connection (RLS applies, as above).
 
-    `{"url": "fake://corpus", "mailbox": "ar@..."}` is the demo tenant's mailbox (the 70
-    corpus emails, `FakeMailbox`), refused unless `allow_fake` (the worker passes
-    `app_env != prod`). The real Gmail connector arrives in 3.1b; Microsoft 365 after it."""
+    - `{"url": "fake://corpus", "mailbox": "ar@..."}`: the demo tenant's mailbox (the corpus
+      emails, `FakeMailbox`), refused unless `allow_fake` (the worker passes
+      `app_env != prod`);
+    - `{"url": "https://gmail.googleapis.com", "mailbox": ..., "pubsub_topic": ...}` (3.1b,
+      written by `make gmail-connect`): `GmailMailbox`, with the refresh token opened by the
+      KMS here, in memory only, and our OAuth client (`gmail`, from the settings);
+    - Microsoft 365: designed, not built yet."""
     connection = (
         await s.execute(select(Connection).where(Connection.id == connection_id))
     ).scalar_one_or_none()
@@ -108,10 +119,67 @@ async def open_mailbox_connector(
     mailbox = connection.config.get("mailbox")
     if not isinstance(mailbox, str) or "@" not in mailbox:
         raise PermanentConnectorError(f"connection {connection_id} has no mailbox address")
-    if str(connection.config.get("url", "")).startswith("fake://"):
+    url = str(connection.config.get("url", ""))
+    if url.startswith("fake://"):
         if not allow_fake:
             raise PermanentConnectorError("a fake mailbox connection outside dev/test")
         return FakeMailbox(mailbox)
     if connection.kind is ConnectionKind.GMAIL:
-        raise PermanentConnectorError("gmail connector arrives in 3.1b")
+        if url.rstrip("/") != GMAIL_API:
+            raise PermanentConnectorError(f"connection {connection_id}: not a gmail url")
+        if gmail is None:
+            raise PermanentConnectorError("GMAIL_OAUTH_CLIENT_ID/_SECRET are not configured")
+        if kms is None:
+            raise PermanentConnectorError("no KMS to open the mailbox's token")
+        topic = connection.config.get("pubsub_topic")
+        return GmailMailbox(
+            gmail,
+            mailbox,
+            read_secret(kms, connection),
+            topic if isinstance(topic, str) else None,
+        )
     raise PermanentConnectorError("the m365 connector is designed, not built yet")
+
+
+async def record_subscription(
+    s: AsyncSession,
+    tenant_id: uuid.UUID,
+    connection_id: uuid.UUID,
+    kind: ConnectionKind,
+    sub: Subscription,
+) -> bool:
+    """Store a mailbox's watch (one row per connection, updated in place) and, **if the
+    connection has no cursor yet**, start the cursor at the watch's position (3.1b).
+
+    This is what keeps the old inbox out: a new Gmail connection starts reading at the
+    `historyId` of its first watch, never at the beginning. A later watch (the daily renewal,
+    a reconnect) never moves an existing cursor: mail between the old position and now is
+    still read. Returns True when the cursor was set."""
+    values = {
+        "provider": MailProvider(kind.value),
+        "external_id": sub.external_id,
+        "client_state_hash": sub.client_state_hash,
+        "expires_at": sub.expires_at,
+    }
+    await s.execute(
+        insert(WebhookSubscription)
+        .values(tenant_id=tenant_id, connection_id=connection_id, **values)
+        .on_conflict_do_update(
+            index_elements=["tenant_id", "connection_id"],
+            set_={**values, "updated_at": text("now()")},
+        )
+    )
+    if sub.start_cursor is None or not sub.start_cursor.isdecimal():
+        return False
+    result = await s.execute(_START_CURSOR, {"h": sub.start_cursor, "c": connection_id})
+    return bool(getattr(result, "rowcount", 0))
+
+
+_START_CURSOR = text(
+    """
+    UPDATE connections
+    SET cursor = jsonb_set(cursor, '{history_id}', to_jsonb(CAST(:h AS text))),
+        updated_at = now()
+    WHERE id = :c AND cursor->>'history_id' IS NULL
+    """
+)

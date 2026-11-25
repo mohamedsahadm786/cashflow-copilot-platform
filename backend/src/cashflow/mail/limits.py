@@ -17,8 +17,10 @@ The workflow timings (sync every 15 min, renew daily, page of 100, continue-as-n
 children) are in `cashflow.workflows.policies`.
 
 A connector never hands over more than `MAX_RAW_EMAIL_BYTES` of data: past it, it reports
-only the size (Gmail: `format=minimal` gives `sizeEstimate` before the download), so a
-message too large is never loaded into memory.
+only the size (Gmail, 3.1b: the `format=raw` answer is read up to what a 70 MB message
+needs in base64, and its `sizeEstimate` is checked before decoding; no separate
+`format=minimal` call, which would not fit the 80 x 60 quota budget above), so a message
+too large is never decoded or kept in memory.
 """
 
 from __future__ import annotations
