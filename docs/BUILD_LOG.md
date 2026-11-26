@@ -1574,3 +1574,31 @@ exam        docs/learn/exams/3.3_GROUNDING.md (the grounding check + the agent v
 **Note:** the live model ignored every injection, so live grounding caught nothing; the check is proven by the scripted-obeying-model tests. Synthetic corpus caveat as in #037.
 
 **Interview line:** see INTERVIEW_PREP, "How do you stop a prompt-injection email from hijacking your agent?"
+
+## #040 · Phase 3.4 · Hybrid search: bge-m3 + pgvector HNSW + Postgres FTS + RRF · 26 Nov 2026
+
+**What happened:** values approved (measure 3 candidate models; CPU torch only; through the gateway; HNSW m=16/ef 64; RRF k=60; targets recall@5 ≥ 0.90, MRR ≥ 0.75, Arabic ≥ 0.80; hybrid must beat each single method). Built by a helper agent (~1 h incl. ~6 GB of model downloads); PR #55.
+
+**Decisions → why:**
+1. **bge-m3 (MIT, 1024-d), by measurement:** recall@5 0.917 / MRR 0.962, peak RAM 2.66 GB, 577 ms/doc vs Qwen3-Embedding-0.6B 0.927 / 0.910, 3.08 GB, 1,004 ms/doc. Within 0.01 on recall, +0.052 on MRR, lighter, ~2× faster. ADR-025 (with a re-measure trigger).
+2. **gte-multilingual-base not measured:** its ≥14-day-old revision needs remote code that crashes on transformers 5.22.2; the newer one needs transformers 5.23 (< 14 days). Recorded, re-measure after ~8 Dec, not forced.
+3. **Embeddings through the gateway, local provider only** (every residency tier); **record/replay vectors** (159 files, 939 KB) so CI never installs torch; torch `2.15.0+cpu` from the CPU index only, `uv.lock` has 0 nvidia/cuda/triton packages; torch in an optional `embed` group.
+4. **Float32 forced:** transformers 5 loaded Qwen3 in bf16, 6.2 s per document on this CPU.
+5. **Search returns structured fields only** (defence layer 4), never email or dispute text.
+6. **Arabic eval cases added** (12 eval-owned translations written before any model ran): the corpus had no Arabic query; counted as synthetic.
+
+**Problems → cause → fix:**
+1. **The first keyword search found almost nothing** (FTS-only recall 0.146): `websearch_to_tsquery` requires every word, natural questions rarely match all. The one allowed change: match any word, ranked by `ts_rank_cd` (FTS-only 0.813). Both versions stay in the eval, side by side.
+2. **CI's mypy failed on `huggingface_hub`** (optional group, not installed in CI; the laptop had it). Fix: the same mypy override as torch. Lesson again: CI is the type-check of record.
+
+**Proof** (26 Nov 2026):
+```
+ablation (24 cases)   vector 0.917 / 0.962 / AR 0.875 · FTS(any word) 0.813 / 0.764 / AR 0.667
+                      hybrid 0.927 / 0.962 / AR 0.875 (recall@5 / MRR / Arabic recall@5) · targets met
+                      HNSW top-20 = exact cosine top-20 on every case
+caveat                hybrid's lead over vectors = 1 case (rag-v-008 → D-012); 24 synthetic cases
+tests                 unit 1,036 · integration 207 (search 7/7, mailbox 18/18 with the embed step) · CI ✅
+cost                  $0 (local model)
+```
+
+**Interview line:** see INTERVIEW_PREP, "How did you choose your embedding model, and is hybrid search worth it?"
