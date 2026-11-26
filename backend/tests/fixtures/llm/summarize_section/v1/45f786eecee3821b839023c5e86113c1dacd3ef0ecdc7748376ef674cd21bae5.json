@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1688,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Identifies the parties and date of the Master Service Agreement dated 1 June 2023: Rimalcrest Distribution LLC (Supplier, Trade Licence DED-CN-1234567, Dubai) and Al Noor Medical Supplies (Buyer, Bur Dubai), who agree to supply goods on the recited terms.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 453,
+      "output_tokens": 121
+    }
+  },
+  "format": 1,
+  "key": "45f786eecee3821b839023c5e86113c1dacd3ef0ecdc7748376ef674cd21bae5",
+  "recorded_at": "2026-11-26T10:37:23.275327+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "1",
+      "subsections": "(none)",
+      "text": "This Master Service Agreement (\"Agreement\") is entered into as of 1 June 2023, by and between:\nSupplier: Rimalcrest Distribution LLC, a limited liability company incorporated under the laws of the\nUnited Arab Emirates, Trade Licence No. DED-CN-1234567, having its principal place of business at\nTower 1, Level 22, Rimalcrest HQ, Dubai Festival City, Dubai, UAE (\"Supplier\").\nBuyer: Al Noor Medical Supplies, a company duly incorporated in the United Arab Emirates, having its\nprincipal place of business at Office 502, Al Hudaiba Awards Building, Bur Dubai, UAE (\"Buyer\").\nWHEREAS, Supplier is engaged in the distribution of goods and wishes to supply Buyer on the terms\nset forth herein; and WHEREAS, Buyer wishes to procure such goods from Supplier on those terms;\nNOW, THEREFORE, in consideration of the mutual covenants herein and for good and valuable\nconsideration, the parties agree as follows.",
+      "title": "Parties and Recitals"
+    }
+  }
+}

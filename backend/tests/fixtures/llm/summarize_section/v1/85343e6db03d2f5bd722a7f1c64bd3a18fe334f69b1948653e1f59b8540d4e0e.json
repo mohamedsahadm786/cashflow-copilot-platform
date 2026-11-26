@@ -1,0 +1,36 @@
+{
+  "answer": {
+    "latency_ms": 1408,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Requires every dispute, whatever its detection channel, to be formally acknowledged to the customer within 24 business hours of detection. The acknowledgement must give a unique reference (D-YYYY-NNNN), the dispute category, the Section 4 investigation timeline, and the responsible AR Analyst's direct email and phone. Missed deadlines go to the Finance Controller, and the invoice aging clock pauses on acknowledgement.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 539,
+      "output_tokens": 152
+    }
+  },
+  "format": 1,
+  "key": "85343e6db03d2f5bd722a7f1c64bd3a18fe334f69b1948653e1f59b8540d4e0e",
+  "recorded_at": "2026-11-26T10:39:23.356590+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "repair_of": {
+      "answer": "{\"summary\": \"Requires every dispute, whatever its detection channel, to be formally acknowledged to the customer within 24 business hours of detection. The acknowledgement must give a unique reference (D-YYYY-NNNN), the dispute category, the Section 4 investigation timeline, and the responsible AR Analyst's direct email and phone. Missed deadlines are reported to the Finance Controller, and the invoice aging clock pauses on acknowledgement.\"}",
+      "errors": "- summary: Value error, 61 words: at most 60",
+      "instruction": 1
+    },
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "3.2",
+      "subsections": "(none)",
+      "text": "All disputes, regardless of detection channel, must be formally acknowledged to the customer within 24\nbusiness hours of detection. The acknowledgement must:\n Confirm receipt of the dispute with a unique dispute reference number (format: D-YYYY-NNNN).\n State the category of dispute as understood by the Company.\n Confirm the investigation timeline applicable per Section 4.\n Name the AR Analyst responsible for the investigation.\n Provide a direct email and phone contact for the responsible Analyst.\nNote: Failure to acknowledge within 24 hours is a policy breach and must be reported to the Finance Controller.\nThe disputed invoice's aging clock is paused from the moment the dispute is formally acknowledged.",
+      "title": "Acknowledgement SLA"
+    }
+  }
+}

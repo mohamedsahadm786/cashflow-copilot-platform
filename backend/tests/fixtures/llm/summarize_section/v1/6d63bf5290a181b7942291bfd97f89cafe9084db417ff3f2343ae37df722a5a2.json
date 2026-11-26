@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1508,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets investigation timelines per dispute category from acknowledgement: standard and complex-case business days for DG (5/10), PE (3/7), QM (5/10), DD (3/7), SQ (7/15) and OT (5/10). The AR Analyst drives investigations. Complex cases are declared by the Finance Controller for third-party evidence or disputes over AED 100,000.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 487,
+      "output_tokens": 133
+    }
+  },
+  "format": 1,
+  "key": "6d63bf5290a181b7942291bfd97f89cafe9084db417ff3f2343ae37df722a5a2",
+  "recorded_at": "2026-11-26T10:39:22.244688+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "4",
+      "subsections": "(none)",
+      "text": "Each dispute category has a defined investigation timeline from date of acknowledgement. The AR\nAnalyst is responsible for driving the investigation within these timelines.\nCategory\nStandard timeline\nComplex case\nKey evidence\nDG — Damaged Goods\n5 business days\n10 business days\nDelivery note, photo evidence,\nMSA §7.3, notification date\nPE — Pricing Error\n3 business days\n7 business days\nCustomer PO, agreed price list,\nMSA §5.1\nQM — Quantity Mismatch\n5 business days\n10 business days\nDelivery note, packing list, driver\nconfirmation\nDD — Delivery Delay\n3 business days\n7 business days\nLogistics POD, contracted\ndelivery date, SLA in MSA §7.1\nSQ — Service Quality\n7 business days\n15 business days\nService specification, completion\ncertificate, operations log\nOT — Other\n5 business days\n10 business days\nVaries — Finance Controller to\ndirect\nNote: A 'complex case' is declared by the Finance Controller when the investigation requires third-party\nevidence (e.g., surveyor report, insurer inspection, court-admitted statement) or when the disputed amount\nexceeds AED 100,000.",
+      "title": "Investigation Timelines Per Category"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1502,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Authority matrix for resolving disputes (credit notes, invoice corrections, partial payments, claim rejections), recorded in the AR system. AR Analyst approves up to AED 10,000 (up to 100% credit); Finance Controller approves AED 10,001–50,000; amounts above AED 50,000 need CFO approval, and the Cashflow Copilot platform blocks finalisation until approval.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 390,
+      "output_tokens": 142
+    }
+  },
+  "format": 1,
+  "key": "5bcd4d627f93369ed6bbbc1fb81b056ef1e0fd6530385d9e3cae94d729f666ab",
+  "recorded_at": "2026-11-26T10:39:22.240295+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "5",
+      "subsections": "(none)",
+      "text": "The following authority matrix applies to dispute resolutions involving credit notes, invoice corrections,\npartial payments, or rejection of the customer's claim. All decisions must be recorded in the AR system\nwith the rationale.\nDisputed amount\nCredit note up to X% of\ninvoice\nRequired approver\nUp to AED 10,000\nUp to 100%\nAR Analyst\nAED 10,001 – AED 25,000\nUp to 100%\nFinance Controller\nAED 25,001 – AED 50,000\nUp to 100%\nFinance Controller (mandatory;\nauto-escalated by platform)\nAbove AED 50,000\nAny %\nCFO approval required\nThe Cashflow Copilot platform enforces these authority thresholds automatically: resolutions requiring\nFinance Controller or CFO approval are blocked from being finalised until the appropriate approver has\nreviewed and approved the recommendation in the AR dashboard.",
+      "title": "Resolution Authority by Amount"
+    }
+  }
+}

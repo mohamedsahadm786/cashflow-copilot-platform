@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -28,6 +28,7 @@ help:  ## List the available commands
 	@echo "mail-sync  Sync a tenant's mailboxes now: TENANT=rimalcrest (make up + make worker first)"
 	@echo "embed-install   Add the local embedding model's packages (CPU torch, sentence-transformers) to backend/.venv"
 	@echo "embed-backfill  Index a tenant's past disputes + emails for search: TENANT=rimalcrest (replay unless LLM_MODE says otherwise)"
+	@echo "index-documents Store + parse + summarize a tenant's MSAs and policies (3.5): TENANT=rimalcrest (replay unless LLM_MODE says otherwise)"
 	@echo "gmail-connect     Connect a real Gmail mailbox: TENANT=… MAILBOX=… TOPIC=… (docs/runbooks/gmail.md)"
 	@echo "gmail-disconnect  Stop its watch and disable it: TENANT=… [MAILBOX=…]"
 	@echo "events     The event bus (outbox poller + signaller); events-proof = the 2.3b proof"
@@ -93,6 +94,9 @@ web:  ## Frontend dev server on http://localhost:5173 (make api in another termi
 
 embed-install:  ## 3.4: the `embed` group (CPU torch from the PyTorch CPU index only, sentence-transformers): worker-agents live/record and the record tool
 	uv sync --project backend --frozen --group embed
+
+index-documents:  ## 3.5: a tenant's MSAs + policies → section trees with summaries: TENANT=rimalcrest (make up-lite first)
+	cd backend && uv run python -m cashflow.documents.index_documents --tenant "$(TENANT)"
 
 embed-backfill:  ## 3.4: index a tenant for search (disputes + work emails): TENANT=rimalcrest (make up first)
 	cd backend && uv run python -m cashflow.search.backfill --tenant "$(TENANT)"

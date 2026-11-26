@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1599,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Lists the options the Finance Controller may take after a credit review: maintain, increase (subject to the approval matrix in Section 3), reduce (effective immediately), suspend pending investigation, or terminate credit and move the customer to prepayment terms. The customer is notified of any changes.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 191,
+      "output_tokens": 100
+    }
+  },
+  "format": 1,
+  "key": "b073244e37d025a3fcc3111d5103e99e579ae15de342ebf42807881953e85272",
+  "recorded_at": "2026-11-26T10:39:18.100518+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "6.3",
+      "subsections": "(none)",
+      "text": "Following a credit review, the Finance Controller may: maintain the existing limit; increase the limit\n(subject to approval matrix in Section 3); reduce the limit (effective immediately); suspend credit\npending further investigation; or terminate credit and transition the customer to prepayment terms. The\ncustomer is notified of any changes.",
+      "title": "Outcomes of Review"
+    }
+  }
+}

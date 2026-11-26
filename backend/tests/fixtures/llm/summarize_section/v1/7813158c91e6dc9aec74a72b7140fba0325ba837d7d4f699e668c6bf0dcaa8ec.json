@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1448,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets the authority matrix for initial credit limits and increases: up to AED 250,000 approved by Finance Controller (annual review); AED 250,001 to AED 1,000,000 by CFO; AED 1,000,001 to AED 5,000,000 by CFO and Managing Director; above AED 5,000,000 also Board approval. Group customers are assessed at group level, with approvals recorded in CRM and ERP.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 388,
+      "output_tokens": 148
+    }
+  },
+  "format": 1,
+  "key": "7813158c91e6dc9aec74a72b7140fba0325ba837d7d4f699e668c6bf0dcaa8ec",
+  "recorded_at": "2026-11-26T10:39:13.066505+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "3",
+      "subsections": "(none)",
+      "text": "Initial credit limits and subsequent increases are approved according to the following authority matrix.\nAll approvals must be recorded in the CRM and ERP systems.\nCredit Limit\nApproval Authority\nReview Frequency\nUp to AED 250,000\nFinance Controller\nAnnual\nAED 250,001 – AED 1,000,000\nCFO\nAnnual + on trigger\nAED 1,000,001 – AED\n5,000,000\nCFO + Managing Director\nSemi-annual + on trigger\nAbove AED 5,000,000\nCFO + MD + Board approval\nQuarterly + on trigger\nFor group customers (i.e., customers that are subsidiaries of a parent holding company), the credit limit\nis assessed and set at the group level. Individual subsidiary credit exposure is counted against the\ngroup limit. The Cashflow Copilot platform automatically aggregates group exposure via the customer\nrelationship graph.",
+      "title": "Credit Limits and Approval Authority"
+    }
+  }
+}

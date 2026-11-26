@@ -211,3 +211,49 @@ class EmailFacts(AiSchema):
     def for_agents(self) -> EmailFactsForAgents:
         """These facts without the human-only fields: the only shape privileged code gets."""
         return EmailFactsForAgents(**self.model_dump(exclude=set(HUMAN_ONLY_FIELDS)))
+
+
+# ---------------------------------------------------------------- PageIndex (3.5)
+MAX_SUMMARY_WORDS = 60
+MAX_PICKS = 3
+# A section of one candidate document: the outline's own handles (`D1`) and numbers (`7.3`,
+# `cover`, `p2`). The pattern is the shape only; code checks the pick exists (`lookup.py`).
+DOCUMENT_HANDLE_PATTERN = r"^D[1-9][0-9]?$"
+SECTION_PICK_PATTERN = r"^(cover|p[1-9][0-9]{0,3}|[1-9][0-9]{0,2}(\.[0-9]{1,3}){0,5})$"
+
+
+class SectionSummary(AiSchema):
+    """What one contract or policy section says, in at most 60 words (prompt
+    `summarize_section`, task `extract`; phase 3.5). The navigating model reads these
+    instead of the sections' text. Not quarantined: the documents are the tenant's own."""
+
+    schema_version: ClassVar[int] = 1
+
+    summary: str = Field(min_length=1, max_length=600)
+
+    @field_validator("summary")
+    @classmethod
+    def _at_most_60_words(cls, value: str) -> str:
+        words = value.split()
+        if not words:
+            raise ValueError("the summary is empty")
+        if len(words) > MAX_SUMMARY_WORDS:
+            raise ValueError(f"{len(words)} words: at most {MAX_SUMMARY_WORDS}")
+        return " ".join(words)
+
+
+class SectionPick(AiSchema):
+    document: str = Field(pattern=DOCUMENT_HANDLE_PATTERN)
+    section_no: str = Field(pattern=SECTION_PICK_PATTERN)
+    reason: str = Field(max_length=300)
+
+
+class SectionPicks(AiSchema):
+    """The sections that answer a question, best first (prompt `navigate_tree`, task
+    `extract`; phase 3.5). At most 3; none = "no section answers it", a valid answer. Each
+    pick is checked against the candidate trees in code (`cashflow.documents.lookup`): one
+    that doesn't exist is dropped, never trusted."""
+
+    schema_version: ClassVar[int] = 1
+
+    picks: list[SectionPick] = Field(max_length=MAX_PICKS)

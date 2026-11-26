@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 2225,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Each party must keep the other's Confidential Information strictly confidential and not disclose it to third parties without prior written consent. Exceptions: disclosure to employees or advisers with a need to know who are bound by equivalent duties, disclosure required by UAE law or a regulator, and information that becomes public through no fault of the recipient. The obligation survives termination for three (3) years.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 252,
+      "output_tokens": 129
+    }
+  },
+  "format": 1,
+  "key": "d647814cde27ee24e0790e373d0bcd6cf44f65986631cde3d42ce2e96b099254",
+  "recorded_at": "2026-11-26T10:36:53.061603+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "10",
+      "subsections": "(none)",
+      "text": "Each party agrees to keep all Confidential Information of the other party strictly confidential and not to\ndisclose it to any third party without prior written consent, except: (a) to employees or advisers who\nneed to know it for purposes of this Agreement and who are bound by equivalent obligations; (b) as\nrequired by applicable UAE law or any competent regulatory authority; or (c) where the information\nbecomes publicly available through no fault of the receiving party.\nThis obligation survives termination of this Agreement for a period of three (3) years.",
+      "title": "Confidentiality"
+    }
+  }
+}

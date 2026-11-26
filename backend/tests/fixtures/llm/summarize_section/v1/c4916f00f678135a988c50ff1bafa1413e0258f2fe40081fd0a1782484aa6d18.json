@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 2128,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets the authority matrix for writing off uncollectable receivables: up to AED 5,000 needs Finance Controller approval with dunning history and correspondence; AED 5,001–25,000 needs CFO approval plus a legal opinion summary; above AED 25,000 needs CFO and Board notification plus an external legal counsel letter. Write-offs must be recorded in the ERP and retained for 7 years.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 311,
+      "output_tokens": 144
+    }
+  },
+  "format": 1,
+  "key": "c4916f00f678135a988c50ff1bafa1413e0258f2fe40081fd0a1782484aa6d18",
+  "recorded_at": "2026-11-26T10:39:09.745264+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "8",
+      "subsections": "(none)",
+      "text": "Write-offs represent a formal acknowledgement that a receivable is uncollectable. Write-offs are a last\nresort and must be adequately documented. The following authority matrix applies:\nAmount\nRequired approver\nDocumentation required\nUp to AED 5,000\nFinance Controller\nDunning history, customer correspondence\nAED 5,001 – 25,000\nCFO\nAbove plus legal opinion summary\nAbove AED 25,000\nCFO + Board notification\nAbove plus external legal counsel letter\nNote: Write-offs must be recorded in the ERP with the supporting documentation attached. A written-off\nreceivable is retained in the system for 7 years per UAE commercial law.",
+      "title": "Write-off Thresholds and Authority"
+    }
+  }
+}

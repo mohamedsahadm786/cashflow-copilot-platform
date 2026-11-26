@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1331,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Lists four ways disputes are detected: AI monitoring of the AR mailbox by the Cashflow Copilot platform, with disputes surfaced in the AR dashboard within 5 minutes; manual identification by an AR Analyst; verbal notice logged within 2 hours; and formal written notice logged immediately on receipt.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 355,
+      "output_tokens": 117
+    }
+  },
+  "format": 1,
+  "key": "dce9c30fc2f05b9f5348214ccd13da78671b7b3392166433bf4ab0becd845679",
+  "recorded_at": "2026-11-26T10:39:21.642661+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "3.1",
+      "subsections": "(none)",
+      "text": "Disputes are detected through the following channels:\n Automated detection: The Cashflow Copilot platform monitors incoming emails to the AR\nmailbox (ar@rimalcrest-distribution.example.com) and classifies emails as potential disputes\nusing AI. Detected disputes are surfaced in the AR dashboard within 5 minutes of email receipt.\n Manual identification: An AR Analyst reviewing email correspondence identifies a dispute and\nmanually creates a dispute record in the AR system.\n Phone/in-person: Customer notifies a Sales representative or AR Analyst verbally; the\nreceiving staff member must log the dispute in the system within 2 hours.\n Formal written notice: Customer submits a formal written dispute letter (email or post); this is\nlogged as a dispute immediately upon receipt.",
+      "title": "Detection Methods"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1327,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers payment terms, with subsections on the payment due date (6.1), method of payment (6.2), late payment penalty (6.3), and suspension for non-payment (6.4).\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 145,
+      "output_tokens": 67
+    }
+  },
+  "format": 1,
+  "key": "15cde2704ba6fee704f47902e73a39602df94207021b70ded7186fd2c5988945",
+  "recorded_at": "2026-11-26T10:36:47.364871+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "6",
+      "subsections": "6.1 Payment Due Date\n6.2 Method of Payment\n6.3 Late Payment Penalty\n6.4 Suspension for Non-Payment",
+      "text": "(no text of its own)",
+      "title": "Payment Terms"
+    }
+  }
+}

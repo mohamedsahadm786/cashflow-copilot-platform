@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1454,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets delivery terms for all shipments under the Agreement as DAP Dubai Investment Park (Incoterms 2020), unless a specific Purchase Order agrees otherwise. Title to goods and risk of loss pass to Buyer at the Incoterms delivery point.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 183,
+      "output_tokens": 100
+    }
+  },
+  "format": 1,
+  "key": "4ec278777e8a96e7f812abcae6b0e8c3215328d5257fd5f7da7b263a2d1e16a1",
+  "recorded_at": "2026-11-26T10:37:04.632513+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7.1",
+      "subsections": "(none)",
+      "text": "Delivery terms for all shipments under this Agreement are DAP Dubai Investment Park (Incoterms\n2020), unless otherwise agreed in a specific Purchase Order. Title to goods and risk of loss pass to\nBuyer at the Incoterms delivery point.",
+      "title": "Delivery Terms"
+    }
+  }
+}

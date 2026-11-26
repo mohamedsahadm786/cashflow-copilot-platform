@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 3517,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers the goods Supplier provides under the agreement: consumer electronics, computing hardware and accessories. Products, quantities and delivery schedules are set by written Purchase Orders; Buyer gives 5 Business Days lead time, Supplier confirms or rejects within 2 Business Days, and confirmed orders bind both parties.\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 758,
+      "input_tokens": 372,
+      "output_tokens": 119
+    }
+  },
+  "format": 1,
+  "key": "8b9aa344dc5055d8ea4d176ba4c041e98a60d2c96638791f93478968ea69ce41",
+  "recorded_at": "2026-11-26T10:36:42.604272+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "3",
+      "subsections": "(none)",
+      "text": "Subject to the terms of this Agreement, Supplier agrees to supply Buyer with goods within the following\nscope: Supply of consumer electronics, computing hardware, and accessories. Specific products,\nquantities, and delivery schedules shall be agreed in individual Purchase Orders issued by Buyer and\naccepted by Supplier in writing. Supplier reserves the right to decline any Purchase Order that cannot\nbe fulfilled within the requested timeframe or that falls outside the agreed product categories.\n Buyer shall issue Purchase Orders with a minimum of 5 Business Days lead time.\n Supplier shall confirm or reject each Purchase Order within 2 Business Days of receipt.\n Confirmed Purchase Orders are binding on both parties.\n Changes to a confirmed Purchase Order require written agreement from both parties.",
+      "title": "Scope of Services"
+    }
+  }
+}

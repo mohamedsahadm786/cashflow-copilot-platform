@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 2186,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Lists the AR platform reports generated automatically by Cashflow Copilot and their cadences and recipients: Daily AR Aging Summary (daily 07:00 GST), Weekly Collections KPI Report (Mondays), Monthly DSO and Aging Trend (first business day), Credit Hold Status Report (weekly, Monday), and quarterly Write-off Register. Gives policy owner and review date.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 400,
+      "output_tokens": 145
+    }
+  },
+  "format": 1,
+  "key": "50d4c789db4fa00fe4b676aae58f76f4374fe7e772507a654cf25d9f54066fff",
+  "recorded_at": "2026-11-26T10:39:09.823581+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "10",
+      "subsections": "(none)",
+      "text": "The following reports are generated from the AR platform and distributed on the cadences specified. All\nreports are automatically produced by the Cashflow Copilot platform.\nReport\nCadence\nRecipients\nDaily AR Aging Summary\nDaily (07:00 GST)\nAR Analysts, Finance Controller\nWeekly Collections KPI Report\nEvery Monday\nFinance Controller, CFO\nMonthly DSO and Aging Trend\nFirst business day of\nmonth\nCFO, COO, Board (if requested)\nCredit Hold Status Report\nWeekly (Monday)\nFinance Controller, Sales Director\nWrite-off Register\nQuarterly\nCFO, External Auditors (on request)\nDOCUMENT CONTROL: This policy is owned by the Finance Controller of Rimalcrest Distribution LLC. Queries\nshould be directed to finance@rimalcrest-distribution.example.com. Next scheduled review: 1 January 2025.",
+      "title": "Reporting Cadence"
+    }
+  }
+}

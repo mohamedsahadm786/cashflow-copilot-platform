@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1208,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers how the Buyer pays: by bank transfer to the Supplier's designated UAE bank account, with account details shown on each invoice. The Buyer must put the invoice number(s) in the payment reference field.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 158,
+      "output_tokens": 77
+    }
+  },
+  "format": 1,
+  "key": "46a7e6251b8b5cf8d1b7bfd7d4969bed4665f6506ae02e9928ba998cf57654e3",
+  "recorded_at": "2026-11-26T10:36:47.950685+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "6.2",
+      "subsections": "(none)",
+      "text": "Payment shall be made by bank transfer (TT) to Supplier's designated UAE bank account. Details are\nprovided on each invoice. Buyer shall include the invoice number(s) in the payment reference field.",
+      "title": "Method of Payment"
+    }
+  }
+}

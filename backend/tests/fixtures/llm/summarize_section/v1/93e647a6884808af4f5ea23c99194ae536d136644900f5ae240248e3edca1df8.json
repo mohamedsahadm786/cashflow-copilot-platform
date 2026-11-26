@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1283,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Termination does not affect rights or obligations accrued before the termination date. Buyer must still pay all invoices outstanding at the date of termination.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 145,
+      "output_tokens": 54
+    }
+  },
+  "format": 1,
+  "key": "93e647a6884808af4f5ea23c99194ae536d136644900f5ae240248e3edca1df8",
+  "recorded_at": "2026-11-26T10:36:45.124258+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "4.4",
+      "subsections": "(none)",
+      "text": "Termination does not affect any rights or obligations accrued prior to the termination date. Buyer\nremains obligated to pay all outstanding invoices at the date of termination.",
+      "title": "Effect of Termination"
+    }
+  }
+}

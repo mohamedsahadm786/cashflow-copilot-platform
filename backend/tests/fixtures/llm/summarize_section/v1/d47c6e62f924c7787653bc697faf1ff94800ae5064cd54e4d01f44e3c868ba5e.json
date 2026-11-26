@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1392,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Supplier may charge a late payment penalty of 1.5% per month (or part thereof) on any overdue amount, running from the Due Date until full payment is received. The rate is stated to be a commercially agreed rate, not a punitive measure.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 191,
+      "output_tokens": 86
+    }
+  },
+  "format": 1,
+  "key": "d47c6e62f924c7787653bc697faf1ff94800ae5064cd54e4d01f44e3c868ba5e",
+  "recorded_at": "2026-11-26T10:36:48.761174+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "6.3",
+      "subsections": "(none)",
+      "text": "If any amount remains unpaid after the Due Date, Supplier reserves the right to charge a late payment\npenalty of 1.5% per month (or part thereof) on the overdue amount, calculated from the Due Date until\nfull payment is received. This is a commercially agreed rate, not a punitive measure.",
+      "title": "Late Payment Penalty"
+    }
+  }
+}

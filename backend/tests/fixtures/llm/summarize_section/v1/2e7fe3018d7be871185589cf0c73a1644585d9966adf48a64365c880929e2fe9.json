@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1576,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets tone rules for AI-drafted dunning messages by aging bucket: Friendly pre-due, Professional for 1–15 days, Firm for 16–30 days, Urgent for 31–60 days, and Legal-formal for 60+ days. Each tier lists permitted and prohibited language, such as legal threats or ultimatums without a deadline.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 413,
+      "output_tokens": 126
+    }
+  },
+  "format": 1,
+  "key": "2e7fe3018d7be871185589cf0c73a1644585d9966adf48a64365c880929e2fe9",
+  "recorded_at": "2026-11-26T10:37:39.011011+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "5",
+      "subsections": "(none)",
+      "text": "Tone calibration is critical. Inappropriate escalation damages customer relationships; insufficient\nfirmness enables chronic late payment. AR Analysts must apply the following guidelines when reviewing\nAI-drafted dunning communications.\nAging Bucket\nTone\nPermitted language\nProhibited language\nPre-due\nFriendly\nCourtesy reminder, payment details\nLate penalties, legal\nlanguage\n1–15 days\nProfessional\nInvoice reference, due date\nconfirmation\nLegal threats, aggressive\ntone\n16–30 days\nFirm\nMSA reference, penalty mention,\npayment plan offer\nLegal threats, personal\naccusations\n31–60 days\nUrgent\nFirm deadline, credit hold warning,\nsenior contact\nDefamatory statements,\nultimatums without\ndeadline\n60+ days\nLegal-formal\nLegal proceeding reference,\nregistered correspondence\nPersonal insults,\nharassment,\nmisrepresentation",
+      "title": "Tone Guidelines Per Aging Bucket"
+    }
+  }
+}

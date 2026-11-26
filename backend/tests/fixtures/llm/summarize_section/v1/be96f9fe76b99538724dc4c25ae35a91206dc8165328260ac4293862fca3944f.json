@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1238,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Entire Agreement: the MSA and all Purchase Orders issued under it form the complete agreement on its subject matter, superseding prior agreements, understandings and representations. Amendments are effective only if signed by authorised representatives of both parties. Ends with signature blocks for Rimalcrest Distribution LLC and Emirates Retail Holdings.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 344,
+      "output_tokens": 124
+    }
+  },
+  "format": 1,
+  "key": "be96f9fe76b99538724dc4c25ae35a91206dc8165328260ac4293862fca3944f",
+  "recorded_at": "2026-11-26T10:37:12.235547+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.4",
+      "subsections": "(none)",
+      "text": "This Agreement, together with all Purchase Orders issued hereunder, constitutes the entire agreement\nbetween the parties regarding its subject matter and supersedes all prior agreements, understandings,\nand representations. No amendment is effective unless signed by authorised representatives of both\nparties.\nIN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date written\nabove.\nFOR THE SUPPLIER\nFOR THE BUYER\nRimalcrest Distribution LLC\nEmirates Retail Holdings\n_______________________________\n_______________________________\nName: Karim Haddad, Managing Director\nName: Khalid Al Mansoori\nTitle: As above\nTitle: Group CFO\nDate: ________________\nDate: ________________",
+      "title": "Entire Agreement"
+    }
+  }
+}

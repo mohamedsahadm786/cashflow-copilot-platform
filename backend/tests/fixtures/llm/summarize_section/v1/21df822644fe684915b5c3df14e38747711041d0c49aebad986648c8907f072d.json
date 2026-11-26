@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 3425,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers the scheduled review of all active customer credit limits, which occurs at the frequency set in Section 3. The Finance Controller conducts reviews and records them in the CRM system, and customers receive 15 business days' notice of material limit changes.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 164,
+      "output_tokens": 87
+    }
+  },
+  "format": 1,
+  "key": "21df822644fe684915b5c3df14e38747711041d0c49aebad986648c8907f072d",
+  "recorded_at": "2026-11-26T10:39:16.494565+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "6.1",
+      "subsections": "(none)",
+      "text": "All active customer credit limits are reviewed at the frequency specified in Section 3. Reviews are\nconducted by the Finance Controller and documented in the CRM system. Customers are notified of\nmaterial limit changes with 15 business days' notice.",
+      "title": "Scheduled Reviews"
+    }
+  }
+}

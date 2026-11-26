@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1544,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Identifies the parties and date of this Master Service Agreement dated 15 March 2023: Rimalcrest Distribution LLC (Supplier, Trade Licence DED-CN-1234567, Dubai Festival City) and Gulf Stars Trading Co. (Buyer, Ras Al Khor Industrial Area 2, Dubai), with recitals that Supplier distributes goods and Buyer procures them on these terms.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 456,
+      "output_tokens": 152
+    }
+  },
+  "format": 1,
+  "key": "0f5e8dbfd4ec7f2b5bf8163fca16b11bb62525664d42965419ad90c40d757d2e",
+  "recorded_at": "2026-11-26T10:36:58.277186+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "1",
+      "subsections": "(none)",
+      "text": "This Master Service Agreement (\"Agreement\") is entered into as of 15 March 2023, by and between:\nSupplier: Rimalcrest Distribution LLC, a limited liability company incorporated under the laws of the\nUnited Arab Emirates, Trade Licence No. DED-CN-1234567, having its principal place of business at\nTower 1, Level 22, Rimalcrest HQ, Dubai Festival City, Dubai, UAE (\"Supplier\").\nBuyer: Gulf Stars Trading Co., a company duly incorporated in the United Arab Emirates, having its\nprincipal place of business at Warehouse 7, Ras Al Khor Industrial Area 2, Dubai, UAE (\"Buyer\").\nWHEREAS, Supplier is engaged in the distribution of goods and wishes to supply Buyer on the terms\nset forth herein; and WHEREAS, Buyer wishes to procure such goods from Supplier on those terms;\nNOW, THEREFORE, in consideration of the mutual covenants herein and for good and valuable\nconsideration, the parties agree as follows.",
+      "title": "Parties and Recitals"
+    }
+  }
+}

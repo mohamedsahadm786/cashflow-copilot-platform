@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1236,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets the payment due date: Buyer must pay within 45 days from the invoice date, so funds must reach Supplier's nominated bank account by the Due Date. Buyer bears responsibility for bank processing times.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 172,
+      "output_tokens": 78
+    }
+  },
+  "format": 1,
+  "key": "812003700c198ab905bc650e6bb5da1b6eac8a937a30701bd7cd28f0c1984f70",
+  "recorded_at": "2026-11-26T10:36:59.241744+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "6.1",
+      "subsections": "(none)",
+      "text": "Payment is due within 45 days from the date of invoice (\"Due Date\"). Buyer is responsible for ensuring\npayment reaches Supplier's nominated bank account by the Due Date. Bank processing times are\nBuyer's responsibility.",
+      "title": "Payment Due Date"
+    }
+  }
+}

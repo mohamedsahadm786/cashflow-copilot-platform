@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 3426,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page of the Master Service Agreement MSA-TECHMART-2024 between Rimalcrest Distribution LLC (Supplier) and TechMart Electronics LLC (Buyer), effective 1 January 2024. Key terms: Net 60 days from invoice date; 1.5% per month late penalty; 7 business days damage claim window from delivery; Dubai Courts jurisdiction; AED 2,500,000 liability cap.\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 758,
+      "input_tokens": 396,
+      "output_tokens": 157
+    }
+  },
+  "format": 1,
+  "key": "b6175dfd369080c75289c3bb3db01110e9d144b1da3c357df672d10bf4f66c62",
+  "recorded_at": "2026-11-26T10:36:42.479338+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "MASTER SERVICE AGREEMENT\nbetween\nRimalcrest Distribution LLC\n(\"Supplier\")\nand\nTechMart Electronics LLC\n(\"Buyer\")\nAgreement Reference:\nMSA-TECHMART-2024\nEffective Date:\n1 January 2024\nPayment Terms:\nNet 60 days from invoice date\nLate Payment Penalty:\n1.5% per month on overdue amounts\nDamage Claim Window:\n7 business days from delivery\nGoverning Jurisdiction:\nDubai Courts\nLiability Cap:\nAED 2,500,000\nClassification:\nCONFIDENTIAL\nTHIS MASTER SERVICE AGREEMENT is legally binding on both parties as of the Effective Date. This\ndocument is confidential. Unauthorised reproduction or disclosure is prohibited. Questions regarding this\nAgreement should be directed to the authorised representative of each party.",
+      "title": "Cover page"
+    }
+  }
+}

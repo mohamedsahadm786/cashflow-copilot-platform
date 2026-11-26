@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1342,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets credit note limits by dispute type: Damaged Goods credits may not exceed the invoiced value of the damaged units; Pricing Error credits must equal the invoiced price minus the agreed price exactly; Quantity Mismatch credits equal unit price times shortfall quantity exactly; Delivery Delay credits follow the customer MSA SLA penalty clause or Finance Controller discretion.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 280,
+      "output_tokens": 142
+    }
+  },
+  "format": 1,
+  "key": "6a08492f9cec6c4750fb58550b7db34a68aea9bf5a62ae3d1bce6b4beb7fb310",
+  "recorded_at": "2026-11-26T10:39:24.308939+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "6.3",
+      "subsections": "(none)",
+      "text": "For Damaged Goods (DG) disputes: the credit note must not exceed the invoiced value of the units\nclaimed damaged. For Pricing Errors (PE): the credit note must equal the difference between the\ninvoiced price and the agreed price exactly. For Quantity Mismatches (QM): the credit note must equal\nthe unit price multiplied by the shortfall quantity exactly. For Delivery Delay (DD): the credit note, if any,\nis calculated per the applicable SLA penalty clause in the customer's MSA (if any), or at the Finance\nController's commercial discretion.",
+      "title": "Credit Note Limits"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1348,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Legal and beneficial title to goods passes to the Buyer only upon full payment of the corresponding invoice. Risk of loss passes to the Buyer at the delivery point specified under Section 7.1.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 159,
+      "output_tokens": 75
+    }
+  },
+  "format": 1,
+  "key": "6482436e3ba66aa6435a5e7b36391ac8427999b89c12e953d4de0c8eec5a5a99",
+  "recorded_at": "2026-11-26T10:36:50.111110+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7.2",
+      "subsections": "(none)",
+      "text": "Legal and beneficial title to goods passes to Buyer upon full payment of the corresponding invoice. Risk\nof loss passes to Buyer at the delivery point specified under Section 7.1.",
+      "title": "Title and Risk of Loss"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1782,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers the courtesy reminder email sent to the customer's primary accounts payable contact seven days before each invoice's due date. The email confirms the invoice reference, amount and due date and provides bank payment details, in a friendly, professional tone.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 180,
+      "output_tokens": 86
+    }
+  },
+  "format": 1,
+  "key": "1f2838de8529e0a20cad6e6913741df13d87dc9e71ee40c8d3f4cc39c1ffac81",
+  "recorded_at": "2026-11-26T10:37:36.218141+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "4.1",
+      "subsections": "(none)",
+      "text": "A courtesy reminder is sent to the customer's primary AP contact seven days before each invoice's due\ndate. This email is informational in nature, confirms the invoice reference, amount, and due date, and\nprovides bank payment details. Tone: Friendly and professional.",
+      "title": "Pre-Due Reminder (7 days before due date)"
+    }
+  }
+}

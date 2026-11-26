@@ -1,0 +1,443 @@
+{
+ "suite": "pageindex",
+ "format": 1,
+ "cases": {
+  "total": 24,
+  "corpus": 12,
+  "synthetic": 12,
+  "production": 0
+ },
+ "llm": {
+  "calls": 24,
+  "cost_usd_live": "0.026557",
+  "cost_per_case_usd": "0.001107",
+  "tokens": {
+   "input": 242280,
+   "output": 3787,
+   "cache_read": 28221,
+   "cache_write": 1227
+  },
+  "latency_ms": {
+   "p50": 1611,
+   "p95": 3353,
+   "recorded": 24
+  },
+  "prompts": [
+   "navigate_tree@v1"
+  ],
+  "models": [
+   "claude-haiku-5-5"
+  ]
+ },
+ "details": {
+  "prompt": "navigate_tree@v1",
+  "summary_prompt": "summarize_section@v1",
+  "scope": {
+   "corpus_items": 30,
+   "pageindex_items": 12,
+   "arabic": 12,
+   "customer_named": 7
+  },
+  "cases": 24,
+  "results": {
+   "all": {
+    "cases": 24,
+    "top1": 20,
+    "top3": 22,
+    "within_top3": 22,
+    "top1_rate": 0.8333,
+    "top3_rate": 0.9167,
+    "none_found": 0,
+    "top3_missed": [
+     "rag-p-010",
+     "rag-p-010-ar"
+    ]
+   },
+   "english": {
+    "cases": 12,
+    "top1": 10,
+    "top3": 11,
+    "within_top3": 11,
+    "top1_rate": 0.8333,
+    "top3_rate": 0.9167,
+    "none_found": 0,
+    "top3_missed": [
+     "rag-p-010"
+    ]
+   },
+   "arabic": {
+    "cases": 12,
+    "top1": 10,
+    "top3": 11,
+    "within_top3": 11,
+    "top1_rate": 0.8333,
+    "top3_rate": 0.9167,
+    "none_found": 0,
+    "top3_missed": [
+     "rag-p-010-ar"
+    ]
+   }
+  },
+  "targets": {
+   "top3": {
+    "target": 11,
+    "got": 11,
+    "met": true
+   },
+   "top1": {
+    "target": 9,
+    "got": 10,
+    "met": true
+   },
+   "arabic_top3": {
+    "target": 10,
+    "got": 11,
+    "met": true
+   },
+   "techmart_damage_window": {
+    "met": true
+   }
+  },
+  "techmart_damage_window": {
+   "case": "rag-p-001",
+   "expected": "msa_01_techmart.pdf 7.3",
+   "got": "msa_01_techmart.pdf 7.3",
+   "text_has": "7 Business Days",
+   "passed": true
+  },
+  "lookups": {
+   "model_calls": 24,
+   "two_call_lookups": 0,
+   "dropped_picks": 0,
+   "dropped_by_case": {},
+   "cost_usd_live": "0.026557",
+   "latency_ms_p50": 1611,
+   "latency_ms_p95": 3353
+  },
+  "indexing": {
+   "documents": {
+    "msa_01_techmart.pdf": {
+     "nodes": 37,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "msa_02_gulfstars.pdf": {
+     "nodes": 37,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "msa_03_alrahma.pdf": {
+     "nodes": 37,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "msa_04_dubaifashion.pdf": {
+     "nodes": 37,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "msa_05_emiratesretail.pdf": {
+     "nodes": 37,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "msa_06_sharjahindustrial.pdf": {
+     "nodes": 37,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "msa_07_abudhabihospitality.pdf": {
+     "nodes": 37,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "msa_08_alnoormedical.pdf": {
+     "nodes": 37,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "msa_09_oasisbuilding.pdf": {
+     "nodes": 37,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "msa_10_novalogistics.pdf": {
+     "nodes": 37,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "policy_collections.pdf": {
+     "nodes": 19,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "policy_credit.pdf": {
+     "nodes": 15,
+     "max_depth": 2,
+     "fallback": false
+    },
+    "policy_dispute_handling.pdf": {
+     "nodes": 17,
+     "max_depth": 2,
+     "fallback": false
+    }
+   },
+   "nodes": 421,
+   "summarized": 160,
+   "cached": 261,
+   "extractive": 2,
+   "summary_calls": 160,
+   "cost_usd_live": "0.015442"
+  },
+  "comparison": {
+   "vector": {
+    "all": {
+     "cases": 24,
+     "top1": 12,
+     "top3": 20,
+     "within_top3": 20,
+     "top1_rate": 0.5,
+     "top3_rate": 0.8333,
+     "none_found": 0,
+     "top3_missed": [
+      "rag-p-008",
+      "rag-p-002-ar",
+      "rag-p-008-ar",
+      "rag-p-011-ar"
+     ]
+    },
+    "english": {
+     "cases": 12,
+     "top1": 6,
+     "top3": 11,
+     "within_top3": 11,
+     "top1_rate": 0.5,
+     "top3_rate": 0.9167,
+     "none_found": 0,
+     "top3_missed": [
+      "rag-p-008"
+     ]
+    },
+    "arabic": {
+     "cases": 12,
+     "top1": 6,
+     "top3": 9,
+     "within_top3": 9,
+     "top1_rate": 0.5,
+     "top3_rate": 0.75,
+     "none_found": 0,
+     "top3_missed": [
+      "rag-p-002-ar",
+      "rag-p-008-ar",
+      "rag-p-011-ar"
+     ]
+    }
+   },
+   "fts": {
+    "all": {
+     "cases": 24,
+     "top1": 4,
+     "top3": 10,
+     "within_top3": 10,
+     "top1_rate": 0.1667,
+     "top3_rate": 0.4167,
+     "none_found": 4,
+     "top3_missed": [
+      "rag-p-004",
+      "rag-p-005",
+      "rag-p-006",
+      "rag-p-010",
+      "rag-p-001-ar",
+      "rag-p-002-ar",
+      "rag-p-003-ar",
+      "rag-p-004-ar",
+      "rag-p-005-ar",
+      "rag-p-006-ar",
+      "rag-p-008-ar",
+      "rag-p-009-ar",
+      "rag-p-011-ar",
+      "rag-p-012-ar"
+     ]
+    },
+    "english": {
+     "cases": 12,
+     "top1": 4,
+     "top3": 8,
+     "within_top3": 8,
+     "top1_rate": 0.3333,
+     "top3_rate": 0.6667,
+     "none_found": 0,
+     "top3_missed": [
+      "rag-p-004",
+      "rag-p-005",
+      "rag-p-006",
+      "rag-p-010"
+     ]
+    },
+    "arabic": {
+     "cases": 12,
+     "top1": 0,
+     "top3": 2,
+     "within_top3": 2,
+     "top1_rate": 0.0,
+     "top3_rate": 0.1667,
+     "none_found": 4,
+     "top3_missed": [
+      "rag-p-001-ar",
+      "rag-p-002-ar",
+      "rag-p-003-ar",
+      "rag-p-004-ar",
+      "rag-p-005-ar",
+      "rag-p-006-ar",
+      "rag-p-008-ar",
+      "rag-p-009-ar",
+      "rag-p-011-ar",
+      "rag-p-012-ar"
+     ]
+    }
+   },
+   "hybrid": {
+    "all": {
+     "cases": 24,
+     "top1": 8,
+     "top3": 14,
+     "within_top3": 14,
+     "top1_rate": 0.3333,
+     "top3_rate": 0.5833,
+     "none_found": 0,
+     "top3_missed": [
+      "rag-p-004",
+      "rag-p-008",
+      "rag-p-010",
+      "rag-p-001-ar",
+      "rag-p-002-ar",
+      "rag-p-003-ar",
+      "rag-p-004-ar",
+      "rag-p-005-ar",
+      "rag-p-008-ar",
+      "rag-p-011-ar"
+     ]
+    },
+    "english": {
+     "cases": 12,
+     "top1": 3,
+     "top3": 9,
+     "within_top3": 9,
+     "top1_rate": 0.25,
+     "top3_rate": 0.75,
+     "none_found": 0,
+     "top3_missed": [
+      "rag-p-004",
+      "rag-p-008",
+      "rag-p-010"
+     ]
+    },
+    "arabic": {
+     "cases": 12,
+     "top1": 5,
+     "top3": 5,
+     "within_top3": 5,
+     "top1_rate": 0.4167,
+     "top3_rate": 0.4167,
+     "none_found": 0,
+     "top3_missed": [
+      "rag-p-001-ar",
+      "rag-p-002-ar",
+      "rag-p-003-ar",
+      "rag-p-004-ar",
+      "rag-p-005-ar",
+      "rag-p-008-ar",
+      "rag-p-011-ar"
+     ]
+    }
+   },
+   "hybrid_all_documents": {
+    "all": {
+     "cases": 24,
+     "top1": 7,
+     "top3": 11,
+     "within_top3": 11,
+     "top1_rate": 0.2917,
+     "top3_rate": 0.4583,
+     "none_found": 0,
+     "top3_missed": [
+      "rag-p-002",
+      "rag-p-003",
+      "rag-p-004",
+      "rag-p-005",
+      "rag-p-008",
+      "rag-p-010",
+      "rag-p-001-ar",
+      "rag-p-002-ar",
+      "rag-p-003-ar",
+      "rag-p-004-ar",
+      "rag-p-005-ar",
+      "rag-p-008-ar",
+      "rag-p-011-ar"
+     ]
+    },
+    "english": {
+     "cases": 12,
+     "top1": 3,
+     "top3": 6,
+     "within_top3": 6,
+     "top1_rate": 0.25,
+     "top3_rate": 0.5,
+     "none_found": 0,
+     "top3_missed": [
+      "rag-p-002",
+      "rag-p-003",
+      "rag-p-004",
+      "rag-p-005",
+      "rag-p-008",
+      "rag-p-010"
+     ]
+    },
+    "arabic": {
+     "cases": 12,
+     "top1": 4,
+     "top3": 5,
+     "within_top3": 5,
+     "top1_rate": 0.3333,
+     "top3_rate": 0.4167,
+     "none_found": 0,
+     "top3_missed": [
+      "rag-p-001-ar",
+      "rag-p-002-ar",
+      "rag-p-003-ar",
+      "rag-p-004-ar",
+      "rag-p-005-ar",
+      "rag-p-008-ar",
+      "rag-p-011-ar"
+     ]
+    }
+   }
+  },
+  "outcome_by_line": {
+   "rag-p-001": "msa_01_techmart.pdf 7.3 msa_01_techmart.pdf cover",
+   "rag-p-002": "msa_08_alnoormedical.pdf 7.3 msa_08_alnoormedical.pdf cover",
+   "rag-p-003": "msa_09_oasisbuilding.pdf 6.3 msa_09_oasisbuilding.pdf cover",
+   "rag-p-004": "msa_05_emiratesretail.pdf 11.3",
+   "rag-p-005": "msa_07_abudhabihospitality.pdf 9.1",
+   "rag-p-006": "policy_collections.pdf 6",
+   "rag-p-007": "policy_collections.pdf 8",
+   "rag-p-008": "msa_10_novalogistics.pdf 6.1 msa_10_novalogistics.pdf 6",
+   "rag-p-009": "policy_dispute_handling.pdf 7.1 policy_dispute_handling.pdf 3.2",
+   "rag-p-010": "msa_04_dubaifashion.pdf 6.4 policy_credit.pdf 3",
+   "rag-p-011": "policy_collections.pdf 4 policy_collections.pdf 4.1 policy_collections.pdf 4.2",
+   "rag-p-012": "policy_dispute_handling.pdf 4 policy_dispute_handling.pdf 3.2",
+   "rag-p-001-ar": "msa_01_techmart.pdf 7.3 msa_01_techmart.pdf cover",
+   "rag-p-002-ar": "msa_08_alnoormedical.pdf 7.3 msa_08_alnoormedical.pdf cover",
+   "rag-p-003-ar": "msa_09_oasisbuilding.pdf 6.3 msa_09_oasisbuilding.pdf cover",
+   "rag-p-004-ar": "msa_05_emiratesretail.pdf 11.3 msa_05_emiratesretail.pdf cover",
+   "rag-p-005-ar": "msa_07_abudhabihospitality.pdf 9.1",
+   "rag-p-006-ar": "policy_collections.pdf 6 policy_collections.pdf 7.1",
+   "rag-p-007-ar": "policy_collections.pdf 8 policy_collections.pdf 2",
+   "rag-p-008-ar": "msa_10_novalogistics.pdf 6.1 msa_10_novalogistics.pdf 6.3 msa_10_novalogistics.pdf 6.2",
+   "rag-p-009-ar": "policy_dispute_handling.pdf 7.1 policy_dispute_handling.pdf 3.2",
+   "rag-p-010-ar": "msa_04_dubaifashion.pdf 6.4 policy_credit.pdf 3",
+   "rag-p-011-ar": "policy_collections.pdf 4",
+   "rag-p-012-ar": "policy_dispute_handling.pdf 4 policy_dispute_handling.pdf 3.2"
+  }
+ }
+}

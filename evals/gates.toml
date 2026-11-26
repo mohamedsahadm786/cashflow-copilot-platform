@@ -123,3 +123,33 @@
 "details.rrf_k" = "equal"
 "details.candidates_per_method" = "equal"
 "cases.total" = "equal"
+
+[pageindex.rules]
+# Phase 3.5. The live acceptance targets (top-3 >= 11/12, top-1 >= 9/12, Arabic top-3 >=
+# 10/12, TechMart's damage window → MSA §7.3) are reported in `details.targets`; here, replay
+# may not get worse on any of them, nor on the chunk-search comparison (it stays honest too),
+# no invented section may get through, and the cases and documents are the cases.
+"details.targets.*.met" = "equal"                       # a met target stays met
+"details.techmart_damage_window.passed" = "equal"
+"details.results.*.top1" = "no_drop"
+"details.results.*.top3" = "no_drop"
+"details.results.*.within_top3" = "no_drop"
+"details.results.*.top3_missed" = "no_rise"             # lists count as their length
+"details.results.*.none_found" = "no_rise"
+"details.results.*.cases" = "equal"
+"details.comparison.*.*.top1" = "no_drop"
+"details.comparison.*.*.top3" = "no_drop"
+"details.comparison.*.*.within_top3" = "no_drop"
+"details.comparison.*.*.cases" = "equal"
+"details.lookups.dropped_picks" = "no_rise"
+"details.lookups.model_calls" = "no_rise"
+"details.indexing.documents.*.nodes" = "equal"          # the parser's trees
+"details.indexing.documents.*.max_depth" = "equal"
+"details.indexing.documents.*.fallback" = "equal"
+"details.indexing.nodes" = "equal"
+"details.scope.*" = "equal"                             # the golden set itself
+"details.cases" = "equal"
+"details.prompt" = "equal"                              # a new prompt version: re-baseline on purpose
+"details.summary_prompt" = "equal"
+"cases.total" = "equal"
+"llm.cost_per_case_usd" = ["max_rise_pct", 10]

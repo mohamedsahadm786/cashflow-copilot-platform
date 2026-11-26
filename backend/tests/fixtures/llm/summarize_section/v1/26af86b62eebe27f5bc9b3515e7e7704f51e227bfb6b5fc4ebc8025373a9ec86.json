@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1749,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page for the internal Dispute Handling SOP (AFD-FIN-DIS-001, v2.1, effective 1 January 2024, owned by the Finance Controller), covering triage, investigation and resolution of customer invoice disputes over damaged goods, pricing, quantity or delivery. Classified internal and confidential; no key term values are stated.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 476,
+      "output_tokens": 126
+    }
+  },
+  "format": 1,
+  "key": "26af86b62eebe27f5bc9b3515e7e7704f51e227bfb6b5fc4ebc8025373a9ec86",
+  "recorded_at": "2026-11-26T10:39:20.735030+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "RIMALCREST DISTRIBUTION LLC\nDispute Handling SOP\nAccounts Receivable — Dispute Triage, Investigation and Resolution\nPolicy Reference:\nAFD-FIN-DIS-001\nVersion:\n2.1\nEffective Date:\n1 January 2024\nDocument Owner:\nFinance Controller, Rimalcrest Distribution LLC\nClassification:\nINTERNAL — CONFIDENTIAL\nThis Standard Operating Procedure (SOP) defines the process for detecting, triaging, investigating, and\nresolving trade disputes raised by customers of Rimalcrest Distribution LLC. A dispute arises when a\ncustomer challenges the validity of an invoice in whole or in part, citing grounds such as damaged\ngoods, pricing discrepancies, quantity mismatches, or delivery failures. This SOP ensures disputes are\nresolved fairly, promptly, and consistently, protecting both the Company's revenue and its customer\nrelationships.\nThis document is the property of Rimalcrest Distribution LLC. It is confidential and intended solely for internal\nuse. Unauthorised reproduction or distribution is strictly prohibited.",
+      "title": "Cover page"
+    }
+  }
+}

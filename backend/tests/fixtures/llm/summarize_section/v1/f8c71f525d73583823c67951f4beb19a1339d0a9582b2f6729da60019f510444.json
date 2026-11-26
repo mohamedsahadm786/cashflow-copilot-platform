@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1871,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers how notices under the Agreement must be given: in writing, delivered by email with read receipt or by registered post, to the addresses on the cover page. Notices take effect on delivery.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 145,
+      "output_tokens": 67
+    }
+  },
+  "format": 1,
+  "key": "f8c71f525d73583823c67951f4beb19a1339d0a9582b2f6729da60019f510444",
+  "recorded_at": "2026-11-26T10:36:56.565069+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.3",
+      "subsections": "(none)",
+      "text": "All notices under this Agreement must be in writing and delivered by email with read receipt, or by\nregistered post, to the addresses set out on the cover page. Notices are effective on delivery.",
+      "title": "Notices"
+    }
+  }
+}

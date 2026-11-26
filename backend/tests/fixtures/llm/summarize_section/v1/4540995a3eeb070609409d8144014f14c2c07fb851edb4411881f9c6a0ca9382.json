@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1608,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Defines receivable aging buckets measured from invoice due date, assessed daily on the AR dashboard: Current (not yet due, monitor), Bucket 1 (1–30 days, early overdue, standard), Bucket 2 (31–60 days, elevated), Bucket 3 (61–90 days, high), Bucket 4 (91+ days, critical). Disputed invoices are excluded until resolved, per Policy AFD-FIN-DIS-001.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 360,
+      "output_tokens": 161
+    }
+  },
+  "format": 1,
+  "key": "4540995a3eeb070609409d8144014f14c2c07fb851edb4411881f9c6a0ca9382",
+  "recorded_at": "2026-11-26T10:37:34.433651+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "3",
+      "subsections": "(none)",
+      "text": "The Company categorises all open receivables into the following aging buckets, calculated from the\ninvoice due date. Aging is assessed daily and reflected in the AR dashboard.\nAging Bucket\nDays Past Due\nClassification\nPriority\nCurrent\nNot yet due\nCurrent\nMonitor\nBucket 1\n1 – 30 days\nEarly Overdue\nStandard\nBucket 2\n31 – 60 days\nModerately Overdue\nElevated\nBucket 3\n61 – 90 days\nSignificantly Overdue\nHigh\nBucket 4\n91+ days\nCritically Overdue\nCritical\nNote: Disputed invoices are tracked separately and are not included in the above aging buckets until the dispute\nis resolved. Refer to Policy AFD-FIN-DIS-001 for dispute handling procedures.",
+      "title": "Aging Buckets and Categorisation"
+    }
+  }
+}

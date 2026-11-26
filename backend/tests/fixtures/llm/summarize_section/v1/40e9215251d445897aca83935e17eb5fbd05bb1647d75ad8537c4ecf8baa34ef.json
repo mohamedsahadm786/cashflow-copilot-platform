@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1535,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Excuses either party from failing to perform obligations other than payment if caused by a Force Majeure event, provided it promptly notifies the other party in writing, takes reasonable steps to mitigate the effects, and resumes performance as soon as practicable.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 197,
+      "output_tokens": 88
+    }
+  },
+  "format": 1,
+  "key": "40e9215251d445897aca83935e17eb5fbd05bb1647d75ad8537c4ecf8baa34ef",
+  "recorded_at": "2026-11-26T10:36:55.637534+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.1",
+      "subsections": "(none)",
+      "text": "Neither party shall be liable for failure to perform its obligations (other than payment obligations) if such\nfailure arises from a Force Majeure event, provided the affected party: (a) promptly notifies the other in\nwriting; (b) takes reasonable steps to mitigate the effects; and (c) resumes performance as soon as\npracticable.",
+      "title": "Force Majeure"
+    }
+  }
+}

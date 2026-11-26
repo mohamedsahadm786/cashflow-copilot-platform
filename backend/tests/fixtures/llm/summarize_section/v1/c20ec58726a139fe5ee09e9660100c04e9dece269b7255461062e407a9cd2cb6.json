@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1318,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Defines six invoice dispute categories with codes, which set the investigation pathway and resolution timeline: Damaged Goods (DG), Pricing Error (PE), Quantity Mismatch (QM), Delivery Delay (DD), Service Quality (SQ), and Other (OT), each with its description and common causes.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 446,
+      "output_tokens": 113
+    }
+  },
+  "format": 1,
+  "key": "c20ec58726a139fe5ee09e9660100c04e9dece269b7255461062e407a9cd2cb6",
+  "recorded_at": "2026-11-26T10:39:20.309274+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "2",
+      "subsections": "(none)",
+      "text": "The Company recognises the following categories of invoice dispute. The category determines the\ninvestigation pathway and resolution timeline.\nCategory\nCode\nCategory Name\nDescription\nCommon causes\nDG\nDamaged Goods\nCustomer claims goods arrived\ndamaged or with damaged\npackaging\nInadequate packing, rough\nhandling, temperature excursion\nPE\nPricing Error\nInvoice price differs from agreed\nprice in PO or MSA\nManual keying error, expired\nprice list, unapproved surcharge\nQM\nQuantity Mismatch\nInvoiced quantity exceeds\ndelivered quantity per delivery\nnote\nPicking error, partial shipment\nnot updated, loss in transit\nDD\nDelivery Delay\nGoods delivered materially later\nthan contracted delivery date\nLogistics failure, customs hold,\nforce majeure\nSQ\nService Quality\nCustomer disputes quality of\nservices billed\nSpecification non-compliance,\nincomplete service delivery\nOT\nOther\nDisputes not fitting above\ncategories\nDuplicate invoice, wrong\nrecipient, contractual ambiguity",
+      "title": "Dispute Categories"
+    }
+  }
+}

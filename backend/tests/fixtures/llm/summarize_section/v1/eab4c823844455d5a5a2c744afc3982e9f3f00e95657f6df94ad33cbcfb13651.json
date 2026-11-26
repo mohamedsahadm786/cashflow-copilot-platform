@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1832,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"At 30 days overdue, a final notice email goes to the customer's primary AP contact and Finance Director or equivalent. It cites accumulated late penalties, sets a firm payment deadline of 7 business days, and warns of credit hold and referral to legal if no response.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 216,
+      "output_tokens": 95
+    }
+  },
+  "format": 1,
+  "key": "eab4c823844455d5a5a2c744afc3982e9f3f00e95657f6df94ad33cbcfb13651",
+  "recorded_at": "2026-11-26T10:37:38.022158+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "4.4",
+      "subsections": "(none)",
+      "text": "At 30 days overdue a final notice is issued. This communication is addressed to both the customer's\nprimary AP contact and their Finance Director or equivalent. The email references the accumulated late\npenalties, sets a firm payment deadline of 7 business days, and warns that failure to respond may result\nin credit hold and referral to the legal team. Tone: Urgent, unambiguous, formal.",
+      "title": "Final Notice (30 days overdue)"
+    }
+  }
+}

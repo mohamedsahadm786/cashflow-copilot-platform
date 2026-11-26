@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 2098,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"States that the Agreement together with all Purchase Orders is the entire agreement on its subject matter, superseding all prior agreements, understandings and representations. Amendments are effective only if signed by authorised representatives of both parties. Ends with the signature blocks for Rimalcrest Distribution LLC (Karim Haddad, Managing Director) and Abu Dhabi Hospitality Group (Noora Al Dhaheri, Group Procurement Head).\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 351,
+      "output_tokens": 159
+    }
+  },
+  "format": 1,
+  "key": "9d4d8af416fb33061f1dff056e5f2f97d962d120a3ab14a7d725273e92e34b68",
+  "recorded_at": "2026-11-26T10:37:21.430433+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.4",
+      "subsections": "(none)",
+      "text": "This Agreement, together with all Purchase Orders issued hereunder, constitutes the entire agreement\nbetween the parties regarding its subject matter and supersedes all prior agreements, understandings,\nand representations. No amendment is effective unless signed by authorised representatives of both\nparties.\nIN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date written\nabove.\nFOR THE SUPPLIER\nFOR THE BUYER\nRimalcrest Distribution LLC\nAbu Dhabi Hospitality Group\n_______________________________\n_______________________________\nName: Karim Haddad, Managing Director\nName: Noora Al Dhaheri\nTitle: As above\nTitle: Group Procurement Head\nDate: ________________\nDate: ________________",
+      "title": "Entire Agreement"
+    }
+  }
+}

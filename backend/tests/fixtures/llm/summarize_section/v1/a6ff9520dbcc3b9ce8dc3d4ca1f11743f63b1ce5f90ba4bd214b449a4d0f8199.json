@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1311,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Section 12 has no text of its own; its subsections cover force majeure (12.1), assignment (12.2), notices (12.3) and the entire agreement (12.4).\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 131,
+      "output_tokens": 64
+    }
+  },
+  "format": 1,
+  "key": "a6ff9520dbcc3b9ce8dc3d4ca1f11743f63b1ce5f90ba4bd214b449a4d0f8199",
+  "recorded_at": "2026-11-26T10:36:54.690727+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12",
+      "subsections": "12.1 Force Majeure\n12.2 Assignment\n12.3 Notices\n12.4 Entire Agreement",
+      "text": "(no text of its own)",
+      "title": "General Provisions"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1332,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Defines key collections terms: Accounts Receivable, Due Date (per the MSA invoice), Dunning, Days Sales Outstanding with target 45 days, Credit Hold, Write-off (CFO approval), Escalation, and Settlement.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 407,
+      "output_tokens": 92
+    }
+  },
+  "format": 1,
+  "key": "7400012be6cb63ee764edb8a8a47032dd0f04e6b418929ca3f9c6ef3ae69c9c1",
+  "recorded_at": "2026-11-26T10:37:34.156898+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "2",
+      "subsections": "(none)",
+      "text": "Accounts Receivable (AR): Trade debts owed to the Company by customers for goods\ndelivered or services rendered.\nDue Date: The date on which an invoice becomes payable, as specified on the invoice per the\napplicable Master Service Agreement (MSA).\nDunning: The systematic process of communicating with a customer to recover overdue\namounts.\nDays Sales Outstanding (DSO): A measure of the average number of days the Company takes\nto collect payment after a sale. Target DSO is 45 days.\nCredit Hold: A restriction placed on a customer's account preventing further orders until\noutstanding balances are resolved.\nWrite-off: The formal removal of an uncollectable receivable from the Company's books, subject\nto CFO approval and UAE accounting standards.\nEscalation: The referral of an overdue account to a more senior level of management or to an\nexternal party (legal, debt collector).\nSettlement: An agreement to accept partial payment in full satisfaction of an outstanding\nbalance.",
+      "title": "Definitions"
+    }
+  }
+}

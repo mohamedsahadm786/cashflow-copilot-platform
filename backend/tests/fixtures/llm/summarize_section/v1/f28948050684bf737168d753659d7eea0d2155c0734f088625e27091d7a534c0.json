@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1701,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers the documents Finance must collect and verify before extending trade credit to a new customer: valid trade licence, memorandum and articles (or equivalent constitution), audited financials for the last two years if available, a UAE bank reference letter, three supplier trade references, signed form AFD-FIN-FORM-001, and an authorised signatory list with specimen signatures.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 330,
+      "output_tokens": 126
+    }
+  },
+  "format": 1,
+  "key": "f28948050684bf737168d753659d7eea0d2155c0734f088625e27091d7a534c0",
+  "recorded_at": "2026-11-26T10:39:11.611213+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "2.1",
+      "subsections": "(none)",
+      "text": "Before trade credit is extended to any new customer, the following documents must be collected and\nverified by the Finance team:\n Trade licence (Dubai Economic Department, Abu Dhabi Department of Economic Development,\nSharjah Economic Development Department, or applicable free zone authority) — must be valid\nand current.\n Memorandum and Articles of Association (for LLCs) or equivalent corporate constitution.\n Audited financial statements for the most recent two financial years (if available).\n Bank reference letter from a UAE-licensed commercial bank.\n Three trade references from existing suppliers.\n Completed and signed credit application form (form AFD-FIN-FORM-001).\n Authorised signatory list with specimen signatures.",
+      "title": "New Customer Credit Application"
+    }
+  }
+}

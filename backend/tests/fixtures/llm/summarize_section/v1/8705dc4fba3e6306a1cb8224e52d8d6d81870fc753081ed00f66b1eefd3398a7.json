@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1765,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page identifying the Master Service Agreement between Rimalcrest Distribution LLC (Supplier) and Oasis Building Materials (Buyer), reference MSA-OASISBUILDING-2024, effective 1 May 2023. Key terms: net 60 days from invoice date; 0.75% per month late penalty; 14 business days from delivery for damage claims; Dubai Courts; liability cap AED 3,000,000.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 397,
+      "output_tokens": 154
+    }
+  },
+  "format": 1,
+  "key": "8705dc4fba3e6306a1cb8224e52d8d6d81870fc753081ed00f66b1eefd3398a7",
+  "recorded_at": "2026-11-26T10:37:26.721072+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "MASTER SERVICE AGREEMENT\nbetween\nRimalcrest Distribution LLC\n(\"Supplier\")\nand\nOasis Building Materials\n(\"Buyer\")\nAgreement Reference:\nMSA-OASISBUILDING-2024\nEffective Date:\n1 May 2023\nPayment Terms:\nNet 60 days from invoice date\nLate Payment Penalty:\n0.75% per month on overdue amounts\nDamage Claim Window:\n14 business days from delivery\nGoverning Jurisdiction:\nDubai Courts\nLiability Cap:\nAED 3,000,000\nClassification:\nCONFIDENTIAL\nTHIS MASTER SERVICE AGREEMENT is legally binding on both parties as of the Effective Date. This\ndocument is confidential. Unauthorised reproduction or disclosure is prohibited. Questions regarding this\nAgreement should be directed to the authorised representative of each party.",
+      "title": "Cover page"
+    }
+  }
+}

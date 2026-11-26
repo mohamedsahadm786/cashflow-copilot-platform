@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1632,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Entire Agreement: this MSA together with all Purchase Orders issued under it is the parties' entire agreement on its subject matter, superseding all prior agreements, understandings and representations. Amendments are effective only if signed by authorised representatives of both parties. Ends with signature blocks for Rimalcrest Distribution LLC and TechMart Electronics LLC.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 343,
+      "output_tokens": 129
+    }
+  },
+  "format": 1,
+  "key": "b2317a94c33ba8dc52e09073ed14749424cf04992f2ae303db82dbe675608c58",
+  "recorded_at": "2026-11-26T10:36:56.357065+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.4",
+      "subsections": "(none)",
+      "text": "This Agreement, together with all Purchase Orders issued hereunder, constitutes the entire agreement\nbetween the parties regarding its subject matter and supersedes all prior agreements, understandings,\nand representations. No amendment is effective unless signed by authorised representatives of both\nparties.\nIN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date written\nabove.\nFOR THE SUPPLIER\nFOR THE BUYER\nRimalcrest Distribution LLC\nTechMart Electronics LLC\n_______________________________\n_______________________________\nName: Karim Haddad, Managing Director\nName: Ahmed Khan\nTitle: As above\nTitle: Procurement Manager\nDate: ________________\nDate: ________________",
+      "title": "Entire Agreement"
+    }
+  }
+}

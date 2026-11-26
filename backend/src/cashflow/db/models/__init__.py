@@ -8,10 +8,21 @@ from cashflow.db.models import (
     ai,
     cash,
     customers,
+    documents,
     integrations,
     ledger,
     mail,
     search,
 )
 
-__all__ = ["access", "ai", "cash", "customers", "integrations", "ledger", "mail", "search"]
+__all__ = [
+    "access",
+    "ai",
+    "cash",
+    "customers",
+    "documents",
+    "integrations",
+    "ledger",
+    "mail",
+    "search",
+]

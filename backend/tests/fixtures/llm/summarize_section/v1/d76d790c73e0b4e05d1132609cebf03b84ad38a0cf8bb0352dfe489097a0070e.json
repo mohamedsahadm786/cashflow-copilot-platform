@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1704,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page of the MSA between Rimalcrest Distribution LLC (Supplier) and Dubai Fashion Mart (Buyer), reference MSA-DUBAIFASHION-2024, effective 1 January 2024. Key terms: Net 45 days from invoice date; 1.0% per month late penalty on overdue amounts; 7 business days from delivery for damage claims; Dubai Courts jurisdiction; liability cap AED 5,000,000.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 400,
+      "output_tokens": 164
+    }
+  },
+  "format": 1,
+  "key": "d76d790c73e0b4e05d1132609cebf03b84ad38a0cf8bb0352dfe489097a0070e",
+  "recorded_at": "2026-11-26T10:37:07.729776+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "MASTER SERVICE AGREEMENT\nbetween\nRimalcrest Distribution LLC\n(\"Supplier\")\nand\nDubai Fashion Mart\n(\"Buyer\")\nAgreement Reference:\nMSA-DUBAIFASHION-2024\nEffective Date:\n1 January 2024\nPayment Terms:\nNet 45 days from invoice date\nLate Payment Penalty:\n1.0% per month on overdue amounts\nDamage Claim Window:\n7 business days from delivery\nGoverning Jurisdiction:\nDubai Courts\nLiability Cap:\nAED 5,000,000\nClassification:\nCONFIDENTIAL\nTHIS MASTER SERVICE AGREEMENT is legally binding on both parties as of the Effective Date. This\ndocument is confidential. Unauthorised reproduction or disclosure is prohibited. Questions regarding this\nAgreement should be directed to the authorised representative of each party.",
+      "title": "Cover page"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1348,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Excludes each party's liability to the other for indirect, incidental, special, consequential or punitive damages, including loss of profit, revenue, business or data, even if advised of the possibility of such damages.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 275,
+      "output_tokens": 71
+    }
+  },
+  "format": 1,
+  "key": "808027d8a6f7fd8f94e61400d3585f2fb48676bb692870a6b2ede3c8b95c4c8d",
+  "recorded_at": "2026-11-26T10:36:52.131768+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "9.2",
+      "subsections": "(none)",
+      "text": "IN NO EVENT SHALL EITHER PARTY BE LIABLE TO THE OTHER FOR INDIRECT, INCIDENTAL,\nSPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING LOSS OF PROFIT, LOSS OF\nREVENUE, LOSS OF BUSINESS, OR LOSS OF DATA, EVEN IF ADVISED OF THE POSSIBILITY OF\nSUCH DAMAGES.",
+      "title": "Excluded Damages"
+    }
+  }
+}

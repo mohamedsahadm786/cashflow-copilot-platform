@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1706,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Entire Agreement clause: this Agreement and all Purchase Orders issued under it form the complete agreement on its subject matter, superseding all prior agreements, understandings and representations. Amendments are effective only if signed by authorised representatives of both parties. Includes signature blocks for Rimalcrest Distribution LLC and Nova Logistics FZE.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 345,
+      "output_tokens": 126
+    }
+  },
+  "format": 1,
+  "key": "17962bb75000a47904263f3c16d1cc4a41bbaa86247bc3b154b217399448e3c7",
+  "recorded_at": "2026-11-26T10:37:32.671539+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.4",
+      "subsections": "(none)",
+      "text": "This Agreement, together with all Purchase Orders issued hereunder, constitutes the entire agreement\nbetween the parties regarding its subject matter and supersedes all prior agreements, understandings,\nand representations. No amendment is effective unless signed by authorised representatives of both\nparties.\nIN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date written\nabove.\nFOR THE SUPPLIER\nFOR THE BUYER\nRimalcrest Distribution LLC\nNova Logistics FZE\n_______________________________\n_______________________________\nName: Laila Rimalcrest, Commercial Director\nName: Vivek Sharma\nTitle: As above\nTitle: Operations Manager\nDate: ________________\nDate: ________________",
+      "title": "Entire Agreement"
+    }
+  }
+}

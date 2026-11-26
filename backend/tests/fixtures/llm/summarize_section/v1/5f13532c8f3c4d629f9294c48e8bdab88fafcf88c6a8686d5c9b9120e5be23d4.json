@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 2083,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Section 4.2 Renewal: after the initial term expires, the Agreement automatically renews for successive one-year periods unless either party gives written notice of non-renewal at least sixty (60) days before the end of the current term.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 159,
+      "output_tokens": 79
+    }
+  },
+  "format": 1,
+  "key": "5f13532c8f3c4d629f9294c48e8bdab88fafcf88c6a8686d5c9b9120e5be23d4",
+  "recorded_at": "2026-11-26T10:36:44.690433+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "4.2",
+      "subsections": "(none)",
+      "text": "Upon expiry of the initial term, this Agreement shall automatically renew for successive one-year\nperiods unless either party provides written notice of non-renewal at least sixty (60) days prior to the end\nof the then-current term.",
+      "title": "Renewal"
+    }
+  }
+}

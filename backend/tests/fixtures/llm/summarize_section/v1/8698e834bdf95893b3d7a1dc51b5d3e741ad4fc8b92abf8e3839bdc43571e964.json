@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1301,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets the Agreement's start date as 1 July 2023 and its initial term as two (2) years, unless terminated earlier under this Section.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 139,
+      "output_tokens": 54
+    }
+  },
+  "format": 1,
+  "key": "8698e834bdf95893b3d7a1dc51b5d3e741ad4fc8b92abf8e3839bdc43571e964",
+  "recorded_at": "2026-11-26T10:37:13.693478+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "4.1",
+      "subsections": "(none)",
+      "text": "This Agreement commences on 1 July 2023 and continues for an initial term of two (2) years, unless\nearlier terminated in accordance with this Section.",
+      "title": "Initial Term"
+    }
+  }
+}

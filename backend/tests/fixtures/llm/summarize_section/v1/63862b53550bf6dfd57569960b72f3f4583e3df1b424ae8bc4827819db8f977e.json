@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 2239,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Caps Supplier's aggregate liability to Buyer under or in connection with the Agreement, whether in contract, tort or otherwise, at AED 1,200,000 in any twelve-month period.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 181,
+      "output_tokens": 73
+    }
+  },
+  "format": 1,
+  "key": "63862b53550bf6dfd57569960b72f3f4583e3df1b424ae8bc4827819db8f977e",
+  "recorded_at": "2026-11-26T10:37:15.960517+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "9.1",
+      "subsections": "(none)",
+      "text": "Supplier's aggregate liability to Buyer under or in connection with this Agreement (whether in contract,\ntort, or otherwise) shall not exceed AED 1,200,000 in any twelve-month period. This cap reflects the\ncommercial balance negotiated between the parties.",
+      "title": "Liability Cap"
+    }
+  }
+}

@@ -101,8 +101,20 @@ class EmailHit:
 
 
 @dataclass(frozen=True, slots=True)
+class NodeHit:
+    """A contract or policy section as a chunk (3.5: only the PageIndex eval's comparison
+    searches these; clauses are found by `cashflow.documents.lookup`)."""
+
+    kind: Literal["document_node"]
+    id: uuid.UUID
+    document_id: uuid.UUID
+    section_no: str
+    title: str
+
+
+@dataclass(frozen=True, slots=True)
 class SearchHit:
-    item: DisputeHit | EmailHit
+    item: DisputeHit | EmailHit | NodeHit
     score: float  # the RRF score
     vector_rank: int | None  # 1-based rank in each list, None if not in it
     fts_rank: int | None
@@ -155,12 +167,19 @@ _FTS = {
         " FROM email_messages, (SELECT {tsq} AS q) AS w"
         " WHERE tsv @@ w.q AND classification IN :classes"
     ),
+    EmbeddingSource.DOCUMENT_NODE: (
+        "SELECT 'document_node' AS kind, id, ts_rank_cd(tsv, w.q) AS r"
+        " FROM document_nodes, (SELECT {tsq} AS q) AS w WHERE tsv @@ w.q"
+    ),
 }
 _DISPUTES = text(
     "SELECT d.id, d.ref, d.customer_id, c.name AS customer_name, i.number AS invoice_number,"
     " d.claim_type, d.status, d.outcome, d.claimed_amount, d.resolved_amount, d.opened_on,"
     " d.resolved_on FROM disputes d JOIN customers c ON c.id = d.customer_id"
     " LEFT JOIN invoices i ON i.id = d.invoice_id WHERE d.id IN :ids"
+).bindparams(bindparam("ids", expanding=True))
+_NODES = text(
+    "SELECT id, document_id, section_no, title FROM document_nodes WHERE id IN :ids"
 ).bindparams(bindparam("ids", expanding=True))
 _EMAILS = text(
     "SELECT e.id, e.classification, e.received_at, f.facts, f.is_valid FROM email_messages e"
@@ -206,10 +225,22 @@ async def fts_candidates(
     return [(EmbeddingSource(r.kind), r.id) for r in rows]
 
 
-async def _hydrate(session: AsyncSession, keys: Sequence[Key]) -> dict[Key, DisputeHit | EmailHit]:
-    found: dict[Key, DisputeHit | EmailHit] = {}
+async def _hydrate(
+    session: AsyncSession, keys: Sequence[Key]
+) -> dict[Key, DisputeHit | EmailHit | NodeHit]:
+    found: dict[Key, DisputeHit | EmailHit | NodeHit] = {}
     dispute_ids = [i for kind, i in keys if kind is EmbeddingSource.DISPUTE]
     email_ids = [i for kind, i in keys if kind is EmbeddingSource.EMAIL]
+    node_ids = [i for kind, i in keys if kind is EmbeddingSource.DOCUMENT_NODE]
+    if node_ids:
+        for r in await session.execute(_NODES, {"ids": node_ids}):
+            found[(EmbeddingSource.DOCUMENT_NODE, r.id)] = NodeHit(
+                kind="document_node",
+                id=r.id,
+                document_id=r.document_id,
+                section_no=r.section_no,
+                title=r.title,
+            )
     if dispute_ids:
         for r in await session.execute(_DISPUTES, {"ids": dispute_ids}):
             found[(EmbeddingSource.DISPUTE, r.id)] = DisputeHit(

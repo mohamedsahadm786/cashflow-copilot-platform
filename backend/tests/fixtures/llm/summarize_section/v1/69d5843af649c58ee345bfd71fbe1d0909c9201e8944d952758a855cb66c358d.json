@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1744,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"States the purpose of the dispute handling SOP: prompt identification of disputes, thorough root-cause investigation, resolution authorised at the appropriate level, and lessons captured. Cross-references the Collections Policy (AFD-FIN-COL-001) and Credit Policy (AFD-FIN-CRD-001); governs human decisions after AI detection by Cashflow Copilot.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 322,
+      "output_tokens": 137
+    }
+  },
+  "format": 1,
+  "key": "69d5843af649c58ee345bfd71fbe1d0909c9201e8944d952758a855cb66c358d",
+  "recorded_at": "2026-11-26T10:39:20.732870+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "1",
+      "subsections": "(none)",
+      "text": "Unresolved disputes are a primary cause of late payment and deteriorating customer relationships in\nB2B distribution. This SOP establishes a structured framework to ensure that: disputes are identified\npromptly; root causes are investigated thoroughly; resolutions are authorised at the appropriate level;\nand lessons are captured to reduce future dispute rates.\nThis SOP must be read in conjunction with the Collections Policy (AFD-FIN-COL-001) and the Credit\nPolicy (AFD-FIN-CRD-001). Disputes identified by the Cashflow Copilot AI platform are surfaced\nautomatically to the AR Analyst for review; this SOP governs the human decision-making process that\nfollows AI-assisted detection.",
+      "title": "Purpose"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1449,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Credit hold procedures: a hold immediately suspends open order processing for the customer, while already dispatched orders stay valid and collection continues. The Finance Controller notifies the Sales Director and account manager within 24 hours. Holds are recorded in Salesforce CRM and Odoo ERP; lifting requires written Finance Controller approval, with no automatic lifts. Governed by Collections Policy AFD-FIN-COL-001.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 289,
+      "output_tokens": 153
+    }
+  },
+  "format": 1,
+  "key": "523b74f9f45587747c73364de909454acb3c16d342aa194b158e3d1338a5891f",
+  "recorded_at": "2026-11-26T10:39:18.163018+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "7",
+      "subsections": "(none)",
+      "text": "Credit holds are governed by the Collections Policy (AFD-FIN-COL-001). This section summarises the\ncredit perspective only.\n A credit hold immediately suspends all open order processing for the affected customer.\n Orders already dispatched are not reversed; the debt remains valid and collection continues.\n The Finance Controller notifies the Sales Director and the relevant account manager within 24\nhours.\n Credit holds are recorded in both the CRM (Salesforce) and the ERP (Odoo).\n Lifting a credit hold requires written Finance Controller approval; automatic lifts are not\npermitted.",
+      "title": "Credit Hold Procedures"
+    }
+  }
+}

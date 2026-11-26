@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1440,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Required contents of the acknowledgement email sent when a customer raises a dispute: dispute reference number in the format D-YYYY-NNNN, invoice number(s) under dispute, disputed amount in AED, dispute category as understood, expected investigation completion date, and the analyst's name and direct contact.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 179,
+      "output_tokens": 107
+    }
+  },
+  "format": 1,
+  "key": "6acea4a3ab584010e84b2b5b798d6d53c21774a3f3626696781cd7dcfe66cc32",
+  "recorded_at": "2026-11-26T10:39:25.185846+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "7.1",
+      "subsections": "(none)",
+      "text": " Dispute reference number (D-YYYY-NNNN).\n Invoice number(s) under dispute.\n Disputed amount in AED.\n Dispute category as understood.\n Expected investigation completion date.\n Analyst name and direct contact.",
+      "title": "Dispute Acknowledgement Email (required)"
+    }
+  }
+}

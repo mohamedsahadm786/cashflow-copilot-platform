@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1725,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Identifies the parties and date of the Master Service Agreement effective 1 January 2024: Rimalcrest Distribution LLC (Supplier, Trade Licence DED-CN-1234567, Dubai Festival City) and Emirates Retail Holdings (Buyer, Index Tower, DIFC), with recitals that Supplier distributes goods and Buyer procures them on these terms.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 447,
+      "output_tokens": 139
+    }
+  },
+  "format": 1,
+  "key": "25c370d0c99537bea7458f82a951892eb8ccf0a01e29b148f36a6c2cff179253",
+  "recorded_at": "2026-11-26T10:37:11.201553+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "1",
+      "subsections": "(none)",
+      "text": "This Master Service Agreement (\"Agreement\") is entered into as of 1 January 2024, by and between:\nSupplier: Rimalcrest Distribution LLC, a limited liability company incorporated under the laws of the\nUnited Arab Emirates, Trade Licence No. DED-CN-1234567, having its principal place of business at\nTower 1, Level 22, Rimalcrest HQ, Dubai Festival City, Dubai, UAE (\"Supplier\").\nBuyer: Emirates Retail Holdings, a company duly incorporated in the United Arab Emirates, having its\nprincipal place of business at Floor 32, Index Tower, DIFC, Dubai, UAE (\"Buyer\").\nWHEREAS, Supplier is engaged in the distribution of goods and wishes to supply Buyer on the terms\nset forth herein; and WHEREAS, Buyer wishes to procure such goods from Supplier on those terms;\nNOW, THEREFORE, in consideration of the mutual covenants herein and for good and valuable\nconsideration, the parties agree as follows.",
+      "title": "Parties and Recitals"
+    }
+  }
+}

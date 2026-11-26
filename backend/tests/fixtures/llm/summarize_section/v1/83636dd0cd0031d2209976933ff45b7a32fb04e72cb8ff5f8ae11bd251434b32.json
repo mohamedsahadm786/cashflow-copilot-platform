@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1380,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Supplier may suspend fulfilment of new Purchase Orders if Buyer's outstanding balance exceeds the agreed credit limit or any invoice is overdue by more than 30 days, without prejudice to other remedies.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 175,
+      "output_tokens": 83
+    }
+  },
+  "format": 1,
+  "key": "83636dd0cd0031d2209976933ff45b7a32fb04e72cb8ff5f8ae11bd251434b32",
+  "recorded_at": "2026-11-26T10:36:48.927871+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "6.4",
+      "subsections": "(none)",
+      "text": "Supplier may suspend fulfilment of new Purchase Orders if Buyer's outstanding balance exceeds the\nagreed credit limit or if any invoice is overdue by more than 30 days, without prejudice to any other\nremedies available.",
+      "title": "Suspension for Non-Payment"
+    }
+  }
+}

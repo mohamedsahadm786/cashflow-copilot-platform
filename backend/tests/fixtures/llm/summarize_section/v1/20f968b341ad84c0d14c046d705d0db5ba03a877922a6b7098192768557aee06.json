@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 4331,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Assigns industries to four risk ratings that adjust credit limits: Standard (Food & Beverage, FMCG, Electronics, Retail, Medical Supplies) with no adjustment; Watch (Construction, Real Estate, Industrial, Logistics) capped at 80% with quarterly review; Elevated (Hospitality, standalone restaurants, luxury Retail) capped at 60% with semi-annual review; Restricted (start-ups under 2 years, distressed industries) needs CFO approval and a bank guarantee.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 371,
+      "output_tokens": 186
+    }
+  },
+  "format": 1,
+  "key": "20f968b341ad84c0d14c046d705d0db5ba03a877922a6b7098192768557aee06",
+  "recorded_at": "2026-11-26T10:39:17.310502+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "5",
+      "subsections": "(none)",
+      "text": "Certain industries carry inherently higher payment risk due to sector-specific cash-flow patterns,\nregulatory exposure, or market volatility. The following industry risk classifications apply to credit\nassessments:\nRisk Rating\nIndustries\nAdjustment\nStandard\nFood & Beverage, FMCG, Electronics\nRetail, Medical Supplies\nNo adjustment to standard credit\nlimit\nWatch\nConstruction, Real Estate, Industrial,\nLogistics\nCredit limit capped at 80% of\nstandard calculation; quarterly\nreview\nElevated\nHospitality, F&B; (standalone restaurants),\nRetail (luxury)\nCredit limit capped at 60% of\nstandard; semi-annual review\nRestricted\nStart-ups (<2 years), distressed industries\nas identified\nCFO approval required; bank\nguarantee for all credit",
+      "title": "Industry Risk Ratings"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 2614,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page for MSA-ALNOORMEDICAL-2024 between Rimalcrest Distribution LLC (Supplier) and Al Noor Medical Supplies (Buyer), effective 1 June 2023. Key terms: Net 30 days from invoice date; 1.5% per month late penalty; 3 business days from delivery for damage claims; Dubai Courts; liability cap AED 600,000.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 401,
+      "output_tokens": 146
+    }
+  },
+  "format": 1,
+  "key": "5eb5c1b9d643ee5d50681e0e1f07f87235e3afe466d3e97dcba4ba73ac01ca7c",
+  "recorded_at": "2026-11-26T10:37:24.198196+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "MASTER SERVICE AGREEMENT\nbetween\nRimalcrest Distribution LLC\n(\"Supplier\")\nand\nAl Noor Medical Supplies\n(\"Buyer\")\nAgreement Reference:\nMSA-ALNOORMEDICAL-2024\nEffective Date:\n1 June 2023\nPayment Terms:\nNet 30 days from invoice date\nLate Payment Penalty:\n1.5% per month on overdue amounts\nDamage Claim Window:\n3 business days from delivery\nGoverning Jurisdiction:\nDubai Courts\nLiability Cap:\nAED 600,000\nClassification:\nCONFIDENTIAL\nTHIS MASTER SERVICE AGREEMENT is legally binding on both parties as of the Effective Date. This\ndocument is confidential. Unauthorised reproduction or disclosure is prohibited. Questions regarding this\nAgreement should be directed to the authorised representative of each party.",
+      "title": "Cover page"
+    }
+  }
+}

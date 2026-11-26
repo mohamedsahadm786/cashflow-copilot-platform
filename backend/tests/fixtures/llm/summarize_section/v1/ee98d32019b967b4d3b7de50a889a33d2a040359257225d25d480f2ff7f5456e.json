@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1984,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page for the Master Service Agreement between Rimalcrest Distribution LLC (Supplier) and Abu Dhabi Hospitality Group (Buyer), effective 1 October 2023. Key terms: Net 60 days from invoice date; 1.0% per month late penalty; 10 business days from delivery for damage claims; Abu Dhabi Courts; liability cap AED 4,500,000.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 414,
+      "output_tokens": 145
+    }
+  },
+  "format": 1,
+  "key": "ee98d32019b967b4d3b7de50a889a33d2a040359257225d25d480f2ff7f5456e",
+  "recorded_at": "2026-11-26T10:37:18.094809+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "MASTER SERVICE AGREEMENT\nbetween\nRimalcrest Distribution LLC\n(\"Supplier\")\nand\nAbu Dhabi Hospitality Group\n(\"Buyer\")\nAgreement Reference:\nMSA-ABUDHABIHOSPITALITY-2024\nEffective Date:\n1 October 2023\nPayment Terms:\nNet 60 days from invoice date\nLate Payment Penalty:\n1.0% per month on overdue amounts\nDamage Claim Window:\n10 business days from delivery\nGoverning Jurisdiction:\nAbu Dhabi Courts\nLiability Cap:\nAED 4,500,000\nClassification:\nCONFIDENTIAL\nTHIS MASTER SERVICE AGREEMENT is legally binding on both parties as of the Effective Date. This\ndocument is confidential. Unauthorised reproduction or disclosure is prohibited. Questions regarding this\nAgreement should be directed to the authorised representative of each party.",
+      "title": "Cover page"
+    }
+  }
+}

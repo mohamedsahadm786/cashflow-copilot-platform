@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1556,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers reporting of quantity discrepancies. Buyer must report a shortfall within 3 Business Days of delivery, with the signed Delivery Note and, where applicable, the independent surveyor's report. Supplier reconciles the claim against packing records and issues a corrective invoice or credit note as appropriate.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 207,
+      "output_tokens": 111
+    }
+  },
+  "format": 1,
+  "key": "2447811580e38773a9c2d7bad1009d9bc9073aee16521416accb810dbbec4249",
+  "recorded_at": "2026-11-26T10:36:50.779717+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7.4",
+      "subsections": "(none)",
+      "text": "Buyer must report quantity discrepancies within 3 Business Days of delivery. Discrepancy claims must\nbe accompanied by the signed Delivery Note and, where applicable, the independent surveyor's report.\nSupplier will reconcile the claimed shortfall against packing records and issue a corrective invoice or\ncredit note as appropriate.",
+      "title": "Quantity Discrepancies"
+    }
+  }
+}

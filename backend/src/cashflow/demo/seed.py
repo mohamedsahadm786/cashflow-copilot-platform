@@ -15,6 +15,9 @@ What it does, in order (each step is the real code path, not a shortcut):
    TENANT=rimalcrest`) do that, through the real workflows;
 3c. (3.4) the 25 past disputes (`corpus/disputes`), for search. They become searchable with
    `make embed-backfill TENANT=rimalcrest` (vectors through the gateway; replay by default);
+3d. (3.5) the 10 MSAs and 3 policies (`corpus/msas`, `corpus/policies`): stored in RustFS,
+   parsed into section trees, each section summarized through the gateway (`LLM_MODE`:
+   replay by default, so the recorded summaries, $0), for `find_clause`;
 4. `ingest_bank_file` for the 13 corpus files (originals into RustFS);
 5. `match_new_lines`: 12 auto-applied, 17 for review, 10 tasks.
 
@@ -31,6 +34,7 @@ import secrets
 import sys
 import uuid
 
+from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -42,6 +46,9 @@ from cashflow.config import REPO_ROOT, load_settings
 from cashflow.connectors.fake import FakeErpConnector
 from cashflow.db.enums import ActorType, BankLineStatus, ConnectionKind, Role
 from cashflow.disputes.history import corpus_past_disputes, load_past_disputes
+from cashflow.documents.corpus import index_corpus_documents
+from cashflow.llm.gateway import build_gateway
+from cashflow.llm.providers.registry import providers_from_settings
 from cashflow.matching.service import match_new_lines
 from cashflow.security.envelope import kms_from_settings
 from cashflow.storage.objects import object_store_from_settings
@@ -129,6 +136,16 @@ async def seed(password: str) -> int:
 
         store = object_store_from_settings(settings)
         await store.ensure_bucket()
+        redis = Redis.from_url(settings.redis_url.get_secret_value())
+        providers = providers_from_settings(settings)
+        try:
+            gateway = build_gateway(settings, sessions, redis, providers)
+            for item, r in await index_corpus_documents(sessions, gateway, store, tid):
+                print(f"document {item.path.name}: {r.nodes} sections, depth {r.max_depth}")
+        finally:
+            for p in providers.values():
+                await p.aclose()
+            await redis.aclose()
         for path in sorted((CORPUS / "bank_statements").iterdir()):
             result = await ingest_bank_file(
                 sessions,

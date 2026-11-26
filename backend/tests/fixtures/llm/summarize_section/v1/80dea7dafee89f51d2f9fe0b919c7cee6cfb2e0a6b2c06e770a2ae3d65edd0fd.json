@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 3609,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers pricing and invoicing, with subsections on prices (5.1), invoicing schedule (5.2) and currency (5.3).\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 126,
+      "output_tokens": 54
+    }
+  },
+  "format": 1,
+  "key": "80dea7dafee89f51d2f9fe0b919c7cee6cfb2e0a6b2c06e770a2ae3d65edd0fd",
+  "recorded_at": "2026-11-26T10:36:47.544664+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "5",
+      "subsections": "5.1 Prices\n5.2 Invoicing Schedule\n5.3 Currency",
+      "text": "(no text of its own)",
+      "title": "Pricing and Invoicing"
+    }
+  }
+}

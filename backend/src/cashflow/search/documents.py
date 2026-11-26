@@ -59,5 +59,11 @@ def email_document(subject: str, body_text: str | None) -> str:
     return f"{subject}\n{body_text or ''}"[:MAX_EMAIL_CHARS]
 
 
+def node_document(section_no: str, title: str, text: str) -> str:
+    """A contract or policy section as one chunk (3.5, the PageIndex eval's comparison): its
+    number and heading, then its own text, as a heading-aware chunker would cut it."""
+    return f"{section_no} {title}\n{text}"[:MAX_EMAIL_CHARS]
+
+
 def content_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()

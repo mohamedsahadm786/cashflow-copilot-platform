@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1441,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"States that the Agreement and all Purchase Orders issued under it form the entire agreement between the parties on its subject matter, superseding all prior agreements, understandings and representations. Any amendment is effective only if signed by authorised representatives of both parties. Ends with the signature blocks for Rimalcrest Distribution LLC and Gulf Stars Trading Co.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 347,
+      "output_tokens": 128
+    }
+  },
+  "format": 1,
+  "key": "c3387b0bb1b1cc92a0559a097697a7963b0a9cc8a7a8520b9872a0f41cf4271a",
+  "recorded_at": "2026-11-26T10:37:00.847168+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.4",
+      "subsections": "(none)",
+      "text": "This Agreement, together with all Purchase Orders issued hereunder, constitutes the entire agreement\nbetween the parties regarding its subject matter and supersedes all prior agreements, understandings,\nand representations. No amendment is effective unless signed by authorised representatives of both\nparties.\nIN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date written\nabove.\nFOR THE SUPPLIER\nFOR THE BUYER\nRimalcrest Distribution LLC\nGulf Stars Trading Co.\n_______________________________\n_______________________________\nName: Laila Rimalcrest, Commercial Director\nName: Ravi Patel\nTitle: As above\nTitle: Finance Manager\nDate: ________________\nDate: ________________",
+      "title": "Entire Agreement"
+    }
+  }
+}

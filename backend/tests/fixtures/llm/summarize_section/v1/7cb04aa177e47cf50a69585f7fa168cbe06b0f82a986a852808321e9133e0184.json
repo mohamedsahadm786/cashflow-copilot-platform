@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1875,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Lists conditions that trigger immediate escalation regardless of aging bucket, including invoices over AED 50,000 more than 15 days overdue, unresolved disputes plus a missed payment, credit hold more than once in 12 months, balance above credit limit, unmatched payments after 5 business days, parent group overdue over AED 500,000, and any NSF or returned payment. Actions: Finance Controller notice, order hold lifted only with Controller approval, and referral of critical cases to debt recovery solicitors.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 405,
+      "output_tokens": 177
+    }
+  },
+  "format": 1,
+  "key": "7cb04aa177e47cf50a69585f7fa168cbe06b0f82a986a852808321e9133e0184",
+  "recorded_at": "2026-11-26T10:37:39.753519+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "6",
+      "subsections": "(none)",
+      "text": "In addition to the time-based dunning schedule, the following conditions trigger immediate escalation\nregardless of aging bucket:\n Invoice amount exceeds AED 50,000 and is more than 15 days overdue.\n Customer has an open unresolved dispute on any invoice and has also missed a payment.\n Customer has been on credit hold more than once in the preceding 12 months.\n Customer's total outstanding balance exceeds their approved credit limit.\n Payment received but cannot be matched to any open invoice within 5 business days.\n Customer is a subsidiary of a group, and the parent company's aggregate overdue balance\nexceeds AED 500,000.\n Any NSF (non-sufficient funds) or returned payment notification is received.\nEscalation actions include: immediate notification to the Finance Controller; temporary hold on new\norders (requires Controller approval to lift); and, for critical cases, referral to the Company's appointed\ndebt recovery solicitors.",
+      "title": "Escalation Triggers"
+    }
+  }
+}

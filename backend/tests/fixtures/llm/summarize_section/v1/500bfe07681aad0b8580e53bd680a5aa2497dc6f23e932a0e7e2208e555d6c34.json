@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1963,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Escalation of an unresolved dispute: if negotiation does not resolve it within 30 days of the initial written notice (or a longer period agreed in writing), either party may refer it to mediation under the rules of a mutually agreed UAE mediation centre, with mediation costs shared equally.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 182,
+      "output_tokens": 101
+    }
+  },
+  "format": 1,
+  "key": "500bfe07681aad0b8580e53bd680a5aa2497dc6f23e932a0e7e2208e555d6c34",
+  "recorded_at": "2026-11-26T10:36:54.100043+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "11.2",
+      "subsections": "(none)",
+      "text": "If the dispute is not resolved by negotiation within 30 days of the initial written notice (or such longer\nperiod as the parties may agree in writing), either party may refer the matter to mediation under the\nrules of a mutually agreed UAE mediation centre. Mediation costs shall be shared equally.",
+      "title": "Escalation"
+    }
+  }
+}
