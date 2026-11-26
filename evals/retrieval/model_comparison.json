@@ -1,0 +1,150 @@
+{
+ "bge-m3": {
+  "commercial_use": true,
+  "dim": 1024,
+  "download_mb": 2315,
+  "download_s": 1,
+  "dtype": "float32",
+  "embed_ms_per_document": 577,
+  "embed_ms_per_query": 72,
+  "licence": "MIT",
+  "load_s": 15.6,
+  "machine": "laptop: AMD Ryzen 5 5600H (6 cores), 8 GB RAM, CPU only, torch 2.15.0+cpu",
+  "max_seq_length": 512,
+  "measured_at": "2026-11-26T09:03:19+00:00",
+  "misses": {
+   "rag-v-008": [
+    "D-012",
+    "D-021"
+   ],
+   "rag-v-008-ar": [
+    "D-015",
+    "D-021"
+   ],
+   "rag-v-010-ar": [
+    "D-004"
+   ]
+  },
+  "model": "BAAI/bge-m3",
+  "peak_rss_mb": 2662,
+  "prompts": {
+   "document": "",
+   "query": ""
+  },
+  "remote_code": null,
+  "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "scope": {
+   "arabic": 12,
+   "corpus_items": 30,
+   "in_scope": 12,
+   "in_scope_by_mode": {
+    "vector": 12
+   },
+   "left_out_by_mode": {
+    "graphrag": 6,
+    "pageindex": 12
+   }
+  },
+  "tokens_embedded": 4383,
+  "vector_only": {
+   "all": {
+    "cases": 24,
+    "hit_at_5": 0.9583,
+    "mrr": 0.9615,
+    "recall_at_5": 0.9167
+   },
+   "arabic": {
+    "cases": 12,
+    "hit_at_5": 0.9167,
+    "mrr": 0.9231,
+    "recall_at_5": 0.875
+   },
+   "english": {
+    "cases": 12,
+    "hit_at_5": 1.0,
+    "mrr": 1.0,
+    "recall_at_5": 0.9583
+   }
+  }
+ },
+ "gte-multilingual": {
+  "commercial_use": true,
+  "dim": 768,
+  "download_mb": 630,
+  "licence": "Apache-2.0",
+  "max_seq_length": 512,
+  "measured": false,
+  "measured_at": "2026-11-26T09:05:00+00:00",
+  "model": "Alibaba-NLP/gte-multilingual-base",
+  "remote_code": "40ced75c3017eb27626c9d4ea981bde21a2662f4",
+  "revision": "9bbca17d9273fd0d03d5725c7a4b0f6b45142062",
+  "why_not": "Did not run. At the newest revision >= 14 days old (9bbca17, 5 Jul 2025) the model's architecture is remote code (Alibaba-NLP/new-impl @ 40ced75, Aug 2024); on transformers 5.22.2 its first forward pass fails (IndexError in the rotary position table: the remote code's buffers are not initialised the way transformers 5 builds models). The revision with native transformers support (6dde5e2, 21 Nov 2026) is 5 days old and needs transformers >= 5.23 (also < 14 days old): both break the supply-chain rule. Not retried in a loop; re-measure after 5 Dec 2026 if wanted."
+ },
+ "qwen3-0.6b": {
+  "commercial_use": true,
+  "dim": 1024,
+  "download_mb": 1207,
+  "download_s": 1,
+  "dtype": "float32",
+  "embed_ms_per_document": 1004,
+  "embed_ms_per_query": 182,
+  "licence": "Apache-2.0",
+  "load_s": 14.7,
+  "machine": "laptop: AMD Ryzen 5 5600H (6 cores), 8 GB RAM, CPU only, torch 2.15.0+cpu",
+  "max_seq_length": 512,
+  "measured_at": "2026-11-26T09:01:38+00:00",
+  "misses": {
+   "rag-v-008": [
+    "D-021"
+   ],
+   "rag-v-008-ar": [
+    "D-012",
+    "D-021"
+   ],
+   "rag-v-010-ar": [
+    "D-004"
+   ]
+  },
+  "model": "Qwen/Qwen3-Embedding-0.6B",
+  "peak_rss_mb": 3084,
+  "prompts": {
+   "document": "",
+   "query": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:"
+  },
+  "remote_code": null,
+  "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+  "scope": {
+   "arabic": 12,
+   "corpus_items": 30,
+   "in_scope": 12,
+   "in_scope_by_mode": {
+    "vector": 12
+   },
+   "left_out_by_mode": {
+    "graphrag": 6,
+    "pageindex": 12
+   }
+  },
+  "tokens_embedded": 4993,
+  "vector_only": {
+   "all": {
+    "cases": 24,
+    "hit_at_5": 0.9583,
+    "mrr": 0.9104,
+    "recall_at_5": 0.9271
+   },
+   "arabic": {
+    "cases": 12,
+    "hit_at_5": 0.9167,
+    "mrr": 0.8625,
+    "recall_at_5": 0.875
+   },
+   "english": {
+    "cases": 12,
+    "hit_at_5": 1.0,
+    "mrr": 0.9583,
+    "recall_at_5": 0.9792
+   }
+  }
+ }
+}

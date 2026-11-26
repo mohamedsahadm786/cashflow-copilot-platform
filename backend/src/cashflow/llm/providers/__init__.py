@@ -7,11 +7,12 @@ the same way for every provider. Retries on 408/409/429/5xx stay inside the offi
 after those are spent, with `retryable` saying whether trying later could help.
 
 Adapters: `anthropic.py`, `openai.py` (phase 2.1b); `registry.py` builds the ones whose
-API key is set.
+API key is set. 3.4: `Embedder` (texts → vectors), implemented by `local_embed.py`.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
@@ -51,6 +52,32 @@ class Provider(Protocol):
     name: str
 
     async def complete(self, request: ProviderRequest) -> ProviderResponse: ...
+
+    async def aclose(self) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class EmbedResponse:
+    vectors: list[list[float]]  # one per text, unit length (cosine = dot product)
+    input_tokens: int  # after truncation at max_seq_length: what the model actually read
+
+
+class Embedder(Protocol):
+    """An embedding model (phase 3.4). Like a chat adapter it only turns texts into vectors:
+    the gateway picks the model, applies the prompt, records and writes `llm_usage`."""
+
+    name: str
+
+    async def embed(
+        self,
+        texts: Sequence[str],
+        *,
+        model: str,
+        revision: str,
+        max_seq_length: int,
+        batch_size: int,
+        prompt: str,
+    ) -> EmbedResponse: ...
 
     async def aclose(self) -> None: ...
 

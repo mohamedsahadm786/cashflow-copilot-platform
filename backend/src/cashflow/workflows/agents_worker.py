@@ -9,6 +9,10 @@ provider never holds up database work, and each fleet is sized on its own:
 
 The gateway is the only way to a model (CLAUDE.md): tiers, budgets, breakers, record/replay
 and `llm_usage` all apply. `LLM_MODE` decides replay (tests, CI), record or live.
+
+3.4: the embedding model runs **in this process** (`LocalEmbedder`, CPU), loaded on the
+first email it embeds (~2.7 GB of RAM for BAAI/bge-m3), never in replay. Live or record
+mode needs the `embed` dependency group (`uv sync --group embed`).
 """
 
 from __future__ import annotations
@@ -24,7 +28,9 @@ from temporalio.client import Client
 from temporalio.worker import Worker
 
 from cashflow.config import Settings, load_settings
+from cashflow.db.enums import LlmMode
 from cashflow.llm.gateway import build_gateway
+from cashflow.llm.providers.local_embed import LocalEmbedder
 from cashflow.llm.providers.registry import providers_from_settings
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
@@ -46,9 +52,10 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
     tracing.instrument_engine(engine)
     redis = Redis.from_url(settings.redis_url.get_secret_value())
     providers = providers_from_settings(settings)
+    embedder = None if settings.llm_mode is LlmMode.REPLAY else LocalEmbedder()
     try:
         sessions = async_sessionmaker(engine, expire_on_commit=False)
-        gateway = build_gateway(settings, sessions, redis, providers)
+        gateway = build_gateway(settings, sessions, redis, providers, embedder=embedder)
         client = await Client.connect(
             settings.temporal_address,
             namespace=settings.temporal_namespace,
@@ -57,7 +64,7 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
         async with Worker(
             client,
             task_queue=LLM_QUEUE,
-            # 2.4: the bank-line AI step; 3.2: the email classifier.
+            # 2.4: the bank-line AI step; 3.2-3.4: the email classifier, extractor, embedder.
             activities=[
                 *AiActivities(sessions, gateway).all(),
                 *MailAiActivities(sessions, gateway).all(),
@@ -70,6 +77,8 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
     finally:
         for p in providers.values():
             await p.aclose()
+        if embedder is not None:
+            await embedder.aclose()
         await redis.aclose()
         await engine.dispose()
         tracing.shutdown_tracing()

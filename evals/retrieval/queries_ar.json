@@ -1,0 +1,17 @@
+{
+ "about": "Arabic versions of the 12 vector items of corpus/eval_data/rag_eval_set.json (phase 3.4). The corpus set has no Arabic query, so the Arabic recall target could not be measured without them. Each item is a plain translation of the English question, written once before any model was run (26 Nov 2026) and never edited to raise a score; its expected chunks are the English item's (read from the corpus file, not copied here). Company names stay in Latin script, as they are written in the ERP and in the AR team's Arabic emails.",
+ "items": [
+  {"id": "rag-v-001-ar", "translates": "rag-v-001", "query": "هل سبق أن رفعت TechMart Electronics نزاعاً بشأن بضائع تالفة؟"},
+  {"id": "rag-v-002-ar", "translates": "rag-v-002", "query": "ما الحل الذي قُدّم في نزاعات عدم تطابق الكميات من Al Noor Medical؟"},
+  {"id": "rag-v-003-ar", "translates": "rag-v-003", "query": "ابحث عن النزاعات التي اكتُشف فيها خطأ في التسعير وتم تصحيحه"},
+  {"id": "rag-v-004-ar", "translates": "rag-v-004", "query": "ماذا حدث في نزاع تأخر التسليم مع TechMart؟"},
+  {"id": "rag-v-005-ar", "translates": "rag-v-005", "query": "اعرض كل النزاعات التي رُفضت فيها مطالبة العميل دون أي إشعار دائن"},
+  {"id": "rag-v-006-ar", "translates": "rag-v-006", "query": "النزاعات المتعلقة بشركة Oasis Building Materials"},
+  {"id": "rag-v-007-ar", "translates": "rag-v-007", "query": "ما هو نمط نزاعات Nova Logistics FZE؟"},
+  {"id": "rag-v-008-ar", "translates": "rag-v-008", "query": "النزاعات التي تطلبت موافقة المدير المالي"},
+  {"id": "rag-v-009-ar", "translates": "rag-v-009", "query": "هل سبق أن اعترضت Gulf Stars Trading على فاتورة؟"},
+  {"id": "rag-v-010-ar", "translates": "rag-v-010", "query": "نزاعات البضائع التالفة التي مُنح فيها رصيد جزئي فقط"},
+  {"id": "rag-v-011-ar", "translates": "rag-v-011", "query": "ما النزاعات التي رفعتها Sharjah Industrial Supplies؟"},
+  {"id": "rag-v-012-ar", "translates": "rag-v-012", "query": "النزاعات الواردة من Dubai Fashion Mart"}
+ ]
+}

@@ -15,7 +15,7 @@ import json
 
 from opentelemetry.trace import Span, Status, StatusCode
 
-from cashflow.db.enums import LlmCallStatus
+from cashflow.db.enums import LlmCallStatus, LlmTask
 from cashflow.llm.usage import UsageRecord
 
 # Standard (gen_ai.*)
@@ -41,18 +41,20 @@ STATUS = "cashflow.llm.status"
 COST = "cashflow.llm.cost_usd"
 LATENCY = "cashflow.llm.latency_ms"
 
-CHAT = "chat"  # every gateway call is a structured chat completion
+CHAT = "chat"  # every `complete()` call is a structured chat completion
+EMBEDDINGS = "embeddings"  # `embed()` (3.4): the convention's own operation name
 
 
 def record_llm_call(span: Span, record: UsageRecord) -> None:
     """Put one finished call (the same facts as its `llm_usage` row) on its span."""
     if not span.is_recording():
         return
+    operation = EMBEDDINGS if record.task is LlmTask.EMBED else CHAT
     if record.model:
-        span.update_name(f"{CHAT} {record.model}")  # the convention: "{operation} {model}"
+        span.update_name(f"{operation} {record.model}")  # the convention: "{operation} {model}"
     u = record.usage
     attributes: dict[str, str | int | float | bool] = {
-        OPERATION: CHAT,
+        OPERATION: operation,
         TENANT: str(record.tenant_id),
         TIER: record.tier.value,
         TASK: record.task.value,

@@ -3,6 +3,7 @@
     MailboxSync            `{t}:mailsync:{c}`          list what's new → one EmailIngest each
     EmailIngest            `{t}:email:{c}:{message}`   fetch_email (3.1) → classify_email (3.2)
                                                        → extract_email_facts (3.3)
+                                                       → embed_email (3.4)
     MailSubscriptionRenew  schedule, daily             renew the mailbox's watch
 
 **Why a sync workflow at all** (BLUEPRINT had the webhook start `EmailIngest` directly): a
@@ -63,6 +64,8 @@ with workflow.unsafe.imports_passed_through():
 CLASSIFY_PATCH = "classify-3.2"
 # The same for 3.3: runs started before it end after the classifier when replayed.
 EXTRACT_PATCH = "extract-3.3"
+# And for 3.4: runs started before it end after the extractor when replayed.
+EMBED_PATCH = "embed-3.4"
 
 
 def mailsync_workflow_id(tenant_id: str, connection_id: str) -> str:
@@ -77,8 +80,9 @@ def email_workflow_id(tenant_id: str, connection_id: str, message_id: str) -> st
 class EmailIngest:
     """3.1: fetch and store the message. 3.2: classify it (`llm` queue, quarantined). 3.3:
     read its facts (`llm` queue, quarantined) when its class leads to work (dispute,
-    remittance, promise to pay, query); spam and other stop here, visible to a person. Next:
-    the route (dispute, payment reply, remittance).
+    remittance, promise to pay, query); spam and other stop here, visible to a person. 3.4:
+    make it searchable (`llm` queue: the local embedding model), after the extractor, for
+    the same four classes. Next: the route (dispute, payment reply, remittance).
 
     A message too large to fetch is already `needs_review` and has no text: not classified.
     A duplicate (fetched by an earlier run) is passed on anyway: if that run died between
@@ -104,7 +108,24 @@ class EmailIngest:
                 and workflow.patched(EXTRACT_PATCH)
             ):
                 await self._extract(email)
+                if workflow.patched(EMBED_PATCH):
+                    await self._embed(email)
         return fetched
+
+    @staticmethod
+    async def _embed(email: EmailToClassify) -> None:
+        try:
+            await workflow.execute_activity_method(
+                MailAiActivities.embed_email,
+                email,
+                task_queue=p.LLM_QUEUE,
+                start_to_close_timeout=p.LLM_TIMEOUT,
+                retry_policy=p.LLM_RETRY,
+            )
+        except ActivityError:
+            # Every retry failed: the email stays stored, classified and read, just not
+            # searchable yet; `make embed-backfill` indexes it later. Nothing waits on it.
+            workflow.logger.warning("email embedding failed; the email is not searchable yet")
 
     @staticmethod
     async def _classify(email: EmailToClassify) -> ClassifiedEmail | None:

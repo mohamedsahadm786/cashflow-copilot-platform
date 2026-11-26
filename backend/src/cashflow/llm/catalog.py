@@ -55,6 +55,30 @@ class TaskSpec:
     max_output_tokens: int
 
 
+# 3.4: the providers an embedding model may run on. Only `local` (in the worker process, on
+# CPU): it runs wherever the worker runs, so it is inside every residency tier by construction.
+# A hosted embedding API would need a per-tier list like the chat providers.
+EMBEDDING_PROVIDERS = frozenset({"local"})
+EMBEDDING_KINDS = ("query", "document")
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingSpec:
+    """The one embedding model of a deployment (`[embedding]`, phase 3.4, ADR-025).
+
+    `revision` pins the exact model files (a Hugging Face commit), so the vectors stored in
+    `embeddings` and the recordings stay comparable; `prompts` are the model's own query and
+    document prefixes (part of the fixture key: change one, re-embed)."""
+
+    provider: str
+    model: str
+    revision: str
+    dim: int
+    max_seq_length: int
+    batch_size: int
+    prompts: dict[str, str]
+
+
 @dataclass(frozen=True, slots=True)
 class Catalog:
     tiers: dict[ResidencyTier, tuple[str, ...]]
@@ -63,6 +87,7 @@ class Catalog:
     effort: dict[ModelClass, str]
     models: dict[tuple[str, ModelClass], ModelSpec]
     breaker: BreakerSettings
+    embedding: EmbeddingSpec
 
     def providers_for(self, tier: ResidencyTier) -> tuple[str, ...]:
         return self.tiers[tier]
@@ -124,6 +149,8 @@ def load_catalog(path: Path = DEFAULT_CATALOG) -> Catalog:
 
     tasks: dict[LlmTask, TaskSpec] = {}
     for task in LlmTask:
+        if task is LlmTask.EMBED:
+            continue  # no model class: `[embedding]` below
         entry = raw.get("tasks", {}).get(task.value)
         if entry is None:
             raise CatalogError(f"tasks.{task.value} is missing")
@@ -157,6 +184,37 @@ def load_catalog(path: Path = DEFAULT_CATALOG) -> Catalog:
         effort=effort,
         models=models,
         breaker=_breaker(raw.get("breaker", {})),
+        embedding=_embedding(raw.get("embedding", {})),
+    )
+
+
+def _embedding(raw: dict[str, Any]) -> EmbeddingSpec:
+    def whole(name: str, low: int, high: int) -> int:
+        value = raw.get(name)
+        if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+            raise CatalogError(f"embedding.{name} must be a whole number in [{low}, {high}]")
+        return value
+
+    provider = raw.get("provider")
+    if provider not in EMBEDDING_PROVIDERS:
+        raise CatalogError(f"embedding.provider must be one of {sorted(EMBEDDING_PROVIDERS)}")
+    for name in ("model", "revision"):
+        if not isinstance(raw.get(name), str) or not raw[name]:
+            raise CatalogError(f"embedding.{name} must be set")
+    prompts = raw.get("prompts", {})
+    if not isinstance(prompts, dict) or set(prompts) != set(EMBEDDING_KINDS):
+        raise CatalogError(f"embedding.prompts needs exactly {list(EMBEDDING_KINDS)}")
+    if not all(isinstance(v, str) for v in prompts.values()):
+        raise CatalogError('embedding.prompts values must be strings ("" for none)')
+    return EmbeddingSpec(
+        provider=provider,
+        model=raw["model"],
+        revision=raw["revision"],
+        # pgvector's HNSW index takes up to 2,000 dimensions.
+        dim=whole("dim", 8, 2000),
+        max_seq_length=whole("max_seq_length", 16, 8192),
+        batch_size=whole("batch_size", 1, 256),
+        prompts=dict(prompts),
     )
 
 

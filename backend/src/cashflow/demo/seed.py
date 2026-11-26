@@ -10,9 +10,11 @@ What it does, in order (each step is the real code path, not a shortcut):
 3. an Odoo connection (envelope-encrypted) and `run_erp_sync` against the corpus fake ERP:
    10 customers, 100 invoices; then the customers' aliases from `master_data.json` (the AR
    team keeps them, the ERP doesn't);
-3b. (3.1a) the AR mailbox: a GMAIL connection to the corpus fake mailbox (70 emails). Nothing
-   is fetched here: `make schedules` + `make worker` (or `make mail-sync TENANT=rimalcrest`)
-   do that, through the real workflows;
+3b. (3.1a) the AR mailbox: a GMAIL connection to the corpus fake mailbox (110 emails).
+   Nothing is fetched here: `make schedules` + `make worker` (or `make mail-sync
+   TENANT=rimalcrest`) do that, through the real workflows;
+3c. (3.4) the 25 past disputes (`corpus/disputes`), for search. They become searchable with
+   `make embed-backfill TENANT=rimalcrest` (vectors through the gateway; replay by default);
 4. `ingest_bank_file` for the 13 corpus files (originals into RustFS);
 5. `match_new_lines`: 12 auto-applied, 17 for review, 10 tasks.
 
@@ -39,6 +41,7 @@ from cashflow.bankfiles.ingest import ingest_bank_file
 from cashflow.config import REPO_ROOT, load_settings
 from cashflow.connectors.fake import FakeErpConnector
 from cashflow.db.enums import ActorType, BankLineStatus, ConnectionKind, Role
+from cashflow.disputes.history import corpus_past_disputes, load_past_disputes
 from cashflow.matching.service import match_new_lines
 from cashflow.security.envelope import kms_from_settings
 from cashflow.storage.objects import object_store_from_settings
@@ -121,6 +124,8 @@ async def seed(password: str) -> int:
                     text("UPDATE customers SET aliases = :a WHERE name = :n"),
                     {"a": c["aliases"], "n": c["name"]},
                 )
+            added = await load_past_disputes(s, tid, corpus_past_disputes())
+        print(f"past disputes: {added} (make embed-backfill TENANT={slug} makes them searchable)")
 
         store = object_store_from_settings(settings)
         await store.ensure_bucket()

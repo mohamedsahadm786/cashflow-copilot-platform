@@ -30,7 +30,7 @@ from cashflow.llm.catalog import Catalog, load_catalog
 from cashflow.llm.fixtures import FixtureStore
 from cashflow.llm.gateway import LlmGateway
 from cashflow.llm.prompts import PromptStore
-from cashflow.llm.providers import Provider
+from cashflow.llm.providers import Embedder, Provider
 from cashflow.llm.types import (
     AiSchema,
     BudgetExceeded,
@@ -127,8 +127,10 @@ def offline_gateway(
     catalog: Catalog | None = None,
     *,
     keep_recorded: bool = False,
+    embedder: Embedder | None = None,
 ) -> tuple[LlmGateway, MemoryUsage]:
-    """`catalog` lets an eval swap the model class of a task (2.4b: Haiku on `reason`)."""
+    """`catalog` lets an eval swap the model class of a task (2.4b: Haiku on `reason`) or
+    the embedding model (3.4: the model comparison); `embedder` embeds for real."""
     usage = MemoryUsage()
     parts: dict[str, Any] = {
         "catalog": catalog or load_catalog(),
@@ -141,4 +143,4 @@ def offline_gateway(
     if keep_recorded and mode is LlmMode.RECORD:
         replay = LlmGateway(mode=LlmMode.REPLAY, providers={}, **parts | {"usage": MemoryUsage()})
         return _ReplayFirst(replay, mode=mode, providers=providers, **parts), usage
-    return LlmGateway(mode=mode, providers=providers, **parts), usage
+    return LlmGateway(mode=mode, providers=providers, embedder=embedder, **parts), usage

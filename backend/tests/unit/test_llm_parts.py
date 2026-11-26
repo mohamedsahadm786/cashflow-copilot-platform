@@ -19,7 +19,7 @@ from cashflow.llm.types import PromptError, PromptRef, Usage
 
 def test_the_shipped_catalog_loads_and_covers_every_task_and_tier() -> None:
     catalog = load_catalog()
-    assert set(catalog.tasks) == set(LlmTask)
+    assert set(catalog.tasks) == set(LlmTask) - {LlmTask.EMBED}  # embed: [embedding]
     assert set(catalog.tiers) == set(ResidencyTier)
     for providers in catalog.tiers.values():
         for p in providers:
@@ -73,6 +73,16 @@ input = "1"
 output = "1"
 cache_read = "0"
 cache_write = "1"
+[embedding]
+provider = "local"
+model = "e"
+revision = "r1"
+dim = 8
+max_seq_length = 64
+batch_size = 2
+[embedding.prompts]
+query = "q: "
+document = ""
 """
 
 
@@ -92,6 +102,11 @@ cache_write = "1"
         (("consecutive_failures = 5", "consecutive_failures = 2.5"), "consecutive_failures"),
         (("failure_rate = 0.5", "failure_rate = 50"), "failure_rate"),
         (("open_s = 60\n", ""), "open_s"),
+        # 3.4: only a local embedding model (a hosted one would need a per-tier list)
+        (('provider = "local"', 'provider = "openai"'), "embedding.provider"),
+        (('revision = "r1"', 'revision = ""'), "embedding.revision"),
+        (("dim = 8", "dim = 4096"), "embedding.dim"),
+        (('query = "q: "\n', ""), "embedding.prompts"),
     ],
 )
 def test_a_broken_catalog_stops_the_start(

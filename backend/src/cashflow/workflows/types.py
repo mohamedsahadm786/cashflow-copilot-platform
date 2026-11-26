@@ -180,6 +180,17 @@ class ExtractedEmail:
 
 
 @dataclass(frozen=True)
+class EmbeddedEmail:
+    """`embed_email`'s answer (3.4): what happened to the email's search vector, never the
+    vector (it stays in Postgres, out of Temporal's history)."""
+
+    email_id: str
+    # embedded (sent to the model) | reused (the same text was embedded before: copied) |
+    # unchanged (its vector is already right) | skipped (not searchable: spam, other, no text)
+    outcome: str
+
+
+@dataclass(frozen=True)
 class EmailReview:
     """Send an email to a person (`email_needs_review`: the classifier could not run;
     `email_facts_needs_review`: the extractor could not run)."""

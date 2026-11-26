@@ -14,6 +14,8 @@ on:
       - "backend/src/cashflow/disputes/**"
       - "backend/src/cashflow/collections/**"
       - "backend/src/cashflow/retrieval/**"
+      - "backend/src/cashflow/search/**"
+      - "backend/src/cashflow/db/**"
       - "backend/tests/fixtures/llm/**"
       - "backend/pyproject.toml"
       - "backend/uv.lock"
@@ -56,6 +58,14 @@ jobs:
 
       - name: Install (exactly what uv.lock says)
         run: make install
+
+      # 3.4: the retrieval suite runs the shipped SQL (pgvector HNSW, FTS, RRF), so the gate
+      # needs the same Postgres image as the laptop, migrated. No torch: vectors are replayed.
+      - name: Start Postgres (throwaway secrets) and migrate
+        run: |
+          make env
+          docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core             up -d --wait postgres
+          make db-upgrade
 
       - name: Eval gate vs the base branch
         if: github.event_name == 'pull_request'

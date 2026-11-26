@@ -82,3 +82,22 @@ input = "2.50"
 output = "15.00"
 cache_read = "0.25"
 cache_write = "2.50"
+
+# The embedding model (phase 3.4, ADR-025): chosen by measurement on the retrieval eval
+# (BLUEPRINT §22 q4). Local = sentence-transformers on CPU inside the worker-agents process:
+# no text leaves the machine, so every residency tier may use it, and it costs $0.
+# `revision` pins the exact model files; `prompts` are the model's own query / document
+# prefixes. Changing the model, revision, dim, max_seq_length or a prompt changes every
+# vector: re-record (evals/retrieval/run_retrieval.py --mode record) and re-embed
+# (`make embed-backfill`); `dim` must match `embeddings.embedding vector(N)` (migration 0014).
+[embedding]
+provider = "local"
+model = "BAAI/bge-m3"
+revision = "5617a9f61b028005a4858fdac845db406aefb181"
+dim = 1024
+max_seq_length = 512   # tokens; longer texts are cut (an email's first ~350 words)
+batch_size = 16        # texts per forward pass on CPU (RAM, not speed, is the limit)
+
+[embedding.prompts]
+query = ""
+document = ""

@@ -102,3 +102,24 @@
 "details.prompt" = "equal"                              # a new prompt version: re-baseline on purpose
 "cases.total" = "equal"
 "llm.cost_per_case_usd" = ["max_rise_pct", 10]
+
+[retrieval.rules]
+# Phase 3.4. The live acceptance targets (hybrid recall@5 >= 0.90, MRR >= 0.75, Arabic
+# recall@5 >= 0.80, hybrid beats each single method) are reported in `details.targets`; here,
+# replay may not get worse on any number of any variant (the ablation stays honest too), the
+# index must still agree with exact cosine, and the cases are the cases.
+"details.targets.*.met" = "equal"                       # a met target stays met
+"details.targets.hybrid_beats.*" = "equal"
+"details.hnsw_equals_exact" = "equal"
+"details.modes.*.*.recall_at_5" = "no_drop"
+"details.modes.*.*.hit_at_5" = "no_drop"
+"details.modes.*.*.mrr" = "no_drop"
+"details.modes.*.*.cases" = "equal"
+"details.misses.*.*" = "no_rise"                        # lists count as their length
+"details.scope.*" = "equal"                             # the golden set itself
+"details.documents" = "equal"
+"details.cases" = "equal"
+"details.model" = "equal"                               # a new model: re-baseline on purpose
+"details.rrf_k" = "equal"
+"details.candidates_per_method" = "equal"
+"cases.total" = "equal"

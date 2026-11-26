@@ -40,11 +40,13 @@ LF = "\n"  # the same bytes on Windows and in CI (no CRLF churn in the baselines
 sys.path.insert(0, str(EVALS / "cash"))
 sys.path.insert(0, str(EVALS / "email_classify"))
 sys.path.insert(0, str(EVALS / "email_extract"))
+sys.path.insert(0, str(EVALS / "retrieval"))
 import calibrate  # noqa: E402  (the scripts next door import each other the same way)
 import run as cash_rules  # noqa: E402
 import run_ai  # noqa: E402
 import run_classify  # noqa: E402
 import run_extract  # noqa: E402
+import run_retrieval  # noqa: E402
 
 
 async def _cash() -> SuiteRun:
@@ -79,12 +81,23 @@ async def _email_extract() -> SuiteRun:
     return SuiteRun(details, {"corpus": r["cases"]}, calls)
 
 
+async def _retrieval() -> SuiteRun:
+    """3.4. Needs Postgres (the dev database, migrated): it runs the shipped SQL."""
+    calls: list[UsageRecord] = []
+    r = await run_retrieval.evaluate(LlmMode.REPLAY, calls)
+    details = {k: v for k, v in r.items() if k != "ranked"}
+    # The Arabic queries are translations written for 3.4, not corpus items: kept apart.
+    sources = {"corpus": r["scope"]["in_scope"], "synthetic": r["scope"]["arabic"]}
+    return SuiteRun(details, sources, calls)
+
+
 SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "cash": _cash,
     "cash_ai": _cash_ai,
     "cash_calibration": _cash_calibration,
     "email_classify": _email_classify,
     "email_extract": _email_extract,
+    "retrieval": _retrieval,
 }
 
 

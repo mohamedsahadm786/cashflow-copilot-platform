@@ -80,6 +80,17 @@ class GatewayResult[T: AiSchema]:
 
 
 @dataclass(frozen=True, slots=True)
+class EmbedResult:
+    """`LlmGateway.embed()`: one unit-length vector per text, in order (3.4)."""
+
+    vectors: tuple[tuple[float, ...], ...]
+    model: str
+    dim: int
+    mode: LlmMode
+    tier: ResidencyTier
+
+
+@dataclass(frozen=True, slots=True)
 class TenantPolicy:
     """What the gateway needs to know about a tenant before any call."""
 
