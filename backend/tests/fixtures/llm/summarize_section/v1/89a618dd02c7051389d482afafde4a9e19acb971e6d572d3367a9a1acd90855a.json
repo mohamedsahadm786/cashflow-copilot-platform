@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1532,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Assigns customers to four country risk tiers, reviewed semi-annually by the Finance Controller. Tier 1 (UAE) allows Net 60 with standard KYC; Tier 2 (Saudi, Qatar, Kuwait, Bahrain, Oman) Net 45 with bank guarantee or LC above AED 500K; Tier 3 (other GCC, Egypt, Jordan, Lebanon) Net 30 with guarantee or LC above AED 250K; Tier 4 (all others) prepayment or LC only, CFO approval.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 415,
+      "output_tokens": 195
+    }
+  },
+  "format": 1,
+  "key": "89a618dd02c7051389d482afafde4a9e19acb971e6d572d3367a9a1acd90855a",
+  "recorded_at": "2026-11-26T10:39:13.421000+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "4",
+      "subsections": "(none)",
+      "text": "The Company applies country risk ratings to assess the credit risk of customers headquartered in or\nprimarily operating from specific jurisdictions. Ratings are reviewed semi-annually by the Finance\nController.\nTier\nCountries/Jurisdictions\nMaximum credit\nterm\nAdditional\nrequirements\nTier 1 — Low Risk\nUAE (including all Emirates and\nFree Zones)\nNet 60 days\nStandard KYC\nTier 2 — Moderate\nRisk\nSaudi Arabia, Qatar, Kuwait,\nBahrain, Oman\nNet 45 days\nBank guarantee or LC for\n>AED 500K\nTier 3 — Elevated\nRisk\nOther GCC, Egypt, Jordan, Lebanon\nNet 30 days\nBank guarantee or LC for\n>AED 250K\nTier 4 — High Risk\nAll other jurisdictions\nPrepayment or LC\nCFO approval, confirmed\nLC only",
+      "title": "Country Risk Ratings"
+    }
+  }
+}

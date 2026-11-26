@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1569,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"States that the Agreement and all Purchase Orders issued under it form the entire agreement on its subject matter, superseding prior agreements, understandings and representations. Amendments are effective only if signed by authorised representatives of both parties. Includes the signature block for Rimalcrest Distribution LLC (Supplier) and Dubai Fashion Mart (Buyer).\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 351,
+      "output_tokens": 130
+    }
+  },
+  "format": 1,
+  "key": "6717e144a17b942e805893fdf2321ef5840742d57bd233b33eda5144ebde1010",
+  "recorded_at": "2026-11-26T10:37:09.303394+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.4",
+      "subsections": "(none)",
+      "text": "This Agreement, together with all Purchase Orders issued hereunder, constitutes the entire agreement\nbetween the parties regarding its subject matter and supersedes all prior agreements, understandings,\nand representations. No amendment is effective unless signed by authorised representatives of both\nparties.\nIN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date written\nabove.\nFOR THE SUPPLIER\nFOR THE BUYER\nRimalcrest Distribution LLC\nDubai Fashion Mart\n_______________________________\n_______________________________\nName: Laila Rimalcrest, Commercial Director\nName: Fatima Al Suwaidi\nTitle: As above\nTitle: Senior Buyer\nDate: ________________\nDate: ________________",
+      "title": "Entire Agreement"
+    }
+  }
+}

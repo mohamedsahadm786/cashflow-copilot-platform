@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 3369,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Defines key terms used in the MSA: Agreement, Purchase Order, Invoice, Delivery Note, Business Day (excluding Friday, Saturday and UAE public holidays), AED, Force Majeure, and Confidential Information.\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 758,
+      "input_tokens": 382,
+      "output_tokens": 89
+    }
+  },
+  "format": 1,
+  "key": "389a4d1a9fd39ef3067ec954ab4ddce72c0e319e13673d77a687472c6efc740d",
+  "recorded_at": "2026-11-26T10:36:42.454689+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "2",
+      "subsections": "(none)",
+      "text": "\"Agreement\" means This Master Service Agreement including all schedules and purchase orders\nissued hereunder.\n\"Purchase Order (PO)\" means A written order issued by Buyer specifying goods, quantities,\nprices, and delivery requirements.\n\"Invoice\" means A commercial document issued by Supplier upon delivery of goods, stating the\namounts payable.\n\"Delivery Note\" means A document accompanying the shipment confirming goods dispatched\nand quantities therein.\n\"Business Day\" means Any day other than Friday, Saturday, or a UAE public holiday.\n\"AED\" means United Arab Emirates Dirham, the lawful currency of the UAE.\n\"Force Majeure\" means Any event beyond a party's reasonable control including acts of God,\nwar, embargo, or government action.\n\"Confidential Information\" means Any non-public information disclosed by either party in\nconnection with this Agreement.",
+      "title": "Definitions"
+    }
+  }
+}

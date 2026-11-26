@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 2709,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets delivery terms for all shipments under the Agreement as FOB Dubai Port (Incoterms 2020), unless a specific Purchase Order agrees otherwise. Title to goods and risk of loss pass to Buyer at the Incoterms delivery point.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 181,
+      "output_tokens": 97
+    }
+  },
+  "format": 1,
+  "key": "c02ef18ca72099ab9e24bc9e661ee493d9daa7a91ae09b9c5af275fd678e4062",
+  "recorded_at": "2026-11-26T10:37:29.113133+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7.1",
+      "subsections": "(none)",
+      "text": "Delivery terms for all shipments under this Agreement are FOB Dubai Port (Incoterms 2020), unless\notherwise agreed in a specific Purchase Order. Title to goods and risk of loss pass to Buyer at the\nIncoterms delivery point.",
+      "title": "Delivery Terms"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1382,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers the late payment penalty: if any amount stays unpaid after the Due Date, Supplier may charge 0.75% per month (or part thereof) on the overdue amount, running from the Due Date until full payment is received.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 191,
+      "output_tokens": 80
+    }
+  },
+  "format": 1,
+  "key": "1e59d51829d495dcfc1f528f6ea109abb381d5abeac3db58d0a477f46a93ed46",
+  "recorded_at": "2026-11-26T10:37:27.698219+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "6.3",
+      "subsections": "(none)",
+      "text": "If any amount remains unpaid after the Due Date, Supplier reserves the right to charge a late payment\npenalty of 0.75% per month (or part thereof) on the overdue amount, calculated from the Due Date until\nfull payment is received. This is a commercially agreed rate, not a punitive measure.",
+      "title": "Late Payment Penalty"
+    }
+  }
+}

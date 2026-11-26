@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1571,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page of the Master Service Agreement between Rimalcrest Distribution LLC (Supplier) and Emirates Retail Holdings (Buyer), effective 1 January 2024. Key terms: Net 60 days from invoice date payment; 1.0% per month late penalty; 7 business days damage claim window from delivery; DIFC Courts jurisdiction; AED 12,000,000 liability cap.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 402,
+      "output_tokens": 146
+    }
+  },
+  "format": 1,
+  "key": "87c9b7b2d36b6764f785f10161fa1f33966e76a0a3f6be483da0251d6ff97a3e",
+  "recorded_at": "2026-11-26T10:37:11.045776+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "MASTER SERVICE AGREEMENT\nbetween\nRimalcrest Distribution LLC\n(\"Supplier\")\nand\nEmirates Retail Holdings\n(\"Buyer\")\nAgreement Reference:\nMSA-EMIRATESRETAIL-2024\nEffective Date:\n1 January 2024\nPayment Terms:\nNet 60 days from invoice date\nLate Payment Penalty:\n1.0% per month on overdue amounts\nDamage Claim Window:\n7 business days from delivery\nGoverning Jurisdiction:\nDIFC Courts\nLiability Cap:\nAED 12,000,000\nClassification:\nCONFIDENTIAL\nTHIS MASTER SERVICE AGREEMENT is legally binding on both parties as of the Effective Date. This\ndocument is confidential. Unauthorised reproduction or disclosure is prohibited. Questions regarding this\nAgreement should be directed to the authorised representative of each party.",
+      "title": "Cover page"
+    }
+  }
+}

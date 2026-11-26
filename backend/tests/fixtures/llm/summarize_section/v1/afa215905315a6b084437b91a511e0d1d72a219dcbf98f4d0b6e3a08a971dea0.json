@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1515,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers delivery and acceptance of goods through four subsections: 7.1 Delivery Terms, 7.2 Title and Risk of Loss, 7.3 Damaged Goods Claims, and 7.4 Quantity Discrepancies.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 153,
+      "output_tokens": 91
+    }
+  },
+  "format": 1,
+  "key": "afa215905315a6b084437b91a511e0d1d72a219dcbf98f4d0b6e3a08a971dea0",
+  "recorded_at": "2026-11-26T10:36:49.444938+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7",
+      "subsections": "7.1 Delivery Terms\n7.2 Title and Risk of Loss\n7.3 Damaged Goods Claims\n7.4 Quantity Discrepancies",
+      "text": "(no text of its own)",
+      "title": "Delivery and Acceptance"
+    }
+  }
+}

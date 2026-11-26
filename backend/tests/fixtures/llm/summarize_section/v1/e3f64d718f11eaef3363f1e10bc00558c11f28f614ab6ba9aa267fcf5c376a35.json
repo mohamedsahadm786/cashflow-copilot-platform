@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1350,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page of the MSA between Rimalcrest Distribution LLC (Supplier) and Al Rahma Foodstuff LLC (Buyer), reference MSA-ALRAHMA-2024, effective 1 April 2023. Key terms: Net 30 days from invoice date; 1.25% per month late penalty; 3 business days from delivery for damage claims; Dubai Courts; liability cap AED 1,500,000.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 402,
+      "output_tokens": 153
+    }
+  },
+  "format": 1,
+  "key": "e3f64d718f11eaef3363f1e10bc00558c11f28f614ab6ba9aa267fcf5c376a35",
+  "recorded_at": "2026-11-26T10:37:02.348885+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "MASTER SERVICE AGREEMENT\nbetween\nRimalcrest Distribution LLC\n(\"Supplier\")\nand\nAl Rahma Foodstuff LLC\n(\"Buyer\")\nAgreement Reference:\nMSA-ALRAHMA-2024\nEffective Date:\n1 April 2023\nPayment Terms:\nNet 30 days from invoice date\nLate Payment Penalty:\n1.25% per month on overdue amounts\nDamage Claim Window:\n3 business days from delivery\nGoverning Jurisdiction:\nDubai Courts\nLiability Cap:\nAED 1,500,000\nClassification:\nCONFIDENTIAL\nTHIS MASTER SERVICE AGREEMENT is legally binding on both parties as of the Effective Date. This\ndocument is confidential. Unauthorised reproduction or disclosure is prohibited. Questions regarding this\nAgreement should be directed to the authorised representative of each party.",
+      "title": "Cover page"
+    }
+  }
+}

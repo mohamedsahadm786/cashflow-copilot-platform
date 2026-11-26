@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1979,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"States the purpose of Rimalcrest Distribution LLC's Credit Policy: extending trade credit to pre-approved customers while balancing commercial opportunity against financial risk. Lists objectives: a consistent credit decision framework, protection against undue credit risk, UAE legal compliance, and timely cash collection by the AR team.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 265,
+      "output_tokens": 119
+    }
+  },
+  "format": 1,
+  "key": "2948a95324ff102db95574c0bb53fde961fd343a94f1a8ff85805218112e75b9",
+  "recorded_at": "2026-11-26T10:39:11.885623+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "1",
+      "subsections": "(none)",
+      "text": "Rimalcrest Distribution LLC extends trade credit to pre-approved customers as a means of facilitating\ncommercial transactions and maintaining competitive position in the UAE distribution market. This\nCredit Policy governs the granting and management of such credit to ensure that commercial\nopportunity is balanced against financial risk.\nThe objectives of this policy are: to define a clear and consistent framework for credit decisions; to\nprotect the Company against undue credit risk; to comply with applicable UAE commercial laws and\nregulations; and to support timely cash collection by the AR team.",
+      "title": "Purpose"
+    }
+  }
+}

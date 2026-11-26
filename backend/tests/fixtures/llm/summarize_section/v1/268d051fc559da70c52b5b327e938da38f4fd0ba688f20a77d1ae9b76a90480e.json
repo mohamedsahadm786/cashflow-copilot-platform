@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1779,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers when a credit note is issued to resolve a dispute: where the investigation confirms the customer's claim (damaged goods reported within the notification window, incorrect invoice price, incorrect quantity, or late delivery breaching MSA terms), or as partial goodwill credit where liability is not established, subject to the authority matrix.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 242,
+      "output_tokens": 115
+    }
+  },
+  "format": 1,
+  "key": "268d051fc559da70c52b5b327e938da38f4fd0ba688f20a77d1ae9b76a90480e",
+  "recorded_at": "2026-11-26T10:39:24.022421+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "6.1",
+      "subsections": "(none)",
+      "text": "A credit note is the primary resolution instrument for valid disputes. It is issued when:\n The Company's investigation confirms the customer's claim (damaged goods received within the\nnotification window, incorrect invoice price, incorrect quantity delivered, or delayed delivery\nconstituting a breach of MSA delivery terms).\n The Company elects, as a matter of commercial goodwill, to partially credit the customer even\nwhere liability is not established (subject to authority matrix).",
+      "title": "When a Credit Note is Appropriate"
+    }
+  }
+}

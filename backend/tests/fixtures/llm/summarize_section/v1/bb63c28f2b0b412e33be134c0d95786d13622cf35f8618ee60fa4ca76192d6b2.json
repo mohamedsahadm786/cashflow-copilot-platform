@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1578,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers the credit application process for the distributor's policy, with subsections on new customer credit applications (2.1), credit assessment criteria (2.2), and credit application timelines (2.3).\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 131,
+      "output_tokens": 69
+    }
+  },
+  "format": 1,
+  "key": "bb63c28f2b0b412e33be134c0d95786d13622cf35f8618ee60fa4ca76192d6b2",
+  "recorded_at": "2026-11-26T10:39:11.486609+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "2",
+      "subsections": "2.1 New Customer Credit Application\n2.2 Credit Assessment Criteria\n2.3 Credit Application Timelines",
+      "text": "(no text of its own)",
+      "title": "Credit Application Process"
+    }
+  }
+}

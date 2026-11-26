@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1668,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"If mediation fails or is not agreed, disputes are finally resolved by the Dubai Courts, to whose jurisdiction the parties irrevocably submit. The Agreement is governed by the laws of the United Arab Emirates.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 174,
+      "output_tokens": 84
+    }
+  },
+  "format": 1,
+  "key": "945f93cac33ed06a5745ffd5ed322a6052a41a59f09ddcba994e3a72eda033a9",
+  "recorded_at": "2026-11-26T10:36:54.722637+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "11.3",
+      "subsections": "(none)",
+      "text": "If mediation fails or is not agreed, disputes shall be finally resolved by the Dubai Courts, whose\njurisdiction the parties hereby irrevocably submit to. This Agreement is governed by the laws of the\nUnited Arab Emirates.",
+      "title": "Jurisdiction"
+    }
+  }
+}

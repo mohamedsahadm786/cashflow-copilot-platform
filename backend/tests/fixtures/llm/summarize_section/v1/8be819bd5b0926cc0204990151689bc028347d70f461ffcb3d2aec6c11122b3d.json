@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1711,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page for the internal Credit Policy AFD-FIN-CRD-001, version 2.4, effective 1 January 2024, owned by the Finance Controller. It sets the framework for trade credit to B2B customers: credit limits, approval authority matrix, country and industry risk ratings, review cadence and documentation. Compliance is mandatory for staff; the document is confidential and internal.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 418,
+      "output_tokens": 137
+    }
+  },
+  "format": 1,
+  "key": "8be819bd5b0926cc0204990151689bc028347d70f461ffcb3d2aec6c11122b3d",
+  "recorded_at": "2026-11-26T10:39:11.614393+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "RIMALCREST DISTRIBUTION LLC\nCredit Policy\nTrade Credit Management — Risk and Approval Framework\nPolicy Reference:\nAFD-FIN-CRD-001\nVersion:\n2.4\nEffective Date:\n1 January 2024\nDocument Owner:\nFinance Controller, Rimalcrest Distribution LLC\nClassification:\nINTERNAL — CONFIDENTIAL\nThis policy establishes the framework for granting, managing, and reviewing trade credit extended by\nRimalcrest Distribution LLC to its B2B customers. It defines credit limits, the approval authority matrix,\ncountry and industry risk ratings, credit review cadence, and documentation requirements. Compliance\nis mandatory for all staff involved in customer account creation, credit limit setting, and order fulfilment.\nThis document is the property of Rimalcrest Distribution LLC. It is confidential and intended solely for internal\nuse. Unauthorised reproduction or distribution is strictly prohibited.",
+      "title": "Cover page"
+    }
+  }
+}

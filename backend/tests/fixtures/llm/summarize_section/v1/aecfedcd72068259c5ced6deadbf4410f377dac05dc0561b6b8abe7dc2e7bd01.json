@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1668,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page for the Master Service Agreement between Rimalcrest Distribution LLC (Supplier) and Nova Logistics FZE (Buyer), reference MSA-NOVALOGISTICS-2024, effective 1 August 2023. Key terms: Net 30 days from invoice date; 1.5% per month late penalty; 5 business days from delivery for damage claims; Dubai Courts; liability cap AED 750,000.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 398,
+      "output_tokens": 154
+    }
+  },
+  "format": 1,
+  "key": "aecfedcd72068259c5ced6deadbf4410f377dac05dc0561b6b8abe7dc2e7bd01",
+  "recorded_at": "2026-11-26T10:37:31.020845+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "MASTER SERVICE AGREEMENT\nbetween\nRimalcrest Distribution LLC\n(\"Supplier\")\nand\nNova Logistics FZE\n(\"Buyer\")\nAgreement Reference:\nMSA-NOVALOGISTICS-2024\nEffective Date:\n1 August 2023\nPayment Terms:\nNet 30 days from invoice date\nLate Payment Penalty:\n1.5% per month on overdue amounts\nDamage Claim Window:\n5 business days from delivery\nGoverning Jurisdiction:\nDubai Courts\nLiability Cap:\nAED 750,000\nClassification:\nCONFIDENTIAL\nTHIS MASTER SERVICE AGREEMENT is legally binding on both parties as of the Effective Date. This\ndocument is confidential. Unauthorised reproduction or disclosure is prohibited. Questions regarding this\nAgreement should be directed to the authorised representative of each party.",
+      "title": "Cover page"
+    }
+  }
+}

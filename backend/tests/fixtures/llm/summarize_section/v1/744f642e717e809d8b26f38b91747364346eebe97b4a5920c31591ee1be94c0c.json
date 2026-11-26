@@ -1,0 +1,36 @@
+{
+  "answer": {
+    "latency_ms": 1960,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Lists conditions triggering immediate escalation regardless of aging bucket, including invoices over AED 50,000 more than 15 days overdue, unresolved disputes plus a missed payment, credit hold more than once in 12 months, balance above credit limit, unmatched payments after 5 business days, parent overdue over AED 500,000, and any NSF or returned payment. Actions: Controller notice, order hold, solicitor referral.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 637,
+      "output_tokens": 150
+    }
+  },
+  "format": 1,
+  "key": "744f642e717e809d8b26f38b91747364346eebe97b4a5920c31591ee1be94c0c",
+  "recorded_at": "2026-11-26T10:37:41.715989+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "repair_of": {
+      "answer": "{\"summary\": \"Lists conditions that trigger immediate escalation regardless of aging bucket, including invoices over AED 50,000 more than 15 days overdue, unresolved disputes plus a missed payment, credit hold more than once in 12 months, balance above credit limit, unmatched payments after 5 business days, parent group overdue over AED 500,000, and any NSF or returned payment. Actions: Finance Controller notice, order hold lifted only with Controller approval, and referral of critical cases to debt recovery solicitors.\"}",
+      "errors": "- summary: Value error, 76 words: at most 60",
+      "instruction": 1
+    },
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "6",
+      "subsections": "(none)",
+      "text": "In addition to the time-based dunning schedule, the following conditions trigger immediate escalation\nregardless of aging bucket:\n Invoice amount exceeds AED 50,000 and is more than 15 days overdue.\n Customer has an open unresolved dispute on any invoice and has also missed a payment.\n Customer has been on credit hold more than once in the preceding 12 months.\n Customer's total outstanding balance exceeds their approved credit limit.\n Payment received but cannot be matched to any open invoice within 5 business days.\n Customer is a subsidiary of a group, and the parent company's aggregate overdue balance\nexceeds AED 500,000.\n Any NSF (non-sufficient funds) or returned payment notification is received.\nEscalation actions include: immediate notification to the Finance Controller; temporary hold on new\norders (requires Controller approval to lift); and, for critical cases, referral to the Company's appointed\ndebt recovery solicitors.",
+      "title": "Escalation Triggers"
+    }
+  }
+}

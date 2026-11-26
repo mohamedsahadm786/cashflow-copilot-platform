@@ -34,7 +34,12 @@ from cashflow.db.models.search import vector_literal
 from cashflow.llm.gateway import LlmGateway
 from cashflow.llm.types import CallContext
 from cashflow.mail.extract import EXTRACT_CLASSES
-from cashflow.search.documents import content_sha256, dispute_document, email_document
+from cashflow.search.documents import (
+    content_sha256,
+    dispute_document,
+    email_document,
+    node_document,
+)
 from cashflow.tenancy.context import tenant_transaction
 
 # Texts per gateway call: one `llm_usage` row each; the model batches 16 at a time inside.
@@ -201,6 +206,20 @@ async def email_sources(
     rows = (await session.execute(statement, params)).all()
     return [
         Source(EmbeddingSource.EMAIL, r.id, email_document(r.subject, r.body_text)) for r in rows
+    ]
+
+
+async def node_sources(session: AsyncSession) -> list[Source]:
+    """Every contract and policy section of the tenant as a chunk (`node_document`): the
+    PageIndex eval embeds these for its side-by-side with hybrid search (3.5)."""
+    rows = (
+        await session.execute(
+            text("SELECT id, section_no, title, text FROM document_nodes ORDER BY id")
+        )
+    ).all()
+    return [
+        Source(EmbeddingSource.DOCUMENT_NODE, r.id, node_document(r.section_no, r.title, r.text))
+        for r in rows
     ]
 
 

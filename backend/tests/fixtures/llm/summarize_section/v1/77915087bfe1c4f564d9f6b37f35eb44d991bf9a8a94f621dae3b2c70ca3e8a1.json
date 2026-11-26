@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1268,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets delivery terms for all shipments under the Agreement as CIF Jebel Ali Port under Incoterms 2020, unless a specific Purchase Order agrees otherwise. Title to goods and risk of loss pass to Buyer at the Incoterms delivery point.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 184,
+      "output_tokens": 100
+    }
+  },
+  "format": 1,
+  "key": "77915087bfe1c4f564d9f6b37f35eb44d991bf9a8a94f621dae3b2c70ca3e8a1",
+  "recorded_at": "2026-11-26T10:36:49.220773+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7.1",
+      "subsections": "(none)",
+      "text": "Delivery terms for all shipments under this Agreement are CIF Jebel Ali Port (Incoterms 2020), unless\notherwise agreed in a specific Purchase Order. Title to goods and risk of loss pass to Buyer at the\nIncoterms delivery point.",
+      "title": "Delivery Terms"
+    }
+  }
+}

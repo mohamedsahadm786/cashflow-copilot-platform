@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1789,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets delivery terms for all shipments under the Agreement as DDP Abu Dhabi Central Receiving under Incoterms 2020, unless a specific Purchase Order agrees otherwise. Title to goods and risk of loss pass to Buyer at that Incoterms delivery point.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 189,
+      "output_tokens": 105
+    }
+  },
+  "format": 1,
+  "key": "2975d43ed7b92ba7314bb7f39c4cedae12d46220752285890e02f4343fd6f264",
+  "recorded_at": "2026-11-26T10:37:19.335603+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7.1",
+      "subsections": "(none)",
+      "text": "Delivery terms for all shipments under this Agreement are DDP Abu Dhabi Central Receiving\n(Incoterms 2020), unless otherwise agreed in a specific Purchase Order. Title to goods and risk of loss\npass to Buyer at the Incoterms delivery point.",
+      "title": "Delivery Terms"
+    }
+  }
+}

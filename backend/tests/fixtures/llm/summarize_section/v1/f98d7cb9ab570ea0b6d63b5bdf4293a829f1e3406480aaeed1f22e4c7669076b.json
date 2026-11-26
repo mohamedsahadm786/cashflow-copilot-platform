@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 3598,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Identifies the parties and date of the Master Service Agreement, effective 1 January 2024: Rimalcrest Distribution LLC (Supplier, UAE Trade Licence DED-CN-1234567, Dubai Festival City) and TechMart Electronics LLC (Buyer, Al Quoz Industrial Area 3, Dubai), with recitals on distribution and procurement of goods.\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 758,
+      "input_tokens": 463,
+      "output_tokens": 141
+    }
+  },
+  "format": 1,
+  "key": "f98d7cb9ab570ea0b6d63b5bdf4293a829f1e3406480aaeed1f22e4c7669076b",
+  "recorded_at": "2026-11-26T10:36:42.653236+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "1",
+      "subsections": "(none)",
+      "text": "This Master Service Agreement (\"Agreement\") is entered into as of 1 January 2024, by and between:\nSupplier: Rimalcrest Distribution LLC, a limited liability company incorporated under the laws of the\nUnited Arab Emirates, Trade Licence No. DED-CN-1234567, having its principal place of business at\nTower 1, Level 22, Rimalcrest HQ, Dubai Festival City, Dubai, UAE (\"Supplier\").\nBuyer: TechMart Electronics LLC, a company duly incorporated in the United Arab Emirates, having its\nprincipal place of business at Unit 14, Al Quoz Industrial Area 3, Sheikh Zayed Road, Dubai, UAE\n(\"Buyer\").\nWHEREAS, Supplier is engaged in the distribution of goods and wishes to supply Buyer on the terms\nset forth herein; and WHEREAS, Buyer wishes to procure such goods from Supplier on those terms;\nNOW, THEREFORE, in consideration of the mutual covenants herein and for good and valuable\nconsideration, the parties agree as follows.",
+      "title": "Parties and Recitals"
+    }
+  }
+}

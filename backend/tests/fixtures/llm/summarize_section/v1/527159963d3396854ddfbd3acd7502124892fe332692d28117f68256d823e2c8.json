@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1311,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Introduces the initial triage stage, covering detection methods for incoming issues (3.1) and the acknowledgement service-level agreement that sets how quickly issues must be acknowledged (3.2).\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 123,
+      "output_tokens": 74
+    }
+  },
+  "format": 1,
+  "key": "527159963d3396854ddfbd3acd7502124892fe332692d28117f68256d823e2c8",
+  "recorded_at": "2026-11-26T10:39:20.304665+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "3",
+      "subsections": "3.1 Detection Methods\n3.2 Acknowledgement SLA",
+      "text": "(no text of its own)",
+      "title": "Initial Triage and Acknowledgement SLA"
+    }
+  }
+}

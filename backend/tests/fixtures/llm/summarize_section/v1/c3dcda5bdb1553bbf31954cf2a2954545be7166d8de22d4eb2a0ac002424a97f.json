@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1523,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Credit Assessment Criteria: the Finance Controller or a delegated Credit Analyst assesses applications on liquidity ratios, payment behaviour, trade references, time in business (2 years preferred), sector and country risk, facility size against revenue, and ownership and related-party exposure. The Finance Controller may require more documents or a meeting above AED 500,000.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 291,
+      "output_tokens": 128
+    }
+  },
+  "format": 1,
+  "key": "c3dcda5bdb1553bbf31954cf2a2954545be7166d8de22d4eb2a0ac002424a97f",
+  "recorded_at": "2026-11-26T10:39:13.012322+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "2.2",
+      "subsections": "(none)",
+      "text": "The Finance Controller or a delegated Credit Analyst assesses each application using the following\ncriteria:\n Liquidity ratios and payment behaviour evidenced by financial statements and trade references.\n Length of time in business (minimum 2 years of trading history preferred).\n Sector and country risk classification (see Sections 4 and 5).\n Size of requested credit facility relative to the customer's reported revenue.\n Ownership structure and any known related-party exposures.\nThe Finance Controller may request additional documentation or an in-person meeting with the\ncustomer's financial officers before approving credit for limits above AED 500,000.",
+      "title": "Credit Assessment Criteria"
+    }
+  }
+}

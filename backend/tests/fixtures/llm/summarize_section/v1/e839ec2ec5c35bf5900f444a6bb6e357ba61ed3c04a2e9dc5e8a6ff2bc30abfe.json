@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1588,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Requires the parties to first try to resolve any dispute, controversy or claim arising from the Agreement through good faith negotiation between senior representatives of both parties. Either party may start this process by written notice.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 177,
+      "output_tokens": 72
+    }
+  },
+  "format": 1,
+  "key": "e839ec2ec5c35bf5900f444a6bb6e357ba61ed3c04a2e9dc5e8a6ff2bc30abfe",
+  "recorded_at": "2026-11-26T10:36:53.377697+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "11.1",
+      "subsections": "(none)",
+      "text": "In the event of any dispute, controversy, or claim arising out of or in connection with this Agreement, the\nparties shall first attempt to resolve the matter by good faith negotiation between senior representatives\nof both parties. Either party may initiate this process by written notice.",
+      "title": "Good Faith Negotiation"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1293,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers the investigation update email sent to the customer when a dispute investigation timeline exceeds 3 business days. The email gives investigation progress status, requests any additional information needed from the customer, and provides a revised expected resolution date where applicable.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 142,
+      "output_tokens": 86
+    }
+  },
+  "format": 1,
+  "key": "c600568a81bfd8cd13b6e047b03d099551170f1403f577e5bbac2daee9f68485",
+  "recorded_at": "2026-11-26T10:39:25.317832+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "7.2",
+      "subsections": "(none)",
+      "text": " Status update on investigation progress.\n Any additional information required from the customer.\n Revised expected resolution date if applicable.",
+      "title": "Investigation Update Email (if timeline exceeds 3 business days)"
+    }
+  }
+}

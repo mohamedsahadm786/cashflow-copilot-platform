@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1577,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers the templates for customer-facing dispute communications, which must be professional, factually accurate and approved by the AR Analyst before sending; Cashflow Copilot drafts them for review. Subsections: 7.1 Dispute Acknowledgement Email (required), 7.2 Investigation Update Email (if timeline exceeds 3 business days), 7.3 Resolution Email (required on conclusion).\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 225,
+      "output_tokens": 143
+    }
+  },
+  "format": 1,
+  "key": "2f466bd55c10a55bb7083e66737aa07b44f2aa50740fc48e4db89c1d052fa08e",
+  "recorded_at": "2026-11-26T10:39:24.936143+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "7",
+      "subsections": "7.1 Dispute Acknowledgement Email (required)\n7.2 Investigation Update Email (if timeline exceeds 3 business days)\n7.3 Resolution Email (required on conclusion)",
+      "text": "All customer-facing dispute communications must be professional, factually accurate, and approved by\nthe AR Analyst before sending. The Cashflow Copilot platform drafts communications for analyst\nreview. This section defines the required elements per communication type.",
+      "title": "Communication Templates Reference"
+    }
+  }
+}

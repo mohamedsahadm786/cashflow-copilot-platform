@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1450,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Lists the four events that trigger an automatic credit hold on a customer account: any invoice 61 or more days overdue without an agreed payment plan; total overdue balance above 110% of the approved credit limit; three or more invoices overdue at once regardless of aging; and a second returned payment within 12 months.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 187,
+      "output_tokens": 106
+    }
+  },
+  "format": 1,
+  "key": "4c3872e994a6a0fe1b08283cdc3c8c451cad486fb82eb188e16009981d999185",
+  "recorded_at": "2026-11-26T10:37:40.463897+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "7.1",
+      "subsections": "(none)",
+      "text": " Any invoice 61 or more days overdue without an agreed payment plan.\n Total overdue balance exceeds 110% of the customer's approved credit limit.\n Three or more invoices overdue simultaneously, regardless of aging.\n A second returned payment within a 12-month period.",
+      "title": "Automatic Credit Hold Triggers"
+    }
+  }
+}

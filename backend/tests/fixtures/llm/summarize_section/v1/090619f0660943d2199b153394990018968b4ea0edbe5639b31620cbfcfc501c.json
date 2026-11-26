@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1319,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Section 6 covers the credit note issuance procedure and has no text of its own. Its subsections are 6.1 When a Credit Note is Appropriate, 6.2 Credit Note Issuance Steps, and 6.3 Credit Note Limits.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 141,
+      "output_tokens": 92
+    }
+  },
+  "format": 1,
+  "key": "090619f0660943d2199b153394990018968b4ea0edbe5639b31620cbfcfc501c",
+  "recorded_at": "2026-11-26T10:39:22.963603+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "6",
+      "subsections": "6.1 When a Credit Note is Appropriate\n6.2 Credit Note Issuance Steps\n6.3 Credit Note Limits",
+      "text": "(no text of its own)",
+      "title": "Credit Note Issuance Procedure"
+    }
+  }
+}

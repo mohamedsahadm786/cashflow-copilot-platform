@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 3485,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Introduces the credit review cadence for customer accounts, covering scheduled reviews, trigger-based reviews, and the outcomes of review.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 132,
+      "output_tokens": 55
+    }
+  },
+  "format": 1,
+  "key": "88e638547b0a6b3b6fdebc7e2a033e6024181da5aeb85d927661f252e7b1417d",
+  "recorded_at": "2026-11-26T10:39:16.499129+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "6",
+      "subsections": "6.1 Scheduled Reviews\n6.2 Trigger-Based Reviews\n6.3 Outcomes of Review",
+      "text": "(no text of its own)",
+      "title": "Credit Review Cadence"
+    }
+  }
+}

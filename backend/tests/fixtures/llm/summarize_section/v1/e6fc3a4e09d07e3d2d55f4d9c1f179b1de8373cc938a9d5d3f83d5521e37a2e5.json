@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 2355,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Prices follow each individual Purchase Order. Supplier may adjust prices on 30 days' written notice for material input cost increases. Prices exclude VAT, applied at the applicable UAE rate (currently 5%) and shown separately on each invoice.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 190,
+      "output_tokens": 91
+    }
+  },
+  "format": 1,
+  "key": "e6fc3a4e09d07e3d2d55f4d9c1f179b1de8373cc938a9d5d3f83d5521e37a2e5",
+  "recorded_at": "2026-11-26T10:36:46.739061+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "5.1",
+      "subsections": "(none)",
+      "text": "Prices are as agreed in individual Purchase Orders. Supplier reserves the right to adjust prices with 30\ndays' written notice for material input cost increases. Prices are exclusive of VAT, which shall be applied\nat the applicable UAE VAT rate (currently 5%) and shown separately on each invoice.",
+      "title": "Prices"
+    }
+  }
+}

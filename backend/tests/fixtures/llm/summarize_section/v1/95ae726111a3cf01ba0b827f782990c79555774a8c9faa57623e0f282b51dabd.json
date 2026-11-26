@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1473,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Buyer must notify Supplier in writing of damaged-goods claims within 10 Business Days of the delivery date on the signed Delivery Note, with photos, packaging and the Note. Supplier responds within 5 Business Days of a complete claim, issuing a credit note for invoiced value if upheld; no liability after the Incoterms delivery point.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 343,
+      "output_tokens": 123
+    }
+  },
+  "format": 1,
+  "key": "95ae726111a3cf01ba0b827f782990c79555774a8c9faa57623e0f282b51dabd",
+  "recorded_at": "2026-11-26T10:37:19.323859+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7.3",
+      "subsections": "(none)",
+      "text": "Buyer must inspect all goods upon delivery and notify Supplier of any claim for damaged goods within\n10 Business Days of the delivery date as recorded on the signed Delivery Note. Claims submitted after\nthis period will not be accepted.\n Damage claims must be submitted in writing to ar@rimalcrest-distribution.example.com.\n Buyer must provide photographic evidence of damaged goods, packaging, and the signed\nDelivery Note.\n Supplier will investigate and respond within 5 Business Days of receiving a complete claim.\n If the claim is upheld, Supplier will issue a credit note for the invoiced value of the damaged\nunits.\n Supplier accepts no liability for damage caused after the Incoterms delivery point.",
+      "title": "Damaged Goods Claims"
+    }
+  }
+}

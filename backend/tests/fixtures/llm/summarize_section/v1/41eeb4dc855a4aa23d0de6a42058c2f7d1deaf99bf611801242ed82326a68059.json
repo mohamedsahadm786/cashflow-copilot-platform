@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1497,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Steps taken after a credit note is approved: the AR Analyst creates it in Odoo referencing the original invoice, emails it to the customer's primary AP contact, applies it to the disputed invoice balance, and carries any surplus as credit on account. The dispute record is marked 'Resolved — Credit Note Issued' and Cashflow Copilot notifies Salesforce CRM.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 318,
+      "output_tokens": 135
+    }
+  },
+  "format": 1,
+  "key": "41eeb4dc855a4aa23d0de6a42058c2f7d1deaf99bf611801242ed82326a68059",
+  "recorded_at": "2026-11-26T10:39:23.743215+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "6.2",
+      "subsections": "(none)",
+      "text": "Upon approval by the relevant authority:\n The AR Analyst creates the credit note in the ERP (Odoo), referencing the original invoice\nnumber.\n The credit note is emailed to the customer's primary AP contact from the AR mailbox.\n The credit note is applied to reduce the outstanding balance on the disputed invoice.\n If the credit note exceeds the invoice balance, the surplus becomes a credit on account\napplicable to future invoices.\n The dispute record in the AR system is updated to 'Resolved — Credit Note Issued' with the\ncredit note reference.\n The Cashflow Copilot platform automatically notifies the Salesforce CRM record of the\nresolution.",
+      "title": "Credit Note Issuance Steps"
+    }
+  }
+}

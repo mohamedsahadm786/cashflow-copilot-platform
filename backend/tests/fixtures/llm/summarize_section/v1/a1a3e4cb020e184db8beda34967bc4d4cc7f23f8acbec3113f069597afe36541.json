@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1919,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Process for placing a customer on credit hold: the AR Analyst recommends it via the AR dashboard, and the Finance Controller approves or denies within one business day. On approval, the customer is emailed, Odoo blocks new orders, and the Sales account manager is notified.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 237,
+      "output_tokens": 96
+    }
+  },
+  "format": 1,
+  "key": "a1a3e4cb020e184db8beda34967bc4d4cc7f23f8acbec3113f069597afe36541",
+  "recorded_at": "2026-11-26T10:37:41.380003+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "7.2",
+      "subsections": "(none)",
+      "text": "The AR Analyst recommends a credit hold to the Finance Controller via the AR dashboard. The Finance\nController approves or denies within one business day. Upon approval: the customer is notified by email\n(formal tone) of the credit hold and its reason; the ERP system (Odoo) is updated to block new order\ncreation for the customer; the Sales account manager is notified. Credit hold status is visible in the AR\ndashboard under Customer Detail.",
+      "title": "Process for Placing a Credit Hold"
+    }
+  }
+}

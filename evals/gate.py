@@ -41,11 +41,13 @@ sys.path.insert(0, str(EVALS / "cash"))
 sys.path.insert(0, str(EVALS / "email_classify"))
 sys.path.insert(0, str(EVALS / "email_extract"))
 sys.path.insert(0, str(EVALS / "retrieval"))
+sys.path.insert(0, str(EVALS / "pageindex"))
 import calibrate  # noqa: E402  (the scripts next door import each other the same way)
 import run as cash_rules  # noqa: E402
 import run_ai  # noqa: E402
 import run_classify  # noqa: E402
 import run_extract  # noqa: E402
+import run_pageindex  # noqa: E402
 import run_retrieval  # noqa: E402
 
 
@@ -91,6 +93,18 @@ async def _retrieval() -> SuiteRun:
     return SuiteRun(details, sources, calls)
 
 
+async def _pageindex() -> SuiteRun:
+    """3.5. Needs Postgres (the dev database, migrated): it indexes the PDFs and runs the
+    shipped lookup. `calls` are the lookups' only (the gate's cost per case = per lookup);
+    the indexing's summary calls are reported in `details.indexing`."""
+    calls: list[UsageRecord] = []
+    r = await run_pageindex.evaluate(LlmMode.REPLAY, calls)
+    details = {k: v for k, v in r.items() if k != "cost_usd_this_run"}
+    # The Arabic queries are translations written for 3.5, not corpus items: kept apart.
+    sources = {"corpus": r["scope"]["pageindex_items"], "synthetic": r["scope"]["arabic"]}
+    return SuiteRun(details, sources, calls)
+
+
 SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "cash": _cash,
     "cash_ai": _cash_ai,
@@ -98,6 +112,7 @@ SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "email_classify": _email_classify,
     "email_extract": _email_extract,
     "retrieval": _retrieval,
+    "pageindex": _pageindex,
 }
 
 

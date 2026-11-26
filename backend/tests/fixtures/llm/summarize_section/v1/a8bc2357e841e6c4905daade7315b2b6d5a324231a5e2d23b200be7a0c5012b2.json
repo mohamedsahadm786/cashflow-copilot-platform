@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1457,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets delivery terms for all shipments under the Agreement as DDP Dubai Warehouse under Incoterms 2020, unless a specific Purchase Order agrees otherwise. Title to goods and risk of loss pass to the Buyer at the Incoterms delivery point.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 184,
+      "output_tokens": 101
+    }
+  },
+  "format": 1,
+  "key": "a8bc2357e841e6c4905daade7315b2b6d5a324231a5e2d23b200be7a0c5012b2",
+  "recorded_at": "2026-11-26T10:36:59.560093+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7.1",
+      "subsections": "(none)",
+      "text": "Delivery terms for all shipments under this Agreement are DDP Dubai Warehouse (Incoterms 2020),\nunless otherwise agreed in a specific Purchase Order. Title to goods and risk of loss pass to Buyer at\nthe Incoterms delivery point.",
+      "title": "Delivery Terms"
+    }
+  }
+}

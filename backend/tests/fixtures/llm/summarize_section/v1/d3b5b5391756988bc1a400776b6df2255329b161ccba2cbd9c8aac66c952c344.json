@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1361,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Section 5.3 sets the currency: all amounts under the Agreement are denominated and payable in UAE Dirhams (AED), unless both parties expressly agree otherwise in writing for a specific transaction.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 144,
+      "output_tokens": 77
+    }
+  },
+  "format": 1,
+  "key": "d3b5b5391756988bc1a400776b6df2255329b161ccba2cbd9c8aac66c952c344",
+  "recorded_at": "2026-11-26T10:36:46.488544+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "5.3",
+      "subsections": "(none)",
+      "text": "All amounts under this Agreement are denominated and payable in UAE Dirhams (AED) unless both\nparties expressly agree otherwise in writing for a specific transaction.",
+      "title": "Currency"
+    }
+  }
+}

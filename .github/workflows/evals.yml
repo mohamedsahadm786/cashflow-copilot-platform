@@ -15,6 +15,7 @@ on:
       - "backend/src/cashflow/collections/**"
       - "backend/src/cashflow/retrieval/**"
       - "backend/src/cashflow/search/**"
+      - "backend/src/cashflow/documents/**"
       - "backend/src/cashflow/db/**"
       - "backend/tests/fixtures/llm/**"
       - "backend/pyproject.toml"

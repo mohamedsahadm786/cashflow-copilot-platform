@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1314,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Neither party may assign its rights or obligations under the agreement without the other party's prior written consent. The exception is that Supplier may assign to an affiliate without consent, provided the affiliate assumes all obligations.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 157,
+      "output_tokens": 76
+    }
+  },
+  "format": 1,
+  "key": "e84a00be704b1bb8412e5eaaf849959e7fb0a45640f678f39179bacd3ce0afd5",
+  "recorded_at": "2026-11-26T10:36:55.642141+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.2",
+      "subsections": "(none)",
+      "text": "Neither party may assign its rights or obligations under this Agreement without the prior written consent\nof the other party, except that Supplier may assign to an affiliate without consent, provided the affiliate\nassumes all obligations.",
+      "title": "Assignment"
+    }
+  }
+}

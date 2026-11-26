@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1899,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets approval levels for accepting reduced payments in full settlement of balances. AR Analyst may accept up to AED 25,000 with at least 80% recovered (Finance Controller notified); Finance Controller up to AED 50,000 with at least 70% recovered; CFO any settlement above AED 50,000 or below 70% recovery, all requiring a signed written agreement.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 331,
+      "output_tokens": 132
+    }
+  },
+  "format": 1,
+  "key": "8ad6a0b355d889fdaadd9762de9e3f53c4f59ee20395e3c9d18f7723d9f9cbf2",
+  "recorded_at": "2026-11-26T10:39:09.517520+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "9",
+      "subsections": "(none)",
+      "text": "The Company may, in its commercial discretion, agree to accept a reduced payment in full settlement of\nan outstanding balance ('settlement'). The following authority levels apply:\n AR Analyst: may accept settlements up to AED 25,000 with at least 80% of the outstanding\namount recovered, subject to Finance Controller notification.\n Finance Controller: may accept settlements up to AED 50,000 with at least 70% of the\noutstanding amount recovered.\n CFO: may accept any settlement above AED 50,000 or below 70% recovery. All such\nsettlements require a written settlement agreement.\nNo settlement may be agreed under commercial pressure alone. Settlements must be commercially\njustified, documented, and signed by both parties.",
+      "title": "Settlement Authority Matrix"
+    }
+  }
+}

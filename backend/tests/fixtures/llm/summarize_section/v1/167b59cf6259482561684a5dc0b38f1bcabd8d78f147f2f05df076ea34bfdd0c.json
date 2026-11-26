@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 2938,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page for the Rimalcrest Distribution LLC Collections Policy AFD-FIN-COL-001, version 3.2, effective 1 January 2024, owned by the Finance Controller. It states the policy covers the dunning schedule, escalation triggers, credit hold criteria, write-off thresholds and settlement approval authority matrix, and that exceptions need written approval from the Finance Controller or above.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 430,
+      "output_tokens": 145
+    }
+  },
+  "format": 1,
+  "key": "167b59cf6259482561684a5dc0b38f1bcabd8d78f147f2f05df076ea34bfdd0c",
+  "recorded_at": "2026-11-26T10:37:35.760735+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "RIMALCREST DISTRIBUTION LLC\nCollections Policy\nAccounts Receivable — Invoice-to-Cash Workflow\nPolicy Reference:\nAFD-FIN-COL-001\nVersion:\n3.2\nEffective Date:\n1 January 2024\nDocument Owner:\nFinance Controller, Rimalcrest Distribution LLC\nClassification:\nINTERNAL — CONFIDENTIAL\nThis policy governs the collections process for all outstanding trade receivables of Rimalcrest\nDistribution LLC. It defines the dunning schedule, escalation triggers, credit hold criteria, write-off\nthresholds, and the authority matrix for settlement approvals. All AR Analysts, Finance Controllers, and\nthe CFO are required to adhere to this policy. Exceptions require written approval from the Finance\nController or above.\nThis document is the property of Rimalcrest Distribution LLC. It is confidential and intended solely for internal\nuse. Unauthorised reproduction or distribution is strictly prohibited.",
+      "title": "Cover page"
+    }
+  }
+}

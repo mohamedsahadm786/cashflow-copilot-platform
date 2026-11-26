@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1667,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Second collections reminder issued when an invoice is 15 days overdue: a firmer email that references prior communications, restates invoice details, and cites the late payment penalty clause in the customer's MSA. It invites the customer to raise any genuine dispute or processing issue, in a firm, specific, solution-oriented tone.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 201,
+      "output_tokens": 111
+    }
+  },
+  "format": 1,
+  "key": "1ba75066188cc0ea0f84f3277a2f0e10c45c9950ec3b8b8aa64ee61f84386ae4",
+  "recorded_at": "2026-11-26T10:37:37.430414+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "4.3",
+      "subsections": "(none)",
+      "text": "A firmer communication is issued at 15 days overdue. The email references any prior communications,\nrestates the invoice details, and explicitly references the late payment penalty clause per the customer's\nMSA. The customer is invited to contact the Company if there is a genuine dispute or processing issue.\nTone: Firm, specific, solution-oriented.",
+      "title": "Second Reminder (15 days overdue)"
+    }
+  }
+}

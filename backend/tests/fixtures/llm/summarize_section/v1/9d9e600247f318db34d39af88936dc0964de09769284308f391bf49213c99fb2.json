@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1500,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Entire Agreement clause: the MSA plus all Purchase Orders issued under it is the parties' entire agreement on its subject matter, superseding prior agreements, understandings and representations. Amendments are effective only if signed by authorised representatives of both parties. Includes the signature block for Rimalcrest Distribution LLC and Oasis Building Materials.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 341,
+      "output_tokens": 126
+    }
+  },
+  "format": 1,
+  "key": "9d9e600247f318db34d39af88936dc0964de09769284308f391bf49213c99fb2",
+  "recorded_at": "2026-11-26T10:37:29.202347+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.4",
+      "subsections": "(none)",
+      "text": "This Agreement, together with all Purchase Orders issued hereunder, constitutes the entire agreement\nbetween the parties regarding its subject matter and supersedes all prior agreements, understandings,\nand representations. No amendment is effective unless signed by authorised representatives of both\nparties.\nIN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date written\nabove.\nFOR THE SUPPLIER\nFOR THE BUYER\nRimalcrest Distribution LLC\nOasis Building Materials\n_______________________________\n_______________________________\nName: Karim Haddad, Managing Director\nName: Bilal Qureshi\nTitle: As above\nTitle: Procurement Director\nDate: ________________\nDate: ________________",
+      "title": "Entire Agreement"
+    }
+  }
+}

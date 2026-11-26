@@ -24,6 +24,7 @@ dependencies = [
     "psycopg[binary]>=3.3.8",
     "pydantic-settings>=2.16.2",
     "pyjwt[crypto]>=2.15.1",
+    "pypdf==6.21.4",  # 3.5 PDF parser: 29 days old when pinned; 6.x, as the corpus tools
     "redis>=8.1.0",
     "sqlalchemy[asyncio]>=2.1.8",
     "temporalio[opentelemetry]==1.35.0",  # 22 days old when pinned (1.36.x < 14 days: skipped)
@@ -122,6 +123,7 @@ select = [
 "**/cashflow/auth/sso_admin.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/connectors/mail/gmail_connect.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/search/backfill.py" = ["T201"]   # a command-line tool: printing is its output
+"**/cashflow/documents/index_documents.py" = ["T201"]   # a command-line tool: printing is its output
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]

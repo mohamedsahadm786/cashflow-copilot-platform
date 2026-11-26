@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1369,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Cover page of the MSA between Rimalcrest Distribution LLC (Supplier) and Gulf Stars Trading Co. (Buyer), reference MSA-GULFSTARS-2024, effective 15 March 2023. Key terms: payment Net 45 days from invoice date; late penalty 1.0% per month on overdue amounts; damage claims within 5 business days of delivery; Dubai Courts; liability cap AED 800,000.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 398,
+      "output_tokens": 158
+    }
+  },
+  "format": 1,
+  "key": "7663c14605f2798184fbe1abc7eb85e9435238fb8e1bab9fbb78cb644cdd3907",
+  "recorded_at": "2026-11-26T10:36:58.101083+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "cover",
+      "subsections": "(none)",
+      "text": "MASTER SERVICE AGREEMENT\nbetween\nRimalcrest Distribution LLC\n(\"Supplier\")\nand\nGulf Stars Trading Co.\n(\"Buyer\")\nAgreement Reference:\nMSA-GULFSTARS-2024\nEffective Date:\n15 March 2023\nPayment Terms:\nNet 45 days from invoice date\nLate Payment Penalty:\n1.0% per month on overdue amounts\nDamage Claim Window:\n5 business days from delivery\nGoverning Jurisdiction:\nDubai Courts\nLiability Cap:\nAED 800,000\nClassification:\nCONFIDENTIAL\nTHIS MASTER SERVICE AGREEMENT is legally binding on both parties as of the Effective Date. This\ndocument is confidential. Unauthorised reproduction or disclosure is prohibited. Questions regarding this\nAgreement should be directed to the authorised representative of each party.",
+      "title": "Cover page"
+    }
+  }
+}

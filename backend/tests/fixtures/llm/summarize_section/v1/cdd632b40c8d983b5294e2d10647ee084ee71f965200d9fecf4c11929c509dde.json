@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1699,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Lists when a dispute must go to the Company's legal team or external solicitors: invoice disputes over AED 50,000 with no engagement for more than 15 business days, formal legal demands, fraud or bad-faith allegations, legal threats, or criminal activity. The Finance Controller approves escalations; no credit notes issue without written CFO approval.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 554,
+      "output_tokens": 122
+    }
+  },
+  "format": 1,
+  "key": "cdd632b40c8d983b5294e2d10647ee084ee71f965200d9fecf4c11929c509dde",
+  "recorded_at": "2026-11-26T10:39:26.638046+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "8",
+      "subsections": "(none)",
+      "text": "Escalation to the Company's legal team or external solicitors is appropriate in the following\ncircumstances:\n Customer disputes an invoice in excess of AED 50,000 and refuses to engage with the\ninvestigation process for more than 15 business days after acknowledgement.\n Customer has submitted a formal legal demand in relation to the disputed invoice.\n The dispute involves allegations of fraud, misrepresentation, or contractual bad faith on either\nside.\n The customer's dispute is accompanied by a threat of or actual legal proceedings.\n The investigation reveals potential criminal activity (theft, fraud) involving the goods.\nThe Finance Controller must approve all escalations to legal. Once escalated, the AR Analyst continues\nto manage the administrative record of the dispute but all customer communications must be reviewed\nby the Company's legal representative before dispatch. The AR system dispute status is updated to\n'Escalated — Legal'. No credit notes may be issued while a dispute is in legal escalation without written\nCFO approval.\nDOCUMENT CONTROL: This SOP is owned by the Finance Controller. Queries:\nfinance@rimalcrest-distribution.example.com. Next review: 1 July 2024. Read alongside AFD-FIN-COL-001\n(Collections) and AFD-FIN-CRD-001 (Credit Policy). Dispute reference format: D-YYYY-NNNN.",
+      "title": "Escalation to Legal"
+    }
+  }
+}

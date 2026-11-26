@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1472,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Section 9 has no text of its own; its subsections cover the liability cap (9.1 Liability Cap) and excluded damages (9.2 Excluded Damages) under the master service agreement.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 117,
+      "output_tokens": 71
+    }
+  },
+  "format": 1,
+  "key": "0ea1d6ce08413357931aff1b39f772b636c3ddad8cb64cd796019d4d5732ab27",
+  "recorded_at": "2026-11-26T10:36:51.586089+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "9",
+      "subsections": "9.1 Liability Cap\n9.2 Excluded Damages",
+      "text": "(no text of its own)",
+      "title": "Limitation of Liability"
+    }
+  }
+}

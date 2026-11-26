@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1387,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Supplier warrants goods conform to Purchase Order specifications, are free of material defects at delivery, comply with UAE product safety regulations, and are genuine, non-counterfeit products of the stated manufacturer. All other warranties, including fitness for purpose, are excluded; Buyer's sole remedy is replacement or a credit note at Supplier's election.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 358,
+      "output_tokens": 126
+    }
+  },
+  "format": 1,
+  "key": "7e56db08d337a83de6066242ec687407e67afd8e15a5e20fc65a6446f298863d",
+  "recorded_at": "2026-11-26T10:36:50.834619+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "8",
+      "subsections": "(none)",
+      "text": "Supplier warrants that all goods supplied under this Agreement: (a) conform to the specifications agreed\nin the applicable Purchase Order; (b) are free from material defects in materials and workmanship at the\ntime of delivery; (c) comply with applicable UAE product safety regulations; and (d) are the genuine\nproducts of the stated manufacturer, free of counterfeit components.\nEXCEPT AS EXPRESSLY SET OUT HEREIN, SUPPLIER MAKES NO OTHER WARRANTY,\nEXPRESS OR IMPLIED, INCLUDING ANY WARRANTY OF FITNESS FOR A PARTICULAR\nPURPOSE. Buyer's sole remedy for warranty claims is replacement of defective goods or a credit note,\nat Supplier's election.",
+      "title": "Warranties"
+    }
+  }
+}

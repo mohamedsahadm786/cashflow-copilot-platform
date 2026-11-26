@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1658,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets delivery terms for all shipments under the Agreement as FCA Jebel Ali Free Zone (Incoterms 2020), unless a specific Purchase Order agrees otherwise. Title to goods and risk of loss pass to Buyer at the Incoterms delivery point.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 187,
+      "output_tokens": 103
+    }
+  },
+  "format": 1,
+  "key": "8b459afd5a534127156f320c6aad14ec5743dfa90d0728773bff35922f3b0161",
+  "recorded_at": "2026-11-26T10:37:32.238047+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7.1",
+      "subsections": "(none)",
+      "text": "Delivery terms for all shipments under this Agreement are FCA Jebel Ali Free Zone (Incoterms 2020),\nunless otherwise agreed in a specific Purchase Order. Title to goods and risk of loss pass to Buyer at\nthe Incoterms delivery point.",
+      "title": "Delivery Terms"
+    }
+  }
+}

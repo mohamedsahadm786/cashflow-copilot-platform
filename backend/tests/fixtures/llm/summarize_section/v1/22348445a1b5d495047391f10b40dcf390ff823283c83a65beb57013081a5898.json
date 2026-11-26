@@ -1,0 +1,36 @@
+{
+  "answer": {
+    "latency_ms": 1975,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets the company's structured dunning schedule for overdue invoices; communications must be professional and factually accurate, and the AR Analyst initiates them on schedule unless a supervisor authorises a hold. Subsections cover the pre-due reminder (7 days before due date), first reminder (1–3 days overdue), second (15 days overdue), final notice (30 days overdue) and pre-legal notice (60 days overdue).\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 466,
+      "output_tokens": 147
+    }
+  },
+  "format": 1,
+  "key": "22348445a1b5d495047391f10b40dcf390ff823283c83a65beb57013081a5898",
+  "recorded_at": "2026-11-26T10:37:37.876561+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "repair_of": {
+      "answer": "{\"summary\": \"Sets the company's structured dunning schedule for overdue invoices, with communications that must be professional and factually accurate and sent by the AR Analyst on schedule unless a supervisor authorises a hold. Subsections cover the pre-due reminder (7 days before due date), first reminder (1–3 days overdue), second (15 days overdue), final notice (30 days overdue) and pre-legal notice (60 days overdue).\"}",
+      "errors": "- summary: Value error, 62 words: at most 60",
+      "instruction": 1
+    },
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "4",
+      "subsections": "4.1 Pre-Due Reminder (7 days before due date)\n4.2 First Reminder (1–3 days overdue)\n4.3 Second Reminder (15 days overdue)\n4.4 Final Notice (30 days overdue)\n4.5 Pre-Legal Notice (60 days overdue)",
+      "text": "The Company follows a structured dunning schedule. All communications must be professional,\nfactually accurate, and respectful of the customer relationship. The AR Analyst is responsible for\ninitiating each communication on schedule unless a supervisor has authorised a hold.",
+      "title": "Dunning Schedule"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1433,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Defines a credit hold as blocking a customer from placing or receiving new orders, a last-resort tool before legal action. Subsections cover automatic credit hold triggers, the process for placing a credit hold, and lifting a credit hold.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 189,
+      "output_tokens": 85
+    }
+  },
+  "format": 1,
+  "key": "3c0478a867418d5fd186e4cde54d6a19b261a5c5011fe96ec87c9835d1c57edb",
+  "recorded_at": "2026-11-26T10:37:39.456934+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "7",
+      "subsections": "7.1 Automatic Credit Hold Triggers\n7.2 Process for Placing a Credit Hold\n7.3 Lifting a Credit Hold",
+      "text": "A credit hold prevents the customer from placing or receiving new orders. It is a commercial tool of last\nresort before legal action and must be used judiciously.",
+      "title": "Credit Hold Triggers and Procedures"
+    }
+  }
+}

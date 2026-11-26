@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1735,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets when a credit hold on a customer account may be lifted: after full payment of all overdue amounts, or under a written payment plan countersigned by the Finance Controller. Partial payment does not automatically lift the hold; the Finance Controller must approve and the ERP is updated within one business day.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 186,
+      "output_tokens": 102
+    }
+  },
+  "format": 1,
+  "key": "16614470569161d1724f506e526f23144a31cfdef268f887bef19202114207ac",
+  "recorded_at": "2026-11-26T10:37:41.615024+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "7.3",
+      "subsections": "(none)",
+      "text": "A credit hold is lifted only upon: full payment of all overdue amounts; or an agreed, written payment plan\ncountersigned by the Finance Controller. Partial payment does not automatically lift a credit hold. The\nFinance Controller must approve the lift, and the ERP is updated within one business day.",
+      "title": "Lifting a Credit Hold"
+    }
+  }
+}

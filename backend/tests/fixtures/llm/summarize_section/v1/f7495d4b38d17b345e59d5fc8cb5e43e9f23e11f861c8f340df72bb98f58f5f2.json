@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1607,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets the Company's collections policy for recovering receivables from trade-credit B2B customers across the UAE and GCC, applying to all receivables and customer segments and superseding earlier guidelines. Staff must acknowledge it annually; deviations need written approval from the Finance Controller or CFO.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 412,
+      "output_tokens": 105
+    }
+  },
+  "format": 1,
+  "key": "f7495d4b38d17b345e59d5fc8cb5e43e9f23e11f861c8f340df72bb98f58f5f2",
+  "recorded_at": "2026-11-26T10:37:34.430794+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "1",
+      "subsections": "(none)",
+      "text": "Rimalcrest Distribution LLC (\"the Company\") extends trade credit to approved B2B customers across\nthe UAE and GCC. This Collections Policy (\"Policy\") establishes a standardised, consistent, and legally\ncompliant process for recovering outstanding receivables while preserving customer relationships\nwherever commercially prudent.\nThis Policy applies to all accounts receivable arising from the sale of goods and services by the\nCompany. It covers customer segments including wholesale distributors, retail chains, hospitality\ngroups, industrial buyers, medical distributors, logistics companies, and affiliated holding companies. It\nsupersedes all previous collections guidelines.\n All staff involved in the collections process must read and acknowledge this Policy annually.\n Line managers are responsible for ensuring compliance within their teams.\n Deviations from this Policy must be approved in writing by the Finance Controller or CFO.\n This Policy is subject to annual review and updates as required by changes in applicable UAE\nlaw.",
+      "title": "Purpose and Scope"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1653,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Entire Agreement: this MSA together with all Purchase Orders is the parties' entire agreement on its subject matter, superseding all prior agreements, understandings and representations. Amendments are effective only if signed by authorised representatives of both parties. Includes signature blocks for Rimalcrest Distribution LLC (Karim Haddad) and Al Rahma Foodstuff LLC (Mohammed Al Hashimi).\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 351,
+      "output_tokens": 151
+    }
+  },
+  "format": 1,
+  "key": "37021559e43db32c91cd8c6a928127b8b931e2b97c5c26a484ad5d6c1c3577b4",
+  "recorded_at": "2026-11-26T10:37:05.874879+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "12.4",
+      "subsections": "(none)",
+      "text": "This Agreement, together with all Purchase Orders issued hereunder, constitutes the entire agreement\nbetween the parties regarding its subject matter and supersedes all prior agreements, understandings,\nand representations. No amendment is effective unless signed by authorised representatives of both\nparties.\nIN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date written\nabove.\nFOR THE SUPPLIER\nFOR THE BUYER\nRimalcrest Distribution LLC\nAl Rahma Foodstuff LLC\n_______________________________\n_______________________________\nName: Karim Haddad, Managing Director\nName: Mohammed Al Hashimi\nTitle: As above\nTitle: Procurement Lead\nDate: ________________\nDate: ________________",
+      "title": "Entire Agreement"
+    }
+  }
+}

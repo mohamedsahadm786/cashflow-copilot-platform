@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1317,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Required email sent when a dispute is concluded. It must include a summary of the investigation finding, the resolution decision (credit note with reference, invoice correction, or rejection with reasons), the updated outstanding balance, payment instructions for any remaining balance, and a contact for further queries.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 181,
+      "output_tokens": 99
+    }
+  },
+  "format": 1,
+  "key": "14b853209af4c3e6ef31748638595095a04e7eb7ca3b7601ab549eefe77c45fc",
+  "recorded_at": "2026-11-26T10:39:25.628601+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "7.3",
+      "subsections": "(none)",
+      "text": " Summary of investigation finding.\n Resolution decision: credit note (with reference), invoice correction, rejection with reasons.\n Updated outstanding balance after resolution.\n Instructions for remaining balance payment if applicable.\n Contact for any further queries.",
+      "title": "Resolution Email (required on conclusion)"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1360,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets timelines for credit application assessment: standard applications are assessed within 5 business days of receiving all required documents, and applications for limits above AED 1,000,000 may take up to 10 business days. Incomplete applications are not processed until all documents arrive, and sales staff must set customer expectations accordingly.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 181,
+      "output_tokens": 108
+    }
+  },
+  "format": 1,
+  "key": "dfbdff4d8f95a9030dbf61610594222e5b92724ae5ed2c5d197adeb3dd91d1c7",
+  "recorded_at": "2026-11-26T10:39:12.976535+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "company policy",
+      "section_no": "2.3",
+      "subsections": "(none)",
+      "text": "Standard credit applications are assessed within 5 business days of receipt of all required documents.\nApplications for limits above AED 1,000,000 may require up to 10 business days. Incomplete\napplications will not be processed until all required documents are received. Sales staff must set\ncustomer expectations accordingly.",
+      "title": "Credit Application Timelines"
+    }
+  }
+}

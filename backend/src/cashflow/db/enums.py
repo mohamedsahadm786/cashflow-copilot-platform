@@ -243,6 +243,16 @@ class EmbeddingSource(StrEnum):
 
     EMAIL = "email"
     DISPUTE = "dispute"
+    # 3.5: a contract or policy section's text, as a chunk. Only the PageIndex eval's
+    # side-by-side uses it (`evals/pageindex`): clauses are found by the tree, not by search.
+    DOCUMENT_NODE = "document_node"
+
+
+class DocumentKind(StrEnum):
+    """What a stored contract or policy PDF is (section 5.6, phase 3.5)."""
+
+    MSA = "msa"  # a customer's master service agreement: `customer_id` is set
+    POLICY = "policy"  # one of the tenant's own policies: no customer
 
 
 class DisputeClaimType(StrEnum):

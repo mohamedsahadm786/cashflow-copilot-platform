@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1634,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Sets delivery terms for all shipments under the Agreement as FCA Sharjah Warehouse (Incoterms 2020), unless a specific Purchase Order agrees otherwise. Title to goods and risk of loss pass to Buyer at the Incoterms delivery point.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 185,
+      "output_tokens": 101
+    }
+  },
+  "format": 1,
+  "key": "9250dc5957202b3dbcfa9093c6d5c45f37ca7230046abc6d4b1db31b6a8901f5",
+  "recorded_at": "2026-11-26T10:37:15.331653+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "7.1",
+      "subsections": "(none)",
+      "text": "Delivery terms for all shipments under this Agreement are FCA Sharjah Warehouse (Incoterms 2020),\nunless otherwise agreed in a specific Purchase Order. Title to goods and risk of loss pass to Buyer at\nthe Incoterms delivery point.",
+      "title": "Delivery Terms"
+    }
+  }
+}

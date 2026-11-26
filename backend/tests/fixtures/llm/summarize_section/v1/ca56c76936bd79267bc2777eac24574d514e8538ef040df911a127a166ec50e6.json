@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1377,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Covers the agreement's term and termination, with subsections on the initial term, renewal, termination for cause, and effect of termination.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 135,
+      "output_tokens": 49
+    }
+  },
+  "format": 1,
+  "key": "ca56c76936bd79267bc2777eac24574d514e8538ef040df911a127a166ec50e6",
+  "recorded_at": "2026-11-26T10:36:43.838347+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "4",
+      "subsections": "4.1 Initial Term\n4.2 Renewal\n4.3 Termination for Cause\n4.4 Effect of Termination",
+      "text": "(no text of its own)",
+      "title": "Term and Termination"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+ "about": "Arabic versions of the 12 pageindex items of corpus/eval_data/rag_eval_set.json (phase 3.5). The corpus set has no Arabic query, so the Arabic target could not be measured without them. Each item is a plain translation of the English question, written once before any model was run (26 Nov 2026) and never edited to raise a score; its expected section is the English item's (read from the corpus file, not copied here). Company names stay in Latin script, as they are written in the ERP and in the AR team's Arabic emails. Counted as synthetic, not corpus.",
+ "items": [
+  {"id": "rag-p-001-ar", "translates": "rag-p-001", "query": "ما هي مهلة الإخطار بمطالبات البضائع التالفة لدى TechMart؟"},
+  {"id": "rag-p-002-ar", "translates": "rag-p-002", "query": "ما هي مهلة الإخطار بمطالبات البضائع التالفة لدى Al Noor Medical؟"},
+  {"id": "rag-p-003-ar", "translates": "rag-p-003", "query": "ما غرامة التأخر في السداد المطبقة على Oasis Building Materials؟"},
+  {"id": "rag-p-004-ar", "translates": "rag-p-004", "query": "ما الجهة القضائية المختصة بالنزاعات مع Emirates Retail Holdings؟"},
+  {"id": "rag-p-005-ar", "translates": "rag-p-005", "query": "ما هو الحد الأقصى للمسؤولية بالنسبة إلى Abu Dhabi Hospitality Group؟"},
+  {"id": "rag-p-006-ar", "translates": "rag-p-006", "query": "ما هي محفزات التصعيد في سياسة التحصيل؟"},
+  {"id": "rag-p-007-ar", "translates": "rag-p-007", "query": "ما مستوى الصلاحية المطلوب لشطب مبلغ يزيد على 25,000 درهم إماراتي؟"},
+  {"id": "rag-p-008-ar", "translates": "rag-p-008", "query": "ما هي شروط الدفع الخاصة بـ Nova Logistics FZE؟"},
+  {"id": "rag-p-009-ar", "translates": "rag-p-009", "query": "ما الذي يجب أن تتضمنه رسالة الإقرار باستلام النزاع وفقاً لإجراءات التشغيل القياسية لمعالجة النزاعات؟"},
+  {"id": "rag-p-010-ar", "translates": "rag-p-010", "query": "ما هو الحد الائتماني لـ Dubai Fashion Mart؟"},
+  {"id": "rag-p-011-ar", "translates": "rag-p-011", "query": "ما هو جدول المطالبة بالسداد في سياسة التحصيل؟"},
+  {"id": "rag-p-012-ar", "translates": "rag-p-012", "query": "ما هي المدة الزمنية للتحقيق في نزاع يتعلق ببضائع تالفة؟"}
+ ]
+}

@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1268,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Defines the supply scope as general merchandise, household goods and sundry items, with specific products, quantities and schedules set in written Purchase Orders. Buyer gives at least 5 Business Days lead time; Supplier confirms or rejects within 2 Business Days; confirmed orders are binding and changes need both parties' written agreement.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 370,
+      "output_tokens": 117
+    }
+  },
+  "format": 1,
+  "key": "6b32e852d9c29ed9fc238ca452656fa33c86d8d62dd2004e7882ede57b9cae9b",
+  "recorded_at": "2026-11-26T10:36:58.001852+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "3",
+      "subsections": "(none)",
+      "text": "Subject to the terms of this Agreement, Supplier agrees to supply Buyer with goods within the following\nscope: Supply of general merchandise, household goods, and sundry items. Specific products,\nquantities, and delivery schedules shall be agreed in individual Purchase Orders issued by Buyer and\naccepted by Supplier in writing. Supplier reserves the right to decline any Purchase Order that cannot\nbe fulfilled within the requested timeframe or that falls outside the agreed product categories.\n Buyer shall issue Purchase Orders with a minimum of 5 Business Days lead time.\n Supplier shall confirm or reject each Purchase Order within 2 Business Days of receipt.\n Confirmed Purchase Orders are binding on both parties.\n Changes to a confirmed Purchase Order require written agreement from both parties.",
+      "title": "Scope of Services"
+    }
+  }
+}

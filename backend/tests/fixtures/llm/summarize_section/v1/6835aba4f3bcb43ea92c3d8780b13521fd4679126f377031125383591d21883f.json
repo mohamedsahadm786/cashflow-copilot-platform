@@ -1,0 +1,31 @@
+{
+  "answer": {
+    "latency_ms": 1329,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"summary\": \"Identifies the parties to the Master Service Agreement dated 1 July 2023: Rimalcrest Distribution LLC (Supplier, UAE, Trade Licence DED-CN-1234567, Dubai Festival City) and Sharjah Industrial Supplies (Buyer, Hamriyah Free Zone, Sharjah), and records the supply recitals.\"}",
+    "usage": {
+      "cache_read_tokens": 758,
+      "cache_write_tokens": 0,
+      "input_tokens": 451,
+      "output_tokens": 132
+    }
+  },
+  "format": 1,
+  "key": "6835aba4f3bcb43ea92c3d8780b13521fd4679126f377031125383591d21883f",
+  "recorded_at": "2026-11-26T10:37:13.719088+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "summarize_section",
+    "prompt_version": 1,
+    "schema": "SectionSummary",
+    "schema_version": 1,
+    "variables": {
+      "kind": "customer contract (MSA)",
+      "section_no": "1",
+      "subsections": "(none)",
+      "text": "This Master Service Agreement (\"Agreement\") is entered into as of 1 July 2023, by and between:\nSupplier: Rimalcrest Distribution LLC, a limited liability company incorporated under the laws of the\nUnited Arab Emirates, Trade Licence No. DED-CN-1234567, having its principal place of business at\nTower 1, Level 22, Rimalcrest HQ, Dubai Festival City, Dubai, UAE (\"Supplier\").\nBuyer: Sharjah Industrial Supplies, a company duly incorporated in the United Arab Emirates, having its\nprincipal place of business at Plot 24, Hamriyah Free Zone, Sharjah, UAE (\"Buyer\").\nWHEREAS, Supplier is engaged in the distribution of goods and wishes to supply Buyer on the terms\nset forth herein; and WHEREAS, Buyer wishes to procure such goods from Supplier on those terms;\nNOW, THEREFORE, in consideration of the mutual covenants herein and for good and valuable\nconsideration, the parties agree as follows.",
+      "title": "Parties and Recitals"
+    }
+  }
+}

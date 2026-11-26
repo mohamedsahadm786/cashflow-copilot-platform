@@ -48,6 +48,7 @@
 | temporalio `[opentelemetry]` extra (`TracingInterceptor`) | 1.35.0 | 2.5 |
 | Jaeger all-in-one (laptop only, Compose `obs`, ADR-024) | 2.23.0 | 2.5 |
 | Langfuse Cloud, EU region (SaaS, global-tier LLM spans only, ADR-024) | — | 2.5 |
+| pypdf (backend: the contract/policy parser; 6.x as the corpus tools use; 7.x is a new major) | 6.21.4 (28 Oct 2026) | 3.5 |
 | sentence-transformers (uv group `embed` only: worker-agents + the record tool; not CI) | 6.3.0 (11 Nov 2026) | 3.4 |
 | torch, **CPU build from `https://download.pytorch.org/whl/cpu` only** (`[[tool.uv.index]] pytorch-cpu`, `explicit`; `[tool.uv.sources] torch`); `uv.lock` has no nvidia/cuda/triton package | 2.15.0+cpu (28 Oct 2026) | 3.4 |
 | transformers (5.23+ skipped: < 14 days old) / tokenizers / huggingface-hub / safetensors | 5.22.2 / 0.23.3 / 2.4.0 / 0.8.0 | 3.4 |
@@ -93,7 +94,7 @@
 | Azure OpenAI UAE North (Regional), Core42 Compass, OCI GenAI Abu Dhabi | `uae_managed` tier | 007 | M8 |
 | vLLM production-stack | `uae_selfhosted` tier, on GPU only | 014 | M8 |
 | LangGraph | Agent graphs inside Temporal activities | 008 | M3 |
-| PageIndex | Contract and policy navigation | 009 | M3 |
+| PageIndex (the idea, built in 3.5: our numbering parser + Haiku summaries + outline navigation checked in code; not the VectifyAI package) | Contract and policy navigation | 009 | M3 |
 | Multilingual embeddings: **BAAI/bge-m3** on CPU, chosen by measurement in 3.4 over Qwen3-Embedding-0.6B (gte-multilingual-base could not run under the 14-day rule) | Arabic and English retrieval | 009, 025 | M3 |
 | MCP Python SDK | Product MCP server with OAuth | — | M4 |
 | promptfoo, Ragas, pytest eval harness | Red-teaming, retrieval metrics, gated evals | 010 | M2+ |
