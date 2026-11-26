@@ -82,6 +82,7 @@ from cashflow.mail import extract as extractor
 from cashflow.mail.limits import GMAIL_FETCH_RULE, MAX_RAW_EMAIL_BYTES, gmail_fetch_key
 from cashflow.mail.parse import parse_email
 from cashflow.ratelimit import Decision, Rule
+from cashflow.search import index as search_index
 from cashflow.security.envelope import Kms
 from cashflow.storage.objects import ObjectStore, tenant_prefix
 from cashflow.sync.connections import MAIL_KINDS, open_mailbox_connector, record_subscription
@@ -92,6 +93,7 @@ from cashflow.workflows.types import (
     EmailRef,
     EmailReview,
     EmailToClassify,
+    EmbeddedEmail,
     ExtractedEmail,
     FetchedEmail,
     MailCursor,
@@ -659,8 +661,8 @@ class MailActivities:
 
 
 class MailAiActivities:
-    """The mailbox's `llm` activities (the `worker-agents` process): the classifier (3.2)
-    and the extractor (3.3)."""
+    """The mailbox's `llm` activities (the `worker-agents` process): the classifier (3.2),
+    the extractor (3.3) and the search vector (3.4)."""
 
     def __init__(self, sessionmaker: async_sessionmaker[AsyncSession], gateway: LlmGateway) -> None:
         self._sessions, self._gateway = sessionmaker, gateway
@@ -888,8 +890,33 @@ class MailAiActivities:
         outcome = "extracted" if checked.is_valid else "needs_review"
         return ExtractedEmail(ref.email_id, outcome, checked.is_valid)
 
+    @activity.defn(name="embed_email")
+    async def embed_email(self, ref: EmailToClassify) -> EmbeddedEmail:
+        """Make one email searchable (3.4, `cashflow.search.index`): its subject + body are
+        embedded once (the local model, through the gateway), the vector stored in
+        `embeddings`. Only the work classes are indexed (spam and other: `skipped`). The
+        same text already embedded by this model, for this email or another one, is never
+        embedded again (`unchanged`, `reused`). Errors are raised: Temporal retries; after
+        the last attempt the workflow leaves the email unsearchable (it is still stored,
+        classified and read: nothing else depends on the vector)."""
+        tenant_id, email_id = uuid.UUID(ref.tenant_id), uuid.UUID(ref.email_id)
+        async with tenant_transaction(self._sessions, tenant_id) as s:
+            sources = await search_index.email_sources(s, [email_id])
+        if not sources:
+            return EmbeddedEmail(ref.email_id, "skipped")
+        summary = await search_index.index_sources(
+            self._sessions,
+            self._gateway,
+            tenant_id,
+            sources,
+            workflow_id=activity.info().workflow_id,
+        )
+        if summary.embedded:
+            return EmbeddedEmail(ref.email_id, "embedded")
+        return EmbeddedEmail(ref.email_id, "reused" if summary.reused else "unchanged")
+
     def all(self) -> list[Callable[..., Any]]:
-        return [self.classify_email, self.extract_email_facts]
+        return [self.classify_email, self.extract_email_facts, self.embed_email]
 
 
 def _unchanged(

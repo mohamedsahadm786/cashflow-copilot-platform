@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from cashflow.config import REPO_ROOT
+from cashflow.db.enums import LlmTask
 from cashflow.evals import gate, golden, markdown, report
 from cashflow.evals.gate import Gate, Rule, Verdict, Waiver
 from cashflow.llm.catalog import load_catalog
@@ -169,6 +170,7 @@ def test_live_cost_prices_recorded_tokens_and_refuses_unknown_models() -> None:
 
     class Call:
         model = spec.model
+        task = LlmTask.REASON
 
         def __init__(self) -> None:
             self.usage = usage
@@ -177,6 +179,9 @@ def test_live_cost_prices_recorded_tokens_and_refuses_unknown_models() -> None:
     Call.model = "gpt-0"
     with pytest.raises(ValueError, match="not in the price table"):
         report.live_cost([Call()], catalog)  # type: ignore[list-item]
+    # 3.4: an embedding runs on the local model: $0, whatever its model id.
+    Call.model, Call.task = catalog.embedding.model, LlmTask.EMBED
+    assert report.live_cost([Call()], catalog) == 0  # type: ignore[list-item]
 
 
 def test_flatten_counts_lists_and_keeps_paths() -> None:

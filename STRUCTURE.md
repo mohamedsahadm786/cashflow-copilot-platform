@@ -48,10 +48,11 @@ CRM_ERP_Application/
 │   │   ├── matching/            ← cash matching: clean.py, rules.py (R1–R6), subset_sum.py, service.py (apply, manual match), ai.py (2.4a), calibration.py + calibrations/ (2.4b maps + the auto-apply gate)
 │   │   ├── evals/               ← the eval harness (2.6): report.py (one result per suite), gate.py (rules, compare, waivers), markdown.py (the report), golden.py (JSONL golden-set format)
 │   │   ├── demo/                ← seed.py: the Rimalcrest demo tenant (`make seed-demo`)
-│   │   ├── disputes/            ← quarantined extractor, dispute agent (LangGraph)
+│   │   ├── disputes/            ← 3.4: history.py (the 25 past disputes from corpus/disputes → `disputes` rows); later the dispute agent (LangGraph)
+│   │   ├── search/              ← 3.4 hybrid search: documents.py (the text that stands for a dispute / an email), index.py (one vector per source per model, `content_sha256` cache, disputes.tsv), hybrid.py (HNSW vector + FTS + RRF k=60; results are structured fields only), backfill.py (`make embed-backfill TENANT=…`)
 │   │   ├── collections/         ← tone policy, drafting, bilingual templates
-│   │   ├── retrieval/           ← PageIndex, hybrid search, embeddings
-│   │   ├── llm/                 ← gateway.py (ONLY entry point), providers/, tiers, metering
+│   │   ├── retrieval/           ← PageIndex (3.5); hybrid search lives in search/ (3.4)
+│   │   ├── llm/                 ← gateway.py (ONLY entry point: complete() and, 3.4, embed()), providers/ (anthropic, openai, local_embed: sentence-transformers on CPU), tiers, metering
 │   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints; mail.py + mail_activities.py (3.1a: MailboxSync, EmailIngest, MailSubscriptionRenew), mail_sync.py (`make mail-sync`)
 │   │   ├── events/              ← outbox writer, envelope schemas, postgres poller, kafka consumers
 │   │   ├── mcp/                 ← MCP server (tools, OAuth)
@@ -65,7 +66,7 @@ CRM_ERP_Application/
 ├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind (1.9): src/api (client + generated schema.ts from openapi.json), src/pages (login, queue, line detail, reassign, invoices), src/test
 │   └── src/ (routes/, components/, api/ generated client, hooks/)
 │
-├── evals/                       ← golden sets + the gate (2.6): gate.py (suite registry + CLI), gates.toml (rules), waivers.toml, README.md, baselines/<suite>.json, cash/ (1.8 run.py + golden.json; 2.4a run_ai.py; 2.4b calibrate.py + synthetic_hard.json), reports/ (latest.md generated; 2.4b report); later disputes/, dunning/, retrieval/, redteam/ (promptfoo)
+├── evals/                       ← golden sets + the gate (2.6): gate.py (suite registry + CLI), gates.toml (rules), waivers.toml, README.md, baselines/<suite>.json, cash/ (1.8 run.py + golden.json; 2.4a run_ai.py; 2.4b calibrate.py + synthetic_hard.json), email_classify/, email_extract/, retrieval/ (3.4: run_retrieval.py the suite against Postgres, compare_models.py + model_comparison.json the embedding-model choice, retrieval_cases.py, queries_ar.json), reports/ (latest.md generated; 2.4b report); later disputes/, dunning/, redteam/ (promptfoo)
 ├── data/                        ← lakehouse: dbt project (dbt-duckdb), Iceberg sink config
 ├── training/                    ← bilingual fine-tune notebook + benchmark (GPU only, never laptop)
 ├── corpus/                      ← demo data (fixed and extended in M0; never regenerate wholesale)

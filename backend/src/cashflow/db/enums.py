@@ -215,6 +215,9 @@ class LlmTask(StrEnum):
     CLASSIFY = "classify"
     REASON = "reason"
     DRAFT = "draft"
+    # 3.4: texts → vectors for search. No model class: one embedding model per deployment
+    # (`models.toml [embedding]`), run locally on CPU, so it never leaves the tenant's tier.
+    EMBED = "embed"
 
 
 class LlmCallStatus(StrEnum):
@@ -233,3 +236,48 @@ class DeliveryStatus(StrEnum):
     PENDING = "pending"
     DONE = "done"
     DEAD = "dead"  # failed 3 times: the Postgres version of a dead-letter queue
+
+
+class EmbeddingSource(StrEnum):
+    """What an `embeddings` row embeds (section 5.6, phase 3.4)."""
+
+    EMAIL = "email"
+    DISPUTE = "dispute"
+
+
+class DisputeClaimType(StrEnum):
+    """What a customer disputes (section 5.5; phase 3.4). The corpus's and the extractor's
+    words (`EmailFacts.claim_type`, 3.3), so a dispute opened from an email keeps its type;
+    BLUEPRINT's planned `short_delivery`/`pricing` are `quantity_mismatch`/`pricing_error`."""
+
+    DAMAGED_GOODS = "damaged_goods"
+    PRICING_ERROR = "pricing_error"
+    QUANTITY_MISMATCH = "quantity_mismatch"
+    DELIVERY_DELAY = "delivery_delay"
+    SERVICE_QUALITY = "service_quality"
+    DUPLICATE_BILLING = "duplicate_billing"
+    OTHER = "other"
+
+
+class DisputeStatus(StrEnum):
+    """Section 6 (`disputes.status`). 3.4 stores past disputes (`resolved`,
+    `closed_no_action`); the triage workflow (3.6) moves new ones through the rest."""
+
+    OPEN = "open"
+    INVESTIGATING = "investigating"
+    RECOMMENDED = "recommended"
+    AWAITING_CONTROLLER = "awaiting_controller"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    RESOLVED = "resolved"
+    CLOSED_NO_ACTION = "closed_no_action"
+    NEEDS_MANUAL_ACTION = "needs_manual_action"
+
+
+class DisputeOutcome(StrEnum):
+    """How a closed dispute ended (the corpus's `resolution_type`)."""
+
+    CREDIT_NOTE = "credit_note"  # the full claimed amount credited
+    PARTIAL_CREDIT = "partial_credit"
+    INVOICE_CORRECTION = "invoice_correction"  # a corrected invoice instead of a credit note
+    NO_ACTION = "no_action"  # the claim was rejected

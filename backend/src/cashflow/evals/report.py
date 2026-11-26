@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from cashflow.db.enums import LlmTask
 from cashflow.llm.catalog import Catalog
 from cashflow.llm.types import Usage
 from cashflow.llm.usage import UsageRecord
@@ -53,7 +54,9 @@ def live_cost(calls: Iterable[UsageRecord], catalog: Catalog) -> Decimal:
     prices = {spec.model: spec for spec in catalog.models.values()}
     total = Decimal(0)
     for call in calls:
-        if call.model is None:
+        # A call refused before a model was chosen costs nothing; so does an embedding (3.4:
+        # the local model, $0 per call, not in the price table).
+        if call.model is None or call.task is LlmTask.EMBED:
             continue
         spec = prices.get(call.model)
         if spec is None:

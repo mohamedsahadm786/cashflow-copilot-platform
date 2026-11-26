@@ -19,6 +19,13 @@ The prompt is rendered before the budget step (a bad prompt is a bug, not spend)
 6-7 make at most two model calls, each reserved and settled on its own. Tracing (OTel GenAI
 spans + Langfuse) joins step 8 in phase 2.5.
 
+`embed()` (3.4) turns texts into vectors with the deployment's one embedding model
+(`models.toml [embedding]`): tenant policy (a suspended tenant stops) → the model's query or
+document prefix → live: the local model · record: the model + one saved vector per text ·
+replay: the saved vectors → one `llm_usage` row (task `embed`, $0). The local model runs in
+this process, so the text stays in the tenant's tier whatever the tier; there is no budget
+or breaker step (nothing is paid, and no remote provider to fail over from).
+
 Nothing here logs prompt text or answers: quarantined calls carry untrusted email text,
 and logs are not the place for it. Only names, counts, cost and status.
 """
@@ -30,11 +37,11 @@ import logging
 import math
 import time
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from functools import partial
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from opentelemetry import trace
 from opentelemetry.trace import SpanKind
@@ -47,13 +54,22 @@ from cashflow.db.enums import LlmCallStatus, LlmMode, LlmTask, ResidencyTier
 from cashflow.llm.breaker import CircuitBreaker
 from cashflow.llm.budget import RedisSpendCounter, SpendCounter
 from cashflow.llm.catalog import Catalog, ModelClass, ModelSpec, TaskSpec, load_catalog
-from cashflow.llm.fixtures import FixtureKey, FixtureStore, Recording, fixture_key
+from cashflow.llm.fixtures import (
+    FixtureKey,
+    FixtureStore,
+    Recording,
+    VectorRecording,
+    VectorStore,
+    embed_key,
+    fixture_key,
+)
 from cashflow.llm.prompts import PromptStore
-from cashflow.llm.providers import Message, Provider, ProviderRequest
+from cashflow.llm.providers import Embedder, Message, Provider, ProviderRequest
 from cashflow.llm.types import (
     AiSchema,
     BudgetExceeded,
     CallContext,
+    EmbedResult,
     GatewayResult,
     PromptRef,
     ProviderError,
@@ -79,6 +95,10 @@ MAX_ERROR_TEXT = 2000
 # averages ~4 characters per token; Arabic and JSON use more tokens, so 2 stays on the safe
 # side. Too high only holds budget for the seconds of the call; too low could overspend.
 CHARS_PER_TOKEN_ESTIMATE = 2
+# 3.4: the version of how a text becomes model input (the prefix, the cut). It names the
+# `llm_usage` row's prompt: `embed_query@v1`, `embed_document@v1`.
+EMBED_INPUT_VERSION = 1
+EmbedKind = Literal["query", "document"]
 
 
 class PolicySource(Protocol):
@@ -163,8 +183,12 @@ class LlmGateway:
         providers: Mapping[str, Provider],
         clock: Callable[[], dt.datetime] = _utc_now,
         monotonic: Callable[[], float] = time.monotonic,
+        embedder: Embedder | None = None,
+        vectors: VectorStore | None = None,
     ) -> None:
         self._mode = mode
+        self._embedder = embedder
+        self._vectors = vectors or VectorStore(fixtures.root)
         self._catalog = catalog
         self._prompts = prompts
         self._fixtures = fixtures
@@ -278,6 +302,102 @@ class LlmGateway:
                 tier=policy.tier,
             )
         raise AssertionError("unreachable: the loop returns or raises")  # pragma: no cover
+
+    @property
+    def embedding_model(self) -> str:
+        """The model whose vectors `embed()` returns (stored as `embeddings.model`)."""
+        return self._catalog.embedding.model
+
+    async def embed(
+        self,
+        *,
+        tenant_id: uuid.UUID,
+        texts: Sequence[str],
+        kind: EmbedKind,
+        ctx: CallContext,
+    ) -> EmbedResult:
+        """One unit-length vector per text, in order, from the deployment's embedding model;
+        one `embeddings {model}` span and one `llm_usage` row per call (not per text)."""
+        with _TRACER.start_as_current_span(
+            genai.EMBEDDINGS, kind=SpanKind.CLIENT, attributes={genai.OPERATION: genai.EMBEDDINGS}
+        ):
+            return await self._embed(tenant_id=tenant_id, texts=texts, kind=kind, ctx=ctx)
+
+    async def _embed(
+        self,
+        *,
+        tenant_id: uuid.UUID,
+        texts: Sequence[str],
+        kind: EmbedKind,
+        ctx: CallContext,
+    ) -> EmbedResult:
+        policy = await self._policies.get(tenant_id)  # a suspended tenant stops here
+        spec = self._catalog.embedding
+        prefix = spec.prompts[kind]
+        call = _Call(
+            tenant_id,
+            LlmTask.EMBED,
+            PromptRef(f"embed_{kind}", EMBED_INPUT_VERSION),
+            policy.tier,
+            self._mode,
+            ctx,
+        )
+        call.provider, call.model = spec.provider, spec.model
+        keys = [
+            embed_key(
+                model=spec.model,
+                revision=spec.revision,
+                max_seq_length=spec.max_seq_length,
+                kind=kind,
+                prompt=prefix,
+                text=t,
+            )
+            for t in texts
+        ]
+        if self._mode is LlmMode.REPLAY:
+            recorded = [self._vectors.load(k) for k in keys]
+            vectors = [r.vector for r in recorded]
+            call.usage = Usage(input_tokens=sum(r.input_tokens for r in recorded))
+            call.replayed_ms = sum(r.latency_ms or 0 for r in recorded)
+        else:
+            if self._embedder is None:
+                await self._finish(call, LlmCallStatus.PROVIDER_ERROR)
+                raise ProviderUnavailable("no embedding model in this process (LocalEmbedder)")
+            started = time.perf_counter()
+            try:
+                response = await self._embedder.embed(
+                    texts,
+                    model=spec.model,
+                    revision=spec.revision,
+                    max_seq_length=spec.max_seq_length,
+                    batch_size=spec.batch_size,
+                    prompt=prefix,
+                )
+            except ProviderError:
+                await self._finish(call, LlmCallStatus.PROVIDER_ERROR)
+                raise
+            vectors = response.vectors
+            if len(vectors) != len(texts) or any(len(v) != spec.dim for v in vectors):
+                await self._finish(call, LlmCallStatus.SCHEMA_ERROR)
+                raise SchemaError(f"{spec.model}: expected {len(texts)} vectors of {spec.dim}")
+            call.usage = Usage(input_tokens=response.input_tokens)
+            if self._mode is LlmMode.RECORD:
+                n = max(len(texts), 1)
+                share = round((time.perf_counter() - started) * 1000 / n)
+                now = self._clock()
+                for key, vector in zip(keys, vectors, strict=True):
+                    recording = VectorRecording(
+                        vector, spec.provider, spec.model, response.input_tokens // n, share
+                    )
+                    self._vectors.save(key, recording, now)
+        await self._finish(call, LlmCallStatus.OK)
+        return EmbedResult(
+            vectors=tuple(tuple(v) for v in vectors),
+            model=spec.model,
+            dim=spec.dim,
+            mode=self._mode,
+            tier=policy.tier,
+        )
 
     def _request(
         self,
@@ -416,8 +536,10 @@ def build_gateway(
     redis: Redis,
     providers: Mapping[str, Provider],
     prompts: PromptStore | None = None,
+    embedder: Embedder | None = None,
 ) -> LlmGateway:
-    """The gateway as the app and the workers use it: Postgres + Redis + models.toml."""
+    """The gateway as the app and the workers use it: Postgres + Redis + models.toml.
+    `embedder` only where texts are embedded for real (worker-agents, 3.4); replay needs none."""
     usage = UsageStore(sessionmaker)
     return LlmGateway(
         mode=settings.llm_mode,
@@ -428,4 +550,5 @@ def build_gateway(
         spend=RedisSpendCounter(redis, usage),
         usage=usage,
         providers=providers,
+        embedder=embedder,
     )

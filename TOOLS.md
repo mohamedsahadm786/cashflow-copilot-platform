@@ -48,6 +48,12 @@
 | temporalio `[opentelemetry]` extra (`TracingInterceptor`) | 1.35.0 | 2.5 |
 | Jaeger all-in-one (laptop only, Compose `obs`, ADR-024) | 2.23.0 | 2.5 |
 | Langfuse Cloud, EU region (SaaS, global-tier LLM spans only, ADR-024) | — | 2.5 |
+| sentence-transformers (uv group `embed` only: worker-agents + the record tool; not CI) | 6.3.0 (11 Nov 2026) | 3.4 |
+| torch, **CPU build from `https://download.pytorch.org/whl/cpu` only** (`[[tool.uv.index]] pytorch-cpu`, `explicit`; `[tool.uv.sources] torch`); `uv.lock` has no nvidia/cuda/triton package | 2.15.0+cpu (28 Oct 2026) | 3.4 |
+| transformers (5.23+ skipped: < 14 days old) / tokenizers / huggingface-hub / safetensors | 5.22.2 / 0.23.3 / 2.4.0 / 0.8.0 | 3.4 |
+| `embed` group transitive holds (`constraint-dependencies`; newer releases < 14 days old): numpy, cloudpickle, narwhals, regex, typer | 2.5.4 / 3.1.2 / 2.28.0 / 2026.11.9 / 0.29.1 | 3.4 |
+| Embedding model **BAAI/bge-m3** (MIT), revision `5617a9f61b028005a4858fdac845db406aefb181`, float32 on CPU, 1,024 dims, `max_seq_length` 512 (ADR-025; `models.toml [embedding]`; HF cache `%USERPROFILE%\.cache\huggingface\hub`, 2.3 GB) | 2024-07-03 commit | 3.4 |
+| pgvector (the Postgres image) / HNSW `m = 16`, `ef_construction = 64`, `hnsw.iterative_scan = strict_order` | 0.8.7 (`pgvector/pgvector:0.8.7-pg18`) | 1.1 / 3.4 |
 
 ## Application
 | Tool | Why | ADR | Milestone |
@@ -88,7 +94,7 @@
 | vLLM production-stack | `uae_selfhosted` tier, on GPU only | 014 | M8 |
 | LangGraph | Agent graphs inside Temporal activities | 008 | M3 |
 | PageIndex | Contract and policy navigation | 009 | M3 |
-| Multilingual embeddings (Qwen3-Embedding-0.6B or BGE-M3, CPU) | Arabic and English retrieval | 009 | M3 |
+| Multilingual embeddings: **BAAI/bge-m3** on CPU, chosen by measurement in 3.4 over Qwen3-Embedding-0.6B (gte-multilingual-base could not run under the 14-day rule) | Arabic and English retrieval | 009, 025 | M3 |
 | MCP Python SDK | Product MCP server with OAuth | — | M4 |
 | promptfoo, Ragas, pytest eval harness | Red-teaming, retrieval metrics, gated evals | 010 | M2+ |
 | Langfuse (Cloud EU now for `global`; self-hosted for UAE tiers later) | LLM traces, eval scores, cost | 010, 020, 024 | M2 |

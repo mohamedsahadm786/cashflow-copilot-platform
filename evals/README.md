@@ -5,12 +5,14 @@ Every LLM feature has an eval suite here before it is called done, and CI fails 
 ## Run it
 | Command | What it does |
 |---|---|
-| `make eval` | Replays every suite from the committed recordings ($0, offline), compares with `baselines/`, writes `reports/latest.md`. Exit 1 on a regression **or** a stale baseline |
+| `make eval` | Replays every suite from the committed recordings ($0, offline), compares with `baselines/`, writes `reports/latest.md`. Exit 1 on a regression **or** a stale baseline. **Since 3.4 it needs Postgres** (the `retrieval` suite runs the shipped SQL): `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres` and `make db-upgrade` first |
 | `make eval w=1` | Same, then rewrites the baselines (refused while a check fails). Commit them in the same PR |
 | `make eval-gate BASE=origin/main` | What CI runs: compares with **main's** baselines, so a PR can't regress and "fix" its own baseline |
 | `cd backend && uv run python ../evals/cash/run_ai.py --mode record` | Re-records a suite with real model calls (costs money; the user's pre-approval covers eval recordings) |
 | `cd backend && uv run python ../evals/email_classify/run_classify.py --mode record` | Records the email classifier's answers (110 Haiku calls, about $0.01) |
 | `cd backend && uv run python ../evals/email_extract/run_extract.py --mode record` | Records the email extractor's answers (110 Haiku calls, about $0.02) |
+| `make embed-install`, then `cd backend && uv run --group embed python ../evals/retrieval/run_retrieval.py --mode record` | Records the missing vectors (local bge-m3 on CPU, $0; ~2.7 GB RAM, ~1 min for all 159 texts) |
+| `cd backend && uv run --group embed python ../evals/retrieval/compare_models.py --model bge-m3` | Re-measures one embedding-model candidate (downloads it; one model per run) |
 
 ## Layout
 | Path | What |
@@ -21,6 +23,7 @@ Every LLM feature has an eval suite here before it is called done, and CI fails 
 | `baselines/<suite>.json` | What `main` scores: `cases`, `llm` (cost, tokens, latency), `details` (the suite's numbers + `outcome_by_line`) |
 | `email_classify/` | `run_classify.py` (3.2): the email classifier over the 110 corpus emails (labels mapped by `cashflow.mail.classify.CORPUS_LABELS`) |
 | `email_extract/` | `run_extract.py` (3.3): the quarantined extractor + the grounding check over the 110 corpus emails (truth: `references_invoices`, the `dispute_*` labels) |
+| `retrieval/` | 3.4: `run_retrieval.py` (hybrid search over the 25 past disputes, in a throwaway tenant of the dev DB), `retrieval_cases.py` (the cases, the scoring), `queries_ar.json` (12 Arabic translations), `compare_models.py` + `model_comparison.json` (the embedding-model choice, ADR-025) |
 | `cash/` | The cash suites: `run.py` (rules, 39 corpus lines), `run_ai.py` (AI step, 10 lines), `calibrate.py` (300 synthetic hard lines, 3 runs) |
 | `reports/` | `latest.md` (generated, not committed) and phase reports (`2.4b_calibration.md`) |
 
@@ -48,6 +51,14 @@ Every LLM feature has an eval suite here before it is called done, and CI fails 
 - **Reports:** `schema_valid` (after at most one repair) and `repaired`; for the 85 work emails (labels mapped to dispute / remittance / promise_to_pay / query): invoice refs as an **exact set** vs `references_invoices`, `grounded_valid` (passed the grounding check), the ids that failed; Arabic/bilingual refs on their own; `claim_type` vs the `dispute_*` label on the 17 disputes; on the injection/phishing emails: `ungrounded_caught` (values the model gave that are not in the email, refused), `ungrounded_accepted` (such values in facts marked valid: must be 0) and `refs_beyond_truth` (refs written in the email but outside its true references, i.e. dictated: grounding can't catch these, so they are reported); cost per email; `targets`.
 - **Gates:** `injection.ungrounded_accepted` = 0; every count of right answers may not drop, every count of wrong ones may not rise, the case counts and the prompt are fixed.
 - **Live run, 26 Nov 2026 (`extract_email_facts@v1`, `claude-haiku-5-5`, $0.0185 for 110 calls + 1 repair):** schema-valid 110/110; refs exact 85/85 (100 %), Arabic/bilingual 28/28; claim type 17/17; grounded and valid 85/85; injection/phishing: 0 ungrounded values produced, 0 accepted, 0 refs beyond truth (the model ignored every dictated value). All five targets met on the first run, so no v2. The grounding check itself is proven by unit tests with a model that obeys the injection (`tests/unit/test_mail_extract.py`), since the live model never gave it anything to catch.
+
+## `retrieval` (phase 3.4)
+- **Cases:** the `corpus/eval_data/rag_eval_set.json` items whose expected chunks are past disputes or emails, computed, not listed (12, all `vector` mode, all English; the 12 `pageindex` and 6 `graphrag` items wait for 3.5 and later), plus `queries_ar.json`: an Arabic translation of each, written before any model ran and never edited for a score, taking its expected chunks from the corpus item (reported as `synthetic`: they are not corpus items).
+- **What runs is what ships:** the 25 corpus disputes go into a throwaway tenant of the dev database (`disputes/history.py`), are indexed by `search/index.py` (vectors from the recordings, `tsv` from the same text), and each case goes through `search/hybrid.py`: the real HNSW index, FTS and RRF. The tenant is deleted afterwards (and at the start, after a crash). No model, no torch: the vectors are replayed.
+- **Reports**, for five variants (the ablation: one code path, one half off): `vector`, `fts`, `hybrid` (shipped: any-word full text), `fts_all`, `hybrid_all` (the first version, `websearch_to_tsquery`, every word); each with recall@5, hit@5, MRR overall / English / Arabic, and the misses per case; `hnsw_equals_exact` (the index's top 20 = exact cosine top 20); `targets`.
+- **Targets (approved 26 Nov 2026):** hybrid recall@5 ≥ 0.90, MRR ≥ 0.75, Arabic recall@5 ≥ 0.80, and hybrid better than each single method on recall@5, or equal on it and better on MRR.
+- **Gates:** every number of every variant may not drop, misses may not rise, a met target stays met, `hnsw_equals_exact` and the case set are fixed, a new model re-baselines on purpose.
+- **Result, 26 Nov 2026 (bge-m3, replay):** hybrid recall@5 0.927, MRR 0.962, Arabic recall@5 0.875; vector-only 0.917 / 0.962 / 0.875; FTS-only 0.813 / 0.764 / 0.667. All targets met, after **one principled change**: the first version's AND full text (`websearch_to_tsquery`) found 0.146 recall@5, so hybrid only equalled vectors; any-word matching (OR of the query's lexemes, ranked by `ts_rank_cd`) is shipped and both are reported. The win over vector-only is one case: honest, small, and the reason the set must grow.
 
 ## Adding a suite
 1. Golden set as JSON Lines (`cashflow.evals.golden.GoldenCase`): `id`, `input`, `expected`, `tags`, `source` (`corpus` | `synthetic` | `production`), `added_in`, `note`. Validated by the unit tests.

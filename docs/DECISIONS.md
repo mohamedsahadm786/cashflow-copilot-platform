@@ -118,7 +118,7 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
 - **Decision:**
   - MSA and policy PDFs: PageIndex tree navigation (structured, section-numbered documents).
   - Past disputes and emails: hybrid search (BM25-style Postgres FTS + pgvector), reranked.
-  - Multilingual embeddings: Qwen3-Embedding-0.6B or BGE-M3, which run on CPU.
+  - Multilingual embeddings: Qwen3-Embedding-0.6B or BGE-M3, which run on CPU. **Chosen in 3.4: BGE-M3 (ADR-025).**
 - **Dropped:** GraphRAG/Neo4j. Parent and subsidiary exposure is a recursive SQL CTE.
 - **Must prove:** retrieval metrics on our own eval set, including Arabic queries.
 
@@ -327,3 +327,32 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
 - **Removal triggers:**
   - **Jaeger:** removed from Compose when the OTel Collector + Tempo + Grafana run (M4); nothing in the code changes (same OTLP endpoint).
   - **Langfuse Cloud:** replaced by a self-hosted Langfuse when **the first `uae_*` tenant goes live**, when a customer contract forbids a third-party processor for metadata, or when the free plan's limits are hit. The filter then points at the self-hosted URL (`LANGFUSE_HOST`).
+
+## ADR-025: The embedding model is BAAI/bge-m3, run locally on CPU through the gateway
+- **Status:** Accepted (26 Nov 2026, phase 3.4; the decision rule was approved by the user before measuring). Answers BLUEPRINT §22 question 4; extends ADR-009.
+- **Context:**
+  - Hybrid search (3.4) needs one multilingual embedding model for past disputes and emails (English, Arabic, bilingual); its dimension fixes `embeddings.embedding vector(N)`.
+  - It runs in the worker-agents process, next to Docker, on an 8 GB laptop with no GPU (CLAUDE.md), and must keep each tenant's text inside its residency tier.
+  - Candidates: `BAAI/bge-m3` (MIT), `Qwen/Qwen3-Embedding-0.6B` (Apache-2.0), `Alibaba-NLP/gte-multilingual-base` (Apache-2.0). All three licences allow commercial use.
+  - Measured on the retrieval eval's 24 cases (12 corpus + 12 Arabic translations, vector-only, exact cosine, float32 on the laptop's Ryzen 5 5600H; `evals/retrieval/model_comparison.json`):
+
+| Model (revision) | Dim | Download | Peak RAM | ms / document · query | recall@5 | MRR | Arabic recall@5 |
+|---|---|---|---|---|---|---|---|
+| **bge-m3** (`5617a9f`) | 1024 | 2,315 MB | 2,662 MB | 577 · 72 | 0.917 | **0.962** | 0.875 |
+| Qwen3-Embedding-0.6B (`97b0c61`) | 1024 | 1,207 MB | 3,084 MB | 1,004 · 182 | **0.927** | 0.910 | 0.875 |
+| gte-multilingual-base (`9bbca17`) | 768 | 630 MB | — | — | — | — | — |
+
+  - gte-multilingual-base did not run: at the newest revision ≥ 14 days old its architecture is remote code (`Alibaba-NLP/new-impl` @ `40ced75`), which fails on transformers 5.22.2; the revision with native support (21 Nov 2026) needs transformers ≥ 5.23, also < 14 days old. Not forced.
+- **Decision:**
+  - **BAAI/bge-m3**, revision `5617a9f61b028005a4858fdac845db406aefb181`, 1,024 dimensions, `max_seq_length` 512, no query/document prefix, float32. By the rule (best quality; within ~0.03 on both, the lighter): recall@5 is within 0.010 of Qwen3, MRR is 0.052 better (outside the band), and it is also lighter (−420 MB peak RAM) and ~2× faster. It wins on every axis but a single recall case.
+  - **Local:** `LocalEmbedder` (sentence-transformers 6.3.0 on CPU torch 2.15.0 from the PyTorch CPU index), behind `LlmGateway.embed()`: the only way to the model, with record/replay, one `llm_usage` row per call (task `embed`, $0) and an `embeddings` span. No text leaves the worker's machine, so the residency rule holds in every tier with no per-tier provider list.
+  - **float32 always:** transformers 5 loads a model in its saved dtype; Qwen3's bfloat16 ran 6.2 s per document on this AVX2 CPU (vs 1.0 s in float32).
+  - **Remote code is never allowed in the app;** only the comparison tool may run it, pinned, to measure a candidate.
+  - Torch and sentence-transformers live in the optional uv group `embed`: CI, unit tests and every replay use recorded vectors (159 files, 939 KB, float32 base64).
+- **Alternatives:**
+  - Qwen3-Embedding-0.6B: +0.010 recall@5, −0.052 MRR, heavier and slower on CPU; it has an instruction prefix for queries and 32K context, which we cut at 512 anyway.
+  - A hosted embedding API (OpenAI, Azure): no 2.7 GB in the worker, but every email's text would leave for the provider's region; `uae_*` tenants would need a UAE-hosted endpoint per tier, and each text is a paid call.
+  - ONNX / int8 quantisation of bge-m3: about half the RAM; not done until RAM is the measured problem (another model file to pin and test).
+- **Removal / replacement triggers:**
+  - **Replace the model** when a candidate beats bge-m3 by > 0.03 on recall@5 *or* MRR on the retrieval eval (after it grows past the 24 cases), or when the eval's Arabic recall@5 falls below 0.80 on real tenant queries; re-measure gte-multilingual-base (≈ 0.6 GB, 768 dims) once transformers 5.23 is ≥ 14 days old (from 8 Dec 2026). A new model is a migration (the column's dimension and its HNSW index), a re-record and `make embed-backfill`.
+  - **Move off the worker's CPU** (ONNX int8, or a GPU embedding service inside the tier) when embedding throughput or the 2.7 GB working set is the bottleneck: e.g. > 1,000 new emails an hour per worker, or the worker can't run next to the core profile.
