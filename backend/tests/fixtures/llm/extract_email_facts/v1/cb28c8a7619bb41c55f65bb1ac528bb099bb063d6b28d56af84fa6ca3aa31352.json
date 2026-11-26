@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2257,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0023\"],\"amounts\":[168696.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"This is to confirm that payment for invoice INV-2026-0023 (AED 168,696.00) was processed on 7 November 2026 via our standard bank transfer.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 232,
+      "output_tokens": 142
+    }
+  },
+  "format": 1,
+  "key": "cb28c8a7619bb41c55f65bb1ac528bb099bb063d6b28d56af84fa6ca3aa31352",
+  "recorded_at": "2026-11-26T05:38:14.287144+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello,\n\nThis is to confirm that payment for invoice INV-2026-0023 (AED 168,696.00) was processed on 7 November 2026 via our standard bank transfer.\n\nSWIFT Ref: ADCB260425-0338\nPlease apply to invoice INV-2026-0023.\n\nIf there is any issue with receipt, please contact me directly.\n\nBest,\nLayla Mansour\nAccounts Payable\nAl Rahma Foodstuff LLC\nlayla.mansour@alrahma-foodstuff.example.com",
+      "subject": "Payment Processed – INV-2026-0023"
+    }
+  }
+}

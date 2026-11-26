@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2622,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0002\"],\"amounts\":[114756.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":\"2026-11-17\",\"language\":\"en\",\"quoted_text\":\"It is included in our next supplier payment run on Tuesday, 17 November 2026.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 240,
+      "output_tokens": 452
+    }
+  },
+  "format": 1,
+  "key": "49ee380f746281e1ad2bd492b5a87adc31c0901e91be7a8bb0149e23abdf1070",
+  "recorded_at": "2026-11-26T05:38:28.451575+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nThank you for the reminder. INV-2026-0002 (AED 114,756.00) was held in our system because the goods receipt note was booked against the wrong PO. That has now been corrected and the invoice is approved.\n\nIt is included in our next supplier payment run on Tuesday, 17 November 2026. You should see the funds in your Emirates NBD account the same day or the next working day.\n\nApologies for the inconvenience.\n\nKind regards,\n\nPriya Nair\nFinance Officer\nTechMart Electronics LLC",
+      "subject": "RE: Overdue reminder – INV-2026-0002"
+    }
+  }
+}

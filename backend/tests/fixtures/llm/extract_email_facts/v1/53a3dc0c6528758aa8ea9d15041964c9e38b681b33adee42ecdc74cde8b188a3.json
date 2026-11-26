@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1635,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0064\"],\"amounts\":[250240.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please be advised that we have processed payment for invoice INV-2026-0064 (AED 250,240.00) for the supply of hotel linen and F&B provisions.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 263,
+      "output_tokens": 141
+    }
+  },
+  "format": 1,
+  "key": "53a3dc0c6528758aa8ea9d15041964c9e38b681b33adee42ecdc74cde8b188a3",
+  "recorded_at": "2026-11-26T05:37:58.564641+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello,\n\nPlease be advised that we have processed payment for invoice INV-2026-0064 (AED 250,240.00) for the supply of hotel linen and F&B provisions.\n\nTransfer Reference: NBAD260421-0055\nOriginating Account: Abu Dhabi Hospitality Group – Operations Account\nDate: 3 November 2026\n\nPlease apply to INV-2026-0064. If any reconciliation is needed, James Walsh (+971 55 127 9902) is the point of contact.\n\nBest regards,\nJames Walsh\nHotel Operations Director\nAbu Dhabi Hospitality Group",
+      "subject": "Payment Confirmation – INV-2026-0064"
+    }
+  }
+}

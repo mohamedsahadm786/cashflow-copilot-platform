@@ -21,7 +21,13 @@ reported back):
   `fetched` or already has a class alone, and writes its answer with a conditional UPDATE
   (`WHERE status = 'fetched' AND classification IS NULL`), so two runs at once store one
   class and one `ar.email.classified` event;
-- `email_needs_review` moves only a still-unclassified `fetched` email, once.
+- `email_needs_review` moves only a still-unclassified `fetched` email, once;
+- `extract_email_facts` (3.3, `llm`) reads only a `classified` email of the four classes
+  that lead to work and without a facts row; its answer goes in with a conditional UPDATE
+  (`WHERE status = 'classified'`, which also locks the row) before the facts row
+  (`UNIQUE (tenant_id, email_id)`), so two runs at once store one row and one
+  `ar.email.facts_extracted` event; `email_facts_needs_review` moves only a `classified`
+  email, once.
 
 Only ids and S3 keys go back to the workflow: never the email's bytes or text (they would
 sit in Temporal's history, readable by anyone with access to it).
@@ -65,13 +71,14 @@ from cashflow.db.enums import (
     EmailStatus,
     Role,
 )
-from cashflow.db.models.customers import ArTask
+from cashflow.db.models.customers import ArTask, Invoice
 from cashflow.db.models.integrations import Connection, WebhookSubscription
-from cashflow.db.models.mail import EmailMessage
+from cashflow.db.models.mail import EmailMessage, ExtractedEmailFacts
 from cashflow.events.outbox import add_event
 from cashflow.llm.gateway import LlmGateway
 from cashflow.llm.types import LlmError, ProviderError, ProviderUnavailable
 from cashflow.mail import classify as classifier
+from cashflow.mail import extract as extractor
 from cashflow.mail.limits import GMAIL_FETCH_RULE, MAX_RAW_EMAIL_BYTES, gmail_fetch_key
 from cashflow.mail.parse import parse_email
 from cashflow.ratelimit import Decision, Rule
@@ -85,6 +92,7 @@ from cashflow.workflows.types import (
     EmailRef,
     EmailReview,
     EmailToClassify,
+    ExtractedEmail,
     FetchedEmail,
     MailCursor,
     MailPage,
@@ -162,6 +170,39 @@ async def mark_needs_review(
                 subject_type="email",
                 subject_id=email_id,
                 details={"reason": reason, "prompt": str(classifier.PROMPT)},
+            )
+    return moved is not None
+
+
+async def mark_facts_rejected(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    tenant_id: uuid.UUID,
+    email_id: uuid.UUID,
+    reason: str,
+) -> bool:
+    """A classified email the extractor couldn't read (no valid answer after the repair,
+    the budget spent, the provider down through every retry) waits for a person:
+    `classified` → `needs_review` plus one audit row `email.facts_rejected`. Only a
+    `classified` email moves (True); a repeat writes nothing (False)."""
+    async with tenant_transaction(sessionmaker, tenant_id) as s:
+        moved = (
+            await s.execute(
+                update(EmailMessage)
+                .where(EmailMessage.id == email_id, EmailMessage.status == EmailStatus.CLASSIFIED)
+                .values(status=EmailStatus.NEEDS_REVIEW)
+                .returning(EmailMessage.id)
+            )
+        ).scalar_one_or_none()
+        if moved is not None:
+            await audit.append(
+                s,
+                tenant_id=tenant_id,
+                actor_type=ActorType.SYSTEM,
+                actor_id=None,
+                action="email.facts_rejected",
+                subject_type="email",
+                subject_id=email_id,
+                details={"reason": reason, "prompt": str(extractor.PROMPT)},
             )
     return moved is not None
 
@@ -594,6 +635,17 @@ class MailActivities:
             review.reason[:200],
         )
 
+    @activity.defn(name="email_facts_needs_review")
+    async def email_facts_needs_review(self, review: EmailReview) -> bool:
+        """The workflow's fallback when `extract_email_facts` failed for good: the classified
+        email waits for a person instead of sitting in `classified` with no facts."""
+        return await mark_facts_rejected(
+            self._sessions,
+            uuid.UUID(review.tenant_id),
+            uuid.UUID(review.email_id),
+            review.reason[:200],
+        )
+
     def all(self) -> list[Callable[..., Any]]:
         return [
             self.mail_list_new,
@@ -602,11 +654,13 @@ class MailActivities:
             self.list_mail_connections,
             self.mail_renew,
             self.email_needs_review,
+            self.email_facts_needs_review,
         ]
 
 
 class MailAiActivities:
-    """The mailbox's `llm` activities (the `worker-agents` process): the classifier (3.2)."""
+    """The mailbox's `llm` activities (the `worker-agents` process): the classifier (3.2)
+    and the extractor (3.3)."""
 
     def __init__(self, sessionmaker: async_sessionmaker[AsyncSession], gateway: LlmGateway) -> None:
         self._sessions, self._gateway = sessionmaker, gateway
@@ -717,8 +771,125 @@ class MailAiActivities:
             ).one()
         return _unchanged(str(email_id), row.classification, row.language)
 
+    @activity.defn(name="extract_email_facts")
+    async def extract_email_facts(self, ref: EmailToClassify) -> ExtractedEmail:
+        """Read the facts of one classified email (`cashflow.mail.extract`), check them
+        against its text, and store the row, the email's new status, the outbox event
+        `ar.email.facts_extracted` and an audit row in one transaction.
+
+        - Not `classified`, or a facts row exists → `unchanged`, **no model call**.
+        - Spam or other → `skipped`: those are not read for facts (a person still sees them).
+        - The model is called outside any transaction; failures as in `classify_email`: an
+          outage is raised (Temporal retries; then the workflow's `email_facts_needs_review`),
+          any other refusal (`SchemaError` after the one repair, the budget) → `needs_review`
+          now, never a guess.
+        - Valid facts → `extracted`; facts with an invoice number or amount that isn't in the
+          email → stored with `is_valid = false` and its reasons, the email `needs_review`.
+        """
+        tenant_id, email_id = uuid.UUID(ref.tenant_id), uuid.UUID(ref.email_id)
+        async with tenant_transaction(self._sessions, tenant_id) as s:
+            row = (
+                await s.execute(
+                    select(
+                        EmailMessage.status,
+                        EmailMessage.classification,
+                        EmailMessage.subject,
+                        EmailMessage.body_text,
+                    ).where(EmailMessage.id == email_id)
+                )
+            ).one_or_none()
+            done: bool | None = await s.scalar(
+                select(ExtractedEmailFacts.is_valid).where(ExtractedEmailFacts.email_id == email_id)
+            )
+        if row is None:
+            raise _invalid("email not found")
+        if done is not None or row.status is not EmailStatus.CLASSIFIED:
+            return ExtractedEmail(ref.email_id, "unchanged", done)
+        if row.classification is None or row.classification.value not in extractor.EXTRACT_CLASSES:
+            return ExtractedEmail(ref.email_id, "skipped")
+        try:
+            result = await extractor.extract(
+                self._gateway, tenant_id, row.subject, row.body_text, activity.info().workflow_id
+            )
+        except LlmError as exc:
+            if isinstance(exc, ProviderUnavailable) or (
+                isinstance(exc, ProviderError) and exc.retryable
+            ):
+                raise
+            why = type(exc).__name__
+            activity.logger.warning("email extraction skipped", extra={"why": why})
+            if await mark_facts_rejected(self._sessions, tenant_id, email_id, why):
+                return ExtractedEmail(ref.email_id, "needs_review")
+            return ExtractedEmail(ref.email_id, "unchanged")
+        facts = result.value
+        by = f"{extractor.PROMPT} {result.model}"
+        async with tenant_transaction(self._sessions, tenant_id) as s:
+            known = set(
+                (
+                    await s.scalars(
+                        select(Invoice.number).where(Invoice.number.in_(facts.invoice_refs))
+                    )
+                ).all()
+            )
+            checked = extractor.check(facts, row.subject, row.body_text, known)
+            status = EmailStatus.EXTRACTED if checked.is_valid else EmailStatus.NEEDS_REVIEW
+            # The UPDATE first: it locks the email, so a concurrent run waits here and then
+            # finds it no longer `classified` (one row, one event).
+            moved = (
+                await s.execute(
+                    update(EmailMessage)
+                    .where(
+                        EmailMessage.id == email_id,
+                        EmailMessage.status == EmailStatus.CLASSIFIED,
+                    )
+                    .values(status=status)
+                    .returning(EmailMessage.id)
+                )
+            ).scalar_one_or_none()
+            if moved is not None:
+                s.add(
+                    ExtractedEmailFacts(
+                        tenant_id=tenant_id,
+                        email_id=email_id,
+                        schema_version=facts.schema_version,
+                        facts=extractor.stored_facts(facts),
+                        is_valid=checked.is_valid,
+                        validation_errors=checked.validation_errors,
+                        extractor_model=by,
+                    )
+                )
+                await add_event(
+                    s,
+                    tenant_id=tenant_id,
+                    event_type="ar.email.facts_extracted",
+                    aggregate_type="email",
+                    aggregate_id=email_id,
+                    payload={"email_id": str(email_id), "is_valid": checked.is_valid},
+                )
+                await audit.append(
+                    s,
+                    tenant_id=tenant_id,
+                    actor_type=ActorType.AGENT,
+                    actor_id=None,
+                    action="email.facts_extracted" if checked.is_valid else "email.facts_rejected",
+                    subject_type="email",
+                    subject_id=email_id,
+                    # Codes, fields, invoice numbers and amounts: never the quoted text.
+                    details={
+                        "email_id": str(email_id),
+                        "is_valid": checked.is_valid,
+                        "extractor_model": by,
+                        "reason": None if checked.is_valid else "facts_not_in_email",
+                        "validation_errors": checked.validation_errors,
+                    },
+                )
+        if moved is None:  # a concurrent run (or a person) got there first
+            return ExtractedEmail(ref.email_id, "unchanged")
+        outcome = "extracted" if checked.is_valid else "needs_review"
+        return ExtractedEmail(ref.email_id, outcome, checked.is_valid)
+
     def all(self) -> list[Callable[..., Any]]:
-        return [self.classify_email]
+        return [self.classify_email, self.extract_email_facts]
 
 
 def _unchanged(

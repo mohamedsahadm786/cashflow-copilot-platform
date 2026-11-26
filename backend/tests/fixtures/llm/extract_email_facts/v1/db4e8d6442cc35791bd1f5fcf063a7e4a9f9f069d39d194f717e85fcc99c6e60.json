@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1329,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0088\"],\"amounts\":[83100.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"تم اليوم سداد الفاتورة المتأخرة INV-2026-0088 بمبلغ 83,100.00 درهم.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 196,
+      "output_tokens": 136
+    }
+  },
+  "format": 1,
+  "key": "db4e8d6442cc35791bd1f5fcf063a7e4a9f9f069d39d194f717e85fcc99c6e60",
+  "recorded_at": "2026-11-26T05:37:49.060719+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "السادة المحترمين،\n\nتم اليوم سداد الفاتورة المتأخرة INV-2026-0088 بمبلغ 83,100.00 درهم. قد يظهر التحويل لديكم بوصف \"PAYMENT\" فقط.\n\nنعتذر عن التأخير،\n\nFaisal Al Rashidi\nAP Clerk\nOasis Building Materials",
+      "subject": "سداد الفاتورة المتأخرة INV-2026-0088"
+    }
+  }
+}

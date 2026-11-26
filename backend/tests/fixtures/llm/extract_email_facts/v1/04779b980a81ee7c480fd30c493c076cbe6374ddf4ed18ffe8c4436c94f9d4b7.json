@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 3864,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0044\",\"INV-2026-0046\",\"INV-2026-0048\"],\"amounts\":[449280.00,313200.00,292320.00,1054800.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Three invoices settled today: INV-2026-0044: AED 449,280.00 INV-2026-0046: AED 313,200.00 INV-2026-0048: AED 292,320.00 Total: AED 1,054,800.00\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 2971,
+      "input_tokens": 222,
+      "output_tokens": 199
+    }
+  },
+  "format": 1,
+  "key": "04779b980a81ee7c480fd30c493c076cbe6374ddf4ed18ffe8c4436c94f9d4b7",
+  "recorded_at": "2026-11-26T05:37:40.429214+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR,\n\nThree invoices settled today:\n  INV-2026-0044: AED 449,280.00\n  INV-2026-0046: AED 313,200.00\n  INV-2026-0048: AED 292,320.00\n  Total: AED 1,054,800.00\n\nADCB Reference: ADCB260409-2201\nDate: 22 October 2026.\n\nHassan Mubarak, Finance Director, Dubai Fashion Mart",
+      "subject": "Payment – INV-2026-0044 & INV-2026-0046 & INV-2026-0048"
+    }
+  }
+}

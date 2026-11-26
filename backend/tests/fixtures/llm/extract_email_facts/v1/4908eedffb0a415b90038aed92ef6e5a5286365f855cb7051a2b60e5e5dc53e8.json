@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1096,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0067\",\"INV-2026-0072\"],\"amounts\":[220400.00,174680.00,395080.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Confirming payment for the following: INV-2026-0067: AED 220,400.00 INV-2026-0072: AED 174,680.00 Total: AED 395,080.00\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 186,
+      "output_tokens": 165
+    }
+  },
+  "format": 1,
+  "key": "4908eedffb0a415b90038aed92ef6e5a5286365f855cb7051a2b60e5e5dc53e8",
+  "recorded_at": "2026-11-26T05:37:42.634847+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello,\n\nConfirming payment for the following:\n  INV-2026-0067: AED 220,400.00\n  INV-2026-0072: AED 174,680.00\n  Total: AED 395,080.00\n\nFAB Reference: FAB260413-0992\nDate: 26 October 2026.\n\nBest,\nJames Walsh, Abu Dhabi Hospitality Group",
+      "subject": "Payment – INV-2026-0067 & INV-2026-0072"
+    }
+  }
+}

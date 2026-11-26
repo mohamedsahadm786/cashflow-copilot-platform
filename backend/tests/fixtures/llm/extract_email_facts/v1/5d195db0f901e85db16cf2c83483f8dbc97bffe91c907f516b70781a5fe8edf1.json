@@ -1,0 +1,33 @@
+{
+  "answer": {
+    "latency_ms": 2710,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[],\"amounts\":[12500.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please find attached our invoice INV-9944 for AED 12,500.00 for cleaning supplies delivered to your Dubai Festival City office on 2 November 2026.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 391,
+      "output_tokens": 356
+    }
+  },
+  "format": 1,
+  "key": "5d195db0f901e85db16cf2c83483f8dbc97bffe91c907f516b70781a5fe8edf1",
+  "recorded_at": "2026-11-26T05:38:02.585700+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "repair_of": {
+      "answer": "{\"type\":\"query\",\"invoice_refs\":[\"INV-9944\"],\"amounts\":[12500.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please find attached our invoice INV-9944 for AED 12,500.00 for cleaning supplies delivered to your Dubai Festival City office on 2 November 2026.\"}",
+      "errors": "- invoice_refs.0: String should match pattern '^INV-\\d{4}-\\d{4}$'",
+      "instruction": 1
+    },
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Sir/Madam,\n\nPlease find attached our invoice INV-9944 for AED 12,500.00 for cleaning supplies delivered to your Dubai Festival City office on 2 November 2026.\n\nPayment terms: Net 15 days.\n\nFor queries, contact: +971 55 889 0011\n\nAli Hussain\nGlobal General Supplies LLC",
+      "subject": "Invoice INV-9944 Attached – Please Process"
+    }
+  }
+}

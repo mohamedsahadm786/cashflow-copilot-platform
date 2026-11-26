@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1495,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[\"INV-2026-0018\",\"INV-2026-0015\"],\"amounts\":[79695.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Could you clarify the status from your end? Also, please confirm whether INV-2026-0015 has been applied to our March payment batch (MASH2611100009).\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 245,
+      "output_tokens": 146
+    }
+  },
+  "format": 1,
+  "key": "fc9099085abf050191ec2733556566d1df8ead327a7575ed60d08d0a96cc6a6e",
+  "recorded_at": "2026-11-26T05:38:06.469438+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello,\n\nOur accounts team has flagged a discrepancy in our records for September 2026. We show invoice INV-2026-0018 (AED 79,695.00) as under dispute but it appears on your statement as open overdue. Could you clarify the status from your end?\n\nAlso, please confirm whether INV-2026-0015 has been applied to our March payment batch (MASH2611100009).\n\nThanks,\nSanjay Mehta\nOperations Director\nGulf Stars Trading Co.\nsanjay.mehta@gulfstars-trading.example.com",
+      "subject": "Reconciliation Query – Gulf Stars Trading"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1375,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0009\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":\"2026-11-12\",\"language\":\"en\",\"quoted_text\":\"0009 goes out on Thursday, 12 November 2026. Sorry for the delay.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 98,
+      "output_tokens": 122
+    }
+  },
+  "format": 1,
+  "key": "058987b5ea720b47004487845eccc9f1fbda2e10727b70ab80794fc5f152fa74",
+  "recorded_at": "2026-11-26T05:38:30.215194+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Noted, thanks. 0009 goes out on Thursday, 12 November 2026. Sorry for the delay.\n\nSameer",
+      "subject": "RE: INV-2026-0009"
+    }
+  }
+}

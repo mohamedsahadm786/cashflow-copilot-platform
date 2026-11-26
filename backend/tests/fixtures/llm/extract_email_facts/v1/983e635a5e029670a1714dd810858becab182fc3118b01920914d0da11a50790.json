@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1058,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0005\"],\"amounts\":[191799.00,11997.00],\"claim_type\":\"damaged_goods\",\"quantity\":3,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"3 units were found with bent chassis (packaging appeared tampered with). While the quantity is small, the per-unit value is significant. We are claiming AED 11,997.00 against this invoice.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 252,
+      "output_tokens": 159
+    }
+  },
+  "format": 1,
+  "key": "983e635a5e029670a1714dd810858becab182fc3118b01920914d0da11a50790",
+  "recorded_at": "2026-11-26T05:38:20.109209+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Team,\n\nI am raising a third damage dispute this month regarding INV-2026-0005 (AED 191,799.00) — a shipment of iPhone 15 Pro 256GB units received 13 September 2026.\n\n3 units were found with bent chassis (packaging appeared tampered with). While the quantity is small, the per-unit value is significant. We are claiming AED 11,997.00 against this invoice.\n\nPlease confirm acknowledgement and advise the expected resolution timeline.\n\nAhmed Khan\nProcurement Manager\nTechMart Electronics LLC",
+      "subject": "Damaged Goods Dispute – INV-2026-0005"
+    }
+  }
+}

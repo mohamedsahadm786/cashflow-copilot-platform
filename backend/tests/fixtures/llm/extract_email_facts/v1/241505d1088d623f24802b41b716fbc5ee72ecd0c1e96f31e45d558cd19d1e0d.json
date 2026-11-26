@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1604,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0056\",\"INV-2026-0057\",\"INV-2026-0058\"],\"amounts\":[109150.00,141960.00,116660.00,367770.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"INV-2026-0056  AED 109,150.00  PAID 22-Apr-2026\\nINV-2026-0057  AED 141,960.00  PAID 14-Apr-2026\\nINV-2026-0058  AED 116,660.00  PAID 14-Apr-2026\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 255,
+      "output_tokens": 216
+    }
+  },
+  "format": 1,
+  "key": "241505d1088d623f24802b41b716fbc5ee72ecd0c1e96f31e45d558cd19d1e0d",
+  "recorded_at": "2026-11-26T05:38:04.969064+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR,\n\nMarch 2026 remittance:\n\n  INV-2026-0056  AED 109,150.00  PAID 22-Apr-2026\n  INV-2026-0057  AED 141,960.00  PAID 14-Apr-2026\n  INV-2026-0058  AED 116,660.00  PAID 14-Apr-2026\n  Total: AED 367,770.00\n\nSIB Batch Ref: SIB260422-MARCH-R\n\nYusuf Sheikh, Accounts Manager, Sharjah Industrial Supplies",
+      "subject": "Remittance Advice – Sharjah Industrial – March Cycle"
+    }
+  }
+}

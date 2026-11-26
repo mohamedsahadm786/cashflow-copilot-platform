@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1022,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0063\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":\"2026-11-17\",\"language\":\"mixed\",\"quoted_text\":\"Invoice INV-2026-0063 is approved on our side. Payment will be released on 17 November 2026.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 197,
+      "output_tokens": 130
+    }
+  },
+  "format": 1,
+  "key": "e4fce18a640cb288bd8f5505e927dc9f69702c227304e781c097730ce47d879e",
+  "recorded_at": "2026-11-26T05:38:08.618683+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear team,\n\nInvoice INV-2026-0063 is approved on our side. Payment will be released on 17 November 2026.\n\nالفاتورة INV-2026-0063 معتمدة لدينا، وسيتم التحويل يوم 17 نوفمبر 2026.\n\nRegards,\n\nTariq Bin Saeed\nPurchasing Manager\nSharjah Industrial Supplies",
+      "subject": "Payment plan / موعد السداد – INV-2026-0063"
+    }
+  }
+}

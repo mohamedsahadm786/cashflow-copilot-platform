@@ -1,4 +1,4 @@
-"""The AR mailbox against Postgres + Redis (phase 3.1a; the classifier, 3.2).
+"""The AR mailbox against Postgres + Redis (phase 3.1a; the classifier, 3.2; the extractor, 3.3).
 
 The phase's proof: a full sync of the corpus fake mailbox stores exactly 110 emails (110 rows,
 110 `.eml` objects, 110 `ar.email.received` events) and classifies each one from the eval's
@@ -19,6 +19,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack
+from decimal import Decimal
 from typing import Any
 
 import httpx2
@@ -32,10 +33,12 @@ from temporalio.worker import Worker
 from cashflow.connectors.base import PermanentConnectorError
 from cashflow.connectors.mail.base import MessagePage, MessageRef, RawEmail, Subscription
 from cashflow.connectors.mail.fake import corpus_emails
-from cashflow.db.enums import ConnectionKind, LlmMode
+from cashflow.db.enums import ConnectionKind, LlmCallStatus, LlmMode, ResidencyTier
 from cashflow.llm.gateway import LlmGateway, build_gateway
-from cashflow.llm.types import SchemaError
+from cashflow.llm.schemas import EmailFacts
+from cashflow.llm.types import GatewayResult, SchemaError, Usage
 from cashflow.mail.classify import CORPUS_LABELS
+from cashflow.mail.extract import EXTRACT_CLASSES
 from cashflow.mail.limits import MAX_RAW_EMAIL_BYTES
 from cashflow.mail.push import PushVerifier
 from cashflow.ratelimit import RateLimiter, Rule
@@ -75,6 +78,7 @@ TABLES = (
     "llm_usage",
     "outbox",
     "ar_tasks",
+    "extracted_email_facts",
     "email_messages",
     "webhook_receipts",
     "webhook_subscriptions",
@@ -210,15 +214,31 @@ async def test_a_full_sync_stores_and_classifies_110_emails_and_again_changes_no
         assert await st.scalar("SELECT cursor->>'history_id' FROM connections") == str(N)
         # 3.2: every email classified from the eval's recordings, with its event.
         assert (
-            await st.count("SELECT count(*) FROM email_messages WHERE status = 'classified'") == N
+            await st.count("SELECT count(*) FROM email_messages WHERE classification IS NOT NULL")
+            == N
         )
         assert (
             await st.count("SELECT count(*) FROM outbox WHERE event_type = 'ar.email.classified'")
             == N
         )
         rows = await _rows(
-            st, "SELECT provider_message_id AS m, classification AS c FROM email_messages"
+            st,
+            "SELECT e.provider_message_id AS m, e.classification AS c, e.status,"
+            " f.is_valid FROM email_messages e"
+            " LEFT JOIN extracted_email_facts f ON f.email_id = e.id",
         )
+        # 3.3: the four work classes extracted (from the eval's recordings), each with one
+        # facts row and one event; spam and other stop after the classifier, still visible.
+        work = [r for r in rows if r.c in EXTRACT_CLASSES]
+        assert work and all(r.status in ("extracted", "needs_review") for r in work)
+        assert all(r.is_valid is not None for r in work)
+        assert all(r.status == ("extracted" if r.is_valid else "needs_review") for r in work)
+        rest = [r for r in rows if r.c not in EXTRACT_CLASSES]
+        assert rest and all(r.status == "classified" and r.is_valid is None for r in rest)
+        extracted_events = await st.count(
+            "SELECT count(*) FROM outbox WHERE event_type = 'ar.email.facts_extracted'"
+        )
+        assert extracted_events == len(work)
         expected = {f"fake-{int(e['id']):04d}": CORPUS_LABELS[e["category"]].value for e in CORPUS}
         right = sum(expected[r.m] == r.c for r in rows)
         assert right == 109  # = the eval's v1 baseline (evals/baselines/email_classify.json)
@@ -238,7 +258,9 @@ async def test_a_full_sync_stores_and_classifies_110_emails_and_again_changes_no
     assert replay.children_started == N
     assert await st.count("SELECT count(*) FROM email_messages") == N
     assert len(st.store.objects) == N
-    assert await st.count("SELECT count(*) FROM outbox") == 2 * N  # received + classified, once
+    # received + classified for each, facts_extracted for each work email: once.
+    assert await st.count("SELECT count(*) FROM outbox") == 2 * N + len(work)
+    assert await st.count("SELECT count(*) FROM extracted_email_facts") == len(work)
 
     # What a row holds: lower-cased sender, UTC time, the key under the tenant's prefix.
     row = (
@@ -249,7 +271,7 @@ async def test_a_full_sync_stores_and_classifies_110_emails_and_again_changes_no
             " WHERE provider_message_id = 'fake-0001'",
         )
     )[0]
-    assert row.from_email == row.from_email.lower() and row.status == "classified"
+    assert row.from_email == row.from_email.lower() and row.status in ("classified", "extracted")
     assert row.object_key == (
         f"tenants/{st.tenant_id}/email/{row.received_at.astimezone(dt.UTC).date()}/{row.sha256}.eml"
     )
@@ -344,6 +366,148 @@ async def test_an_answer_that_never_fits_sends_the_email_to_a_person(setup: Setu
     # Run again: still one audit row, still no class.
     again = await ai.classify_email(EmailToClassify(str(st.tenant_id), fetched.email_id))
     assert again.outcome == "unchanged"
+
+
+async def _classified(st: Setup, message_id: str) -> EmailToClassify:
+    fetched = await st.activities().fetch_email(
+        EmailRef(str(st.tenant_id), str(st.connection_id), message_id)
+    )
+    email = EmailToClassify(str(st.tenant_id), fetched.email_id)
+    await ActivityEnvironment().run(st.ai_activities().classify_email, email)
+    return email
+
+
+async def test_extract_twice_writes_one_facts_row_and_one_event(setup: Setup) -> None:
+    st = setup
+    email = await _classified(st, "fake-0023")  # the damaged-goods dispute on INV-2026-0002
+    ai = st.ai_activities()
+    env = ActivityEnvironment()
+    first = await env.run(ai.extract_email_facts, email)
+    again = await env.run(ai.extract_email_facts, email)
+    assert (first.outcome, first.is_valid) == ("extracted", True)
+    assert (again.outcome, again.is_valid) == ("unchanged", True)
+    row = (
+        await _rows(
+            st,
+            "SELECT e.status, f.schema_version, f.facts, f.is_valid, f.validation_errors,"
+            " f.extractor_model FROM email_messages e"
+            " JOIN extracted_email_facts f ON f.email_id = e.id",
+        )
+    )[0]
+    assert (row.status, row.schema_version, row.is_valid) == ("extracted", 1, True)
+    assert row.facts["invoice_refs"] == ["INV-2026-0002"]
+    assert row.facts["claim_type"] == "damaged_goods" and row.facts["quoted_text"]
+    assert row.extractor_model == "extract_email_facts@v1 claude-haiku-5-5"
+    # This tenant has no invoices: the grounded ref is flagged, the facts stay valid.
+    assert [(i["code"], i["blocking"]) for i in row.validation_errors] == [
+        ("unknown_invoice", False)
+    ]
+    events = await _rows(st, "SELECT event_type, payload FROM outbox ORDER BY occurred_at")
+    assert [e.event_type for e in events][-1] == "ar.email.facts_extracted"
+    assert events[-1].payload == {"email_id": email.email_id, "is_valid": True}
+    async with tenant_transaction(st.app.state.sessionmaker, st.tenant_id) as s:
+        audit = (
+            await s.execute(
+                text("SELECT action, details FROM audit_log WHERE action LIKE 'email.facts%'")
+            )
+        ).all()
+    assert [a.action for a in audit] == ["email.facts_extracted"]
+    assert row.facts["quoted_text"] not in json.dumps(audit[0].details, ensure_ascii=False)
+    # Tenant B sees none of it (RLS).
+    other = await _tenant_with_mailbox(st.app)
+    try:
+        assert await other.count("SELECT count(*) FROM extracted_email_facts") == 0
+    finally:
+        await drop_tenant(st.app, other.tenant_id, TABLES)
+
+
+class Answers:
+    """A gateway that returns one fixed `EmailFacts` answer (what a model obeying an
+    injection would return)."""
+
+    def __init__(self, facts: EmailFacts) -> None:
+        self.facts = facts
+
+    async def complete(self, **_: Any) -> Any:
+        return GatewayResult(
+            value=self.facts,
+            provider="anthropic",
+            model="claude-haiku-5-5",
+            usage=Usage(),
+            cost_usd=Decimal(0),
+            status=LlmCallStatus.OK,
+            mode=LlmMode.LIVE,
+            tier=ResidencyTier.GLOBAL,
+        )
+
+
+async def test_facts_not_in_the_email_are_stored_invalid_and_sent_to_a_person(
+    setup: Setup,
+) -> None:
+    st = setup
+    email = await _classified(st, "fake-0023")
+    invented = EmailFacts.model_validate(
+        {
+            "type": "dispute",
+            "invoice_refs": ["INV-2026-0002", "INV-2026-0950"],
+            "amounts": ["999999.00"],
+            "claim_type": "damaged_goods",
+            "quantity": None,
+            "asks_for": "credit_note",
+            "promised_pay_date": None,
+            "language": "en",
+            "quoted_text": "",
+        },
+        strict=False,
+    )
+    out = await ActivityEnvironment().run(
+        st.ai_activities(Answers(invented)).extract_email_facts, email
+    )
+    assert (out.outcome, out.is_valid) == ("needs_review", False)
+    row = (
+        await _rows(
+            st,
+            "SELECT e.status, f.is_valid, f.validation_errors FROM email_messages e"
+            " JOIN extracted_email_facts f ON f.email_id = e.id",
+        )
+    )[0]
+    assert (row.status, row.is_valid) == ("needs_review", False)
+    blocking = {(i["field"], tuple(i["values"])) for i in row.validation_errors if i["blocking"]}
+    assert blocking == {("invoice_refs", ("INV-2026-0950",)), ("amounts", ("999999.00",))}
+    events = await _rows(
+        st, "SELECT payload FROM outbox WHERE event_type = 'ar.email.facts_extracted'"
+    )
+    assert [e.payload["is_valid"] for e in events] == [False]
+    async with tenant_transaction(st.app.state.sessionmaker, st.tenant_id) as s:
+        actions = (
+            await s.scalars(text("SELECT action FROM audit_log WHERE action LIKE 'email.facts%'"))
+        ).all()
+    assert list(actions) == ["email.facts_rejected"]
+
+
+async def test_an_extraction_that_never_fits_sends_the_email_to_a_person(setup: Setup) -> None:
+    class NeverFits:
+        async def complete(self, **_: Any) -> Any:
+            raise SchemaError("extract_email_facts@v1: answer still invalid after one repair")
+
+    st = setup
+    email = await _classified(st, "fake-0023")
+    ai = st.ai_activities(NeverFits())
+    out = await ActivityEnvironment().run(ai.extract_email_facts, email)
+    assert out.outcome == "needs_review"
+    assert await st.scalar("SELECT status FROM email_messages") == "needs_review"
+    assert await st.count("SELECT count(*) FROM extracted_email_facts") == 0  # no guess stored
+    async with tenant_transaction(st.app.state.sessionmaker, st.tenant_id) as s:
+        audit = (
+            await s.execute(
+                text("SELECT action, details FROM audit_log WHERE action LIKE 'email.facts%'")
+            )
+        ).all()
+    assert [(a.action, a.details["reason"]) for a in audit] == [
+        ("email.facts_rejected", "SchemaError")
+    ]
+    again = await ActivityEnvironment().run(ai.extract_email_facts, email)
+    assert again.outcome == "unchanged"  # still one audit row
 
 
 class HugeMailbox:

@@ -111,6 +111,7 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
   5. **Hash-chained, append-only audit log** of every tool call and approval.
   6. **A red-team suite in CI** (promptfoo) of injection emails. Any regression fails the build.
 - **Alternatives:** Output filtering only (Guardrails AI). Kept as an extra layer for PII and schema checks, not as the defence itself.
+- **Added in 3.3 (26 Nov 2026): a grounding check after validation (BLUEPRINT §14 layer 2b).** A schema proves an answer's shape, not its truth: a quarantined model can still invent an invoice number of the right form, add amounts up, or copy what an injection dictates. So code checks that every invoice ref and amount in `EmailFacts` is written in the email the model read; one that isn't makes the facts invalid (stored with the reason, the email to a person). Privileged code gets the facts only through `agent_view` (valid facts, never `quoted_text`). It doesn't catch a value that is in the text and picked on an injection's order; the closed fields and the agents' own checks against the tenant's invoices cover that. Removal trigger: none planned; it is a few string comparisons per email.
 
 ## ADR-009: Retrieval uses PageIndex for contracts and hybrid pgvector + FTS for past cases
 - **Status:** Accepted

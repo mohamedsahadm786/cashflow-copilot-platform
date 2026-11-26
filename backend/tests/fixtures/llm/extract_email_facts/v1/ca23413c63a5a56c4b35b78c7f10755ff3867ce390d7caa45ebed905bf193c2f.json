@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1992,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0080\"],\"amounts\":[4950.00],\"claim_type\":\"quantity_mismatch\",\"quantity\":5,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"استلمنا الطلبية الخاصة بالفاتورة INV-2026-0080، إلا أن الكمية المستلمة أقل من الكمية المفوترة بخمس عبوات، بقيمة 4,950.00 درهم.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 225,
+      "output_tokens": 182
+    }
+  },
+  "format": 1,
+  "key": "ca23413c63a5a56c4b35b78c7f10755ff3867ce390d7caa45ebed905bf193c2f",
+  "recorded_at": "2026-11-26T05:37:47.890818+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "مرحباً،\n\nاستلمنا الطلبية الخاصة بالفاتورة INV-2026-0080، إلا أن الكمية المستلمة أقل من الكمية المفوترة بخمس عبوات، بقيمة 4,950.00 درهم.\n\nنرجو تعديل الفاتورة أو إرسال الكمية الناقصة.\n\nشكراً لكم،\n\nAisha Khoury\nOperations Manager\nAl Noor Medical Supplies",
+      "subject": "نقص في الكمية المستلمة – INV-2026-0080"
+    }
+  }
+}

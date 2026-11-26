@@ -113,7 +113,8 @@ Keep this picture open. Every scene below lights up part of it.
      ```
    - **Pydantic** checks the form (right types, invoice number format, known types only). Anything that doesn't fit → human review, never "best guess".
    - Result saved in `extracted_email_facts`.
-6. `type = dispute` → the workflow starts a **child workflow `DisputeTriage`** (Scene 5 continues it).
+   - *As built (3.3):* the activity is `extract_email_facts`, and it runs only when the classifier said dispute, remittance, promise_to_pay or query (spam and other stop after classification, still visible to a person). After the schema, **code checks the answer against the email** (the grounding check): every invoice number and every amount must be written in the text the model read. `24,085.00`, `24085`, `AED 24,085` and the same in Arabic-Indic digits all count as 24085.00; an amount the model added up itself (24,085 + 1,170 = 25,255) is not in the text, so the facts are stored **invalid**, with that value named, and the email goes to `needs_review`. An invoice number that is in the email but not one of the tenant's invoices is kept and flagged, not rejected. The form also has `quoted_text` (≤ 300 chars of the customer's own words) for the person on the review screen; agents get `for_agents()`, a separate type with no such field, and only for valid facts. The real field is `claim_type` (`damaged_goods`, …), not `claim`. The facts' own `type` is stored but nothing routes on it: the route (step 6) uses the classifier's class.
+6. The class is `dispute` → the workflow starts a **child workflow `DisputeTriage`** (Scene 5 continues it).
 
 **How the AI call actually happens (the same every time):**
 ```

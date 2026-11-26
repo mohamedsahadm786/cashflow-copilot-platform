@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 3933,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0051\"],\"amounts\":[387000.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":\"2026-11-12\",\"language\":\"ar\",\"quoted_text\":\"نود إعلامكم بأن الفاتورة INV-2026-0051 بقيمة 387,000.00 درهم قد أُدرجت ضمن دورة الدفع الأسبوعية للمجموعة، وسيُنفَّذ التحويل يوم الخميس الموافق 12/11/2026.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 245,
+      "output_tokens": 653
+    }
+  },
+  "format": 1,
+  "key": "057e417a1cd0acf4ac4769f0daded731a1e7913fe81c64dd38b4c9b19e5412c9",
+  "recorded_at": "2026-11-26T05:38:15.949811+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "مرحباً،\n\nنود إعلامكم بأن الفاتورة INV-2026-0051 بقيمة 387,000.00 درهم قد أُدرجت ضمن دورة الدفع الأسبوعية للمجموعة، وسيُنفَّذ التحويل يوم الخميس الموافق 12/11/2026.\n\nسنرسل لكم إشعار التحويل فور تنفيذه.\n\nمع التقدير،\n\nOmar Al Shamsi\nTreasury Analyst\nEmirates Retail Holdings",
+      "subject": "جدولة سداد الفاتورة INV-2026-0051"
+    }
+  }
+}

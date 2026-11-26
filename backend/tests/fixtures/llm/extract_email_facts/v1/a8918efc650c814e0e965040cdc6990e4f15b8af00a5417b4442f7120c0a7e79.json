@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 3478,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0023\",\"INV-2026-0028\",\"INV-2026-0030\"],\"amounts\":[168696.00,137315.00,127214.00,433225.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please confirm allocation.\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 2971,
+      "input_tokens": 232,
+      "output_tokens": 325
+    }
+  },
+  "format": 1,
+  "key": "a8918efc650c814e0e965040cdc6990e4f15b8af00a5417b4442f7120c0a7e79",
+  "recorded_at": "2026-11-26T05:37:40.041796+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello AR Team,\n\nRemittance for September 2026 payment cycle:\n\n  INV-2026-0023  AED 168,696.00  PAID\n  INV-2026-0028  AED 137,315.00  PAID\n  INV-2026-0030  AED 127,214.00  PAID\n  Total: AED 433,225.00\n\nADCB Batch Reference: ADCB260325-BATCH03\n\nPlease confirm allocation.\n\nLayla Mansour, Accounts Payable, Al Rahma Foodstuff LLC",
+      "subject": "Remittance – Al Rahma March Payments"
+    }
+  }
+}

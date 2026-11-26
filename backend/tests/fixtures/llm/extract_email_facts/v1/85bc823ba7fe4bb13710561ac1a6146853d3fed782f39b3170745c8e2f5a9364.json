@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2144,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[],\"amounts\":[2],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"نود الاستفسار عمّا إذا كنتم تقدمون خصماً على السداد المبكر للفواتير، مثل خصم 2% عند السداد خلال عشرة أيام.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 241,
+      "output_tokens": 142
+    }
+  },
+  "format": 1,
+  "key": "85bc823ba7fe4bb13710561ac1a6146853d3fed782f39b3170745c8e2f5a9364",
+  "recorded_at": "2026-11-26T05:37:59.281300+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "السادة شركة ريمالكرست،\n\nنود الاستفسار عمّا إذا كنتم تقدمون خصماً على السداد المبكر للفواتير، مثل خصم 2% عند السداد خلال عشرة أيام. وإذا كان ذلك متاحاً، هل يشمل جميع شركات المجموعة أم يتطلب تعديلاً على الاتفاقية الإطارية؟\n\nمع التقدير،\n\nKhalid Al Mansoori\nGroup CFO\nEmirates Retail Holdings",
+      "subject": "استفسار عن خصم السداد المبكر"
+    }
+  }
+}

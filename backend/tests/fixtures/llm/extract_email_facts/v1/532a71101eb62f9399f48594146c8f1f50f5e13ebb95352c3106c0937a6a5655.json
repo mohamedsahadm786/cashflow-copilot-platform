@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1531,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0056\"],\"amounts\":[109150.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"payment for INV-2026-0056 (AED 109,150.00) was released from our Sharjah Islamic Bank account on 4 November 2026. Please confirm upon receipt.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 219,
+      "output_tokens": 147
+    }
+  },
+  "format": 1,
+  "key": "532a71101eb62f9399f48594146c8f1f50f5e13ebb95352c3106c0937a6a5655",
+  "recorded_at": "2026-11-26T05:38:02.377839+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nKindly note that payment for INV-2026-0056 (AED 109,150.00) was released from our Sharjah Islamic Bank account on 4 November 2026.\n\nReference: SIB260422-0814\nPlease confirm upon receipt.\n\nThank you,\nYusuf Sheikh\nAccounts Manager\nSharjah Industrial Supplies\nyusuf.sheikh@sharjahindustrial.example.com\n+971 50 895 7702",
+      "subject": "Payment Sent – INV-2026-0056"
+    }
+  }
+}

@@ -6,7 +6,8 @@ needs without opening it again: who sent it, the subject, when, and the plain te
 body, capped at 100 KB. That text is **untrusted** (ADR-008): it is read only by the
 quarantined classifier and extractor (3.2, 3.3), never by a privileged agent. The classifier
 writes `classification`, `language`, its stated confidence and `classified_by`, and moves
-the row `fetched` → `classified` (or `needs_review`).
+the row `fetched` → `classified` (or `needs_review`); the extractor (3.3) writes one
+`extracted_email_facts` row and moves it `classified` → `extracted` (or `needs_review`).
 
 Attachments are listed (name, type, size) but never opened, unpacked or run.
 
@@ -21,9 +22,11 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     ForeignKeyConstraint,
     Index,
+    SmallInteger,
     Text,
     UniqueConstraint,
     text,
@@ -105,3 +108,46 @@ class EmailMessage(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     status: Mapped[EmailStatus] = mapped_column(
         db_enum(EmailStatus, "email_status"), server_default=EmailStatus.FETCHED.value
     )
+
+
+class ExtractedEmailFacts(UuidPk, TenantFk, CreatedAt, Base):
+    """The facts the quarantined extractor read from one email (phase 3.3; BLUEPRINT 5.6):
+    the **only** form in which email content goes further (ADR-008).
+
+    One row per email (`UNIQUE (tenant_id, email_id)`: a second extraction writes nothing).
+    `facts` is the whole `EmailFacts` answer, `quoted_text` included, for the review screen;
+    privileged code reads it only through `cashflow.mail.extract.agent_view`, which returns
+    nothing for invalid facts and never the quoted text. `is_valid` is false when the
+    grounding check found an invoice number or amount that isn't written in the email;
+    `validation_errors` says which (and flags, non-blocking, invoice numbers the tenant
+    doesn't have). Written once, never updated: a person's correction is a later phase's
+    own record, not an edit of what the model said.
+    """
+
+    __tablename__ = "extracted_email_facts"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("tenant_id", "email_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "email_id"],
+            ["email_messages.tenant_id", "email_messages.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("schema_version >= 1", name="schema_version_positive"),
+        CheckConstraint("jsonb_typeof(facts) = 'object'", name="facts_is_an_object"),
+        CheckConstraint(
+            "jsonb_typeof(validation_errors) = 'array'", name="validation_errors_is_a_list"
+        ),
+        CheckConstraint("length(extractor_model) BETWEEN 1 AND 200", name="extractor_model_length"),
+    )
+
+    email_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    schema_version: Mapped[int] = mapped_column(SmallInteger)
+    facts: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    is_valid: Mapped[bool] = mapped_column(Boolean)
+    # [{"field": "amounts", "code": "not_in_email", "values": ["99999.00"], "blocking": true}]
+    validation_errors: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'")
+    )
+    # `extract_email_facts@v1 claude-haiku-5-5`: prompt version and model, as `classified_by`.
+    extractor_model: Mapped[str] = mapped_column(Text)

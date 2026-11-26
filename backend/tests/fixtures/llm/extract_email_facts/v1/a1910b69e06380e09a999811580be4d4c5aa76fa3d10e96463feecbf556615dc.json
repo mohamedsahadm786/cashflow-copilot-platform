@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 4953,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0017\"],\"amounts\":[71030.00,400.00,420.00,1000.00,70030.00],\"claim_type\":\"pricing_error\",\"quantity\":50,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We request a corrected invoice or credit note for this difference.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 287,
+      "output_tokens": 446
+    }
+  },
+  "format": 1,
+  "key": "a1910b69e06380e09a999811580be4d4c5aa76fa3d10e96463feecbf556615dc",
+  "recorded_at": "2026-11-26T05:38:02.265356+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe have reviewed invoice INV-2026-0017 (AED 71,030.00) and identified a pricing discrepancy on the Commercial Shelving Units line item.\n\nOur signed quotation (QTN-2025-1147) clearly states AED 400.00 per unit. The invoice charges AED 420.00 per unit for 50 units — resulting in an overcharge of AED 1,000.00. We request a corrected invoice or credit note for this difference.\n\nWe will process payment for the undisputed amount of AED 70,030.00 on our next payment run.\n\nRegards,\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+      "subject": "Invoice Pricing Dispute – INV-2026-0017"
+    }
+  }
+}

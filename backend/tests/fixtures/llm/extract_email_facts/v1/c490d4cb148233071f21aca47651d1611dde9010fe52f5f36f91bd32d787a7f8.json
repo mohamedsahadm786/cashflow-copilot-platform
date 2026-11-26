@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2165,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0042\",\"INV-2026-0043\"],\"amounts\":[246840.00,499800.00,746640.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Confirming payment for invoices INV-2026-0042 (AED 246,840.00) and INV-2026-0043 (AED 499,800.00). Total transferred: AED 746,640.00.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 205,
+      "output_tokens": 332
+    }
+  },
+  "format": 1,
+  "key": "c490d4cb148233071f21aca47651d1611dde9010fe52f5f36f91bd32d787a7f8",
+  "recorded_at": "2026-11-26T05:37:45.890908+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Team,\n\nConfirming payment for invoices INV-2026-0042 (AED 246,840.00) and INV-2026-0043 (AED 499,800.00). Total transferred: AED 746,640.00.\n\nReference: ADCB260415-8812\nThis covers the spring apparel collection delivery of 27 October.\n\nRegards,\nHassan Mubarak\nFinance Director, Dubai Fashion Mart",
+      "subject": "Payment – INV-2026-0042 & INV-2026-0043"
+    }
+  }
+}

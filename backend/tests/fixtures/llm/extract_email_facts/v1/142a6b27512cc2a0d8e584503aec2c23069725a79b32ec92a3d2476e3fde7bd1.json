@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1478,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0057\",\"INV-2026-0058\"],\"amounts\":[141960.00,116660.00,258620.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Payment processed for INV-2026-0057 (AED 141,960.00) and INV-2026-0058 (AED 116,660.00). Combined AED 258,620.00.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 199,
+      "output_tokens": 164
+    }
+  },
+  "format": 1,
+  "key": "142a6b27512cc2a0d8e584503aec2c23069725a79b32ec92a3d2476e3fde7bd1",
+  "recorded_at": "2026-11-26T05:37:43.445042+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR,\n\nPayment processed for INV-2026-0057 (AED 141,960.00) and INV-2026-0058 (AED 116,660.00). Combined AED 258,620.00.\n\nSIB Reference: SIB260414-0557\nDate: 27 October 2026.\n\nThanks,\nYusuf Sheikh, Sharjah Industrial Supplies",
+      "subject": "Payment Sent – INV-2026-0057 & INV-2026-0058"
+    }
+  }
+}

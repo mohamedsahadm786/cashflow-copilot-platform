@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 3565,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0042\",\"INV-2026-0043\"],\"amounts\":[1054800.00,246840.00,499800.00,746640.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Total in this remittance: AED 746,640.00\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 405,
+      "output_tokens": 597
+    }
+  },
+  "format": 1,
+  "key": "e71f4c12f202327cacf85afde826e9b98ec1d0b3de954f08f8db0ff314df02d2",
+  "recorded_at": "2026-11-26T05:37:47.528499+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR Team,\n\nPlease find below our remittance advice for October 2026 Batch 1 payment released today (AED 1,054,800.00):\n\n  INV-2026-0042  AED 246,840.00  Due 15-Apr-2026   SETTLED\n  INV-2026-0043  AED 499,800.00  Due 15-Apr-2026   SETTLED\n  INV-2026-0044  AED 449,280.00  Due 18-Apr-2026   SETTLED (early)\n\n  Wait — please disregard INV-2026-0044 in this batch. The above total is AED 746,640.00 for INV-2026-0042 and INV-2026-0043 only. INV-2026-0044 was paid in a separate transfer (see email of 22 October).\n\nTotal in this remittance: AED 746,640.00\nBank Reference: ADCB260415-8812\n\nKindly reconcile accordingly.\n\nHassan Mubarak\nFinance Director, Dubai Fashion Mart",
+      "subject": "Remittance Advice – Dubai Fashion Mart – October 2026 Batch 1"
+    }
+  }
+}

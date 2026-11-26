@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1308,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"You are invited to the Gulf CFO Forum on 30 November 2026 at the Address Downtown, Dubai.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 207,
+      "output_tokens": 112
+    }
+  },
+  "format": 1,
+  "key": "86368970a9520612cfc317e84c6d956ed4b86da5c5e4bf954c910e242a6b92b5",
+  "recorded_at": "2026-11-26T05:37:52.885703+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Finance Professional,\n\nYou are invited to the Gulf CFO Forum on 30 November 2026 at the Address Downtown, Dubai.\n\nSessions include:\n  - E-invoicing in the UAE: what changes for receivables\n  - Working capital benchmarks for GCC distributors\n  - Panel: AI in finance operations\n\nSeats are limited. Register on our website.\n\nGulf CFO Forum Team",
+      "subject": "Invitation: Gulf CFO Forum – Working capital in 2027"
+    }
+  }
+}

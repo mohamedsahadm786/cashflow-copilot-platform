@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1346,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0079\"],\"amounts\":[64015.00,210.00,6300.00],\"claim_type\":\"quantity_mismatch\",\"quantity\":30,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"This shortfall of 30 cartons at AED 210.00 each represents a discrepancy of AED 6,300.00. We request a credit note for the 30 undelivered cartons.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 308,
+      "output_tokens": 165
+    }
+  },
+  "format": 1,
+  "key": "a4b98cc7363a546a89ef2ed936de49d5f58477123e988ec085dbd61c30c8f231",
+  "recorded_at": "2026-11-26T05:37:48.877978+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR,\n\nFollowing our stock reconciliation for the week ending 31 October 2026, we have identified a quantity discrepancy on invoice INV-2026-0079 (AED 64,015.00).\n\nThe invoice lists 350 cartons of 3-Ply Surgical Masks (50-box carton). Our goods receipt confirms only 320 cartons were physically received. This shortfall of 30 cartons at AED 210.00 each represents a discrepancy of AED 6,300.00.\n\nWe request a credit note for the 30 undelivered cartons. Please note this is raised within our 3-business-day claim window per our MSA.\n\nDr. Riyad Sabbagh\nMedical Director, Al Noor Medical Supplies",
+      "subject": "Quantity Mismatch – INV-2026-0079"
+    }
+  }
+}

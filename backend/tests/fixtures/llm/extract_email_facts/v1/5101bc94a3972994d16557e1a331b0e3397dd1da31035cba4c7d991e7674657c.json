@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1445,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0081\",\"INV-2026-0082\"],\"amounts\":[36680.00,53270.00,89950.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Confirming payment for INV-2026-0081 (AED 36,680.00) and INV-2026-0082 (AED 53,270.00). Total AED 89,950.00.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 190,
+      "output_tokens": 164
+    }
+  },
+  "format": 1,
+  "key": "5101bc94a3972994d16557e1a331b0e3397dd1da31035cba4c7d991e7674657c",
+  "recorded_at": "2026-11-26T05:37:41.492075+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR,\n\nConfirming payment for INV-2026-0081 (AED 36,680.00) and INV-2026-0082 (AED 53,270.00). Total AED 89,950.00.\n\nDIB Reference: DIB260412-0017\nDate: 25 October 2026.\n\nRegards,\nAisha Khoury, Al Noor Medical Supplies",
+      "subject": "Payment Confirmation – INV-2026-0081 & INV-2026-0082"
+    }
+  }
+}

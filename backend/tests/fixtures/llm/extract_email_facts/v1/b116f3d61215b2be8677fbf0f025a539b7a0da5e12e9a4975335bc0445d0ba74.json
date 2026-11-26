@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 3500,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"mixed\",\"quoted_text\":\"Could you send us your current VAT (TRN) certificate, trade licence copy and a bank letter confirming your IBAN?\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 257,
+      "output_tokens": 595
+    }
+  },
+  "format": 1,
+  "key": "b116f3d61215b2be8677fbf0f025a539b7a0da5e12e9a4975335bc0445d0ba74",
+  "recorded_at": "2026-11-26T05:37:56.810096+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear team,\n\nOur procurement department is renewing its vendor register. Could you send us your current VAT (TRN) certificate, trade licence copy and a bank letter confirming your IBAN?\n\nنرجو تزويدنا بشهادة التسجيل الضريبي ونسخة من الرخصة التجارية وخطاب من البنك يؤكد رقم الحساب، وذلك لتحديث سجل الموردين لدينا.\n\nThank you / شكراً،\n\nTariq Bin Saeed\nPurchasing Manager\nSharjah Industrial Supplies",
+      "subject": "Vendor registration documents / مستندات تسجيل المورد"
+    }
+  }
+}
