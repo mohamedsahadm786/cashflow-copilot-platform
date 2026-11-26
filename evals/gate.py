@@ -42,10 +42,12 @@ sys.path.insert(0, str(EVALS / "email_classify"))
 sys.path.insert(0, str(EVALS / "email_extract"))
 sys.path.insert(0, str(EVALS / "retrieval"))
 sys.path.insert(0, str(EVALS / "pageindex"))
+sys.path.insert(0, str(EVALS / "disputes"))
 import calibrate  # noqa: E402  (the scripts next door import each other the same way)
 import run as cash_rules  # noqa: E402
 import run_ai  # noqa: E402
 import run_classify  # noqa: E402
+import run_disputes  # noqa: E402
 import run_extract  # noqa: E402
 import run_pageindex  # noqa: E402
 import run_retrieval  # noqa: E402
@@ -105,6 +107,17 @@ async def _pageindex() -> SuiteRun:
     return SuiteRun(details, sources, calls)
 
 
+async def _disputes() -> SuiteRun:
+    """3.6. Needs Postgres (the dev database, migrated): the email-to-recommendation
+    pipeline in a throwaway tenant. `calls` are the agent's (its turns, lookups): the gate's
+    cost per case = per dispute the agent ran on."""
+    calls: list[UsageRecord] = []
+    r = await run_disputes.evaluate(LlmMode.REPLAY, calls)
+    details = {k: v for k, v in r.items() if k != "cost_usd_this_run"}
+    sources = {"corpus": r["scope"]["corpus"], "synthetic": r["scope"]["synthetic"]}
+    return SuiteRun(details, sources, calls)
+
+
 SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "cash": _cash,
     "cash_ai": _cash_ai,
@@ -113,6 +126,7 @@ SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "email_extract": _email_extract,
     "retrieval": _retrieval,
     "pageindex": _pageindex,
+    "disputes": _disputes,
 }
 
 

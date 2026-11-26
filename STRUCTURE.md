@@ -48,12 +48,12 @@ CRM_ERP_Application/
 │   │   ├── matching/            ← cash matching: clean.py, rules.py (R1–R6), subset_sum.py, service.py (apply, manual match), ai.py (2.4a), calibration.py + calibrations/ (2.4b maps + the auto-apply gate)
 │   │   ├── evals/               ← the eval harness (2.6): report.py (one result per suite), gate.py (rules, compare, waivers), markdown.py (the report), golden.py (JSONL golden-set format)
 │   │   ├── demo/                ← seed.py: the Rimalcrest demo tenant (`make seed-demo`)
-│   │   ├── disputes/            ← 3.4: history.py (the 25 past disputes from corpus/disputes → `disputes` rows); later the dispute agent (LangGraph)
+│   │   ├── disputes/            ← 3.4: history.py (the 25 past disputes from corpus/disputes → `disputes` rows). 3.6: case.py (the agent's input: validated fields only), tools.py (the 5 read-only tools, evidence + audit), agent.py (our own bounded tool loop + the code's checks, ADR-026), triage.py (open_dispute, recommend, store)
 │   │   ├── search/              ← 3.4 hybrid search: documents.py (the text that stands for a dispute / an email), index.py (one vector per source per model, `content_sha256` cache, disputes.tsv), hybrid.py (HNSW vector + FTS + RRF k=60; results are structured fields only), backfill.py (`make embed-backfill TENANT=…`)
 │   │   ├── collections/         ← tone policy, drafting, bilingual templates
 │   │   ├── documents/           ← 3.5 PageIndex: parse.py (PDF → section tree by its numbering, pypdf, no model), summaries.py (≤ 60 words, `summarize_section`, cached by input hash), index.py (store `tenants/{t}/documents/{sha256}.pdf` + the tree), corpus.py (the demo's 13 PDFs; an MSA's customer = the Buyer on its cover), index_documents.py (`make index-documents TENANT=…`), lookup.py (`find_clause`: outline → ≤ 3 sections, checked in code)
-│   │   ├── llm/                 ← gateway.py (ONLY entry point: complete() and, 3.4, embed()), providers/ (anthropic, openai, local_embed: sentence-transformers on CPU), tiers, metering
-│   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints; mail.py + mail_activities.py (3.1a: MailboxSync, EmailIngest, MailSubscriptionRenew), mail_sync.py (`make mail-sync`)
+│   │   ├── llm/                 ← gateway.py (ONLY entry point: complete(), 3.4 embed(), 3.6 complete_turn(): one tool-use turn, never on a quarantined call), providers/ (anthropic, openai, local_embed: sentence-transformers on CPU), tiers, metering
+│   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints; mail.py + mail_activities.py (3.1a: MailboxSync, EmailIngest, MailSubscriptionRenew), mail_sync.py (`make mail-sync`), disputes.py + dispute_activities.py (3.6: DisputeTriage)
 │   │   ├── events/              ← outbox writer, envelope schemas, postgres poller, kafka consumers
 │   │   ├── mcp/                 ← MCP server (tools, OAuth)
 │   │   ├── audit/               ← hash-chained audit log
@@ -66,14 +66,15 @@ CRM_ERP_Application/
 ├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind (1.9): src/api (client + generated schema.ts from openapi.json), src/pages (login, queue, line detail, reassign, invoices), src/test
 │   └── src/ (routes/, components/, api/ generated client, hooks/)
 │
-├── evals/                       ← golden sets + the gate (2.6): gate.py (suite registry + CLI), gates.toml (rules), waivers.toml, README.md, baselines/<suite>.json, cash/ (1.8 run.py + golden.json; 2.4a run_ai.py; 2.4b calibrate.py + synthetic_hard.json), email_classify/, email_extract/, retrieval/ (3.4: run_retrieval.py the suite against Postgres, compare_models.py + model_comparison.json the embedding-model choice, retrieval_cases.py, queries_ar.json), pageindex/ (3.5: run_pageindex.py the suite against Postgres + the chunk-search comparison, pageindex_cases.py, queries_ar.json), reports/ (latest.md generated; 2.4b report); later disputes/, dunning/, redteam/ (promptfoo)
+├── evals/                       ← golden sets + the gate (2.6): gate.py (suite registry + CLI), gates.toml (rules), waivers.toml, README.md, baselines/<suite>.json, cash/ (1.8 run.py + golden.json; 2.4a run_ai.py; 2.4b calibrate.py + synthetic_hard.json), email_classify/, email_extract/, retrieval/ (3.4: run_retrieval.py the suite against Postgres, compare_models.py + model_comparison.json the embedding-model choice, retrieval_cases.py, queries_ar.json), pageindex/ (3.5: run_pageindex.py the suite against Postgres + the chunk-search comparison, pageindex_cases.py, queries_ar.json), disputes/ (3.6: run_disputes.py the email-to-recommendation pipeline against Postgres, dispute_cases.py the corpus mapping + the generated cases), reports/ (latest.md generated; 2.4b report); later dunning/, redteam/ (promptfoo)
 ├── data/                        ← lakehouse: dbt project (dbt-duckdb), Iceberg sink config
 ├── training/                    ← bilingual fine-tune notebook + benchmark (GPU only, never laptop)
 ├── corpus/                      ← demo data (fixed and extended in M0; never regenerate wholesale)
 │   ├── CORPUS.json              ← "today" in the data + tenant name
 │   ├── master_data.json         ← customers + contacts: the single source of truth
 │   ├── einvoices/               ← invoices/ (PINT AE XML) + mls/ (accept/reject messages)
-│   └── tools/                   ← rename_tenant, redate, fix_consistency, build_master_data, generate_extras, validate (+ tests)
+│   ├── eval_data/               ← agent_eval_scenarios.json, rag_eval_set.json; 3.6: dispute_scenarios.json (20 generated dispute cases)
+│   └── tools/                   ← rename_tenant, redate, fix_consistency, build_master_data (3.6: the customer group from the CRM text), generate_extras, generate_emails_extra, generate_dispute_scenarios (3.6), validate (+ tests)
 │
 ├── deploy/
 │   ├── compose/                 ← docker-compose.yml + profiles (laptop)

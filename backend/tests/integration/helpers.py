@@ -121,5 +121,9 @@ async def drop_tenant(app: FastAPI, tenant_id: uuid.UUID, tables: tuple[str, ...
     """Delete one tenant's rows, children first (RLS scopes every DELETE to it)."""
     purge_audit(tenant_id)
     async with tenant_transaction(app.state.sessionmaker, tenant_id) as s:
+        if "customers" in tables:
+            # 3.6: the corpus has a customer group; a parent can't go before its child
+            # (RESTRICT), so the links go first.
+            await s.execute(text("UPDATE customers SET parent_customer_id = NULL"))
         for table in (*tables, "tenant_bank_accounts", "tenants"):
             await s.execute(text(f"DELETE FROM {table}"))  # noqa: S608  (fixed table names)

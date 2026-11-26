@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1696,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0001\"],\"amounts\":[4299.00],\"claim_type\":\"damaged_goods\",\"quantity\":1,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"On inspection 1 units of Sony 65\\\" OLED TV were damaged and cannot be sold. We claim AED 4,299.00 for these units.\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 2971,
+      "input_tokens": 199,
+      "output_tokens": 145
+    }
+  },
+  "format": 1,
+  "key": "36b4377912ad7cb75435d7b6b5309f1689a02e34abe4b9d78f71d808561a6105",
+  "recorded_at": "2026-11-26T14:38:08.905890+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0001 arrived on 8 September 2026. On inspection 1 units of Sony 65\" OLED TV were damaged and cannot be sold. We claim AED 4,299.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nAhmed Khan\nProcurement Manager, TechMart Electronics LLC",
+      "subject": "Damaged goods on INV-2026-0001"
+    }
+  }
+}

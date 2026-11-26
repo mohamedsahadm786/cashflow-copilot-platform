@@ -13,7 +13,16 @@ from typing import Any, ClassVar
 import httpx2
 import pytest
 
-from cashflow.llm.providers import Message, ProviderRequest
+from cashflow.llm.providers import (
+    AssistantTurn,
+    Message,
+    ProviderRequest,
+    ToolResult,
+    ToolResults,
+    ToolSpec,
+    ToolTurnRequest,
+    UserNote,
+)
 from cashflow.llm.providers.anthropic import AnthropicProvider
 from cashflow.llm.providers.openai import OpenAIProvider, strict_schema
 from cashflow.llm.providers.registry import providers_from_settings
@@ -109,6 +118,115 @@ async def test_anthropic_sends_cached_system_effort_and_schema() -> None:
     assert response.text == ANSWER and response.model == "claude-sonnet-5-5"
     assert response.usage == Usage(350, 120, 1500, 40)
     assert response.request_id == "req_123"
+
+
+def anthropic_tool_use() -> httpx2.Response:
+    return httpx2.Response(
+        200,
+        headers={"request-id": "req_9"},
+        json={
+            "id": "msg_2",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-sonnet-5-5",
+            "content": [
+                {"type": "thinking", "thinking": "", "signature": "sig"},
+                {
+                    "type": "tool_use",
+                    "id": "toolu_1",
+                    "name": "get_invoice",
+                    "input": {"invoice_ref": "INV-2026-0076"},
+                },
+            ],
+            "stop_reason": "tool_use",
+            "stop_sequence": None,
+            "usage": {"input_tokens": 900, "output_tokens": 60},
+        },
+    )
+
+
+async def test_anthropic_tool_turn_sends_strict_tools_and_the_transcript() -> None:
+    """3.6: one tool turn. Strict tools, `tool_choice` left alone (forcing is a 400 on the
+    5.5 models), the answer's schema, the conversation cached; the earlier assistant turn
+    (its thinking block too) and the tool results go back exactly."""
+    seen, handler = capture(anthropic_tool_use())
+    provider = AnthropicProvider("k", max_retries=0, http_client=client(handler))
+    earlier = AssistantTurn(
+        (
+            {"type": "thinking", "thinking": "", "signature": "s0"},
+            {
+                "type": "tool_use",
+                "id": "toolu_0",
+                "name": "find_clause",
+                "input": {"question": "q"},
+            },
+        )
+    )
+    req = ToolTurnRequest(
+        model="claude-sonnet-5-5",
+        system="You prepare a recommendation.",
+        first_user="The case: {}",
+        transcript=(
+            earlier,
+            ToolResults((ToolResult("toolu_0", '{"results": []}'),)),
+            UserNote("Reply again."),
+        ),
+        tools=(
+            ToolSpec(
+                "get_invoice",
+                "Read one invoice.",
+                {
+                    "type": "object",
+                    "properties": {"invoice_ref": {"type": "string"}},
+                    "required": ["invoice_ref"],
+                    "additionalProperties": False,
+                },
+            ),
+        ),
+        json_schema=Verdict.model_json_schema(),
+        schema_name="Verdict",
+        max_output_tokens=8192,
+        timeout_s=60.0,
+        effort="medium",
+    )
+    response = await provider.complete_turn(req)
+
+    [body] = seen
+    assert body["tools"][0]["strict"] is True and body["tools"][0]["name"] == "get_invoice"
+    assert "tool_choice" not in body
+    assert body["cache_control"] == {"type": "ephemeral"}
+    assert body["output_config"]["format"]["type"] == "json_schema"
+    messages = body["messages"]
+    assert [m["role"] for m in messages] == ["user", "assistant", "user"]
+    assert messages[1]["content"][0] == {"type": "thinking", "thinking": "", "signature": "s0"}
+    results = messages[2]["content"]
+    assert results[0]["type"] == "tool_result" and results[0]["tool_use_id"] == "toolu_0"
+    assert results[1] == {"type": "text", "text": "Reply again."}  # after the results
+
+    turn = json.loads(response.text)
+    assert turn["stop"] == "tool_use" and turn["text"] is None
+    assert turn["blocks"][1]["name"] == "get_invoice"
+    assert turn["blocks"][0]["signature"] == "sig"  # kept for the next turn
+    assert response.usage == Usage(900, 60)
+
+
+async def test_anthropic_tool_turn_final_answer_is_the_json_text() -> None:
+    _, handler = capture(anthropic_message())
+    provider = AnthropicProvider("k", max_retries=0, http_client=client(handler))
+    req = ToolTurnRequest(
+        model="claude-sonnet-5-5",
+        system="s",
+        first_user="u",
+        transcript=(),
+        tools=(),
+        json_schema=Verdict.model_json_schema(),
+        schema_name="Verdict",
+        max_output_tokens=8192,
+        timeout_s=60.0,
+        effort="medium",
+    )
+    turn = json.loads((await provider.complete_turn(req)).text)
+    assert (turn["stop"], turn["text"]) == ("final", ANSWER)
 
 
 @pytest.mark.parametrize(

@@ -42,7 +42,7 @@
       "aliases": [
         "TechMart Electronics"
       ],
-      "parent_code": null,
+      "parent_code": "emiratesretail",
       "preferred_language": "en"
     },
     {
@@ -100,7 +100,7 @@
       "relationship_notes": "Large apparel retail chain subsidiary of Emirates Retail Holdings. High invoice volume; on-time payer. Procures seasonal collections with predictable cash flow.",
       "trn": "100000000000004",
       "aliases": [],
-      "parent_code": null,
+      "parent_code": "emiratesretail",
       "preferred_language": "en"
     },
     {

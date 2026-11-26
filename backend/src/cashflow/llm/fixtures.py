@@ -65,8 +65,11 @@ def fixture_key(
     schema_version: int,
     model_class: ModelClass,
     repair_of: tuple[str, str, int] | None = None,
+    turn: dict[str, Any] | None = None,
 ) -> FixtureKey:
-    """`repair_of` = (the rejected answer, the validation errors, the repair text version)."""
+    """`repair_of` = (the rejected answer, the validation errors, the repair text version).
+    `turn` (3.6, a tool-use turn): the tool definitions and the transcript so far, in the
+    gateway's normalised form (`gateway.turn_key_parts`)."""
     parts: dict[str, Any] = {
         "prompt": prompt.name,
         "prompt_version": prompt.version,
@@ -78,6 +81,8 @@ def fixture_key(
     if repair_of is not None:
         answer, errors, version = repair_of
         parts["repair_of"] = {"answer": answer, "errors": errors, "instruction": version}
+    if turn is not None:
+        parts["turn"] = turn
     digest = hashlib.sha256(canonical_json(parts).encode()).hexdigest()
     return FixtureKey(prompt=prompt, parts=parts, digest=digest)
 

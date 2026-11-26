@@ -210,3 +210,37 @@ class MailRenewRef:
 class RenewedSubscription:
     connection_id: str
     expires_at: str  # ISO 8601, UTC
+
+
+# ------------------------------------------------------------------ dispute triage (3.6)
+@dataclass(frozen=True)
+class TriageRef:
+    """`DisputeTriage`'s input: the email and the dispute id derived from it
+    (`cashflow.disputes.triage.dispute_id_for`). Ids only."""
+
+    tenant_id: str
+    email_id: str
+    dispute_id: str
+
+
+@dataclass(frozen=True)
+class DisputeOpened:
+    dispute_id: str
+    outcome: str  # opened | unchanged | not_opened
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class DisputeRef:
+    tenant_id: str
+    dispute_id: str
+
+
+@dataclass(frozen=True)
+class DisputeRecommended:
+    """The stored recommendation's action word and who must decide; never its text."""
+
+    dispute_id: str
+    outcome: str  # recommended | unchanged
+    action: str | None = None
+    escalation_required: bool | None = None

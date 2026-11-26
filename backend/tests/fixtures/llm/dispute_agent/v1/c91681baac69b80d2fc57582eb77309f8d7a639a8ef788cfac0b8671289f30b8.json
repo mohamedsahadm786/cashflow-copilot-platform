@@ -1,0 +1,220 @@
+{
+  "answer": {
+    "latency_ms": 1635,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01GEL9WcJtXNYrN5Ckmd9fPW\", \"input\": {\"invoice_ref\": \"INV-2026-0061\"}, \"name\": \"get_einvoice_status\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 5181,
+      "cache_write_tokens": 1043,
+      "input_tokens": 2,
+      "output_tokens": 64
+    }
+  },
+  "format": 1,
+  "key": "c91681baac69b80d2fc57582eb77309f8d7a639a8ef788cfac0b8671289f30b8",
+  "recorded_at": "2026-11-26T14:56:00.186924+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "assistant": [
+            {
+              "id": "toolu_017XntmvTXfYwNpEJJCJp8Ra",
+              "input": {
+                "invoice_ref": "INV-2026-0061"
+              },
+              "tool_use": "get_invoice"
+            },
+            {
+              "id": "toolu_01Ndj5uuSbhKd5LyCrKL6WrU",
+              "input": {
+                "question": "pricing error dispute notification window and required evidence"
+              },
+              "tool_use": "find_clause"
+            },
+            {
+              "id": "toolu_0169xGYn7btqiVnSqdwiE6Yz",
+              "input": {},
+              "tool_use": "get_group_exposure"
+            }
+          ]
+        },
+        {
+          "results": [
+            [
+              "toolu_017XntmvTXfYwNpEJJCJp8Ra",
+              "{\"results\": [{\"currency\": \"AED\", \"due_date\": \"2026-10-03\", \"evidence_id\": \"E1\", \"invoice_number\": \"INV-2026-0061\", \"issue_date\": \"2026-08-19\", \"lines\": [{\"description\": \"Safety Helmet ANSI Z89.1 (dozen)\", \"line_no\": 1, \"line_total\": \"37380.00\", \"quantity\": \"89\", \"unit_price\": \"420.00\"}], \"open_amount\": \"37380.00\", \"status\": \"open\", \"total_amount\": \"37380.00\"}]}",
+              false
+            ],
+            [
+              "toolu_01Ndj5uuSbhKd5LyCrKL6WrU",
+              "{\"results\": [{\"document\": \"Dispute Handling SOP\", \"evidence_id\": \"E2\", \"pages\": \"5-5\", \"section\": \"6.3\", \"text\": \"For Damaged Goods (DG) disputes: the credit note must not exceed the invoiced value of the units claimed damaged. For Pricing Errors (PE): the credit note must equal the difference between the invoiced price and the agreed price exactly. For Quantity Mismatches (QM): the credit note must equal the unit price multiplied by the shortfall quantity exactly. For Delivery Delay (DD): the credit note, if any, is calculated per the applicable SLA penalty clause in the customer's MSA (if any), or at the Finance Controller's commercial discretion.\", \"title\": \"Credit Note Limits\"}, {\"document\": \"Dispute Handling SOP\", \"evidence_id\": \"E3\", \"pages\": \"4-4\", \"section\": \"6.1\", \"text\": \"A credit note is the primary resolution instrument for valid disputes. It is issued when:  The Company's investigation confirms the customer's claim (damaged goods received within the notification window, incorrect invoice price, incorrect quantity delivered, or delayed delivery constituting a breach of MSA delivery terms).  The Company elects, as a matter of commercial goodwill, to partially credit the customer even where liability is not established (subject to authority matrix).\", \"title\": \"When a Credit Note is Appropriate\"}, {\"document\": \"Dispute Handling SOP\", \"evidence_id\": \"E4\", \"pages\": \"2-2\", \"section\": \"2\", \"text\": \"The Company recognises the following categories of invoice dispute. The category determines the investigation pathway and resolution timeline. Category Code Category Name Description Common causes DG Damaged Goods Customer claims goods arrived damaged or with damaged packaging Inadequate packing, rough handling, temperature excursion PE Pricing Error Invoice price differs from agreed price in PO or MSA Manual keying error, expired price list, unapproved surcharge QM Quantity Mismatch Invoiced quantity exceeds delivered quantity per delivery note Picking error, partial shipment not updated, loss in transit DD Delivery Delay Goods delivered materially later than contracted delivery date Logistics failure, customs hold, force majeure SQ Service Quality Customer disputes quality of services billed Specification non-compliance, incomplete service delivery OT Other Disputes not fitting above categories Duplicate invoice, wrong recipient, contractual ambiguity\", \"title\": \"Dispute Categories\"}]}",
+              false
+            ],
+            [
+              "toolu_0169xGYn7btqiVnSqdwiE6Yz",
+              "{\"results\": [{\"evidence_id\": \"E5\", \"group_exposure_flag\": false, \"group_open_disputed_amount\": \"3600.00\", \"group_open_receivables\": \"773180.00\", \"highest_credit_note_limit\": \"50000.00\", \"in_a_group\": false, \"members\": [{\"name\": \"Sharjah Industrial Supplies\", \"open_disputed_amount\": \"3600.00\", \"open_disputes\": 1, \"open_receivables\": \"773180.00\", \"role\": \"member\", \"this_customer\": true}]}]}",
+              false
+            ]
+          ]
+        },
+        {
+          "assistant": [
+            {
+              "id": "toolu_01V8W1QaT888cFkCRWr2PuyQ",
+              "input": {
+                "question": "agreed prices for safety helmets in MSA; time limit to dispute invoice price"
+              },
+              "tool_use": "find_clause"
+            }
+          ]
+        },
+        {
+          "results": [
+            [
+              "toolu_01V8W1QaT888cFkCRWr2PuyQ",
+              "{\"results\": [{\"document\": \"MSA — Rimalcrest Distribution LLC and Sharjah Industrial Supplies\", \"evidence_id\": \"E6\", \"pages\": \"3-3\", \"section\": \"5.1\", \"text\": \"Prices are as agreed in individual Purchase Orders. Supplier reserves the right to adjust prices with 30 days' written notice for material input cost increases. Prices are exclusive of VAT, which shall be applied at the applicable UAE VAT rate (currently 5%) and shown separately on each invoice.\", \"title\": \"Prices\"}, {\"document\": \"MSA — Rimalcrest Distribution LLC and Sharjah Industrial Supplies\", \"evidence_id\": \"E7\", \"pages\": \"4-4\", \"section\": \"7.3\", \"text\": \"Buyer must inspect all goods upon delivery and notify Supplier of any claim for damaged goods within 5 Business Days of the delivery date as recorded on the signed Delivery Note. Claims submitted after this period will not be accepted.  Damage claims must be submitted in writing to ar@rimalcrest-distribution.example.com.  Buyer must provide photographic evidence of damaged goods, packaging, and the signed Delivery Note.  Supplier will investigate and respond within 5 Business Days of receiving a complete claim.  If the claim is upheld, Supplier will issue a credit note for the invoiced value of the damaged units.  Supplier accepts no liability for damage caused after the Incoterms delivery point.\", \"title\": \"Damaged Goods Claims\"}, {\"document\": \"MSA — Rimalcrest Distribution LLC and Sharjah Industrial Supplies\", \"evidence_id\": \"E8\", \"pages\": \"2-3\", \"section\": \"3\", \"text\": \"Subject to the terms of this Agreement, Supplier agrees to supply Buyer with goods within the following scope: Supply of industrial equipment, tools, hardware, and safety products. Specific products, quantities, and delivery schedules shall be agreed in individual Purchase Orders issued by Buyer and accepted by Supplier in writing. Supplier reserves the right to decline any Purchase Order that cannot be fulfilled within the requested timeframe or that falls outside the agreed product categories.  Buyer shall issue Purchase Orders with a minimum of 5 Business Days lead time.  Supplier shall confirm or reject each Purchase Order within 2 Business Days of receipt.  Confirmed Purchase Orders are binding on both parties.  Changes to a confirmed Purchase Order require written agreement from both parties.\", \"title\": \"Scope of Services\"}]}",
+              false
+            ]
+          ]
+        }
+      ],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Sharjah Industrial Supplies"
+        },
+        "dispute": {
+          "claim_type": "pricing_error",
+          "claimed_amount": "3600.00",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": 28,
+            "calendar": 39
+          },
+          "delivered_on": "2026-10-02",
+          "invoice_number": "INV-2026-0061",
+          "notified_on": "2026-11-10"
+        },
+        "email_facts": {
+          "amounts": [
+            "37380.00",
+            "520.00",
+            "480.00",
+            "3600.00"
+          ],
+          "asks_for": "credit_note",
+          "claim_type": "pricing_error",
+          "invoice_refs": [
+            "INV-2026-0061"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": 90,
+          "type": "dispute"
+        }
+      }
+    }
+  }
+}

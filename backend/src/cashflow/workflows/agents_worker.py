@@ -35,6 +35,7 @@ from cashflow.llm.providers.registry import providers_from_settings
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.workflows.activities import AiActivities
+from cashflow.workflows.dispute_activities import DisputeAiActivities
 from cashflow.workflows.mail_activities import MailAiActivities
 from cashflow.workflows.policies import LLM_CONCURRENCY, LLM_QUEUE
 
@@ -64,10 +65,12 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
         async with Worker(
             client,
             task_queue=LLM_QUEUE,
-            # 2.4: the bank-line AI step; 3.2-3.4: the email classifier, extractor, embedder.
+            # 2.4: the bank-line AI step; 3.2-3.4: the email classifier, extractor, embedder;
+            # 3.6: the dispute agent.
             activities=[
                 *AiActivities(sessions, gateway).all(),
                 *MailAiActivities(sessions, gateway).all(),
+                *DisputeAiActivities(sessions, gateway).all(),
             ],
             max_concurrent_activities=LLM_CONCURRENCY,
         ):

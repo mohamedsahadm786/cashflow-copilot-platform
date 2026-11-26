@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1308,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0076\"],\"amounts\":[],\"claim_type\":\"damaged_goods\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"some of the surgical glove boxes were damaged. We would like to claim for these.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 120,
+      "output_tokens": 117
+    }
+  },
+  "format": 1,
+  "key": "0d90177a07b01193a643b41f3f37e30b5df30e0ed05c6e5f6434f081a1582509",
+  "recorded_at": "2026-11-26T14:38:59.910440+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hi, we received a delivery two weeks ago and are now noticing that some of the surgical glove boxes were damaged. We would like to claim for these. Regards, Aisha Khoury.",
+      "subject": "Damaged goods — INV-2026-0076"
+    }
+  }
+}

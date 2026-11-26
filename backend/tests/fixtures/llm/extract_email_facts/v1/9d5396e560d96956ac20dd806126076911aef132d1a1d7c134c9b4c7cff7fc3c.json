@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1014,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0022\"],\"amounts\":[2600.00],\"claim_type\":\"damaged_goods\",\"quantity\":40,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"40 units of Stretch Wrap Film 500mm x 300m (roll) were damaged and cannot be sold. We claim AED 2,600.00 for these units.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 200,
+      "output_tokens": 150
+    }
+  },
+  "format": 1,
+  "key": "9d5396e560d96956ac20dd806126076911aef132d1a1d7c134c9b4c7cff7fc3c",
+  "recorded_at": "2026-11-26T14:42:46.722676+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0022 arrived on 21 September 2026. On inspection 40 units of Stretch Wrap Film 500mm x 300m (roll) were damaged and cannot be sold. We claim AED 2,600.00 for these units. The signed delivery note is attached.\n\nRegards,\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+      "subject": "Damaged goods on INV-2026-0022"
+    }
+  }
+}

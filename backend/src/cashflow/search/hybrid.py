@@ -82,7 +82,7 @@ class DisputeHit:
     claim_type: DisputeClaimType
     status: DisputeStatus
     outcome: DisputeOutcome | None
-    claimed_amount: Decimal
+    claimed_amount: Decimal | None  # 3.6: NULL when the customer named no amount
     resolved_amount: Decimal | None
     opened_on: dt.date
     resolved_on: dt.date | None

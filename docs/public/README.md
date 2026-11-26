@@ -180,7 +180,7 @@ Each decision has an ADR with the alternatives considered and the **removal trig
 | Backend | Python, FastAPI, SQLAlchemy 2 / Alembic, Pydantic v2, uv |
 | Data | PostgreSQL (RLS, pgvector, FTS), Redis, S3 / MinIO |
 | Workflows and events | Temporal, transactional outbox, Debezium, Kafka (KRaft / Strimzi) |
-| AI | Custom LLM gateway, LangGraph (inside Temporal activities), PageIndex for contracts, hybrid retrieval (pgvector + FTS + RRF), MCP server, Langfuse, promptfoo |
+| AI | Custom LLM gateway, own bounded agent tool loop (inside Temporal activities), PageIndex for contracts, hybrid retrieval (pgvector + FTS + RRF), MCP server, Langfuse, promptfoo |
 | Frontend | React 19, TypeScript, Vite, TanStack Router/Query, Tailwind |
 | Auth | OIDC SSO (Microsoft Entra ID, Google), short-lived JWT + rotating refresh tokens, RBAC with amount-based approval limits |
 | Platform | Docker, Kubernetes (EKS / AKS / k3d), Helm, ArgoCD, KEDA, Karpenter, Kyverno, Terraform |

@@ -356,6 +356,49 @@ class Credit:
     text: str
 
 
+def check_dispute_scenarios(
+    r: Report, today: date, master: dict[str, Any], invoices: dict[str, dict[str, Any]]
+) -> None:
+    """eval_data/dispute_scenarios.json (3.6, generate_dispute_scenarios.py): every case
+    is built from real records, and its dates and amounts add up."""
+    path = CORPUS / "eval_data/dispute_scenarios.json"
+    if not path.exists():
+        return
+    contacts = {(c["customer_code"], c["email"]) for c in master["contacts"]}
+    for s in load_json("eval_data/dispute_scenarios.json"):
+        where = f"dispute_scenarios {s['id']}"
+        inv = invoices.get(s["invoice_ref"])
+        r.check(inv is not None, where, f"unknown invoice {s['invoice_ref']}")
+        if inv is None:
+            continue
+        r.check(inv["customer_code"] == s["customer_code"], where, "invoice of another customer")
+        r.check(inv["status_label"] != "paid", where, "the invoice is paid")
+        r.check(money(s["claimed_amount_aed"]) <= money(inv["amount_aed"]), where, "claim > total")
+        prices = {money(li["unit_price_aed"]) for li in inv["line_items"]}
+        r.check(money(s["unit_price_aed"]) in prices, where, "unit price not on the invoice")
+        notified = date.fromisoformat(s["notified_on"])
+        r.check(notified <= today, where, "notified after today")
+        r.check(s["received_at"][:10] == s["notified_on"], where, "received_at is not the notice")
+        if s["delivered_on"] is not None:
+            delivered = date.fromisoformat(s["delivered_on"])
+            issued = date.fromisoformat(inv["issued_date"])
+            r.check(delivered == issued, where, "delivery ≠ invoice date")
+            days = sum(
+                (delivered + timedelta(days=n)).weekday() not in (4, 5)
+                for n in range(1, (notified - delivered).days + 1)
+            )
+            r.check(days == s["business_days_delivery_to_notice"], where, f"{days} business days")
+        r.check((s["customer_code"], s["email"]["from"]) in contacts, where, "sender not a contact")
+        r.check(s["invoice_ref"] in s["email"]["body"], where, "the email doesn't name the invoice")
+        for g in s["group_open_disputes"]:
+            other = invoices.get(g["invoice_ref"])
+            r.check(
+                other is not None and other["customer_code"] == g["customer_code"],
+                where,
+                f"group dispute invoice {g['invoice_ref']}",
+            )
+
+
 def check_other_bank_files(
     r: Report, today: date, master: dict[str, Any], invoices: dict[str, dict[str, Any]]
 ) -> list[Credit]:
@@ -514,6 +557,7 @@ def main() -> None:
     check_einvoices(r, master, invoices)
     check_disputes(r, today, invoices)
     check_evals(r, today, invoices, dispute_ids)
+    check_dispute_scenarios(r, today, master, invoices)
     check_dpo(r)
 
     for w in r.warnings:

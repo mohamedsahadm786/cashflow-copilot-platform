@@ -4,7 +4,8 @@ Errors are split by what the caller should do next (a Temporal activity maps the
 - retry later: `ProviderUnavailable`, `ProviderError(retryable=True)`, `BudgetExceeded`
   (the budget resets tomorrow; the workflow waits and alerts, it never skips the work)
 - never retry, send to a human: `SchemaError`
-- a bug or a missing setup, fail loudly: `PromptError`, `FixtureMissing`, `TenantNotAllowed`
+- a bug or a missing setup, fail loudly: `PromptError`, `FixtureMissing`, `TenantNotAllowed`,
+  `ToolsNotAllowed` (tool definitions on a quarantined call, 3.6)
 """
 
 from __future__ import annotations
@@ -110,6 +111,11 @@ class TenantNotAllowed(LlmError):
 
 class PromptError(LlmError):
     """The prompt file is missing or doesn't match the variables (a bug, not bad luck)."""
+
+
+class ToolsNotAllowed(LlmError):
+    """Tool definitions on a quarantined call (ADR-008 layer 1): a call that holds untrusted
+    text must never be able to act. A bug in the caller, refused before anything runs."""
 
 
 class FixtureMissing(LlmError):

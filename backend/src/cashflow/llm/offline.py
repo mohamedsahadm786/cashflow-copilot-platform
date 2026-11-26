@@ -25,19 +25,14 @@ from pathlib import Path
 from typing import Any
 
 from cashflow.config import REPO_ROOT
-from cashflow.db.enums import LlmMode, LlmTask, ResidencyTier
+from cashflow.db.enums import LlmMode, ResidencyTier
 from cashflow.llm.catalog import Catalog, load_catalog
 from cashflow.llm.fixtures import FixtureStore
-from cashflow.llm.gateway import LlmGateway
+from cashflow.llm.gateway import LlmGateway, ReplayFirstGateway
 from cashflow.llm.prompts import PromptStore
 from cashflow.llm.providers import Embedder, Provider
 from cashflow.llm.types import (
-    AiSchema,
     BudgetExceeded,
-    CallContext,
-    FixtureMissing,
-    GatewayResult,
-    PromptRef,
     TenantPolicy,
 )
 from cashflow.llm.usage import UsageRecord
@@ -82,43 +77,6 @@ class MemoryUsage:
         return sum((r.cost_usd for r in self.rows), Decimal(0))
 
 
-class _ReplayFirst(LlmGateway):
-    """Record mode that keeps every answer already recorded (see the module docstring)."""
-
-    def __init__(self, replay: LlmGateway, **kwargs: Any) -> None:
-        super().__init__(**kwargs)
-        self._replay = replay
-
-    async def complete[T: AiSchema](
-        self,
-        *,
-        task: LlmTask,
-        tenant_id: uuid.UUID,
-        prompt: PromptRef,
-        variables: dict[str, Any],
-        schema: type[T],
-        ctx: CallContext,
-    ) -> GatewayResult[T]:
-        try:
-            return await self._replay.complete(
-                task=task,
-                tenant_id=tenant_id,
-                prompt=prompt,
-                variables=variables,
-                schema=schema,
-                ctx=ctx,
-            )
-        except FixtureMissing:
-            return await super().complete(
-                task=task,
-                tenant_id=tenant_id,
-                prompt=prompt,
-                variables=variables,
-                schema=schema,
-                ctx=ctx,
-            )
-
-
 def offline_gateway(
     mode: LlmMode,
     providers: dict[str, Provider],
@@ -142,5 +100,8 @@ def offline_gateway(
     }
     if keep_recorded and mode is LlmMode.RECORD:
         replay = LlmGateway(mode=LlmMode.REPLAY, providers={}, **parts | {"usage": MemoryUsage()})
-        return _ReplayFirst(replay, mode=mode, providers=providers, **parts), usage
+        return (
+            ReplayFirstGateway(replay, mode=mode, providers=providers, embedder=embedder, **parts),
+            usage,
+        )
     return LlmGateway(mode=mode, providers=providers, embedder=embedder, **parts), usage

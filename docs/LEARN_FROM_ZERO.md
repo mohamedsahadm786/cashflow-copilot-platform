@@ -220,7 +220,7 @@ The April plan listed about 30 tools. The last column is the draft direction fro
 | Tool | What it is | Job in this project | Draft direction |
 |---|---|---|---|
 | LLM | Large language model (GPT, Claude, or open models like Qwen and Falcon) | Reading emails, reasoning about disputes, drafting text | Update from gpt-4o to current models |
-| LangGraph | Library for building agents as a graph of steps | The four agents | Keep |
+| Agent loop | The model calls tools, reads the results, calls again, then answers | The dispute agent (3.6) | **Changed 26 Nov 2026: our own ~300-line loop, not LangGraph.** Temporal already gives durability and retries; the gateway owns every model call; one fewer dependency (ADR-026) |
 | RAG | Retrieval-Augmented Generation: look up relevant documents first, then let the LLM answer using them | Pull contract clauses and past cases into the prompt | Keep |
 | Embeddings | Text turned into numbers so similar meanings sit close together | Powers similarity search | Update to a multilingual model (Arabic) |
 | PageIndex | Navigates a long document by its table of contents instead of by similarity | Find section 7.3 in a 15-page contract | Keep, for contracts only |

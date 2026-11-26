@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1624,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 197,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "98bcfbb24ecb2cf2a0adb29b336189564d1cf5f608a54f2016684fa157087097",
+  "recorded_at": "2026-11-26T14:43:38.834786+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nInvoice INV-2026-0025 lists 596 x Frozen Chicken Breast 5kg (case), but the delivery we received on 30 October 2026 was 20 short. Please credit the 20 missing units, AED 2,900.00. The signed delivery note showing the shortfall is attached.\n\nRegards,\nLayla Mansour\nAccounts Payable, Al Rahma Foodstuff LLC",
+      "subject": "Short delivery on INV-2026-0025"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1267,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 195,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "2bfa498b17efdc1ec25697c14412bfdb965107c10aa21278bdb03bb524f82147",
+  "recorded_at": "2026-11-26T14:42:56.483366+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0041 arrived on 16 October 2026. On inspection 8 units of Children's School Uniform Set (dozen) were damaged and cannot be sold. We claim AED 4,320.00 for these units. Photos of the damaged units are attached.\n\nRegards,\nFatima Al Suwaidi\nSenior Buyer, Dubai Fashion Mart",
+      "subject": "Damaged goods on INV-2026-0041"
+    }
+  }
+}

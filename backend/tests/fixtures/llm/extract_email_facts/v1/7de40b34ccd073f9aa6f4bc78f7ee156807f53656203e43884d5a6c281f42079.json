@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1492,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[],\"amounts\":[77400],\"claim_type\":\"other\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We are requesting a credit of AED 77,400 (20% of the quarterly fee).\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 169,
+      "output_tokens": 109
+    }
+  },
+  "format": 1,
+  "key": "7de40b34ccd073f9aa6f4bc78f7ee156807f53656203e43884d5a6c281f42079",
+  "recorded_at": "2026-11-26T14:40:22.106105+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear team, we are raising a formal concern regarding the Q3 2026 group procurement service. The monthly category analysis report was not delivered for August 2026 and the March report was 15 days late. We are requesting a credit of AED 77,400 (20% of the quarterly fee). Khalid Al Mansoori, Group CFO.",
+      "subject": "Q3 2026 procurement service — quality concerns"
+    }
+  }
+}

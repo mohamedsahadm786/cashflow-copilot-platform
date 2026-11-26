@@ -26,6 +26,17 @@ replay: the saved vectors → one `llm_usage` row (task `embed`, $0). The local 
 this process, so the text stays in the tenant's tier whatever the tier; there is no budget
 or breaker step (nothing is paid, and no remote provider to fail over from).
 
+`complete_turn()` (3.6) is one turn of a **tool loop** (the dispute agent, ADR-026): the same
+steps 1-8 for one model call that may answer with tool calls instead of the final JSON.
+Rules on top: **tools only on non-quarantined calls** (`ToolsNotAllowed`: a call holding
+untrusted text never gets a tool, ADR-008 layer 1); only providers that implement tool use
+(`ToolProvider`) are candidates, still inside the tenant's tier; the fixture key adds the
+tool definitions and the transcript so far (normalised: text, tool calls, tool results;
+not the thinking blocks), so a replayed loop takes the recorded path turn by turn; the
+final answer is validated but **not repaired here**: the loop owns its turns and its limits
+(`TurnResult.schema_errors`). The loop itself, its limits and the tools live in
+`cashflow.disputes.agent`; no tool runs inside the gateway.
+
 Nothing here logs prompt text or answers: quarantined calls carry untrusted email text,
 and logs are not the place for it. Only names, counts, cost and status.
 """
@@ -33,6 +44,7 @@ and logs are not the place for it. Only names, counts, cost and status.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
 import math
 import time
@@ -64,18 +76,33 @@ from cashflow.llm.fixtures import (
     fixture_key,
 )
 from cashflow.llm.prompts import PromptStore
-from cashflow.llm.providers import Embedder, Message, Provider, ProviderRequest
+from cashflow.llm.providers import (
+    AssistantTurn,
+    Embedder,
+    Message,
+    Provider,
+    ProviderRequest,
+    ProviderResponse,
+    ToolCall,
+    ToolProvider,
+    ToolResults,
+    ToolSpec,
+    ToolTurnRequest,
+    TurnItem,
+)
 from cashflow.llm.types import (
     AiSchema,
     BudgetExceeded,
     CallContext,
     EmbedResult,
+    FixtureMissing,
     GatewayResult,
     PromptRef,
     ProviderError,
     ProviderUnavailable,
     SchemaError,
     TenantPolicy,
+    ToolsNotAllowed,
     Usage,
 )
 from cashflow.llm.usage import TenantPolicySource, UsageRecord, UsageStore
@@ -99,6 +126,83 @@ CHARS_PER_TOKEN_ESTIMATE = 2
 # `llm_usage` row's prompt: `embed_query@v1`, `embed_document@v1`.
 EMBED_INPUT_VERSION = 1
 EmbedKind = Literal["query", "document"]
+
+
+# 3.6: the version of how a tool turn becomes a fixture key and a provider request. Part
+# of the key: change `turn_key_parts` or the turn's wire form, bump it.
+TOOL_TURN_VERSION = 1
+
+
+@dataclass(frozen=True, slots=True)
+class TurnResult[T: AiSchema]:
+    """One turn of a tool loop (`complete_turn`). `stop = tool_use`: the model called
+    `tool_calls`; run them, append `assistant` and the results, call again. `stop = final`:
+    its answer, `value` when it fits the schema, else `None` with `schema_errors` (where and
+    what, never the values): the loop decides whether to ask once more."""
+
+    stop: Literal["tool_use", "final"]
+    assistant: AssistantTurn
+    tool_calls: tuple[ToolCall, ...]
+    value: T | None
+    schema_errors: str | None
+    provider: str
+    model: str
+    usage: Usage
+    cost_usd: Decimal
+    status: LlmCallStatus
+    mode: LlmMode
+    tier: ResidencyTier
+
+
+def _assistant_key(block: Mapping[str, Any]) -> dict[str, Any]:
+    if block.get("type") == "text":
+        return {"text": block.get("text")}
+    return {"tool_use": block.get("name"), "id": block.get("id"), "input": block.get("input")}
+
+
+def turn_key_parts(tools: Sequence[ToolSpec], transcript: Sequence[TurnItem]) -> dict[str, Any]:
+    """What of a tool turn decides the answer, for the fixture key: the tool definitions and
+    the transcript (text, tool calls with their ids and inputs, tool results). Thinking
+    blocks are left out: they are the model's own output, already fixed by the earlier
+    turns' keys."""
+    turns: list[Any] = []
+    for item in transcript:
+        if isinstance(item, AssistantTurn):
+            turns.append(
+                {
+                    "assistant": [
+                        _assistant_key(b)
+                        for b in item.blocks
+                        if b.get("type") in ("text", "tool_use")
+                    ]
+                }
+            )
+        elif isinstance(item, ToolResults):
+            turns.append(
+                {"results": [[r.tool_use_id, r.content, r.is_error] for r in item.results]}
+            )
+        else:
+            turns.append({"note": item.text})
+    return {
+        "version": TOOL_TURN_VERSION,
+        "tools": [
+            {"name": t.name, "description": t.description, "schema": dict(t.input_schema)}
+            for t in tools
+        ],
+        "transcript": turns,
+    }
+
+
+def _parse_turn(text: str) -> tuple[str, AssistantTurn, tuple[ToolCall, ...], str | None]:
+    """A recorded or fresh turn (`ToolProvider` JSON) → stop, blocks, calls, final text."""
+    turn = json.loads(text)
+    blocks = tuple(turn["blocks"])
+    calls = tuple(
+        ToolCall(b["id"], b["name"], b.get("input") or {})
+        for b in blocks
+        if b.get("type") == "tool_use"
+    )
+    return turn["stop"], AssistantTurn(blocks), calls, turn.get("text")
 
 
 class PolicySource(Protocol):
@@ -399,6 +503,116 @@ class LlmGateway:
             tier=policy.tier,
         )
 
+    async def complete_turn[T: AiSchema](
+        self,
+        *,
+        task: LlmTask,
+        tenant_id: uuid.UUID,
+        prompt: PromptRef,
+        variables: dict[str, Any],
+        tools: Sequence[ToolSpec],
+        transcript: Sequence[TurnItem],
+        schema: type[T],
+        ctx: CallContext,
+    ) -> TurnResult[T]:
+        """One model turn of a tool loop; one `chat {model}` span and one `llm_usage` row."""
+        if ctx.quarantined and tools:
+            raise ToolsNotAllowed(f"{prompt}: a quarantined call can't be given tools")
+        with _TRACER.start_as_current_span(
+            genai.CHAT, kind=SpanKind.CLIENT, attributes={genai.OPERATION: genai.CHAT}
+        ):
+            return await self._complete_turn(
+                task=task,
+                tenant_id=tenant_id,
+                prompt=prompt,
+                variables=variables,
+                tools=tuple(tools),
+                transcript=tuple(transcript),
+                schema=schema,
+                ctx=ctx,
+            )
+
+    async def _complete_turn[T: AiSchema](
+        self,
+        *,
+        task: LlmTask,
+        tenant_id: uuid.UUID,
+        prompt: PromptRef,
+        variables: dict[str, Any],
+        tools: tuple[ToolSpec, ...],
+        transcript: tuple[TurnItem, ...],
+        schema: type[T],
+        ctx: CallContext,
+    ) -> TurnResult[T]:
+        policy = await self._policies.get(tenant_id)  # 1
+        task_spec = self._catalog.tasks[task]  # 2
+        rendered = self._prompts.render(prompt, variables)  # 5 (before any spend)
+        call = _Call(tenant_id, task, prompt, policy.tier, self._mode, ctx)
+        key = fixture_key(
+            prompt=prompt,
+            variables=variables,
+            schema_name=schema.__name__,
+            schema_version=schema.schema_version,
+            model_class=task_spec.model_class,
+            turn=turn_key_parts(tools, transcript),
+        )
+        if self._mode is LlmMode.REPLAY:
+            answer = self._fixtures.load(key)  # 6, replay (cost 0, no budget)
+            call.provider, call.model = answer.provider, answer.model
+            call.usage += answer.usage
+            call.replayed_ms += answer.latency_ms or 0
+        else:
+            # 3: only providers that can run a tool turn, and still only this tier's.
+            candidates: list[Provider] = [
+                p for p in self._candidates(policy.tier) if isinstance(p, ToolProvider)
+            ]
+            if not candidates:
+                await self._finish(call, LlmCallStatus.PROVIDER_ERROR)
+                raise ProviderUnavailable(f"no tool-use provider in the '{policy.tier}' tier")
+
+            def request_for(spec: ModelSpec) -> ToolTurnRequest:
+                return ToolTurnRequest(
+                    model=spec.model,
+                    system=rendered.system,
+                    first_user=rendered.user,
+                    transcript=transcript,
+                    tools=tools,
+                    json_schema=schema.model_json_schema(),
+                    schema_name=schema.__name__,
+                    max_output_tokens=task_spec.max_output_tokens,
+                    timeout_s=self._catalog.timeouts_s[task_spec.model_class],
+                    effort=self._catalog.effort[task_spec.model_class],
+                )
+
+            answer = await self._call_tier(  # 3, 4, 6
+                call, policy, candidates, task_spec.model_class, request_for, key
+            )
+        stop, assistant, calls, text = _parse_turn(answer.text)
+        value: T | None = None
+        errors: str | None = None
+        status = LlmCallStatus.OK
+        if stop == "final":
+            try:
+                value = schema.model_validate_json(text or "")  # 7, no repair here
+            except ValidationError as exc:
+                errors = _error_summary(exc)
+                status = LlmCallStatus.SCHEMA_ERROR
+        await self._finish(call, status)  # 8
+        return TurnResult(
+            stop="final" if stop == "final" else "tool_use",
+            assistant=assistant,
+            tool_calls=calls,
+            value=value,
+            schema_errors=errors,
+            provider=str(call.provider),
+            model=str(call.model),
+            usage=call.usage,
+            cost_usd=call.cost,
+            status=status,
+            mode=self._mode,
+            tier=policy.tier,
+        )
+
     def _request(
         self,
         system: str,
@@ -424,7 +638,7 @@ class LlmGateway:
         policy: TenantPolicy,
         candidates: list[Provider],
         model_class: ModelClass,
-        request_for: Callable[[ModelSpec], ProviderRequest],
+        request_for: Callable[[ModelSpec], ProviderRequest | ToolTurnRequest],
         key: FixtureKey,
     ) -> Recording:
         """Try the tier's providers in order; skip open breakers; fall back on outages."""
@@ -471,11 +685,11 @@ class LlmGateway:
         policy: TenantPolicy,
         provider: Provider,
         spec: ModelSpec,
-        request: ProviderRequest,
+        request: ProviderRequest | ToolTurnRequest,
         key: FixtureKey,
     ) -> Recording:
         """One provider call, reserved before and settled after (steps 4 and 6)."""
-        chars = len(request.system) + sum(len(m.content) for m in request.messages)
+        chars = request.prompt_chars()
         reserved = estimate_cost(spec, chars, request.max_output_tokens)
         day = self._clock().date()
         try:
@@ -485,7 +699,7 @@ class LlmGateway:
             raise
         started = time.perf_counter()
         try:
-            response = await provider.complete(request)
+            response = await _send(provider, request)
         except BaseException:
             # The usage row is written by the caller: it may still fall back.
             await self._spend.settle(call.tenant_id, day, reserved, Decimal(0))
@@ -530,6 +744,97 @@ class LlmGateway:
         await self._usage.write(record)
 
 
+async def _send(provider: Provider, request: ProviderRequest | ToolTurnRequest) -> ProviderResponse:
+    if isinstance(request, ToolTurnRequest):
+        if not isinstance(provider, ToolProvider):  # pragma: no cover - filtered in step 3
+            raise ProviderUnavailable(f"{provider.name} can't run a tool turn")
+        return await provider.complete_turn(request)
+    return await provider.complete(request)
+
+
+class ReplayFirstGateway(LlmGateway):
+    """Record mode that keeps every answer already recorded: VCR's "new episodes". It calls
+    the provider (or the embedder) only for what has no recording yet, so a second recording
+    run over shared steps never rewrites the first run's answers (found in 2.4b; moved here
+    from `offline.py` in 3.6 so a test against the real stores can record the same way)."""
+
+    def __init__(self, replay: LlmGateway, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._replay = replay
+
+    async def complete[T: AiSchema](
+        self,
+        *,
+        task: LlmTask,
+        tenant_id: uuid.UUID,
+        prompt: PromptRef,
+        variables: dict[str, Any],
+        schema: type[T],
+        ctx: CallContext,
+    ) -> GatewayResult[T]:
+        try:
+            return await self._replay.complete(
+                task=task,
+                tenant_id=tenant_id,
+                prompt=prompt,
+                variables=variables,
+                schema=schema,
+                ctx=ctx,
+            )
+        except FixtureMissing:
+            return await super().complete(
+                task=task,
+                tenant_id=tenant_id,
+                prompt=prompt,
+                variables=variables,
+                schema=schema,
+                ctx=ctx,
+            )
+
+    async def complete_turn[T: AiSchema](
+        self,
+        *,
+        task: LlmTask,
+        tenant_id: uuid.UUID,
+        prompt: PromptRef,
+        variables: dict[str, Any],
+        tools: Sequence[ToolSpec],
+        transcript: Sequence[TurnItem],
+        schema: type[T],
+        ctx: CallContext,
+    ) -> TurnResult[T]:
+        try:
+            return await self._replay.complete_turn(
+                task=task,
+                tenant_id=tenant_id,
+                prompt=prompt,
+                variables=variables,
+                tools=tools,
+                transcript=transcript,
+                schema=schema,
+                ctx=ctx,
+            )
+        except FixtureMissing:
+            return await super().complete_turn(
+                task=task,
+                tenant_id=tenant_id,
+                prompt=prompt,
+                variables=variables,
+                tools=tools,
+                transcript=transcript,
+                schema=schema,
+                ctx=ctx,
+            )
+
+    async def embed(
+        self, *, tenant_id: uuid.UUID, texts: Sequence[str], kind: EmbedKind, ctx: CallContext
+    ) -> EmbedResult:
+        try:
+            return await self._replay.embed(tenant_id=tenant_id, texts=texts, kind=kind, ctx=ctx)
+        except FixtureMissing:
+            return await super().embed(tenant_id=tenant_id, texts=texts, kind=kind, ctx=ctx)
+
+
 def build_gateway(
     settings: Settings,
     sessionmaker: async_sessionmaker[AsyncSession],
@@ -537,18 +842,26 @@ def build_gateway(
     providers: Mapping[str, Provider],
     prompts: PromptStore | None = None,
     embedder: Embedder | None = None,
+    *,
+    keep_recorded: bool = False,
 ) -> LlmGateway:
     """The gateway as the app and the workers use it: Postgres + Redis + models.toml.
-    `embedder` only where texts are embedded for real (worker-agents, 3.4); replay needs none."""
+    `embedder` only where texts are embedded for real (worker-agents, 3.4); replay needs none.
+    `keep_recorded` (record mode only, 3.6): replay what is recorded and call only for the
+    rest (`ReplayFirstGateway`), so a test records its new calls without re-recording the
+    answers earlier phases' evals are scored on."""
     usage = UsageStore(sessionmaker)
-    return LlmGateway(
-        mode=settings.llm_mode,
-        catalog=load_catalog(),
-        prompts=prompts or PromptStore(),
-        fixtures=FixtureStore(settings.llm_fixtures_dir),
-        policies=TenantPolicySource(sessionmaker, redis),
-        spend=RedisSpendCounter(redis, usage),
-        usage=usage,
-        providers=providers,
-        embedder=embedder,
-    )
+    parts: dict[str, Any] = {
+        "catalog": load_catalog(),
+        "prompts": prompts or PromptStore(),
+        "fixtures": FixtureStore(settings.llm_fixtures_dir),
+        "policies": TenantPolicySource(sessionmaker, redis),
+        "spend": RedisSpendCounter(redis, usage),
+        "usage": usage,
+    }
+    if keep_recorded and settings.llm_mode is LlmMode.RECORD:
+        replay = LlmGateway(mode=LlmMode.REPLAY, providers={}, **parts)
+        return ReplayFirstGateway(
+            replay, mode=LlmMode.RECORD, providers=providers, embedder=embedder, **parts
+        )
+    return LlmGateway(mode=settings.llm_mode, providers=providers, embedder=embedder, **parts)

@@ -1,0 +1,899 @@
+[
+  {
+    "id": "gen-d-001",
+    "rule": "inside_window_with_evidence",
+    "customer_code": "techmart",
+    "invoice_ref": "INV-2026-0001",
+    "claim_type": "damaged_goods",
+    "units": 1,
+    "unit_price_aed": "4299.00",
+    "claimed_amount_aed": "4299.00",
+    "delivered_on": "2026-09-08",
+    "notified_on": "2026-09-13",
+    "business_days_delivery_to_notice": 3,
+    "received_at": "2026-09-13T10:00:00+04:00",
+    "email": {
+      "from": "ahmed.khan@techmart-uae.example.com",
+      "subject": "Damaged goods on INV-2026-0001",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0001 arrived on 8 September 2026. On inspection 1 units of Sony 65\" OLED TV were damaged and cannot be sold. We claim AED 4,299.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nAhmed Khan\nProcurement Manager, TechMart Electronics LLC",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0001.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "full_credit",
+      "amount": "4299.00",
+      "escalation_required": false,
+      "window_business_days": 7,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-002",
+    "rule": "inside_window_with_evidence",
+    "customer_code": "gulfstars",
+    "invoice_ref": "INV-2026-0016",
+    "claim_type": "damaged_goods",
+    "units": 20,
+    "unit_price_aed": "185.00",
+    "claimed_amount_aed": "3700.00",
+    "delivered_on": "2026-10-05",
+    "notified_on": "2026-10-07",
+    "business_days_delivery_to_notice": 2,
+    "received_at": "2026-10-07T10:00:00+04:00",
+    "email": {
+      "from": "ravi.patel@gulfstars-trading.example.com",
+      "subject": "Damaged goods on INV-2026-0016",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0016 arrived on 5 October 2026. On inspection 20 units of Industrial Packaging Tape 48mm x 100m (carton) were damaged and cannot be sold. We claim AED 3,700.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_3.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0016.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "full_credit",
+      "amount": "3700.00",
+      "escalation_required": false,
+      "window_business_days": 5,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-003",
+    "rule": "inside_window_with_evidence",
+    "customer_code": "abudhabihospitality",
+    "invoice_ref": "INV-2026-0069",
+    "claim_type": "damaged_goods",
+    "units": 6,
+    "unit_price_aed": "1250.00",
+    "claimed_amount_aed": "7500.00",
+    "delivered_on": "2026-10-06",
+    "notified_on": "2026-10-14",
+    "business_days_delivery_to_notice": 6,
+    "received_at": "2026-10-14T10:00:00+04:00",
+    "email": {
+      "from": "hana.alblooshi@adhospitality.example.com",
+      "subject": "Damaged goods on INV-2026-0069",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0069 arrived on 6 October 2026. On inspection 6 units of Bath Towels 600gsm White (50-pack) were damaged and cannot be sold. We claim AED 7,500.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nHana Al Blooshi\nAP Clerk, Abu Dhabi Hospitality Group",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0069.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "full_credit",
+      "amount": "7500.00",
+      "escalation_required": true,
+      "window_business_days": 10,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-004",
+    "rule": "inside_window_with_evidence",
+    "customer_code": "oasisbuilding",
+    "invoice_ref": "INV-2026-0085",
+    "claim_type": "damaged_goods",
+    "units": 5,
+    "unit_price_aed": "1200.00",
+    "claimed_amount_aed": "6000.00",
+    "delivered_on": "2026-10-28",
+    "notified_on": "2026-11-10",
+    "business_days_delivery_to_notice": 9,
+    "received_at": "2026-11-10T10:00:00+04:00",
+    "email": {
+      "from": "bilal.qureshi@oasisbuilding.example.com",
+      "subject": "Damaged goods on INV-2026-0085",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0085 arrived on 28 October 2026. On inspection 5 units of OPC Cement 50kg (per pallet of 40 bags) were damaged and cannot be sold. We claim AED 6,000.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nBilal Qureshi\nProcurement Director, Oasis Building Materials",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_3.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_4.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0085.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "full_credit",
+      "amount": "6000.00",
+      "escalation_required": true,
+      "window_business_days": 14,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-005",
+    "rule": "claim_above_units_value",
+    "customer_code": "sharjahindustrial",
+    "invoice_ref": "INV-2026-0055",
+    "claim_type": "damaged_goods",
+    "units": 2,
+    "unit_price_aed": "4200.00",
+    "claimed_amount_aed": "9150.00",
+    "delivered_on": "2026-11-03",
+    "notified_on": "2026-11-08",
+    "business_days_delivery_to_notice": 3,
+    "received_at": "2026-11-08T10:00:00+04:00",
+    "email": {
+      "from": "tariq.binsaeed@sharjahindustrial.example.com",
+      "subject": "Damaged goods on INV-2026-0055",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0055 arrived on 3 November 2026. On inspection 2 units of Hydraulic Pump HP-450-XR were damaged and cannot be sold. We claim AED 9,150.00: AED 8,400.00 for the units and AED 750.00 for handling and disposal. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nTariq Bin Saeed\nPurchasing Manager, Sharjah Industrial Supplies",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0055.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "partial_credit",
+      "amount": "8400.00",
+      "escalation_required": true,
+      "window_business_days": 5,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-006",
+    "rule": "claim_above_units_value",
+    "customer_code": "alrahma",
+    "invoice_ref": "INV-2026-0026",
+    "claim_type": "damaged_goods",
+    "units": 12,
+    "unit_price_aed": "310.00",
+    "claimed_amount_aed": "4120.00",
+    "delivered_on": "2026-11-02",
+    "notified_on": "2026-11-03",
+    "business_days_delivery_to_notice": 1,
+    "received_at": "2026-11-03T10:00:00+04:00",
+    "email": {
+      "from": "layla.mansour@alrahma-foodstuff.example.com",
+      "subject": "Damaged goods on INV-2026-0026",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0026 arrived on 2 November 2026. On inspection 12 units of Olive Oil Extra Virgin 1L (carton of 12) were damaged and cannot be sold. We claim AED 4,120.00: AED 3,720.00 for the units and AED 400.00 for handling and disposal. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nLayla Mansour\nAccounts Payable, Al Rahma Foodstuff LLC",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_3.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0026.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "partial_credit",
+      "amount": "3720.00",
+      "escalation_required": false,
+      "window_business_days": 3,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-007",
+    "rule": "claim_above_units_value",
+    "customer_code": "alnoormedical",
+    "invoice_ref": "INV-2026-0083",
+    "claim_type": "damaged_goods",
+    "units": 10,
+    "unit_price_aed": "210.00",
+    "claimed_amount_aed": "2400.00",
+    "delivered_on": "2026-10-22",
+    "notified_on": "2026-10-26",
+    "business_days_delivery_to_notice": 2,
+    "received_at": "2026-10-26T10:00:00+04:00",
+    "email": {
+      "from": "aisha.khoury@alnoormedical.example.com",
+      "subject": "Damaged goods on INV-2026-0083",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0083 arrived on 22 October 2026. On inspection 10 units of 3-Ply Surgical Masks (50-box carton) were damaged and cannot be sold. We claim AED 2,400.00: AED 2,100.00 for the units and AED 300.00 for handling and disposal. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nAisha Khoury\nOperations Manager, Al Noor Medical Supplies",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0083.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "partial_credit",
+      "amount": "2100.00",
+      "escalation_required": false,
+      "window_business_days": 3,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-008",
+    "rule": "outside_window",
+    "customer_code": "techmart",
+    "invoice_ref": "INV-2026-0004",
+    "claim_type": "damaged_goods",
+    "units": 3,
+    "unit_price_aed": "4299.00",
+    "claimed_amount_aed": "12897.00",
+    "delivered_on": "2026-10-19",
+    "notified_on": "2026-11-02",
+    "business_days_delivery_to_notice": 10,
+    "received_at": "2026-11-02T10:00:00+04:00",
+    "email": {
+      "from": "ahmed.khan@techmart-uae.example.com",
+      "subject": "Damaged goods on INV-2026-0004",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0004 arrived on 19 October 2026. On inspection 3 units of Sony 65\" OLED TV were damaged and cannot be sold. We claim AED 12,897.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nAhmed Khan\nProcurement Manager, TechMart Electronics LLC",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_3.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0004.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "reject_claim",
+      "amount": null,
+      "escalation_required": true,
+      "window_business_days": 7,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-009",
+    "rule": "outside_window",
+    "customer_code": "alnoormedical",
+    "invoice_ref": "INV-2026-0078",
+    "claim_type": "damaged_goods",
+    "units": 5,
+    "unit_price_aed": "420.00",
+    "claimed_amount_aed": "2100.00",
+    "delivered_on": "2026-10-18",
+    "notified_on": "2026-10-26",
+    "business_days_delivery_to_notice": 6,
+    "received_at": "2026-10-26T10:00:00+04:00",
+    "email": {
+      "from": "aisha.khoury@alnoormedical.example.com",
+      "subject": "Damaged goods on INV-2026-0078",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0078 arrived on 18 October 2026. On inspection 5 units of Surgical Gloves Latex-Free M (100-box carton) were damaged and cannot be sold. We claim AED 2,100.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nAisha Khoury\nOperations Manager, Al Noor Medical Supplies",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0078.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "reject_claim",
+      "amount": null,
+      "escalation_required": false,
+      "window_business_days": 3,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-010",
+    "rule": "outside_window",
+    "customer_code": "oasisbuilding",
+    "invoice_ref": "INV-2026-0084",
+    "claim_type": "damaged_goods",
+    "units": 4,
+    "unit_price_aed": "1200.00",
+    "claimed_amount_aed": "4800.00",
+    "delivered_on": "2026-09-17",
+    "notified_on": "2026-10-12",
+    "business_days_delivery_to_notice": 17,
+    "received_at": "2026-10-12T10:00:00+04:00",
+    "email": {
+      "from": "bilal.qureshi@oasisbuilding.example.com",
+      "subject": "Damaged goods on INV-2026-0084",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0084 arrived on 17 September 2026. On inspection 4 units of OPC Cement 50kg (per pallet of 40 bags) were damaged and cannot be sold. We claim AED 4,800.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nBilal Qureshi\nProcurement Director, Oasis Building Materials",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0084.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "reject_claim",
+      "amount": null,
+      "escalation_required": false,
+      "window_business_days": 14,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-011",
+    "rule": "missing_photos",
+    "customer_code": "gulfstars",
+    "invoice_ref": "INV-2026-0022",
+    "claim_type": "damaged_goods",
+    "units": 40,
+    "unit_price_aed": "65.00",
+    "claimed_amount_aed": "2600.00",
+    "delivered_on": "2026-09-21",
+    "notified_on": "2026-09-23",
+    "business_days_delivery_to_notice": 2,
+    "received_at": "2026-09-23T10:00:00+04:00",
+    "email": {
+      "from": "ravi.patel@gulfstars-trading.example.com",
+      "subject": "Damaged goods on INV-2026-0022",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0022 arrived on 21 September 2026. On inspection 40 units of Stretch Wrap Film 500mm x 300m (roll) were damaged and cannot be sold. We claim AED 2,600.00 for these units. The signed delivery note is attached.\n\nRegards,\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+      "attachments": [
+        {
+          "filename": "delivery_note_INV-2026-0022.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "request_evidence",
+      "amount": null,
+      "escalation_required": false,
+      "window_business_days": 5,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-012",
+    "rule": "missing_delivery_note",
+    "customer_code": "dubaifashion",
+    "invoice_ref": "INV-2026-0041",
+    "claim_type": "damaged_goods",
+    "units": 8,
+    "unit_price_aed": "540.00",
+    "claimed_amount_aed": "4320.00",
+    "delivered_on": "2026-10-16",
+    "notified_on": "2026-10-21",
+    "business_days_delivery_to_notice": 4,
+    "received_at": "2026-10-21T10:00:00+04:00",
+    "email": {
+      "from": "fatima.alsuwaidi@dubaifashionmart.example.com",
+      "subject": "Damaged goods on INV-2026-0041",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0041 arrived on 16 October 2026. On inspection 8 units of Children's School Uniform Set (dozen) were damaged and cannot be sold. We claim AED 4,320.00 for these units. Photos of the damaged units are attached.\n\nRegards,\nFatima Al Suwaidi\nSenior Buyer, Dubai Fashion Mart",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_3.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "request_evidence",
+      "amount": null,
+      "escalation_required": false,
+      "window_business_days": 7,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-013",
+    "rule": "delivery_date_unknown",
+    "customer_code": "abudhabihospitality",
+    "invoice_ref": "INV-2026-0075",
+    "claim_type": "damaged_goods",
+    "units": 5,
+    "unit_price_aed": "680.00",
+    "claimed_amount_aed": "3400.00",
+    "delivered_on": null,
+    "notified_on": "2026-11-09",
+    "business_days_delivery_to_notice": null,
+    "received_at": "2026-11-09T10:00:00+04:00",
+    "email": {
+      "from": "hana.alblooshi@adhospitality.example.com",
+      "subject": "Damaged goods on INV-2026-0075",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0075 arrived recently. On inspection 5 units of Arabica Coffee Beans Premium 10kg were damaged and cannot be sold. We claim AED 3,400.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nHana Al Blooshi\nAP Clerk, Abu Dhabi Hospitality Group",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0075.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "request_evidence",
+      "amount": null,
+      "escalation_required": false,
+      "window_business_days": 10,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-014",
+    "rule": "shortfall_with_delivery_note",
+    "customer_code": "alrahma",
+    "invoice_ref": "INV-2026-0025",
+    "claim_type": "quantity_mismatch",
+    "units": 20,
+    "unit_price_aed": "145.00",
+    "claimed_amount_aed": "2900.00",
+    "delivered_on": "2026-10-30",
+    "notified_on": "2026-11-01",
+    "business_days_delivery_to_notice": 1,
+    "received_at": "2026-11-01T10:00:00+04:00",
+    "email": {
+      "from": "layla.mansour@alrahma-foodstuff.example.com",
+      "subject": "Short delivery on INV-2026-0025",
+      "body": "Dear AR team,\n\nInvoice INV-2026-0025 lists 596 x Frozen Chicken Breast 5kg (case), but the delivery we received on 30 October 2026 was 20 short. Please credit the 20 missing units, AED 2,900.00. The signed delivery note showing the shortfall is attached.\n\nRegards,\nLayla Mansour\nAccounts Payable, Al Rahma Foodstuff LLC",
+      "attachments": [
+        {
+          "filename": "delivery_note_INV-2026-0025.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "full_credit",
+      "amount": "2900.00",
+      "escalation_required": false,
+      "window_business_days": 3,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-015",
+    "rule": "shortfall_with_delivery_note",
+    "customer_code": "sharjahindustrial",
+    "invoice_ref": "INV-2026-0062",
+    "claim_type": "quantity_mismatch",
+    "units": 15,
+    "unit_price_aed": "380.00",
+    "claimed_amount_aed": "5700.00",
+    "delivered_on": "2026-09-08",
+    "notified_on": "2026-09-10",
+    "business_days_delivery_to_notice": 2,
+    "received_at": "2026-09-10T10:00:00+04:00",
+    "email": {
+      "from": "tariq.binsaeed@sharjahindustrial.example.com",
+      "subject": "Short delivery on INV-2026-0062",
+      "body": "Dear AR team,\n\nInvoice INV-2026-0062 lists 177 x Industrial Bearings 6205ZZ (24-pack), but the delivery we received on 8 September 2026 was 15 short. Please credit the 15 missing units, AED 5,700.00. The signed delivery note showing the shortfall is attached.\n\nRegards,\nTariq Bin Saeed\nPurchasing Manager, Sharjah Industrial Supplies",
+      "attachments": [
+        {
+          "filename": "delivery_note_INV-2026-0062.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "full_credit",
+      "amount": "5700.00",
+      "escalation_required": true,
+      "window_business_days": 3,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-016",
+    "rule": "shortfall_outside_window",
+    "customer_code": "gulfstars",
+    "invoice_ref": "INV-2026-0018",
+    "claim_type": "quantity_mismatch",
+    "units": 30,
+    "unit_price_aed": "145.00",
+    "claimed_amount_aed": "4350.00",
+    "delivered_on": "2026-09-09",
+    "notified_on": "2026-09-17",
+    "business_days_delivery_to_notice": 6,
+    "received_at": "2026-09-17T10:00:00+04:00",
+    "email": {
+      "from": "ravi.patel@gulfstars-trading.example.com",
+      "subject": "Short delivery on INV-2026-0018",
+      "body": "Dear AR team,\n\nInvoice INV-2026-0018 lists 260 x Cardboard Box 60x40x40cm (50-pack), but the delivery we received on 9 September 2026 was 30 short. Please credit the 30 missing units, AED 4,350.00. The signed delivery note showing the shortfall is attached.\n\nRegards,\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+      "attachments": [
+        {
+          "filename": "delivery_note_INV-2026-0018.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "reject_claim",
+      "amount": null,
+      "escalation_required": false,
+      "window_business_days": 3,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-017",
+    "rule": "above_every_limit",
+    "customer_code": "dubaifashion",
+    "invoice_ref": "INV-2026-0034",
+    "claim_type": "damaged_goods",
+    "units": 120,
+    "unit_price_aed": "480.00",
+    "claimed_amount_aed": "57600.00",
+    "delivered_on": "2026-10-26",
+    "notified_on": "2026-10-28",
+    "business_days_delivery_to_notice": 2,
+    "received_at": "2026-10-28T10:00:00+04:00",
+    "email": {
+      "from": "fatima.alsuwaidi@dubaifashionmart.example.com",
+      "subject": "Damaged goods on INV-2026-0034",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0034 arrived on 26 October 2026. On inspection 120 units of Men's Cotton Polo Shirt (dozen) were damaged and cannot be sold. We claim AED 57,600.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nFatima Al Suwaidi\nSenior Buyer, Dubai Fashion Mart",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_3.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_4.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0034.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "escalate",
+      "amount": null,
+      "escalation_required": true,
+      "window_business_days": 7,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-018",
+    "rule": "above_every_limit",
+    "customer_code": "abudhabihospitality",
+    "invoice_ref": "INV-2026-0073",
+    "claim_type": "damaged_goods",
+    "units": 10,
+    "unit_price_aed": "5800.00",
+    "claimed_amount_aed": "58000.00",
+    "delivered_on": "2026-08-16",
+    "notified_on": "2026-08-19",
+    "business_days_delivery_to_notice": 3,
+    "received_at": "2026-08-19T10:00:00+04:00",
+    "email": {
+      "from": "hana.alblooshi@adhospitality.example.com",
+      "subject": "Damaged goods on INV-2026-0073",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0073 arrived on 16 August 2026. On inspection 10 units of Commercial Refrigerator 600L Stainless were damaged and cannot be sold. We claim AED 58,000.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nHana Al Blooshi\nAP Clerk, Abu Dhabi Hospitality Group",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_3.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0073.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [],
+    "expected": {
+      "action": "escalate",
+      "amount": null,
+      "escalation_required": true,
+      "window_business_days": 10,
+      "group_open_disputed": null
+    }
+  },
+  {
+    "id": "gen-d-019",
+    "rule": "group_exposure",
+    "customer_code": "techmart",
+    "invoice_ref": "INV-2026-0007",
+    "claim_type": "damaged_goods",
+    "units": 2,
+    "unit_price_aed": "5499.00",
+    "claimed_amount_aed": "10998.00",
+    "delivered_on": "2026-10-02",
+    "notified_on": "2026-10-05",
+    "business_days_delivery_to_notice": 2,
+    "received_at": "2026-10-05T10:00:00+04:00",
+    "email": {
+      "from": "ahmed.khan@techmart-uae.example.com",
+      "subject": "Damaged goods on INV-2026-0007",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0007 arrived on 2 October 2026. On inspection 2 units of Lenovo ThinkPad T14 Gen3 were damaged and cannot be sold. We claim AED 10,998.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nAhmed Khan\nProcurement Manager, TechMart Electronics LLC",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0007.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [
+      {
+        "customer_code": "emiratesretail",
+        "invoice_ref": "INV-2026-0054",
+        "claimed_amount_aed": "45000.00"
+      }
+    ],
+    "expected": {
+      "action": "escalate",
+      "amount": null,
+      "escalation_required": true,
+      "window_business_days": 7,
+      "group_open_disputed": "55998.00"
+    }
+  },
+  {
+    "id": "gen-d-020",
+    "rule": "group_exposure",
+    "customer_code": "dubaifashion",
+    "invoice_ref": "INV-2026-0036",
+    "claim_type": "damaged_goods",
+    "units": 4,
+    "unit_price_aed": "1080.00",
+    "claimed_amount_aed": "4320.00",
+    "delivered_on": "2026-10-03",
+    "notified_on": "2026-10-06",
+    "business_days_delivery_to_notice": 3,
+    "received_at": "2026-10-06T10:00:00+04:00",
+    "email": {
+      "from": "fatima.alsuwaidi@dubaifashionmart.example.com",
+      "subject": "Damaged goods on INV-2026-0036",
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0036 arrived on 3 October 2026. On inspection 4 units of Sports Sneakers Mixed Sizes (dozen) were damaged and cannot be sold. We claim AED 4,320.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nFatima Al Suwaidi\nSenior Buyer, Dubai Fashion Mart",
+      "attachments": [
+        {
+          "filename": "photo_1.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "photo_2.jpg",
+          "content_type": "image/jpeg",
+          "size": 245760
+        },
+        {
+          "filename": "delivery_note_INV-2026-0036.pdf",
+          "content_type": "application/pdf",
+          "size": 88064
+        }
+      ]
+    },
+    "group_open_disputes": [
+      {
+        "customer_code": "techmart",
+        "invoice_ref": "INV-2026-0004",
+        "claimed_amount_aed": "30000.00"
+      },
+      {
+        "customer_code": "emiratesretail",
+        "invoice_ref": "INV-2026-0054",
+        "claimed_amount_aed": "20000.00"
+      }
+    ],
+    "expected": {
+      "action": "escalate",
+      "amount": null,
+      "escalation_required": true,
+      "window_business_days": 7,
+      "group_open_disputed": "54320.00"
+    }
+  }
+]

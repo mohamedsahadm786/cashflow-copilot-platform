@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1295,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 165,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "6f81de85cc307d1f31a5596f2fe809bea10b2b97f38c79fa1525e17e4e9923fe",
+  "recorded_at": "2026-11-26T14:40:20.603383+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear team, we are raising a formal concern regarding the Q3 2026 group procurement service. The monthly category analysis report was not delivered for August 2026 and the March report was 15 days late. We are requesting a credit of AED 77,400 (20% of the quarterly fee). Khalid Al Mansoori, Group CFO.",
+      "subject": "Q3 2026 procurement service — quality concerns"
+    }
+  }
+}

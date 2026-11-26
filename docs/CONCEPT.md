@@ -130,7 +130,7 @@ Each heavy component gets an ADR in `docs/DECISIONS.md` with the alternative and
 
 **Kept:**
 - The domain and the demo corpus
-- FastAPI, Postgres, Redis, LangGraph, PageIndex
+- FastAPI, Postgres, Redis, PageIndex (LangGraph was dropped in 3.6 for our own bounded tool loop inside a Temporal activity, ADR-026)
 - React
 - Langfuse and the Prometheus/Grafana/Loki stack
 - Multi-tenancy with RLS

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1098,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"query\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 100,
+      "output_tokens": 23
+    }
+  },
+  "format": 1,
+  "key": "a23f05e402007c3cbc67ec9c4419f469876ad03ca257bd2c1e980bcfeaf2077c",
+  "recorded_at": "2026-11-26T14:40:27.237325+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hi, could you please send us a statement of account showing all open invoices and payments received for the last 6 months? We need this for our audit. Ravi Patel.",
+      "subject": "Can you send us a statement of account?"
+    }
+  }
+}

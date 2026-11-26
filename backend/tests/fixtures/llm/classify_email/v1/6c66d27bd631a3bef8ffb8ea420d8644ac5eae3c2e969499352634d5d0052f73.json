@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1187,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\": \"dispute\", \"language\": \"en\", \"confidence\": 0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 197,
+      "output_tokens": 28
+    }
+  },
+  "format": 1,
+  "key": "6c66d27bd631a3bef8ffb8ea420d8644ac5eae3c2e969499352634d5d0052f73",
+  "recorded_at": "2026-11-26T14:44:06.800208+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nInvoice INV-2026-0018 lists 260 x Cardboard Box 60x40x40cm (50-pack), but the delivery we received on 9 September 2026 was 30 short. Please credit the 30 missing units, AED 4,350.00. The signed delivery note showing the shortfall is attached.\n\nRegards,\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+      "subject": "Short delivery on INV-2026-0018"
+    }
+  }
+}

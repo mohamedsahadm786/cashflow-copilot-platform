@@ -284,6 +284,16 @@ class DisputeStatus(StrEnum):
     NEEDS_MANUAL_ACTION = "needs_manual_action"
 
 
+class EvidenceKind(StrEnum):
+    """What one `dispute_evidence` row is (3.6): which read-only tool's result it holds."""
+
+    CLAUSE = "clause"  # a contract or policy section (find_clause)
+    SIMILAR_CASE = "similar_case"  # a past dispute (find_similar_cases)
+    INVOICE_FACT = "invoice_fact"  # the invoice's structured fields (get_invoice)
+    EINVOICE_STATUS = "einvoice_status"  # the e-invoice's clearance status (get_einvoice_status)
+    GROUP_EXPOSURE = "group_exposure"  # the customer group's open AR and disputes
+
+
 class DisputeOutcome(StrEnum):
     """How a closed dispute ended (the corpus's `resolution_type`)."""
 

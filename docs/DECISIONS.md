@@ -105,7 +105,7 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
 - **Context:** Customer emails are untrusted input. OWASP's top agentic risk (ASI01) is goal hijack.
 - **Decision:**
   1. **Quarantined extractor:** an LLM call with *no tools* and *no access to tenant data* turns the email into a typed schema (invoice refs, amounts, claim type, quoted text). The output is validated with Pydantic.
-  2. **Privileged agent:** sees only the validated fields, never the raw email text, when it chooses tools.
+  2. **Privileged agent:** sees only the validated fields, never the raw email text, when it chooses tools. (3.6: our own bounded tool loop inside a Temporal activity, not LangGraph: ADR-026.)
   3. **Recipient allowlist:** outbound email goes only to known customer contacts.
   4. **Approval gates:** every send and every payment application below the threshold needs a human approval with the right role.
   5. **Hash-chained, append-only audit log** of every tool call and approval.
@@ -358,3 +358,21 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
 - **Removal / replacement triggers:**
   - **Replace the model** when a candidate beats bge-m3 by > 0.03 on recall@5 *or* MRR on the retrieval eval (after it grows past the 24 cases), or when the eval's Arabic recall@5 falls below 0.80 on real tenant queries; re-measure gte-multilingual-base (≈ 0.6 GB, 768 dims) once transformers 5.23 is ≥ 14 days old (from 8 Dec 2026). A new model is a migration (the column's dimension and its HNSW index), a re-record and `make embed-backfill`.
   - **Move off the worker's CPU** (ONNX int8, or a GPU embedding service inside the tier) when embedding throughput or the 2.7 GB working set is the bottleneck: e.g. > 1,000 new emails an hour per worker, or the worker can't run next to the core profile.
+
+## ADR-026: The dispute agent is our own bounded tool loop inside a Temporal activity, not LangGraph
+- **Status:** Accepted (the user's decision, 26 Nov 2026, phase 3.6). Amends ADR-008 (layer 3, "privileged agent") and BLUEPRINT §14, which said "LangGraph inside a Temporal activity".
+- **Context:**
+  - The dispute agent (3.6) is one model that calls up to five read-only tools a few times, then answers with a `DisputeRecommendation`. It runs inside one Temporal activity of the `DisputeTriage` workflow.
+  - Temporal already is the durable state machine: retries, timeouts, heartbeats, resume after a crash, a history of every step. The approval wait and the credit-note saga (3.7) are workflow steps too.
+  - LangGraph's value is a graph runtime with its own checkpointing (persisted state between steps). Its checkpoint layer had four deserialization advisories in 2025-26: CVE-2025-64439, CVE-2026-28277, CVE-2026-27794, CVE-2026-48775. It comes with the package even when unused.
+  - CLAUDE.md: every model call goes through `llm/gateway.py` (tiers, budget, breakers, record/replay, `llm_usage`). A framework that calls the provider SDK itself would bypass it, or need an adapter around it.
+- **Decision:**
+  - **Our own loop** (`backend/src/cashflow/disputes/agent.py`, ~300 lines with its checks): each turn is one `LlmGateway.complete_turn()` call (new in 3.6: the gateway's steps 1-8 for a tool-use turn; **tools are refused on quarantined calls**, `ToolsNotAllowed`); the tools run in our code, validated and scoped to the tenant and the dispute's customer (`disputes/tools.py`); hard limits in code: **≤ 8 tool calls and ≤ 60 s wall time**, then `escalate`; one repair for a schema miss; the code's checks on citations and amounts after the answer.
+  - **Temporal stays the only durable layer.** The loop's state lives in the activity's memory for at most 60 s; a crashed run is retried whole (its evidence rows are tagged with its `run_id`, so a retry cites only its own).
+  - **No new dependency.** Tool use goes through the Anthropic SDK already pinned (strict tools, `tool_choice` auto, the answer's schema as structured output).
+- **Alternatives:**
+  - LangGraph inside the activity (the original plan): a second state machine next to Temporal's, the advisories above, and model calls outside the gateway unless wrapped.
+  - The Anthropic SDK's tool runner (`client.beta.messages.tool_runner`): a beta helper that calls the SDK directly, so again outside the gateway (tiers, budget, recording).
+  - One Temporal activity per tool call: each tool result (contract text, invoice fields) would be copied into Temporal's history, and every replay would re-read it; the loop is short enough to retry whole.
+- **Consequences:** the loop is ours to test (unit tests pin the 9th-call refusal, the time budget, every check) and to keep simple. Record/replay covers it turn by turn (the fixture key holds the transcript). The OpenAI adapter has no tool turn yet: inside the `global` tier the agent uses Anthropic only (the gateway skips a provider without tool use, never crossing a tier).
+- **Removal / re-evaluation trigger:** agents that need **branching multi-agent graphs** (several agents handing work to each other, parallel sub-plans, human-in-the-loop pauses inside one agent run) that outgrow one loop of < 300 lines; or a second agent whose loop would copy this one with variations. Re-evaluate then LangGraph (after checking its advisories) against Temporal child workflows.

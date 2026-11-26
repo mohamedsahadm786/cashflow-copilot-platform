@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1320,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 209,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "2e4e6e7e7b8daf44d66ccf49db33ddf5f1428497c70fa5650021039298b01562",
+  "recorded_at": "2026-11-26T14:44:42.479953+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0036 arrived on 3 October 2026. On inspection 4 units of Sports Sneakers Mixed Sizes (dozen) were damaged and cannot be sold. We claim AED 4,320.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nFatima Al Suwaidi\nSenior Buyer, Dubai Fashion Mart",
+      "subject": "Damaged goods on INV-2026-0036"
+    }
+  }
+}
