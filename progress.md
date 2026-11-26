@@ -209,6 +209,7 @@ Last updated: 10 Nov 2026
 - The user paused the learning pass to continue building. 3.1 plan + values with references approved; 3.1a built (helper agent, reviewed), PR #47 merged after one CI test fix. Design gap found and fixed: Gmail pushes carry a history id, so a MailboxSync step sits before EmailIngest. Spend $0.
 - 3.2 (same day): plan + targets approved (option b, +40 labelled emails). Built by a helper agent, reviewed; PR #49 merged after 3 CI fixes (our own rate limit in a test, activity context, a 70-email assumption). Live eval 109/110, disputes 17/17, $0.007; caveat recorded: synthetic corpus.
 - 3.1b (25–26 Nov): Google Cloud set up click by click (project, Gmail API, OAuth Testing app, billing free trial + $1 alarm — a US$50 card hold surprised the user; lesson recorded), connector built by a helper agent (PR #51, CI green first time), live proof at ~02:00: a real email pushed, stored and classified as dispute in seconds ($0.000265).
+- 3.3 (26 Nov morning): plan + targets approved; quarantined extractor + grounding check + agent view built by a helper agent; PR #53 green first time. Live eval all targets met (schema 110/110, refs 85/85, claims 17/17, injections 0 accepted), $0.018. The user opened a new AWS account (not used until M6).
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
