@@ -1602,3 +1602,29 @@ cost                  $0 (local model)
 ```
 
 **Interview line:** see INTERVIEW_PREP, "How did you choose your embedding model, and is hybrid search worth it?"
+
+## #041 · Phase 3.5 · PageIndex: section trees + find_clause · 26 Nov 2026
+
+**What happened:** values approved (own pypdf parser; Haiku summaries ≤ 60 words, cached; candidates = the customer's MSA + policies; ≤ 2 calls; ids checked in code; targets top-3 ≥ 11/12, top-1 ≥ 9/12, Arabic top-3 ≥ 10/12, TechMart → §7.3; compare with chunk search). Built by a helper agent (~45 min); PR #57 green on the first CI run.
+
+**Decisions → why:**
+1. **A deterministic parser instead of an LLM-built tree** (PageIndex's own repo uses a model): our documents are numbered (`Section N: Title`, `N.M Title`, `N. Title`); code is repeatable and free. All 13 PDFs parsed with no fallback (MSAs 37 nodes each, policies 15–19, depth 2).
+2. **Outline-only navigation** (section no + title + summary), one call was always enough (the descend step exists, never needed); invented ids dropped, none occurred.
+3. **No `find_clause` activity yet:** 3.6 owns it, taking a dispute id and building the question from validated facts inside the activity, so no free text travels in workflow input.
+4. pypdf 6.21.4 added to the backend (29 days old; 7.1 is too new).
+
+**Problems → cause → fix:**
+1. **One summary stayed over 60 words after its repair and aborted indexing.** Fix: an extractive fallback (the section's first 60 words, marked `extractive`, never a cache hit); 2 sections used it, both still found.
+2. **The TechMart proof first showed as failed:** the check compared raw text and the PDF wraps "7 / Business Days" across lines; the model's answer was already §7.3. Fixed the check to compare words; the answer didn't change.
+3. **A doubtful label:** rag-p-010 expects the MSA cover page, but the corpus's own expected answer says the MSA states no credit limit; left as a miss, not relabelled.
+
+**Proof** (26 Nov 2026):
+```
+pageindex EN   top-1 10/12 · top-3 11/12 (targets 9 / 11) · AR top-3 11/12 (target 10)
+TechMart       "damage window" → MSA §7.3 "Damaged Goods Claims", p.4, 7 Business Days (EN and AR)
+vs chunks      vector top-1 6/12, top-3 11/12 · FTS 4 / 8 · hybrid 3 / 9 · hybrid over all 13 docs 3 / 6
+cost           $0.042 live (indexing $0.015 + eval $0.027) · $0.0011 per lookup, 1 call, p50 1.6 s
+tests          unit 1,106 (52 new) · integration 4 new + 48 related · CI ✅ first run
+```
+
+**Interview line:** see INTERVIEW_PREP, "Why PageIndex for contracts instead of normal RAG chunks?"
