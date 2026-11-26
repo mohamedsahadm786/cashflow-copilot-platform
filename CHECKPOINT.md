@@ -23,9 +23,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | M2: AI foundations, **done** (tag `m2-done` on `fdeebcf`, 24 Nov 2026; the tag notes the pending live SSO login). **M1 ✅** (tag `m1-done`). Next: the learning pass, then **M3** |
-| **Current phase** | **M3.** 3.1 ✅ · 3.2 ✅ · **3.3 ✅** (#53, 26 Nov: quarantined extractor + grounding check + agent view, exam 3.3) · next **3.4** |
-| **Last finished step** | 26 Nov 2026: 3.3 merged (PR #53, CI green first run). Live eval: schema 110/110, refs 85/85, claim 17/17, Arabic 28/28, injections 0 accepted; $0.018. BUILD_LOG #039, proof tracker, INTERVIEW_PREP. The user also opened a new **AWS account** (signup not finished; advice: Free plan, root MFA, no resources until M6) |
-| **Next step** | **0. RAM check (one line).** **1. Phase 3.4: embeddings + pgvector + FTS hybrid search** over past disputes and emails, retrieval eval with Arabic queries (recall@5, MRR); decide the embedding model (BLUEPRINT §22 q4); **CPU torch only** from the CPU index (CLAUDE.md, ml_rules). Show the plan + values with references first. Spam-classified emails must stay visible to a person (3.9). Gmail live again later: runbook. **Pinned:** the US$50 Google hold (contact Google billing if not released by ~6 Dec); exam 3.3 ready. **When the new Azure account exists:** pinned 8 |
+| **Current phase** | **M3.** 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · **3.4 ✅** (#55, 26 Nov: bge-m3 + HNSW + FTS + RRF) · next **3.5** (PageIndex trees for the MSAs + policies) |
+| **Last finished step** | 26 Nov 2026 afternoon: 3.4 merged (PR #55; one CI fix: mypy override for optional `huggingface_hub`). bge-m3 chosen by measurement; hybrid recall@5 0.927 / MRR 0.962 / Arabic 0.875 on 24 synthetic cases. BUILD_LOG #040. Old Hugging Face models from other projects deleted (~15 GB) at the user's request |
+| **Next step** | **0. RAM (one line).** **1. Phase 3.5: PageIndex trees** for the 10 MSAs + 3 policies in Postgres (proof: "TechMart damage window" → §7.3; the 12 `pageindex` items of `rag_eval_set.json`). Show plan + values with references first. Ask the user before deleting the two unused embedding models (Qwen3 1.2 GB, gte 0.6 GB; gte to be re-measured after ~8 Dec, ADR-025). **AWS:** 2nd account active ($100, Free plan); root MFA + $1 budget still to do (user: later); ask AWS support to close the 1st account. **Pinned:** the US$50 Google hold (contact Google if not released by ~6 Dec); exams 3.3 ready. **When the new Azure account exists:** pinned 8 |
 | **Waiting on** | The user: pinned 1–8 (the live SSO proof, OpenAI credit, Docker update, contract/IP check, exams) |
 | **Last updated** | 26 Nov 2026 ~02:20. **Environment:** nothing running, 0 containers; cloudflared 2026.10.7 installed (laptop tool); Google Cloud project `cashflow-copilot-demo` exists (Pub/Sub topic + push subscription to an expired tunnel URL; costs $0); `main` clean |
 
@@ -55,7 +55,7 @@
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
 | **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ✅ |
-| **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ⬜ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
+| **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ⬜ · 3.6 ⬜ · 3.7 ⬜ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
 | **M6** | 6.1 ⬜ · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
