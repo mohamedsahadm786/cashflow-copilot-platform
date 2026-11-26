@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2171,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"I am currently out of office and will return on Sunday, 15 Nov 2026.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 235,
+      "output_tokens": 99
+    }
+  },
+  "format": 1,
+  "key": "15979acc24add9c751933ea18e9275e08af3a5115eec4c47843bef344907c359",
+  "recorded_at": "2026-11-26T05:38:25.915388+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "I am currently out of office and will return on Sunday, 15 Nov 2026.\n\nFor urgent procurement matters, please contact Sameer Joshi at sameer.joshi@techmart-uae.example.com or +971 50 419 3303.\n\nFor AR and invoice queries, please contact Priya Nair at priya.nair@techmart-uae.example.com.\n\nThis is an automated message. Please do not reply directly to this email.\n\nAhmed Khan\nProcurement Manager\nTechMart Electronics LLC",
+      "subject": "Out of Office: Ahmed Khan is away until 15 Nov 2026"
+    }
+  }
+}

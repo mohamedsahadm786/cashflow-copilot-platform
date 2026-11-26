@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1143,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0096\",\"INV-2026-0097\",\"INV-2026-0100\"],\"amounts\":[52020.00,70200.00,61740.00,183960.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Remittance for three settled invoices:\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 261,
+      "output_tokens": 134
+    }
+  },
+  "format": 1,
+  "key": "491abae0c7def48f1d83a41b73e4e90cffeeef9c7646b6230f1ce51bcd863239",
+  "recorded_at": "2026-11-26T05:37:52.701001+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR,\n\nRemittance for three settled invoices:\n\n  INV-2026-0096  AED  52,020.00  PAID 18-Apr-2026\n  INV-2026-0097  AED  70,200.00  PAID 18-Apr-2026\n  INV-2026-0100  AED  61,740.00  PAID 10-Apr-2026\n  Total: AED 183,960.00\n\nHSBC Reference: HSBC260418-BATCH-NL\n\nVivek Sharma, Operations Manager, Nova Logistics FZE",
+      "subject": "Remittance – Nova Logistics – INV-2026-0096 INV-2026-0097 INV-2026-0100"
+    }
+  }
+}

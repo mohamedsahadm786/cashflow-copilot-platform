@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1946,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0065\"],\"amounts\":[323320.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":\"2026-11-26\",\"language\":\"mixed\",\"quoted_text\":\"For INV-2026-0065 (AED 323,320.00) we will issue a post-dated cheque dated 26 November 2026.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 280,
+      "output_tokens": 141
+    }
+  },
+  "format": 1,
+  "key": "58da211433c0abaaeed686f94383679c7c06727aa4c2753d61c53f9b061151c5",
+  "recorded_at": "2026-11-26T05:38:20.840905+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nFor INV-2026-0065 (AED 323,320.00) we will issue a post-dated cheque dated 26 November 2026. Your driver can collect it from our Abu Dhabi office reception from Monday.\n\nبخصوص الفاتورة INV-2026-0065، سيتم إصدار شيك مؤجل بتاريخ 26/11/2026 بكامل المبلغ، ويمكن لمندوبكم استلامه من مكتبنا في أبوظبي.\n\nRegards / مع التحية،\n\nHana Al Blooshi\nAP Clerk\nAbu Dhabi Hospitality Group",
+      "subject": "PDC for INV-2026-0065 / شيك مؤجل"
+    }
+  }
+}

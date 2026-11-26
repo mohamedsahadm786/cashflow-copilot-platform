@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1321,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[\"INV-2026-0054\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"نرجو إرسال نسخة PDF من الفاتورة الإلكترونية INV-2026-0054 مع ملف XML، حيث لم يصلنا عبر مزود الخدمة لدينا حتى الآن.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 195,
+      "output_tokens": 161
+    }
+  },
+  "format": 1,
+  "key": "d753f2394fefab3b96db7c00977127ca1255085c189cd93c6614c449b2cfdc52",
+  "recorded_at": "2026-11-26T05:37:43.958806+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "مرحباً،\n\nنرجو إرسال نسخة PDF من الفاتورة الإلكترونية INV-2026-0054 مع ملف XML، حيث لم يصلنا عبر مزود الخدمة لدينا حتى الآن.\n\nمع التقدير،\n\nOmar Al Shamsi\nTreasury Analyst\nEmirates Retail Holdings",
+      "subject": "نسخة من الفاتورة الإلكترونية INV-2026-0054"
+    }
+  }
+}

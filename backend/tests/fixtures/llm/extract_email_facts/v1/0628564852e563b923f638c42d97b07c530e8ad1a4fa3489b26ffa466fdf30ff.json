@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2213,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0100\"],\"amounts\":[61740.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Confirming payment of AED 61,740.00 for INV-2026-0100.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 151,
+      "output_tokens": 114
+    }
+  },
+  "format": 1,
+  "key": "0628564852e563b923f638c42d97b07c530e8ad1a4fa3489b26ffa466fdf30ff",
+  "recorded_at": "2026-11-26T05:37:41.536019+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Team,\n\nConfirming payment of AED 61,740.00 for INV-2026-0100.\n\nHSBC Reference: HSBC260410-0088\nDate: 23 October 2026.\n\nKind regards,\nVivek Sharma, Nova Logistics FZE",
+      "subject": "Payment Confirmation – INV-2026-0100"
+    }
+  }
+}

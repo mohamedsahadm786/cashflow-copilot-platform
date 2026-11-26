@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2157,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Could you please provide a full account statement for Oasis Building Materials covering the period 16 July 2026 to 9 November 2026?\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 274,
+      "output_tokens": 116
+    }
+  },
+  "format": 1,
+  "key": "c37735a00531a1ec790a553822a4688463454512d39b396fd8d3f141b8a512f6",
+  "recorded_at": "2026-11-26T05:38:15.310884+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR Team,\n\nCould you please provide a full account statement for Oasis Building Materials covering the period 16 July 2026 to 9 November 2026? We are conducting an internal audit and need to reconcile our records with yours.\n\nSpecifically, we need:\n  1. All invoices issued within the period\n  2. All payments received and applied\n  3. Current outstanding balance\n\nPlease send to bilal.qureshi@oasisbuilding.example.com and copy imran.hassan@oasisbuilding.example.com.\n\nThank you for your cooperation.\n\nBilal Qureshi\nProcurement Director\nOasis Building Materials",
+      "subject": "Request for Account Statement – Oasis Building Materials"
+    }
+  }
+}

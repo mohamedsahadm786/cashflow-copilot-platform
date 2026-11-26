@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1577,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0008\"],\"amounts\":[42387.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"payment for invoice INV-2026-0008 in the amount of AED 42,387.00 has been processed today via bank transfer from our Emirates NBD account.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 291,
+      "output_tokens": 139
+    }
+  },
+  "format": 1,
+  "key": "cb4689adb78dd478874a2216d4561b736795236d2edfe8ae7f9b2b1aada353a8",
+  "recorded_at": "2026-11-26T05:38:27.497232+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nPlease be advised that payment for invoice INV-2026-0008 in the amount of AED 42,387.00 has been processed today via bank transfer from our Emirates NBD account.\n\nSWIFT Reference: ENBD2611100047\nValue Date: 10 November 2026\nBeneficiary: Rimalcrest Distribution LLC\n\nKindly confirm receipt and update your records accordingly. Please do not hesitate to contact me should there be any discrepancy.\n\nBest regards,\nPriya Nair\nFinance Officer\nTechMart Electronics LLC\npriya.nair@techmart-uae.example.com\n+971 55 218 7702",
+      "subject": "Payment Confirmation – INV-2026-0008 | AED 42,387.00"
+    }
+  }
+}

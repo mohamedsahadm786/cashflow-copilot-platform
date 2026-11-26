@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1128,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"هل تقبلون الدفع ببطاقة ائتمان الشركة أو عبر بوابة الدفع الإلكتروني، أم أن التحويل البنكي هو الخيار الوحيد؟\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 236,
+      "output_tokens": 147
+    }
+  },
+  "format": 1,
+  "key": "3a4c699f63655d1ff62c3d0ea09c61e94169eb378ae8cd0d996b5f78ee03167b",
+  "recorded_at": "2026-11-26T05:38:03.360345+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "تحية طيبة،\n\nنرغب في معرفة طرق الدفع المتاحة لديكم. هل تقبلون الدفع ببطاقة ائتمان الشركة أو عبر بوابة الدفع الإلكتروني، أم أن التحويل البنكي هو الخيار الوحيد؟ وهل توجد رسوم إضافية على الدفع بالبطاقة؟\n\nشكراً لكم،\n\nDr. Riyad Sabbagh\nMedical Director\nAl Noor Medical Supplies",
+      "subject": "استفسار عن طرق الدفع"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1335,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0086\"],\"amounts\":[74000.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":\"2026-11-19\",\"language\":\"en\",\"quoted_text\":\"would it be acceptable to you if we settle it on Thursday, 19 November 2026? Our project account is funded the day before, and we intend to release the full amount from it then.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 190,
+      "output_tokens": 150
+    }
+  },
+  "format": 1,
+  "key": "504d621af680f4348835c94ca9cbaf003928153ea21320f405e563fe1c508955",
+  "recorded_at": "2026-11-26T05:38:28.835604+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello team,\n\nQuick question regarding INV-2026-0086 for AED 74,000.00: would it be acceptable to you if we settle it on Thursday, 19 November 2026? Our project account is funded the day before, and we intend to release the full amount from it then.\n\nLet me know if that date causes any issue on your side.\n\nThanks,\n\nImran Hassan\nProject Finance Lead\nOasis Building Materials",
+      "subject": "Question on INV-2026-0086"
+    }
+  }
+}

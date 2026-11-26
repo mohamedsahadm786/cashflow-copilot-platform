@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1279,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Welcome to this week's Business Day ME Finance Newsletter!\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 261,
+      "output_tokens": 97
+    }
+  },
+  "format": 1,
+  "key": "a9f3db14167d235173db78c24728d595412a3f459ba9d10adfbb8146985d638b",
+  "recorded_at": "2026-11-26T05:38:13.149196+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Valued Reader,\n\nWelcome to this week's Business Day ME Finance Newsletter!\n\nIn this issue:\n  - Top 10 AR Automation Trends for 2026\n  - UAE VAT Update: New Regulations Effective Dec 2026\n  - Interview: How Mid-Market Companies Are Tackling Late Payments\n  - Event: CFO Summit Abu Dhabi, 27 Nov 2026 – Register Now\n\nTo unsubscribe from this mailing list, click here.\n\nBusiness Day ME | Dubai Media City | businessdayme.example.com",
+      "subject": "This Week in UAE Finance: Top 10 AR Automation Trends"
+    }
+  }
+}

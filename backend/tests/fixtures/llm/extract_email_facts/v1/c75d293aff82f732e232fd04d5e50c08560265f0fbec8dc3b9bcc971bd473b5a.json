@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1279,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0053\"],\"amounts\":[169000.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We have transferred AED 169,000.00 today in full settlement of INV-2026-0053. Could you update our billing address to the one in our letter of September?\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 219,
+      "output_tokens": 137
+    }
+  },
+  "format": 1,
+  "key": "c75d293aff82f732e232fd04d5e50c08560265f0fbec8dc3b9bcc971bd473b5a",
+  "recorded_at": "2026-11-26T05:38:30.634476+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe have transferred AED 169,000.00 today in full settlement of INV-2026-0053.\n\nOne small request, and not a complaint about the invoice itself: your invoices are still being addressed to our old Al Barsha office, which slows our approvals down by a few days each time. Could you update our billing address to the one in our letter of September? The amount and the goods are all fine.\n\nKind regards,\n\nSara Al Falasi\nGroup Treasurer\nEmirates Retail Holdings",
+      "subject": "Payment sent – INV-2026-0053"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 3615,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please update your records and copy her on all future invoice correspondence and statements.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 256,
+      "output_tokens": 474
+    }
+  },
+  "format": 1,
+  "key": "f254a0743b539522b219cfa0c974024fe6d669fa434ecd67a48cbfc0b64cc364",
+  "recorded_at": "2026-11-26T05:38:23.738528+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team,\n\nPlease note the following contact update for Abu Dhabi Hospitality Group effective 13 Nov 2026:\n\nNew AP point of contact:\n  Name: Fatima Al Kaabi\n  Title: Senior AP Analyst\n  Email: fatima.alkaabi@adhospitality.example.com\n  Phone: +971 50 334 5566\n\nPlease update your records and copy her on all future invoice correspondence and statements.\n\nKind regards,\nNoora Al Dhaheri\nGroup Procurement Head\nAbu Dhabi Hospitality Group",
+      "subject": "Contact Update – Abu Dhabi Hospitality Group"
+    }
+  }
+}

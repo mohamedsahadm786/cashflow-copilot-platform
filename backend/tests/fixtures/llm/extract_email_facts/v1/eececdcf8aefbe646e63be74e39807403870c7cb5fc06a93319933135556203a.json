@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1789,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"أنا خارج المكتب حتى 16/11/2026 ولن أتمكن من الرد على البريد الإلكتروني خلال هذه الفترة.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 200,
+      "output_tokens": 129
+    }
+  },
+  "format": 1,
+  "key": "eececdcf8aefbe646e63be74e39807403870c7cb5fc06a93319933135556203a",
+  "recorded_at": "2026-11-26T05:38:20.120144+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "شكراً لرسالتكم.\n\nأنا خارج المكتب حتى 16/11/2026 ولن أتمكن من الرد على البريد الإلكتروني خلال هذه الفترة. للأمور العاجلة يرجى التواصل مع قسم العمليات على الرقم 04 335 2210.\n\nهذه رسالة آلية، يرجى عدم الرد عليها.\n\nعائشة خوري",
+      "subject": "رد تلقائي: خارج المكتب"
+    }
+  }
+}

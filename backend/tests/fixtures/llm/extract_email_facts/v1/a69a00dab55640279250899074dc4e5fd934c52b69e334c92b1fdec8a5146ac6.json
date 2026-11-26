@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2222,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0043\",\"INV-2026-0045\"],\"amounts\":[499800.00,430320.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":\"2026-11-16\",\"language\":\"en\",\"quoted_text\":\"Both INV-2026-0043 (AED 499,800.00) and INV-2026-0045 (AED 430,320.00) have now cleared our three-way match and are approved for payment. They will go out together in the payment run of Monday, 16 November 2026.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 180,
+      "output_tokens": 193
+    }
+  },
+  "format": 1,
+  "key": "a69a00dab55640279250899074dc4e5fd934c52b69e334c92b1fdec8a5146ac6",
+  "recorded_at": "2026-11-26T05:38:23.066236+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Team,\n\nBoth INV-2026-0043 (AED 499,800.00) and INV-2026-0045 (AED 430,320.00) have now cleared our three-way match and are approved for payment. They will go out together in the payment run of Monday, 16 November 2026.\n\nBest regards,\n\nHassan Mubarak\nFinance Director\nDubai Fashion Mart",
+      "subject": "Approval done – 0043 & 0045"
+    }
+  }
+}

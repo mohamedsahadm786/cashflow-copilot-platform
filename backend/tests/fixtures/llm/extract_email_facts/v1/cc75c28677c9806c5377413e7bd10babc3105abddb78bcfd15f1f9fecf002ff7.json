@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2753,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0030\"],\"amounts\":[127214.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Confirming payment of AED 127,214.00 for INV-2026-0030.\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 2971,
+      "input_tokens": 141,
+      "output_tokens": 114
+    }
+  },
+  "format": 1,
+  "key": "cc75c28677c9806c5377413e7bd10babc3105abddb78bcfd15f1f9fecf002ff7",
+  "recorded_at": "2026-11-26T05:37:39.314255+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hello,\n\nConfirming payment of AED 127,214.00 for INV-2026-0030.\n\nADCB Reference: ADCB260408-0119\nDate: 21 October 2026.\n\nLayla Mansour, Al Rahma Foodstuff LLC",
+      "subject": "Payment – INV-2026-0030"
+    }
+  }
+}

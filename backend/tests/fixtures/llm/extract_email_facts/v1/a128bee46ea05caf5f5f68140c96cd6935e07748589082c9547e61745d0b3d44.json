@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1048,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0033\",\"INV-2026-0039\"],\"amounts\":[149760.00,108000.00,257760.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please find below payment confirmation for two invoices settled today from our ADCB corporate account\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 298,
+      "output_tokens": 136
+    }
+  },
+  "format": 1,
+  "key": "a128bee46ea05caf5f5f68140c96cd6935e07748589082c9547e61745d0b3d44",
+  "recorded_at": "2026-11-26T05:38:21.160025+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR Team,\n\nPlease find below payment confirmation for two invoices settled today from our ADCB corporate account:\n\n  Invoice INV-2026-0033: AED 149,760.00\n  Invoice INV-2026-0039: AED 108,000.00\n  Total Transferred: AED 257,760.00\n  Bank Reference: ADCB260427-4421\n\nBoth invoices are within our agreed Net 45 payment terms. Kindly issue a receipt for our records.\n\nRegards,\nHassan Mubarak\nFinance Director\nDubai Fashion Mart\nhassan.mubarak@dubaifashionmart.example.com\n+971 55 236 1102",
+      "subject": "Payment Confirmation – INV-2026-0033 & INV-2026-0039"
+    }
+  }
+}

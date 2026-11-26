@@ -24,5 +24,6 @@
 | [2.5](2.5_TRACING.md) | Tracing: setup, the Langfuse tier filter, the LLM span (no text), the outbox hop | `backend/src/cashflow/observability/tracing.py`, `genai.py`, `events/outbox.py`, `bus.py` | ⬜ not taken | — |
 | [2.6](2.6_EVAL_GATE.md) | The eval gate: rules, comparison, waivers, percentile, the prompt lock | `backend/src/cashflow/evals/`, `evals/gate.py`, `llm/prompt_lock.py` | ⬜ not taken | — |
 | [2.7](2.7_SSO.md) | OIDC SSO: PKCE, the sealed login cookie, the ID-token checks, the key cache, who it is | `backend/src/cashflow/auth/oidc.py`, `sso.py`, `sso_flow.py`, `service.py` (`sso_login`) | ⬜ not taken | — |
+| [3.3](3.3_GROUNDING.md) | The extractor's grounding check (refs and amounts must be in the email, every written form) and the agent view (valid facts only, never `quoted_text`) | `backend/src/cashflow/mail/extract.py`, `llm/schemas.py` (`EmailFacts`, `EmailFactsForAgents`) | ⬜ not taken | — |
 
 Grades: ✅ same decision (or equally right) · ⚠️ works but weaker · ❌ a real bug. Each graded exam adds its ❌ items, with the fix, to the bottom of its exam file.

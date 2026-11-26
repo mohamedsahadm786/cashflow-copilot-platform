@@ -168,8 +168,21 @@ class ClassifiedEmail:
 
 
 @dataclass(frozen=True)
+class ExtractedEmail:
+    """`extract_email_facts`'s answer: what happened and whether the facts are valid, never
+    the facts themselves (they stay in Postgres, out of Temporal's history)."""
+
+    email_id: str
+    # extracted | needs_review (invalid facts, or no valid answer) | unchanged (done before,
+    # or no longer `classified`) | skipped (a class that is not read for facts)
+    outcome: str
+    is_valid: bool | None = None
+
+
+@dataclass(frozen=True)
 class EmailReview:
-    """Send an email to a person (`email_needs_review`): the classifier could not run."""
+    """Send an email to a person (`email_needs_review`: the classifier could not run;
+    `email_facts_needs_review`: the extractor could not run)."""
 
     tenant_id: str
     email_id: str

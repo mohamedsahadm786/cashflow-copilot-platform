@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1479,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"A short reminder that the building fire drill is on Thursday, 12 November 2026 at 10:30.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 172,
+      "output_tokens": 106
+    }
+  },
+  "format": 1,
+  "key": "1a677c2cccf2916c2896b4ceb7933664d9a70a565c750b3c72c3879e1165a2da",
+  "recorded_at": "2026-11-26T05:38:05.562881+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hi all,\n\nA short reminder that the building fire drill is on Thursday, 12 November 2026 at 10:30. Please leave by the nearest stairs and gather at the main gate; it should take about 20 minutes.\n\nAlso, visitor parking bays B1–B6 are closed from Sunday for repainting.\n\nThanks,\nOffice Management",
+      "subject": "Fire drill on Thursday + parking reminder"
+    }
+  }
+}

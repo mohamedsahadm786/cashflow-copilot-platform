@@ -2,7 +2,10 @@
 pages and children, children deduped, a push during a run, continue-as-new, the watch
 renewal, the webhook's signal-with-start, and the schedules' values. 3.2: EmailIngest
 classifies after the fetch (llm queue), skips a message too large to read, and sends the
-email to a person when the classifier fails for good."""
+email to a person when the classifier fails for good. 3.3: the extractor runs after the
+classifier only for dispute / remittance / promise_to_pay / query (also when the class was
+stored by an earlier run), never for spam or other, and an extractor that stays down sends
+the classified email to a person."""
 
 from __future__ import annotations
 
@@ -34,6 +37,7 @@ from cashflow.workflows.types import (
     EmailRef,
     EmailReview,
     EmailToClassify,
+    ExtractedEmail,
     FetchedEmail,
     MailCursor,
     MailPage,
@@ -99,6 +103,11 @@ class FakeMail:
         self.log.append(f"review:{review.email_id}:{review.reason}")
         return True
 
+    @activity.defn(name="email_facts_needs_review")
+    async def email_facts_needs_review(self, review: EmailReview) -> bool:
+        self.log.append(f"facts-review:{review.email_id}:{review.reason}")
+        return True
+
     def all(self) -> list[Callable[..., Any]]:
         return [
             self.mail_list_new,
@@ -107,6 +116,7 @@ class FakeMail:
             self.list_mail_connections,
             self.mail_renew,
             self.email_needs_review,
+            self.email_facts_needs_review,
         ]
 
 
@@ -115,13 +125,31 @@ class FakeClassifier:
 
     def __init__(self, mail: FakeMail) -> None:
         self.mail, self.down = mail, False
+        self.classes: dict[str, str] = {}  # email id → class (default: query)
+        self.before: set[str] = set()  # classified by an earlier run: answers `unchanged`
 
     @activity.defn(name="classify_email")
     async def classify_email(self, email: EmailToClassify) -> ClassifiedEmail:
         if self.down:
             raise ApplicationError("every provider in the tier is failing", non_retryable=True)
         self.mail.log.append(f"classify:{email.email_id}")
-        return ClassifiedEmail(email.email_id, "classified", "query", "en")
+        cls = self.classes.get(email.email_id, "query")
+        outcome = "unchanged" if email.email_id in self.before else "classified"
+        return ClassifiedEmail(email.email_id, outcome, cls, "en")
+
+
+class FakeExtractor:
+    """`extract_email_facts` by its real name, on the llm queue; `down` = fails for good."""
+
+    def __init__(self, mail: FakeMail) -> None:
+        self.mail, self.down = mail, False
+
+    @activity.defn(name="extract_email_facts")
+    async def extract_email_facts(self, email: EmailToClassify) -> ExtractedEmail:
+        if self.down:
+            raise ApplicationError("every provider in the tier is failing", non_retryable=True)
+        self.mail.log.append(f"extract:{email.email_id}")
+        return ExtractedEmail(email.email_id, "extracted", True)
 
 
 @pytest.fixture
@@ -132,9 +160,13 @@ async def env() -> AsyncIterator[WorkflowEnvironment]:
 
 @asynccontextmanager
 async def workers(
-    env: WorkflowEnvironment, mail: FakeMail, classifier: FakeClassifier | None = None
+    env: WorkflowEnvironment,
+    mail: FakeMail,
+    classifier: FakeClassifier | None = None,
+    extractor: FakeExtractor | None = None,
 ) -> AsyncIterator[None]:
     classifier = classifier or FakeClassifier(mail)
+    extractor = extractor or FakeExtractor(mail)
     async with AsyncExitStack() as stack:
         await stack.enter_async_context(
             Worker(
@@ -147,7 +179,11 @@ async def workers(
             Worker(env.client, task_queue=p.IO_QUEUE, activities=mail.all())
         )
         await stack.enter_async_context(
-            Worker(env.client, task_queue=p.LLM_QUEUE, activities=[classifier.classify_email])
+            Worker(
+                env.client,
+                task_queue=p.LLM_QUEUE,
+                activities=[classifier.classify_email, extractor.extract_email_facts],
+            )
         )
         yield
 
@@ -195,6 +231,60 @@ async def test_each_email_is_classified_after_its_fetch(env: WorkflowEnvironment
         assert mail.log.index(f"classify:id-{message_id}") > fetched
     assert "classify:id-m0002" not in mail.log  # too large: no text, a person already has it
     assert not any(e.startswith("review:") for e in mail.log)
+
+
+async def _ingest_all(env: WorkflowEnvironment, mail: FakeMail) -> None:
+    await _sync(env)
+    for message_id in mail.mailbox:
+        await env.client.get_workflow_handle(
+            email_workflow_id(TENANT, CONNECTION, message_id)
+        ).result()
+
+
+async def test_only_the_four_work_classes_are_extracted_after_the_classifier(
+    env: WorkflowEnvironment,
+) -> None:
+    mail = FakeMail(messages=7, page=10)
+    classifier = FakeClassifier(mail)
+    classes = ["dispute", "remittance", "promise_to_pay", "query", "spam", "other"]
+    classifier.classes = {f"id-m{i:04d}": c for i, c in enumerate(classes, start=1)}
+    classifier.before = {"id-m0007"}  # classified (query) by a run that died before extracting
+    async with workers(env, mail, classifier):
+        await _ingest_all(env, mail)
+    extracted = {e.removeprefix("extract:") for e in mail.log if e.startswith("extract:")}
+    assert extracted == {"id-m0001", "id-m0002", "id-m0003", "id-m0004", "id-m0007"}
+    for email_id in extracted:  # always after its own classification
+        assert mail.log.index(f"extract:{email_id}") > mail.log.index(f"classify:{email_id}")
+    assert not any("review:" in e for e in mail.log)
+
+
+async def test_no_class_no_extraction(env: WorkflowEnvironment) -> None:
+    """The classifier failed (no class): the email went to a person, nothing is extracted."""
+    mail = FakeMail(messages=1, page=10)
+    classifier = FakeClassifier(mail)
+    classifier.down = True
+    async with workers(env, mail, classifier):
+        await _ingest_all(env, mail)
+    assert not any(e.startswith("extract:") for e in mail.log)
+
+
+async def test_an_extractor_that_stays_down_sends_the_email_to_a_person(
+    env: WorkflowEnvironment,
+) -> None:
+    mail = FakeMail(messages=1, page=10)
+    extractor = FakeExtractor(mail)
+    extractor.down = True
+    async with workers(env, mail, extractor=extractor):
+        await _sync(env)
+        result = await env.client.get_workflow_handle(
+            email_workflow_id(TENANT, CONNECTION, "m0001"), result_type=FetchedEmail
+        ).result()
+    assert result == FetchedEmail("id-m0001", "stored")
+    assert mail.log == [
+        "fetch:m0001",
+        "classify:id-m0001",
+        "facts-review:id-m0001:extractor_unavailable",
+    ]
 
 
 async def test_a_classifier_that_stays_down_sends_the_email_to_a_person(

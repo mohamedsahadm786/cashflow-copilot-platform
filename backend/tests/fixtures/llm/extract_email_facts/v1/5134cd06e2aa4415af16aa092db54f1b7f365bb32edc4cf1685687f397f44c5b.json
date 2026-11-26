@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1365,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0025\"],\"amounts\":[12400.00],\"claim_type\":\"damaged_goods\",\"quantity\":10,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"نعترض على مبلغ 12,400.00 درهم ونطلب إصدار إشعار دائن (Credit Note) بهذا المبلغ.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 307,
+      "output_tokens": 150
+    }
+  },
+  "format": 1,
+  "key": "5134cd06e2aa4415af16aa092db54f1b7f365bb32edc4cf1685687f397f44c5b",
+  "recorded_at": "2026-11-26T05:38:03.634098+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "السادة قسم الحسابات،\n\nنحيطكم علماً بأن الشحنة المرتبطة بالفاتورة رقم INV-2026-0025 وصلت بتاريخ 2 نوفمبر 2026، وتبيّن عند الاستلام أن 10 كراتين تالفة بسبب سوء التغليف.\n\nلذلك نعترض على مبلغ 12,400.00 درهم ونطلب إصدار إشعار دائن (Credit Note) بهذا المبلغ. الصور مرفقة.\n\nوتقبلوا التحية،\n\nMohammed Al Hashimi\nProcurement Lead\nAl Rahma Foodstuff LLC",
+      "subject": "اعتراض على الفاتورة INV-2026-0025 – بضاعة تالفة"
+    }
+  }
+}

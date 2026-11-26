@@ -39,10 +39,12 @@ LF = "\n"  # the same bytes on Windows and in CI (no CRLF churn in the baselines
 
 sys.path.insert(0, str(EVALS / "cash"))
 sys.path.insert(0, str(EVALS / "email_classify"))
+sys.path.insert(0, str(EVALS / "email_extract"))
 import calibrate  # noqa: E402  (the scripts next door import each other the same way)
 import run as cash_rules  # noqa: E402
 import run_ai  # noqa: E402
 import run_classify  # noqa: E402
+import run_extract  # noqa: E402
 
 
 async def _cash() -> SuiteRun:
@@ -70,11 +72,19 @@ async def _email_classify() -> SuiteRun:
     return SuiteRun(details, {"corpus": r["cases"]}, calls)
 
 
+async def _email_extract() -> SuiteRun:
+    calls: list[UsageRecord] = []
+    r = await run_extract.evaluate(LlmMode.REPLAY, calls)
+    details = {k: v for k, v in r.items() if k not in ("results", "cost_usd_this_run")}
+    return SuiteRun(details, {"corpus": r["cases"]}, calls)
+
+
 SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "cash": _cash,
     "cash_ai": _cash_ai,
     "cash_calibration": _cash_calibration,
     "email_classify": _email_classify,
+    "email_extract": _email_extract,
 }
 
 

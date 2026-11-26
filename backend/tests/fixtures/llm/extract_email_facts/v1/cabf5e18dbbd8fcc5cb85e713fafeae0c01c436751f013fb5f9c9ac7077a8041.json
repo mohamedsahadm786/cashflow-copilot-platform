@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1363,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0095\"],\"amounts\":[69410.00,8500.00],\"claim_type\":\"delivery_delay\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"The actual transit for this shipment was 19 days, causing our client to incur demurrage charges of AED 8,500.00. We are requesting a credit of AED 8,500.00 against this invoice.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 337,
+      "output_tokens": 164
+    }
+  },
+  "format": 1,
+  "key": "cabf5e18dbbd8fcc5cb85e713fafeae0c01c436751f013fb5f9c9ac7077a8041",
+  "recorded_at": "2026-11-26T05:37:54.251814+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR Team,\n\nI am writing regarding invoice INV-2026-0095 (AED 69,410.00) for Sea Freight services on the Dubai-Mumbai route.\n\nThe agreed transit time per our service contract was 12 days. The actual transit for this shipment was 19 days, causing our client to incur demurrage charges of AED 8,500.00. We hold Rimalcrest Distribution responsible for this delay as no force majeure notification was provided.\n\nWe are requesting a credit of AED 8,500.00 against this invoice. If you need the demurrage invoice from the port authority, I can provide it.\n\nPlease respond within 24 hours as per our dispute handling agreement.\n\nMarco Russo\nCommercial Director\nNova Logistics FZE\nmarco.russo@novalogistics-fze.example.com",
+      "subject": "Delivery Delay Dispute – INV-2026-0095"
+    }
+  }
+}

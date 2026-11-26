@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1496,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0052\"],\"amounts\":[465000.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Remittance for group payment processed 6 November 2026: INV-2026-0052 AED 465,000.00 Management Service Fee Q3 2026 PAID\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 225,
+      "output_tokens": 142
+    }
+  },
+  "format": 1,
+  "key": "9c4844ac194402f43ebaca50f20eee7227a44b066e008bca20b2db25867fe3cd",
+  "recorded_at": "2026-11-26T05:38:12.013447+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Rimalcrest AR,\n\nRemittance for group payment processed 6 November 2026:\n\n  INV-2026-0052  AED 465,000.00  Management Service Fee Q3 2026  PAID\n  FAB Reference: FAB2604240221\n\nKhalid Al Mansoori has signed off on this payment. Please allocate to the correct cost centre and confirm.\n\nSara Al Falasi\nGroup Treasurer, Emirates Retail Holdings",
+      "subject": "Group Remittance – Emirates Retail Holdings – INV-2026-0052"
+    }
+  }
+}

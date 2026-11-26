@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2760,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0062\"],\"amounts\":[93270.00,93270.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":\"2026-11-19\",\"language\":\"ar\",\"quoted_text\":\"نلتزم بهذين الموعدين، ونرجو تأكيد موافقتكم.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 296,
+      "output_tokens": 494
+    }
+  },
+  "format": 1,
+  "key": "c9ea6a6e98644667f7fbb71eb85eaeec887426d5773ddd0fc860ff2140ba2a3f",
+  "recorded_at": "2026-11-26T05:38:07.590902+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "السلام عليكم ورحمة الله،\n\nنظراً لظروف السيولة الحالية لدينا، نقترح سداد الفاتورة INV-2026-0062 على دفعتين:\n- الدفعة الأولى بمبلغ 93,270.00 درهم بتاريخ 19/11/2026\n- الدفعة الثانية بمبلغ 93,270.00 درهم بتاريخ 03/12/2026\n\nنلتزم بهذين الموعدين، ونرجو تأكيد موافقتكم.\n\nوتفضلوا بقبول الاحترام،\n\nYusuf Sheikh\nAccounts Manager\nSharjah Industrial Supplies",
+      "subject": "طلب تقسيط الفاتورة INV-2026-0062"
+    }
+  }
+}

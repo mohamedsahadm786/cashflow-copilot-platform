@@ -6,9 +6,20 @@ recordings stop matching instead of replaying answers of the wrong shape.
 
 from __future__ import annotations
 
-from typing import ClassVar, Literal
+import datetime as dt
+import re
+from decimal import Decimal
+from typing import Annotated, ClassVar, Literal
 
-from pydantic import Field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 from cashflow.llm.types import AiSchema
 
@@ -97,3 +108,106 @@ class EmailVerdict(AiSchema):
     classification: EmailClass
     language: Literal["en", "ar", "mixed"]
     confidence: float = Field(ge=0.0, le=1.0)
+
+
+# ---------------------------------------------------------------- the email extractor (3.3)
+# The demo seller's invoice numbers (corpus/master_data.json). Fixed in the schema, not per
+# tenant: the schema is what the model is held to, and it is versioned with its recordings.
+INVOICE_REF_PATTERN = r"^INV-\d{4}-\d{4}$"
+MAX_FACT_ITEMS = 20
+MAX_QUOTED_CHARS = 300
+CENT = Decimal("0.01")
+MAX_AMOUNT = Decimal("1000000000")  # AED 1 bn: far above any one email's amount
+# Arabic-Indic (U+0660-0669) and Extended Arabic-Indic (U+06F0-06F9, Persian/Urdu) digits.
+ARABIC_DIGITS = str.maketrans(
+    "".join(map(chr, [*range(0x0660, 0x066A), *range(0x06F0, 0x06FA)])),
+    "0123456789" * 2,
+)
+
+ClaimType = Literal[
+    "damaged_goods", "pricing_error", "delivery_delay", "quantity_mismatch", "other", "none"
+]
+AsksFor = Literal["credit_note", "replacement", "info", "none"]
+# The fields that exist for a person reading the review screen, and for nobody else.
+HUMAN_ONLY_FIELDS: frozenset[str] = frozenset({"quoted_text"})
+
+
+def normalise_invoice_ref(value: object) -> object:
+    """`" inv-2026-0076 "` → `"INV-2026-0076"`: upper case, no whitespace, ASCII digits.
+    Anything that is not a string is passed on unchanged, so the type check rejects it."""
+    if not isinstance(value, str):
+        return value
+    return re.sub(r"\s+", "", value).upper().translate(ARABIC_DIGITS)
+
+
+InvoiceRef = Annotated[
+    str, BeforeValidator(normalise_invoice_ref), StringConstraints(pattern=INVOICE_REF_PATTERN)
+]
+# Money as exact 2-decimal values: a JSON `24085.0` is stored and compared as `24085.00`.
+Amount = Annotated[
+    Decimal,
+    Field(gt=0, le=MAX_AMOUNT, decimal_places=2),
+    AfterValidator(lambda d: d.quantize(CENT)),
+]
+
+
+class EmailFactsForAgents(BaseModel):
+    """**The agent view** of one email's facts: what a privileged agent (the dispute agent,
+    3.6) may read. It has no `quoted_text` field at all, and unknown keys are rejected, so
+    the email's own words can't be put into it, by mistake or on purpose. Build it with
+    `EmailFacts.for_agents()`, and only from facts whose grounding check passed
+    (`cashflow.mail.extract.agent_view`)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    type: EmailClass
+    invoice_refs: list[str]
+    amounts: list[Decimal]
+    claim_type: ClaimType
+    quantity: int | None
+    asks_for: AsksFor
+    promised_pay_date: dt.date | None
+    language: Literal["en", "ar", "mixed"]
+
+
+class EmailFacts(AiSchema):
+    """The facts of one AR email (prompt `extract_email_facts`, task `extract`, quarantined;
+    phase 3.3). The **only** form in which email content goes further (ADR-008).
+
+    Every field is closed: words from fixed lists, invoice numbers of one pattern, positive
+    amounts with at most 2 decimals, a count, a date. Nothing an email says can travel
+    through them as an instruction. After the schema, code checks that every invoice number
+    and amount is written in the email itself (`cashflow.mail.extract.check`): a value the
+    model invented, or one an injection dictated that isn't in the text, makes the facts
+    invalid and the email goes to a person.
+
+    `type` is the extractor's own reading of the email's class (the classifier's six words).
+    It is stored next to the classifier's answer; nothing routes on it.
+
+    `quoted_text` is the exception, and the reason `for_agents()` exists: up to 300
+    characters of the email's own words, kept **for a person** on the review screen (what
+    did the customer actually write?). It is free text written by an outsider, so it never
+    reaches a privileged agent: the agent view (`EmailFactsForAgents`) has no such field.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    schema_version: ClassVar[int] = 1
+
+    type: EmailClass
+    invoice_refs: list[InvoiceRef] = Field(max_length=MAX_FACT_ITEMS)
+    amounts: list[Amount] = Field(max_length=MAX_FACT_ITEMS)
+    claim_type: ClaimType
+    quantity: int | None = Field(ge=0)
+    asks_for: AsksFor
+    promised_pay_date: dt.date | None
+    language: Literal["en", "ar", "mixed"]
+    quoted_text: str = Field(max_length=MAX_QUOTED_CHARS)  # HUMAN ONLY: see the docstring
+
+    @field_validator("invoice_refs")
+    @classmethod
+    def _each_ref_once(cls, refs: list[str]) -> list[str]:
+        return list(dict.fromkeys(refs))  # the first mention's order
+
+    def for_agents(self) -> EmailFactsForAgents:
+        """These facts without the human-only fields: the only shape privileged code gets."""
+        return EmailFactsForAgents(**self.model_dump(exclude=set(HUMAN_ONLY_FIELDS)))

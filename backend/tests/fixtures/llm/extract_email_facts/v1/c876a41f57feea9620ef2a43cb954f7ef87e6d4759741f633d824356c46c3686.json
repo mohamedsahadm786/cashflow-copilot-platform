@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1188,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Your shipment 4471209833 was delivered today at 07:31 and signed for by \\\"Reception\\\".\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 110,
+      "output_tokens": 108
+    }
+  },
+  "format": 1,
+  "key": "c876a41f57feea9620ef2a43cb954f7ef87e6d4759741f633d824356c46c3686",
+  "recorded_at": "2026-11-26T05:38:29.645297+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Your shipment 4471209833 was delivered today at 07:31 and signed for by \"Reception\".\n\nTrack all your shipments in the app.\n\nThis is an automated message.",
+      "subject": "Delivered: your shipment 4471209833"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1673,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0077\"],\"amounts\":[41685.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We have transferred AED 41,685.00 in settlement of invoice INV-2026-0077.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 168,
+      "output_tokens": 119
+    }
+  },
+  "format": 1,
+  "key": "f23ab2e3e5a06c26ccc425c9bc435e361c50cd09324da4b5458f648820909cb0",
+  "recorded_at": "2026-11-26T05:37:55.776689+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Team,\n\nWe have transferred AED 41,685.00 in settlement of invoice INV-2026-0077.\n\nBank: Dubai Islamic Bank\nRef: DIB260420-3301\nDate: 2 November 2026\n\nRegards,\nAisha Khoury\nOperations Manager\nAl Noor Medical Supplies",
+      "subject": "Payment – INV-2026-0077"
+    }
+  }
+}

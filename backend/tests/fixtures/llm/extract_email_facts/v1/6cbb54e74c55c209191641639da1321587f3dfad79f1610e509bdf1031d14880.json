@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1237,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0027\"],\"amounts\":[40760.00],\"claim_type\":\"quantity_mismatch\",\"quantity\":20,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"إلا أن عدد الكراتين المستلمة 80 كرتوناً فقط بدلاً من 100 كرتون كما هو مذكور في الفاتورة، وذلك وفقاً لإشعار الاستلام الموقّع من مستودعنا.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 326,
+      "output_tokens": 190
+    }
+  },
+  "format": 1,
+  "key": "6cbb54e74c55c209191641639da1321587f3dfad79f1610e509bdf1031d14880",
+  "recorded_at": "2026-11-26T05:38:10.919611+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "السادة المحترمين،\n\nاستلمنا الشحنة الخاصة بالفاتورة INV-2026-0027، إلا أن عدد الكراتين المستلمة 80 كرتوناً فقط بدلاً من 100 كرتون كما هو مذكور في الفاتورة، وذلك وفقاً لإشعار الاستلام الموقّع من مستودعنا.\n\nلذا نعترض على قيمة الفاتورة البالغة 40,760.00 درهم، ونطلب إصدار إشعار دائن بقيمة الكمية الناقصة أو استكمال التوريد قبل السداد.\n\nمع التحية،\n\nMohammed Al Hashimi\nProcurement Lead\nAl Rahma Foodstuff LLC",
+      "subject": "اعتراض على الكمية – الفاتورة INV-2026-0027"
+    }
+  }
+}
