@@ -132,7 +132,7 @@ files = ["src", "tests", "../evals"]
 # 3.4: the `embed` group is not installed in CI. Skip it everywhere, so the laptop (with it)
 # and CI (without it) type-check the same code the same way.
 [[tool.mypy.overrides]]
-module = ["sentence_transformers", "sentence_transformers.*", "torch", "torch.*"]
+module = ["sentence_transformers", "sentence_transformers.*", "torch", "torch.*", "huggingface_hub", "huggingface_hub.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
 
