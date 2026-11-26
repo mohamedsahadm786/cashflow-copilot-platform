@@ -1628,3 +1628,33 @@ tests          unit 1,106 (52 new) · integration 4 new + 48 related · CI ✅ f
 ```
 
 **Interview line:** see INTERVIEW_PREP, "Why PageIndex for contracts instead of normal RAG chunks?"
+
+## #042 · Phase 3.6 · The dispute agent (own bounded tool loop) + DisputeTriage · 26–27 Nov 2026
+
+**What happened:** the user asked whether the agent scales to 100,000 disputes (Doubt 56: the ceiling is the provider's tokens/minute and cost, handled by Temporal + the gateway, not the agent framework) and chose **B: our own loop, no LangGraph** (ADR-026). Values approved. Built by a helper agent (~80 min); PR #59 green on the first CI run.
+
+**Decisions → why:**
+1. **Own bounded loop** (Sonnet via a new gateway `complete_turn`; tools allowed only on non-quarantined calls, `ToolsNotAllowed` — the gateway had no tool path before, so this is new enforcement, not an existing one).
+2. **Five read-only tools scoped in code** (tenant + this customer; another customer's invoice, extra args, an over-long question, an unknown tool → refused and audited); every result = `dispute_evidence`; every call audited.
+3. **Checks after the model:** citations must exist in this run's evidence; credits need an amount ≤ claimed and ≤ open; non-credits no amount; anything invalid → `escalate`. Approval limits/group flag set `escalation_required` (routing in 3.7).
+4. **The agent's input is structural:** no quoted text, no attachment names, no DB ids; the dispute number left out too (it depends on the order of concurrent opens and broke replay).
+5. **Stops at `recommended`:** approval, CreditNoteSaga and later states are 3.7.
+
+**Problems → cause → fix / known reductions:**
+1. **`find_similar_cases` runs full-text only for now:** the model writes a new query each run; replay needs that query's vector recorded, and recording needs bge-m3 (~2.7 GB) while the laptop had 1.3–1.6 GB. Within one customer's 2–4 past disputes ranking barely matters. To restore: flip `SIMILAR_CASES_MODE` and re-record with ≥ 4 GB free.
+2. **`delivered_on` isn't filled from the email path yet**, so live disputes can't check the claim window: the agent asks for the delivery note instead (3.7: fill from ERP deliveries).
+3. **Policy conflict found:** the Dispute Handling SOP gives analysts 10,000, the tenant's configured limit is 5,000: the configured limit wins (8,000 escalates, unlike corpus d-001's label).
+4. A bug caught before merge: the loop treated `FixtureMissing` as an escalation (now only budget/schema/non-retryable provider errors).
+5. Customer groups: `master_data.json` had no parent links; `build_master_data.py` now derives them from the CRM text (2 links). `make check` 0 errors (3,503 checks).
+
+**Proof** (26–27 Nov 2026):
+```
+eval        dispute_agent@v1 · Sonnet (+ Haiku lookups) · 28 cases · first run, no v2
+            actions 28/28 · citations valid 100% · outside allowed set 0 · over-limit/no-evidence → escalate/request 14/14
+            credits 9/9 exact · max 5 tool calls · 2 non-disputes opened nothing
+cost        $0.014 mean / $0.023 max per dispute · p50 9.0 s · live spend $1.16 (2 eval runs + full-sync recordings)
+tests       unit 1,145 · integration ✅ (dispute + evidence + recommendation under RLS, tool scoping, full sync opens disputes)
+caveat      generated cases are clear-cut by design: shows policy applied to real tool data, not judgement on ambiguous claims
+```
+
+**Interview line:** see INTERVIEW_PREP, "Walk me through your dispute agent. Why not LangGraph?"

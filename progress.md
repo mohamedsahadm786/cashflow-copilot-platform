@@ -212,6 +212,7 @@ Last updated: 10 Nov 2026
 - 3.3 (26 Nov morning): plan + targets approved; quarantined extractor + grounding check + agent view built by a helper agent; PR #53 green first time. Live eval all targets met (schema 110/110, refs 85/85, claims 17/17, injections 0 accepted), $0.018. The user opened a new AWS account (not used until M6).
 - 3.4 (26 Nov afternoon): plan approved; helper built it (~1 h, ~6 GB model downloads); bge-m3 won by measurement; hybrid 0.927 / 0.962 / Arabic 0.875; PR #55 after a mypy CI fix. The user's 2nd AWS account is active ($100). Deleted ~15 GB of old HF models.
 - 3.5 (26 Nov evening): plan approved; helper built PageIndex (own parser, summaries, navigation, eval vs chunks); all targets on the first live run; PR #57 green first time; $0.042. Qwen3 model deleted.
+- 3.6 (26–27 Nov): the user asked about scale at 100k disputes (Doubt 56) and chose our own loop over LangGraph; the helper built the agent + DisputeTriage + eval (~80 min); 28/28 on the first run; PR #59 green first time; $1.16.
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
