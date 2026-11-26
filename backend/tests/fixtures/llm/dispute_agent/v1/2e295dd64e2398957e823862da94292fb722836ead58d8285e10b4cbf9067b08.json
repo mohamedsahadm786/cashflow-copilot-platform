@@ -1,0 +1,210 @@
+{
+  "answer": {
+    "latency_ms": 2143,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_0173qcfbLNpTVjjsqUaT1Goh\", \"input\": {\"question\": \"late delivery or service delay complaints, claim deadline, proof required\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3735,
+      "cache_write_tokens": 749,
+      "input_tokens": 2,
+      "output_tokens": 68
+    }
+  },
+  "format": 1,
+  "key": "2e295dd64e2398957e823862da94292fb722836ead58d8285e10b4cbf9067b08",
+  "recorded_at": "2026-11-26T15:00:40.651922+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "assistant": [
+            {
+              "id": "toolu_0133GgdpVcGk5kkq83zrb81v",
+              "input": {
+                "invoice_ref": "INV-2026-0095"
+              },
+              "tool_use": "get_invoice"
+            },
+            {
+              "id": "toolu_01AoP3h5scBmRRiW4cf1oexF",
+              "input": {
+                "question": "delivery delay claim notification window and required evidence"
+              },
+              "tool_use": "find_clause"
+            },
+            {
+              "id": "toolu_01VrAbZkvEeVKsNqasxfP4fv",
+              "input": {},
+              "tool_use": "get_group_exposure"
+            },
+            {
+              "id": "toolu_01NeJzUG1QA8HUx5f3p2ivzm",
+              "input": {
+                "query": "delivery delay dispute"
+              },
+              "tool_use": "find_similar_cases"
+            }
+          ]
+        },
+        {
+          "results": [
+            [
+              "toolu_0133GgdpVcGk5kkq83zrb81v",
+              "{\"results\": [{\"currency\": \"AED\", \"due_date\": \"2026-11-07\", \"evidence_id\": \"E1\", \"invoice_number\": \"INV-2026-0095\", \"issue_date\": \"2026-10-08\", \"lines\": [{\"description\": \"Bonded Warehousing 30 Days per Pallet\", \"line_no\": 1, \"line_total\": \"34560.00\", \"quantity\": \"192\", \"unit_price\": \"180.00\"}, {\"description\": \"Customs Clearance Import General Cargo\", \"line_no\": 2, \"line_total\": \"34850.00\", \"quantity\": \"41\", \"unit_price\": \"850.00\"}], \"open_amount\": \"69410.00\", \"status\": \"open\", \"total_amount\": \"69410.00\"}]}",
+              false
+            ],
+            [
+              "toolu_01AoP3h5scBmRRiW4cf1oexF",
+              "{\"note\": \"nothing found\", \"results\": []}",
+              false
+            ],
+            [
+              "toolu_01VrAbZkvEeVKsNqasxfP4fv",
+              "{\"results\": [{\"evidence_id\": \"E2\", \"group_exposure_flag\": false, \"group_open_disputed_amount\": \"8500.00\", \"group_open_receivables\": \"368770.00\", \"highest_credit_note_limit\": \"50000.00\", \"in_a_group\": false, \"members\": [{\"name\": \"Nova Logistics FZE\", \"open_disputed_amount\": \"8500.00\", \"open_disputes\": 1, \"open_receivables\": \"368770.00\", \"role\": \"member\", \"this_customer\": true}]}]}",
+              false
+            ],
+            [
+              "toolu_01NeJzUG1QA8HUx5f3p2ivzm",
+              "{\"note\": \"nothing found\", \"results\": []}",
+              false
+            ]
+          ]
+        }
+      ],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Nova Logistics FZE"
+        },
+        "dispute": {
+          "claim_type": "delivery_delay",
+          "claimed_amount": "8500.00",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": "INV-2026-0095",
+          "notified_on": "2026-11-01"
+        },
+        "email_facts": {
+          "amounts": [
+            "69410.00",
+            "8500.00"
+          ],
+          "asks_for": "credit_note",
+          "claim_type": "delivery_delay",
+          "invoice_refs": [
+            "INV-2026-0095"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "dispute"
+        }
+      }
+    }
+  }
+}

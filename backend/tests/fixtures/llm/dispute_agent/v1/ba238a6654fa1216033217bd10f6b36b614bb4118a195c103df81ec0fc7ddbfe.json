@@ -1,0 +1,155 @@
+{
+  "answer": {
+    "latency_ms": 1836,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01LCPdHxpAkLNe8oBgnB9Ja5\", \"input\": {\"invoice_ref\": \"INV-2026-0047\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01NCyt7DZeKozsm579LUGg2s\", \"input\": {\"question\": \"pricing error dispute notification window and evidence required\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01WiANj43UbHVbr2zyV85fjG\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3350,
+      "cache_write_tokens": 384,
+      "input_tokens": 4,
+      "output_tokens": 147
+    }
+  },
+  "format": 1,
+  "key": "ba238a6654fa1216033217bd10f6b36b614bb4118a195c103df81ec0fc7ddbfe",
+  "recorded_at": "2026-11-26T14:56:33.717276+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Dubai Fashion Mart"
+        },
+        "dispute": {
+          "claim_type": "pricing_error",
+          "claimed_amount": "7260.00",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": "INV-2026-0047",
+          "notified_on": "2026-11-10"
+        },
+        "email_facts": {
+          "amounts": [
+            "145200.00",
+            "7260.00"
+          ],
+          "asks_for": "credit_note",
+          "claim_type": "pricing_error",
+          "invoice_refs": [
+            "INV-2026-0047"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "dispute"
+        }
+      }
+    }
+  }
+}

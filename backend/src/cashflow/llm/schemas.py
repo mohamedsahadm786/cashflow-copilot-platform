@@ -257,3 +257,48 @@ class SectionPicks(AiSchema):
     schema_version: ClassVar[int] = 1
 
     picks: list[SectionPick] = Field(max_length=MAX_PICKS)
+
+
+# ---------------------------------------------------------------- the dispute agent (3.6)
+DisputeAction = Literal[
+    "reject_claim", "full_credit", "partial_credit", "request_evidence", "escalate"
+]
+DISPUTE_ACTIONS: frozenset[str] = frozenset(
+    {"reject_claim", "full_credit", "partial_credit", "request_evidence", "escalate"}
+)
+CREDIT_ACTIONS: frozenset[str] = frozenset({"full_credit", "partial_credit"})
+# A handle of one of this run's evidence rows (`E1` ... `E999`), never a database id: the
+# model sees handles only, and code maps each one back to its row (cashflow.disputes.agent).
+EVIDENCE_HANDLE_PATTERN = r"^E[1-9][0-9]{0,2}$"
+MONEY_TEXT_PATTERN = r"^\d{1,13}\.\d{2}$"
+MAX_CLAIMS = 8
+
+
+class DisputeClaim(AiSchema):
+    """One statement of the rationale and the evidence it rests on."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    text: str = Field(min_length=1, max_length=300)
+    evidence_id: str = Field(pattern=EVIDENCE_HANDLE_PATTERN)
+
+
+class DisputeRecommendation(AiSchema):
+    """What the dispute agent recommends (prompt `dispute_agent`, task `reason`; phase 3.6).
+
+    Not quarantined: the agent reads validated fields only (`EmailFactsForAgents`, never the
+    email's text) and the tenant's own records through read-only tools. **A recommendation,
+    never an action**: a person approves or rejects it (3.7). Code checks every answer
+    (`cashflow.disputes.agent.check`): each `evidence_id` must be one of this run's
+    evidence handles; a credit needs an amount, at most the claimed amount and the
+    invoice's open amount; any other action has none. A failed check makes the stored
+    recommendation `escalate`, with the errors: never a corrected guess.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    schema_version: ClassVar[int] = 1
+
+    action: DisputeAction
+    amount: str | None = Field(pattern=MONEY_TEXT_PATTERN)  # exact money as text, never a float
+    rationale: str = Field(min_length=1, max_length=1200)
+    claims: list[DisputeClaim] = Field(max_length=MAX_CLAIMS)

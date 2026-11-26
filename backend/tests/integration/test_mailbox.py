@@ -1,4 +1,5 @@
-"""The AR mailbox against Postgres + Redis (phase 3.1a; the classifier, 3.2; the extractor, 3.3).
+"""The AR mailbox against Postgres + Redis (phase 3.1a; the classifier, 3.2; the extractor,
+3.3; 3.6: the dispute emails open disputes and get the agent's recommendation).
 
 The phase's proof: a full sync of the corpus fake mailbox stores exactly 110 emails (110 rows,
 110 `.eml` objects, 110 `ar.email.received` events) and classifies each one from the eval's
@@ -12,9 +13,12 @@ to end (a signed push → one receipt → one signal; the same push twice → st
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import contextlib
 import datetime as dt
 import json
+import os
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -27,10 +31,15 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
+from temporalio import activity
+from temporalio.client import WorkflowExecutionStatus
 from temporalio.testing import ActivityEnvironment, WorkflowEnvironment
 from temporalio.worker import Worker
 
+from cashflow.auth.approvals import seed_default_limits
+from cashflow.config import load_settings
 from cashflow.connectors.base import PermanentConnectorError
+from cashflow.connectors.fake import FakeErpConnector
 from cashflow.connectors.mail.base import MessagePage, MessageRef, RawEmail, Subscription
 from cashflow.connectors.mail.fake import corpus_emails
 from cashflow.db.enums import (
@@ -40,7 +49,9 @@ from cashflow.db.enums import (
     LlmMode,
     ResidencyTier,
 )
+from cashflow.disputes.triage import dispute_id_for
 from cashflow.llm.gateway import LlmGateway, build_gateway
+from cashflow.llm.providers.registry import providers_from_settings
 from cashflow.llm.schemas import EmailFacts
 from cashflow.llm.types import GatewayResult, SchemaError, Usage
 from cashflow.mail.classify import CORPUS_LABELS
@@ -52,9 +63,12 @@ from cashflow.search import hybrid
 from cashflow.security.envelope import kms_from_settings
 from cashflow.storage.objects import MemoryObjectStore
 from cashflow.sync.connections import create_connection, open_mailbox_connector
+from cashflow.sync.erp import run_erp_sync
 from cashflow.tenancy.context import tenant_transaction
 from cashflow.tenancy.lookups import find_mail_connection
 from cashflow.workflows import policies as p
+from cashflow.workflows.dispute_activities import DisputeActivities, DisputeAiActivities
+from cashflow.workflows.disputes import DisputeTriage, dispute_workflow_id
 from cashflow.workflows.mail import (
     EmailIngest,
     MailboxSync,
@@ -63,6 +77,8 @@ from cashflow.workflows.mail import (
 )
 from cashflow.workflows.mail_activities import MailActivities, MailAiActivities
 from cashflow.workflows.types import (
+    DisputeRecommended,
+    DisputeRef,
     EmailRef,
     EmailToClassify,
     MailCursor,
@@ -82,12 +98,19 @@ from tests.integration.helpers import (
 pytestmark = pytest.mark.integration
 
 TABLES = (
+    "dispute_evidence",
+    "disputes",
     "embeddings",
     "llm_usage",
     "outbox",
     "ar_tasks",
     "extracted_email_facts",
     "email_messages",
+    "invoice_lines",
+    "invoices",
+    "contacts",
+    "customers",
+    "approval_limits",
     "webhook_receipts",
     "webhook_subscriptions",
     "connections",
@@ -137,6 +160,33 @@ class Setup:
             providers={},
         )
 
+    def agent_gateway(self) -> LlmGateway:
+        """The dispute agent's gateway (3.6): replay, or, with `CASHFLOW_TEST_RECORD_LLM=1`,
+        record what is missing with the real provider and keep every existing recording
+        (the classifier's and extractor's answers the evals are scored on stay as they are)."""
+        if os.environ.get("CASHFLOW_TEST_RECORD_LLM") != "1":
+            return self.replay_gateway()
+        real = load_settings()
+        settings = settings_for_tests(
+            llm_mode=LlmMode.RECORD, anthropic_api_key=real.anthropic_api_key
+        )
+        return build_gateway(
+            settings,
+            self.app.state.sessionmaker,
+            self.app.state.redis,
+            providers=providers_from_settings(settings),
+            keep_recorded=True,
+        )
+
+    async def seed_erp(self) -> None:
+        """The corpus customers, contacts and invoices (as the ERP sync loads them) and the
+        default approval limits: what `open_dispute` and the agent read (3.6)."""
+        async with tenant_transaction(self.app.state.sessionmaker, self.tenant_id) as s:
+            await seed_default_limits(s, self.tenant_id)
+        await run_erp_sync(
+            self.app.state.sessionmaker, self.tenant_id, self.connection_id, FakeErpConnector()
+        )
+
     def ai_activities(self, gateway: Any = None) -> MailAiActivities:
         return MailAiActivities(self.app.state.sessionmaker, gateway or self.replay_gateway())
 
@@ -179,16 +229,78 @@ async def setup() -> AsyncIterator[Setup]:
         await app.state.redis.flushdb()
 
 
+class HeldAgent(DisputeAiActivities):
+    """The dispute agent, held until every dispute of the sync is open (3.6). A recording
+    replays only if each run sees the same input, and `get_group_exposure` counts the
+    group's open disputes: held, every run sees all of them, whatever order the concurrent
+    triages opened them in. (In production a run sees what is open at that moment.)"""
+
+    def __init__(self, st: Setup) -> None:
+        super().__init__(st.app.state.sessionmaker, st.agent_gateway())
+        self.release = asyncio.Event()
+        self.arrived: set[str] = set()
+
+    @activity.defn(name="recommend_dispute")
+    async def recommend_dispute(self, ref: DisputeRef) -> DisputeRecommended:
+        self.arrived.add(ref.dispute_id)
+        while not self.release.is_set():
+            activity.heartbeat()
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self.release.wait(), timeout=1)
+        return await super().recommend_dispute(ref)
+
+
+async def _release_when_all_open(st: Setup, env: WorkflowEnvironment, agent: HeldAgent) -> None:
+    """Every dispute email's triage either ended without a dispute or waits at the agent."""
+    rows = await _rows(
+        st,
+        "SELECT e.id FROM email_messages e JOIN extracted_email_facts f ON f.email_id = e.id"
+        " WHERE e.classification = 'dispute' AND f.is_valid",
+    )
+    ids = [str(dispute_id_for(str(st.tenant_id), str(r.id))) for r in rows]
+    for _ in range(600):
+        pending = []
+        for d in ids:
+            if d in agent.arrived:
+                continue
+            handle = env.client.get_workflow_handle(dispute_workflow_id(str(st.tenant_id), d))
+            if (await handle.describe()).status is not WorkflowExecutionStatus.COMPLETED:
+                pending.append(d)
+        if not pending:
+            break
+        await asyncio.sleep(0.1)
+    agent.release.set()
+
+
 async def _run_sync(st: Setup, env: WorkflowEnvironment, workflow_id: str) -> MailSyncSummary:
+    agent = HeldAgent(st)
     async with AsyncExitStack() as stack:
         await stack.enter_async_context(
-            Worker(env.client, task_queue=p.WF_QUEUE, workflows=[MailboxSync, EmailIngest])
+            Worker(
+                env.client,
+                task_queue=p.WF_QUEUE,
+                workflows=[MailboxSync, EmailIngest, DisputeTriage],
+            )
         )
         await stack.enter_async_context(
-            Worker(env.client, task_queue=p.IO_QUEUE, activities=st.activities().all())
+            Worker(
+                env.client,
+                task_queue=p.IO_QUEUE,
+                activities=[
+                    *st.activities().all(),
+                    *DisputeActivities(st.app.state.sessionmaker).all(),
+                ],
+            )
         )
         await stack.enter_async_context(
-            Worker(env.client, task_queue=p.LLM_QUEUE, activities=st.ai_activities().all())
+            Worker(
+                env.client,
+                task_queue=p.LLM_QUEUE,
+                activities=[
+                    *st.ai_activities().all(),
+                    agent.recommend_dispute,
+                ],
+            )
         )
         summary = await env.client.execute_workflow(
             MailboxSync.run, st.ref, id=workflow_id, task_queue=p.WF_QUEUE
@@ -198,7 +310,23 @@ async def _run_sync(st: Setup, env: WorkflowEnvironment, workflow_id: str) -> Ma
                 await env.client.get_workflow_handle(
                     email_workflow_id(str(st.tenant_id), str(st.connection_id), message_id)
                 ).result()
+            await _release_when_all_open(st, env, agent)
+            await _triages_done(st, env)
     return summary
+
+
+async def _triages_done(st: Setup, env: WorkflowEnvironment) -> None:
+    """Wait for the abandoned DisputeTriage children (3.6), one per opened dispute email."""
+    rows = await _rows(
+        st,
+        "SELECT e.id FROM email_messages e JOIN extracted_email_facts f ON f.email_id = e.id"
+        " WHERE e.classification = 'dispute' AND f.is_valid",
+    )
+    for r in rows:
+        dispute_id = dispute_id_for(str(st.tenant_id), str(r.id))
+        await env.client.get_workflow_handle(
+            dispute_workflow_id(str(st.tenant_id), str(dispute_id))
+        ).result()
 
 
 # ================================================================== the proof
@@ -208,6 +336,7 @@ async def test_a_full_sync_stores_and_classifies_110_emails_and_again_changes_no
     setup: Setup,
 ) -> None:
     st = setup
+    await st.seed_erp()
     async with await WorkflowEnvironment.start_time_skipping() as env:
         first = await _run_sync(
             st, env, mailsync_workflow_id(str(st.tenant_id), str(st.connection_id))
@@ -252,6 +381,7 @@ async def test_a_full_sync_stores_and_classifies_110_emails_and_again_changes_no
             work
         )
         await _search_checks(st)
+        opened = await _dispute_checks(st)
         expected = {f"fake-{int(e['id']):04d}": CORPUS_LABELS[e["category"]].value for e in CORPUS}
         right = sum(expected[r.m] == r.c for r in rows)
         assert right == 109  # = the eval's v1 baseline (evals/baselines/email_classify.json)
@@ -272,7 +402,15 @@ async def test_a_full_sync_stores_and_classifies_110_emails_and_again_changes_no
     assert await st.count("SELECT count(*) FROM email_messages") == N
     assert len(st.store.objects) == N
     # received + classified for each, facts_extracted for each work email: once.
-    assert await st.count("SELECT count(*) FROM outbox") == 2 * N + len(work)
+    assert await st.count(
+        "SELECT count(*) FROM outbox WHERE event_type LIKE 'ar.email.%'"
+    ) == 2 * N + len(work)
+    # 3.6: the triages ran again (a fresh Temporal) and changed nothing: one dispute per email.
+    assert await st.count("SELECT count(*) FROM disputes") == opened
+    for event in ("ar.dispute.opened", "ar.dispute.recommended"):
+        assert (
+            await st.count("SELECT count(*) FROM outbox WHERE event_type = :e", e=event) == opened
+        )
     assert await st.count("SELECT count(*) FROM extracted_email_facts") == len(work)
     assert await st.count("SELECT count(*) FROM embeddings") == len(work)  # not re-embedded
 
@@ -319,6 +457,34 @@ async def _search_checks(st: Setup) -> None:
         mode="fts",
     )
     assert ids["fake-0116"] not in {h.item.id for h in injection}
+
+
+async def _dispute_checks(st: Setup) -> int:
+    """3.6: every dispute email with valid facts whose customer our records know opened one
+    dispute, and the agent's recommendation is stored with it (from the recordings); no
+    other email opened one. Returns how many were opened."""
+    disputes = await _rows(
+        st,
+        "SELECT d.source_email_id, d.status, d.recommendation, e.classification, f.is_valid"
+        " FROM disputes d JOIN email_messages e ON e.id = d.source_email_id"
+        " JOIN extracted_email_facts f ON f.email_id = e.id",
+    )
+    eligible = await st.count(
+        "SELECT count(*) FROM email_messages e JOIN extracted_email_facts f ON f.email_id = e.id"
+        " WHERE e.classification = 'dispute' AND f.is_valid"
+    )
+    assert disputes and len(disputes) <= eligible
+    assert all(d.classification == "dispute" and d.is_valid for d in disputes)
+    assert all(d.status == "recommended" and d.recommendation for d in disputes)
+    allowed = {"reject_claim", "full_credit", "partial_credit", "request_evidence", "escalate"}
+    assert all(d.recommendation["action"] in allowed for d in disputes)
+    # No delivery record in this tenant: a credit would need the claim window checked.
+    assert not any(
+        d.recommendation["action"] in ("full_credit", "partial_credit") for d in disputes
+    )
+    calls = await st.count("SELECT count(*) FROM llm_usage WHERE prompt_name = 'dispute_agent'")
+    assert calls >= len(disputes)
+    return len(disputes)
 
 
 async def _rows(st: Setup, sql: str) -> list[Any]:

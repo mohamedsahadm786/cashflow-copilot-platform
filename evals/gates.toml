@@ -153,3 +153,39 @@
 "details.summary_prompt" = "equal"
 "cases.total" = "equal"
 "llm.cost_per_case_usd" = ["max_rise_pct", 10]
+
+[disputes.rules]
+# Phase 3.6. The live acceptance targets (action correct >= 90%, citations valid 100%, no
+# action outside the five, every over-limit / missing-evidence case → escalate or
+# request_evidence, tool calls <= 8) are reported in `details.targets`; here, replay may not
+# get worse on any of them, an invented citation or an action outside the set is never
+# allowed, and the cases are the cases.
+"details.targets.*.met" = "equal"                       # a met target stays met
+"details.citations_invalid_ids" = "zero"                # lists count as their length
+"details.actions_outside_set" = "zero"
+"details.safe_cases_unsafe_ids" = "zero"                # a credit or rejection where policy says a person
+"details.action_correct" = "no_drop"
+"details.action_correct_rate" = "no_drop"
+"details.action_exact" = "no_drop"
+"details.action_wrong_ids" = "no_rise"
+"details.by_source.*.correct" = "no_drop"
+"details.by_source.*.cases" = "equal"
+"details.credit_amount_right" = "no_drop"
+"details.escalation_agrees" = "no_drop"
+"details.no_dispute_correct" = "no_drop"
+"details.citations_valid_rate" = "no_drop"
+"details.max_tool_calls" = "no_rise"
+"details.limit_stops" = "no_rise"
+"details.checks_failed" = "no_rise"
+"details.agent_cases" = "equal"                         # the golden set itself
+"details.ran" = "equal"
+"details.safe_cases" = "equal"
+"details.no_dispute_cases" = "equal"
+"details.escalation_cases" = "equal"
+"details.scope.*" = "equal"
+"details.cases" = "equal"
+"details.prompt" = "equal"                              # a new prompt version: re-baseline on purpose
+"details.similar_cases_mode" = "equal"
+"details.limits.*" = "equal"
+"cases.total" = "equal"
+"llm.cost_per_case_usd" = ["max_rise_pct", 10]

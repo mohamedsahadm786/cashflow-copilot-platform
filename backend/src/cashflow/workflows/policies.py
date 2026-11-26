@@ -90,3 +90,9 @@ MAIL_FETCH_RETRY = RetryPolicy(
     maximum_attempts=30,
     non_retryable_error_types=NON_RETRYABLE,
 )
+
+# DisputeTriage (3.6): the agent's own wall-time budget is 60 s (BLUEPRINT 14), plus its
+# evidence writes and the final store; start-to-close leaves a margin above it. The heartbeat
+# comes after every model turn and tool call, so a dead worker is noticed in 30 s.
+DISPUTE_RECOMMEND_TIMEOUT = timedelta(seconds=150)
+DISPUTE_HEARTBEAT = timedelta(seconds=30)

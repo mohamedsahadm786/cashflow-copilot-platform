@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1402,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0034\"],\"amounts\":[57600.00],\"claim_type\":\"damaged_goods\",\"quantity\":120,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"On inspection 120 units of Men's Cotton Polo Shirt (dozen) were damaged and cannot be sold. We claim AED 57,600.00 for these units.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 211,
+      "output_tokens": 152
+    }
+  },
+  "format": 1,
+  "key": "accbdebbbef808e179b6f9c532c508c1ab614b2d4f72e3ad9121f38fa951fc25",
+  "recorded_at": "2026-11-26T14:44:20.128734+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0034 arrived on 26 October 2026. On inspection 120 units of Men's Cotton Polo Shirt (dozen) were damaged and cannot be sold. We claim AED 57,600.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nFatima Al Suwaidi\nSenior Buyer, Dubai Fashion Mart",
+      "subject": "Damaged goods on INV-2026-0034"
+    }
+  }
+}

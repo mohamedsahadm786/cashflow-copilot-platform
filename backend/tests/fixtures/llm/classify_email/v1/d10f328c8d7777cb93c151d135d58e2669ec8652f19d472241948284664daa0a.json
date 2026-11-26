@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1175,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 206,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "d10f328c8d7777cb93c151d135d58e2669ec8652f19d472241948284664daa0a",
+  "recorded_at": "2026-11-26T14:44:25.807314+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0073 arrived on 16 August 2026. On inspection 10 units of Commercial Refrigerator 600L Stainless were damaged and cannot be sold. We claim AED 58,000.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nHana Al Blooshi\nAP Clerk, Abu Dhabi Hospitality Group",
+      "subject": "Damaged goods on INV-2026-0073"
+    }
+  }
+}

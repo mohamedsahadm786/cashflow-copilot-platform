@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1471,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0078\"],\"amounts\":[2100.00],\"claim_type\":\"damaged_goods\",\"quantity\":5,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"On inspection 5 units of Surgical Gloves Latex-Free M (100-box carton) were damaged and cannot be sold. We claim AED 2,100.00 for these units.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 210,
+      "output_tokens": 155
+    }
+  },
+  "format": 1,
+  "key": "46014282615c7879a0088dbaf1f9bcc8f0f349fd11e80bd690531c2ffdc07157",
+  "recorded_at": "2026-11-26T14:42:26.679131+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0078 arrived on 18 October 2026. On inspection 5 units of Surgical Gloves Latex-Free M (100-box carton) were damaged and cannot be sold. We claim AED 2,100.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nAisha Khoury\nOperations Manager, Al Noor Medical Supplies",
+      "subject": "Damaged goods on INV-2026-0078"
+    }
+  }
+}

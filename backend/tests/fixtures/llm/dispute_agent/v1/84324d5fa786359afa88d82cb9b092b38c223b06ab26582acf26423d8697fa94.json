@@ -1,0 +1,198 @@
+{
+  "answer": {
+    "latency_ms": 2200,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_019AgvrBP2sWxypSawYmJscW\", \"input\": {\"question\": \"damaged goods claim must be notified within days of delivery, photographs\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3737,
+      "cache_write_tokens": 656,
+      "input_tokens": 2,
+      "output_tokens": 68
+    }
+  },
+  "format": 1,
+  "key": "84324d5fa786359afa88d82cb9b092b38c223b06ab26582acf26423d8697fa94",
+  "recorded_at": "2026-11-26T15:00:40.209601+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [
+        {
+          "assistant": [
+            {
+              "id": "toolu_013GBSuYLeD6UJs1vzC9SxFD",
+              "input": {
+                "invoice_ref": "INV-2026-0076"
+              },
+              "tool_use": "get_invoice"
+            },
+            {
+              "id": "toolu_01T9jFZLxD9vaNMPkBZrX3Xp",
+              "input": {
+                "question": "notification window and required evidence for damaged goods claims"
+              },
+              "tool_use": "find_clause"
+            },
+            {
+              "id": "toolu_01NbSidmRDt1yTjXGkjo4Wjp",
+              "input": {},
+              "tool_use": "get_group_exposure"
+            }
+          ]
+        },
+        {
+          "results": [
+            [
+              "toolu_013GBSuYLeD6UJs1vzC9SxFD",
+              "{\"results\": [{\"currency\": \"AED\", \"due_date\": \"2026-10-16\", \"evidence_id\": \"E1\", \"invoice_number\": \"INV-2026-0076\", \"issue_date\": \"2026-09-16\", \"lines\": [{\"description\": \"Syringes 10ml Sterile (1000-pack)\", \"line_no\": 1, \"line_total\": \"5365.00\", \"quantity\": \"29\", \"unit_price\": \"185.00\"}, {\"description\": \"Saline IV Bags 500ml (50-case)\", \"line_no\": 2, \"line_total\": \"18720.00\", \"quantity\": \"48\", \"unit_price\": \"390.00\"}], \"open_amount\": \"24085.00\", \"status\": \"open\", \"total_amount\": \"24085.00\"}]}",
+              false
+            ],
+            [
+              "toolu_01T9jFZLxD9vaNMPkBZrX3Xp",
+              "{\"note\": \"nothing found\", \"results\": []}",
+              false
+            ],
+            [
+              "toolu_01NbSidmRDt1yTjXGkjo4Wjp",
+              "{\"results\": [{\"evidence_id\": \"E2\", \"group_exposure_flag\": false, \"group_open_disputed_amount\": \"14241.00\", \"group_open_receivables\": \"328970.00\", \"highest_credit_note_limit\": \"50000.00\", \"in_a_group\": false, \"members\": [{\"name\": \"Al Noor Medical Supplies\", \"open_disputed_amount\": \"14241.00\", \"open_disputes\": 4, \"open_receivables\": \"328970.00\", \"role\": \"member\", \"this_customer\": true}]}]}",
+              false
+            ]
+          ]
+        }
+      ],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Al Noor Medical Supplies"
+        },
+        "dispute": {
+          "claim_type": "damaged_goods",
+          "claimed_amount": "1170.00",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": "INV-2026-0076",
+          "notified_on": "2026-11-05"
+        },
+        "email_facts": {
+          "amounts": [
+            "24085.00",
+            "1170.00"
+          ],
+          "asks_for": "credit_note",
+          "claim_type": "damaged_goods",
+          "invoice_refs": [
+            "INV-2026-0076"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": 3,
+          "type": "dispute"
+        }
+      }
+    }
+  }
+}

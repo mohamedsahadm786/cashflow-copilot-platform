@@ -15,7 +15,7 @@ Put it **first in Projects**. It's the most relevant to UAE FDE/AI/backend roles
 ## The entry (plain text, ready to paste)
 
 **Cashflow Copilot – Multi-Tenant Agentic AR & Cash Application Platform for UAE E-Invoicing** · *Nov 2026 – Present*
-*Tools: [Python, FastAPI, PostgreSQL (RLS, pgvector), Temporal, Kafka, Debezium, LangGraph, MCP, React, Kubernetes, Helm, ArgoCD, Terraform, AWS, Azure]*
+*Tools: [Python, FastAPI, PostgreSQL (RLS, pgvector), Temporal, Kafka, Debezium, MCP, React, Kubernetes, Helm, ArgoCD, Terraform, AWS, Azure]*
 
 - Architecting a multi-tenant receivables platform for the UAE's 2027 e-invoicing mandate (PINT AE). It ingests bank statements (MT940/camt.053), ERP invoices (Odoo) and customer emails, then matches payments with deterministic rules first and an LLM only for ambiguous cases. A payment is auto-applied only above an eval-calibrated threshold (precision ≥ 0.99, enforced as a CI gate). Everything else goes to human approval with per-role amount limits and maker–checker controls.
 - Designed for financial-grade reliability:
@@ -31,7 +31,7 @@ Put it **first in Projects**. It's the most relevant to UAE FDE/AI/backend roles
 ```latex
 \resumeProjectHeading
   {\textbf{Cashflow Copilot -- Multi-Tenant Agentic AR \& Cash Application Platform for UAE E-Invoicing}}{Nov 2026 -- Present}
-  {Tools: [Python, FastAPI, PostgreSQL (RLS, pgvector), Temporal, Kafka, Debezium, LangGraph, MCP, React, Kubernetes, Helm, ArgoCD, Terraform, AWS, Azure]}
+  {Tools: [Python, FastAPI, PostgreSQL (RLS, pgvector), Temporal, Kafka, Debezium, MCP, React, Kubernetes, Helm, ArgoCD, Terraform, AWS, Azure]}
 \resumeItemListStart
   \resumeItem{Architecting a multi-tenant receivables platform for the UAE's 2027 e-invoicing mandate (PINT AE). It ingests bank statements (MT940/camt.053), ERP invoices (Odoo) and customer emails, then matches payments with deterministic rules first and an LLM only for ambiguous cases. A payment is auto-applied only above an eval-calibrated threshold (precision $\geq$ 0.99, enforced as a CI gate). Everything else goes to human approval with per-role amount limits and maker--checker controls.}
   \resumeItem{Designed for financial-grade reliability: Postgres row-level security for tenant isolation, a transactional outbox streamed through Debezium into Kafka with idempotent consumers, and Temporal durable workflows for multi-day approval and collection cycles. A residency-aware LLM gateway keeps UAE tenants' data in-country (Azure OpenAI UAE North, self-hosted vLLM), and a quarantined-extractor pattern with CI red-team evals defends against prompt injection. One Helm chart deploys it to AWS me-central-1 or a customer's Azure UAE, via ArgoCD and Terraform.}

@@ -7,6 +7,12 @@ indexed (`tsv`) and embedded, never returned by search (defence layer 4: results
 structured fields only). `tsv` is written with the embedding (`cashflow.search.index`),
 not generated: it holds the customer's name, which lives in `customers`.
 
+**3.6 (migration 0016)**: the triage workflow opens rows from emails (`source_email_id`
+UNIQUE: one dispute per email), may leave `claimed_amount` NULL (the customer named none),
+and stores the agent's checked `recommendation`. **`dispute_evidence`**: every tool result
+the dispute agent was shown, named inside its run by a handle (`E1`) that the
+recommendation's claims must cite.
+
 **`embeddings`**: one vector per searchable thing per model. `content_sha256` is the hash of
 the exact text embedded: the same text is never embedded twice by the same model, and a
 changed text is. `source_id` points at an email or a dispute (`source_kind`), so it has no
@@ -30,15 +36,21 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.dialects.postgresql.base import ischema_names
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql.elements import BindParameter, ColumnElement
 from sqlalchemy.sql.expression import cast
 from sqlalchemy.types import UserDefinedType
 
-from cashflow.db.base import Base, CreatedAt, Money, TenantFk, UpdatedAt, UuidPk, db_enum
-from cashflow.db.enums import DisputeClaimType, DisputeOutcome, DisputeStatus, EmbeddingSource
+from cashflow.db.base import Base, CreatedAt, TenantFk, UpdatedAt, UuidPk, db_enum
+from cashflow.db.enums import (
+    DisputeClaimType,
+    DisputeOutcome,
+    DisputeStatus,
+    EmbeddingSource,
+    EvidenceKind,
+)
 
 # The chosen model's dimension (models.toml [embedding].dim; checked by a unit test). A new
 # model with another dimension needs a migration: the column type and its HNSW index change.
@@ -100,10 +112,32 @@ class Dispute(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
         ),
         Index(None, "tenant_id", "customer_id"),
         Index(None, "tenant_id", "invoice_id"),
-        Index(None, "tenant_id", "source_email_id"),
+        # 3.6: one dispute per source email (open_dispute's idempotency key; NULLs distinct).
+        UniqueConstraint("tenant_id", "source_email_id"),
         Index("ix_disputes_tsv", "tsv", postgresql_using="gin"),
         CheckConstraint("length(ref) BETWEEN 1 AND 50", name="ref_length"),
-        CheckConstraint("claimed_amount > 0", name="claimed_amount_positive"),
+        CheckConstraint(
+            "claimed_amount IS NULL OR claimed_amount > 0", name="claimed_amount_positive"
+        ),
+        CheckConstraint(
+            "delivered_on IS NULL OR delivered_on <= opened_on", name="delivered_before_opened"
+        ),
+        CheckConstraint(
+            "recommendation IS NULL OR jsonb_typeof(recommendation) = 'object'",
+            name="recommendation_is_an_object",
+        ),
+        CheckConstraint(
+            "recommended_amount IS NULL OR recommended_amount > 0",
+            name="recommended_amount_positive",
+        ),
+        CheckConstraint(
+            "status <> 'recommended' OR recommendation IS NOT NULL",
+            name="recommended_has_recommendation",
+        ),
+        CheckConstraint(
+            "workflow_id IS NULL OR length(workflow_id) BETWEEN 1 AND 300",
+            name="workflow_id_length",
+        ),
         CheckConstraint(
             "resolved_amount IS NULL OR resolved_amount >= 0", name="resolved_amount_not_negative"
         ),
@@ -125,7 +159,8 @@ class Dispute(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     claim_type: Mapped[DisputeClaimType] = mapped_column(
         db_enum(DisputeClaimType, "dispute_claim_type")
     )
-    claimed_amount: Mapped[Money]
+    # NULL: the customer named no amount (3.6); the row never invents one.
+    claimed_amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
     status: Mapped[DisputeStatus] = mapped_column(
         db_enum(DisputeStatus, "dispute_status"), server_default=DisputeStatus.OPEN.value
     )
@@ -138,6 +173,40 @@ class Dispute(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     # Our analysts' case notes: searched, never returned by search.
     notes: Mapped[str] = mapped_column(Text, server_default="")
     tsv: Mapped[Any | None] = mapped_column(TSVECTOR)
+    # 3.6: the delivery date from our own delivery record (signed delivery note), when known.
+    # NULL = unknown: the agent can't apply a claim window and asks for the delivery note.
+    delivered_on: Mapped[dt.date | None] = mapped_column(Date)
+    # The checked DisputeRecommendation + the code's verdict (cashflow.disputes.agent).
+    recommendation: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    recommended_amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+    workflow_id: Mapped[str | None] = mapped_column(Text)
+
+
+class DisputeEvidence(UuidPk, TenantFk, CreatedAt, Base):
+    """One tool result the dispute agent was shown (3.6). Written once, never updated.
+    `excerpt` comes from the trusted source only (contract text, structured fields)."""
+
+    __tablename__ = "dispute_evidence"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        # The handle names the row inside one agent run; it is what a claim cites.
+        UniqueConstraint("tenant_id", "dispute_id", "run_id", "handle"),
+        ForeignKeyConstraint(["tenant_id", "dispute_id"], ["disputes.tenant_id", "disputes.id"]),
+        CheckConstraint("handle ~ '^E[1-9][0-9]{0,2}$'", name="handle_format"),
+        CheckConstraint("length(tool) BETWEEN 1 AND 50", name="tool_length"),
+        CheckConstraint("length(ref) BETWEEN 1 AND 200", name="ref_length"),
+        CheckConstraint("length(excerpt) <= 2000", name="excerpt_length"),
+    )
+
+    dispute_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    handle: Mapped[str] = mapped_column(Text)
+    kind: Mapped[EvidenceKind] = mapped_column(db_enum(EvidenceKind, "evidence_kind"))
+    tool: Mapped[str] = mapped_column(Text)
+    ref_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))  # no FK: several kinds
+    ref: Mapped[str] = mapped_column(Text)
+    excerpt: Mapped[str] = mapped_column(Text)
+    score: Mapped[Decimal | None] = mapped_column(Numeric(8, 6))
 
 
 class Embedding(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):

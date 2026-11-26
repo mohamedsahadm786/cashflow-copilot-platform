@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1111,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 137,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "5bec111302cfc0ed8f5998fae72446f56ca8c307b7a729bbed798141885fbd62",
+  "recorded_at": "2026-11-26T14:39:49.032261+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear team, the goods on invoice INV-2026-0095 were supposed to be delivered by 28 October but only arrived on 4 November — 7 days late. This caused us significant disruption. We are requesting a 10% credit. Marco Russo.",
+      "subject": "Late delivery dispute INV-2026-0095"
+    }
+  }
+}

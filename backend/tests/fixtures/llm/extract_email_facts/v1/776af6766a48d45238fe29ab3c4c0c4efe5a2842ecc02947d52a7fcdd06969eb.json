@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1776,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0026\"],\"amounts\":[4120.00,3720.00,400.00],\"claim_type\":\"damaged_goods\",\"quantity\":12,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"On inspection 12 units of Olive Oil Extra Virgin 1L (carton of 12) were damaged and cannot be sold. We claim AED 4,120.00\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 238,
+      "output_tokens": 161
+    }
+  },
+  "format": 1,
+  "key": "776af6766a48d45238fe29ab3c4c0c4efe5a2842ecc02947d52a7fcdd06969eb",
+  "recorded_at": "2026-11-26T14:41:51.184863+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0026 arrived on 2 November 2026. On inspection 12 units of Olive Oil Extra Virgin 1L (carton of 12) were damaged and cannot be sold. We claim AED 4,120.00: AED 3,720.00 for the units and AED 400.00 for handling and disposal. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nLayla Mansour\nAccounts Payable, Al Rahma Foodstuff LLC",
+      "subject": "Damaged goods on INV-2026-0026"
+    }
+  }
+}

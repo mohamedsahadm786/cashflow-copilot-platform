@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1975,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0041\"],\"amounts\":[4320.00],\"claim_type\":\"damaged_goods\",\"quantity\":8,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"8 units of Children's School Uniform Set (dozen) were damaged and cannot be sold. We claim AED 4,320.00 for these units.\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 199,
+      "output_tokens": 143
+    }
+  },
+  "format": 1,
+  "key": "d621c776e3eb6fb5324ca4b98fdf3f249da799dca5f61e0038fa203eb9e0a464",
+  "recorded_at": "2026-11-26T14:42:58.468965+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0041 arrived on 16 October 2026. On inspection 8 units of Children's School Uniform Set (dozen) were damaged and cannot be sold. We claim AED 4,320.00 for these units. Photos of the damaged units are attached.\n\nRegards,\nFatima Al Suwaidi\nSenior Buyer, Dubai Fashion Mart",
+      "subject": "Damaged goods on INV-2026-0041"
+    }
+  }
+}

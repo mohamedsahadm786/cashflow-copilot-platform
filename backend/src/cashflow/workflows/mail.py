@@ -4,6 +4,7 @@
     EmailIngest            `{t}:email:{c}:{message}`   fetch_email (3.1) → classify_email (3.2)
                                                        → extract_email_facts (3.3)
                                                        → embed_email (3.4)
+                                                       → DisputeTriage child (3.6)
     MailSubscriptionRenew  schedule, daily             renew the mailbox's watch
 
 **Why a sync workflow at all** (BLUEPRINT had the webhook start `EmailIngest` directly): a
@@ -34,6 +35,7 @@ it: ids and positions only.
 from __future__ import annotations
 
 import contextlib
+import uuid
 
 from temporalio import workflow
 from temporalio.common import WorkflowIDReusePolicy
@@ -43,12 +45,14 @@ from temporalio.workflow import ParentClosePolicy
 with workflow.unsafe.imports_passed_through():
     from cashflow.mail.extract import EXTRACT_CLASSES
     from cashflow.workflows import policies as p
+    from cashflow.workflows.disputes import DisputeTriage, dispute_workflow_id
     from cashflow.workflows.mail_activities import MailActivities, MailAiActivities
     from cashflow.workflows.types import (
         ClassifiedEmail,
         EmailRef,
         EmailReview,
         EmailToClassify,
+        ExtractedEmail,
         FetchedEmail,
         MailCursor,
         MailRenewRef,
@@ -56,6 +60,7 @@ with workflow.unsafe.imports_passed_through():
         MailSyncSummary,
         RenewedSubscription,
         TenantRef,
+        TriageRef,
     )
 
 
@@ -66,6 +71,11 @@ CLASSIFY_PATCH = "classify-3.2"
 EXTRACT_PATCH = "extract-3.3"
 # And for 3.4: runs started before it end after the extractor when replayed.
 EMBED_PATCH = "embed-3.4"
+# 3.6: a dispute email with valid facts starts its DisputeTriage child.
+TRIAGE_PATCH = "triage-3.6"
+# = cashflow.disputes.triage.DISPUTE_NAMESPACE (not imported: that module needs the database;
+# a unit test pins the two equal). uuid5 is a pure function: safe in workflow code.
+DISPUTE_NAMESPACE = uuid.UUID("3b6f0d52-3c1e-4f7a-9d0e-6b1f3a5c3606")
 
 
 def mailsync_workflow_id(tenant_id: str, connection_id: str) -> str:
@@ -82,7 +92,10 @@ class EmailIngest:
     read its facts (`llm` queue, quarantined) when its class leads to work (dispute,
     remittance, promise to pay, query); spam and other stop here, visible to a person. 3.4:
     make it searchable (`llm` queue: the local embedding model), after the extractor, for
-    the same four classes. Next: the route (dispute, payment reply, remittance).
+    the same four classes. 3.6: a `dispute` whose facts are valid starts its
+    `DisputeTriage` child (abandoned: the triage outlives this run); invalid facts or any
+    other class → no dispute, the email stays for a person. Next: the payment-reply and
+    remittance routes.
 
     A message too large to fetch is already `needs_review` and has no text: not classified.
     A duplicate (fetched by an earlier run) is passed on anyway: if that run died between
@@ -107,10 +120,31 @@ class EmailIngest:
                 and sorted_as.classification in EXTRACT_CLASSES
                 and workflow.patched(EXTRACT_PATCH)
             ):
-                await self._extract(email)
+                extracted = await self._extract(email)
                 if workflow.patched(EMBED_PATCH):
                     await self._embed(email)
+                if (
+                    sorted_as.classification == "dispute"
+                    and extracted is not None
+                    and extracted.is_valid is True
+                    and workflow.patched(TRIAGE_PATCH)
+                ):
+                    await self._triage(email)
         return fetched
+
+    @staticmethod
+    async def _triage(email: EmailToClassify) -> None:
+        dispute_id = str(uuid.uuid5(DISPUTE_NAMESPACE, f"{email.tenant_id}:{email.email_id}"))
+        # Already running or done (a re-run of this email): the triage is idempotent anyway.
+        with contextlib.suppress(WorkflowAlreadyStartedError):
+            await workflow.start_child_workflow(
+                DisputeTriage.run,
+                TriageRef(email.tenant_id, email.email_id, dispute_id),
+                id=dispute_workflow_id(email.tenant_id, dispute_id),
+                task_queue=p.WF_QUEUE,
+                parent_close_policy=ParentClosePolicy.ABANDON,
+                id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE_FAILED_ONLY,
+            )
 
     @staticmethod
     async def _embed(email: EmailToClassify) -> None:
@@ -151,9 +185,9 @@ class EmailIngest:
             return None
 
     @staticmethod
-    async def _extract(email: EmailToClassify) -> None:
+    async def _extract(email: EmailToClassify) -> ExtractedEmail | None:
         try:
-            await workflow.execute_activity_method(
+            return await workflow.execute_activity_method(
                 MailAiActivities.extract_email_facts,
                 email,
                 task_queue=p.LLM_QUEUE,
@@ -170,6 +204,7 @@ class EmailIngest:
                 start_to_close_timeout=p.IO_TIMEOUT,
                 retry_policy=p.IO_RETRY,
             )
+            return None
 
 
 @workflow.defn(name="MailboxSync")

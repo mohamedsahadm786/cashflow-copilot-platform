@@ -36,6 +36,8 @@ from cashflow.security.envelope import kms_from_settings
 from cashflow.storage.objects import object_store_from_settings
 from cashflow.workflows.activities import BankActivities, ErpActivities, PollActivities
 from cashflow.workflows.bank import BankStatementIngest, CashApplication
+from cashflow.workflows.dispute_activities import DisputeActivities
+from cashflow.workflows.disputes import DisputeTriage
 from cashflow.workflows.intake import BankStatementPoll, ErpSync
 from cashflow.workflows.mail import EmailIngest, MailboxSync, MailSubscriptionRenew
 from cashflow.workflows.mail_activities import MailActivities
@@ -82,6 +84,7 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
                 kms=kms_from_settings(settings),
                 gmail=gmail_app_from_settings(settings),
             ).all(),
+            *DisputeActivities(sessions).all(),  # 3.6: open_dispute, escalate_dispute
         ]
         async with AsyncExitStack() as stack:
             await stack.enter_async_context(
@@ -96,6 +99,7 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
                         MailboxSync,
                         EmailIngest,
                         MailSubscriptionRenew,
+                        DisputeTriage,
                     ],
                 )
             )

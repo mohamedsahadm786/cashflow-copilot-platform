@@ -178,7 +178,7 @@ llm_usage              (tenant, task, provider, tier, tokens, cost)
 flowchart LR
   E[Raw email<br/>untrusted] --> Q[Quarantined extractor<br/>no tools, no tenant data]
   Q --> V{Pydantic<br/>validation}
-  V -- valid fields only --> P[Privileged agent<br/>LangGraph + tools]
+  V -- valid fields only --> P[Privileged agent<br/>own bounded loop + read-only tools]
   V -- invalid --> R[Human review]
   P --> A{Approval gate<br/>role + amount}
   A -- approved --> X[Actions: ERP write,<br/>email to allowlisted contact]

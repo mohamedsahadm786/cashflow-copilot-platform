@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1334,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.96}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 203,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "063d0e7ba48de7bdc6a26cf6e297480cb7250d64874abc208a6456db5a199471",
+  "recorded_at": "2026-11-26T14:43:52.335184+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nInvoice INV-2026-0062 lists 177 x Industrial Bearings 6205ZZ (24-pack), but the delivery we received on 8 September 2026 was 15 short. Please credit the 15 missing units, AED 5,700.00. The signed delivery note showing the shortfall is attached.\n\nRegards,\nTariq Bin Saeed\nPurchasing Manager, Sharjah Industrial Supplies",
+      "subject": "Short delivery on INV-2026-0062"
+    }
+  }
+}

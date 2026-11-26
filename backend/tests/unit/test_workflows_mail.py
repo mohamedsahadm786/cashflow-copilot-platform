@@ -5,7 +5,8 @@ classifies after the fetch (llm queue), skips a message too large to read, and s
 email to a person when the classifier fails for good. 3.3: the extractor runs after the
 classifier only for dispute / remittance / promise_to_pay / query (also when the class was
 stored by an earlier run), never for spam or other, and an extractor that stays down sends
-the classified email to a person."""
+the classified email to a person. 3.6: a dispute with valid facts starts its DisputeTriage
+child (tests/unit/test_workflows_disputes.py); here a fake triage keeps the children quiet."""
 
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
 from cashflow.workflows import policies as p
+from cashflow.workflows.disputes import DisputeTriage
 from cashflow.workflows.mail import (
     EmailIngest,
     MailboxSync,
@@ -34,6 +36,9 @@ from cashflow.workflows.runner import TemporalMailSyncStarter
 from cashflow.workflows.schedules import mail_renew_schedule, mail_sync_schedule
 from cashflow.workflows.types import (
     ClassifiedEmail,
+    DisputeOpened,
+    DisputeRecommended,
+    DisputeRef,
     EmailRef,
     EmailReview,
     EmailToClassify,
@@ -46,6 +51,7 @@ from cashflow.workflows.types import (
     MailSyncSummary,
     RenewedSubscription,
     TenantRef,
+    TriageRef,
 )
 from tests.unit.test_workflows_bank import TENANT
 
@@ -139,17 +145,49 @@ class FakeClassifier:
 
 
 class FakeExtractor:
-    """`extract_email_facts` by its real name, on the llm queue; `down` = fails for good."""
+    """`extract_email_facts` by its real name, on the llm queue; `down` = fails for good;
+    `invalid` = emails whose facts fail the grounding check."""
 
     def __init__(self, mail: FakeMail) -> None:
         self.mail, self.down = mail, False
+        self.invalid: set[str] = set()
 
     @activity.defn(name="extract_email_facts")
     async def extract_email_facts(self, email: EmailToClassify) -> ExtractedEmail:
         if self.down:
             raise ApplicationError("every provider in the tier is failing", non_retryable=True)
         self.mail.log.append(f"extract:{email.email_id}")
+        if email.email_id in self.invalid:
+            return ExtractedEmail(email.email_id, "needs_review", False)
         return ExtractedEmail(email.email_id, "extracted", True)
+
+
+class FakeTriage:
+    """The triage's three activities by their real names (3.6)."""
+
+    def __init__(self, mail: FakeMail) -> None:
+        self.mail = mail
+        self.not_opened: set[str] = set()  # email ids whose dispute can't be opened
+        self.agent_down = False
+
+    @activity.defn(name="open_dispute")
+    async def open_dispute(self, ref: TriageRef) -> DisputeOpened:
+        self.mail.log.append(f"open:{ref.email_id}:{ref.dispute_id}")
+        if ref.email_id in self.not_opened:
+            return DisputeOpened(ref.dispute_id, "not_opened", "customer_unknown")
+        return DisputeOpened(ref.dispute_id, "opened")
+
+    @activity.defn(name="recommend_dispute")
+    async def recommend_dispute(self, ref: DisputeRef) -> DisputeRecommended:
+        if self.agent_down:
+            raise ApplicationError("every provider in the tier is failing", non_retryable=True)
+        self.mail.log.append(f"recommend:{ref.dispute_id}")
+        return DisputeRecommended(ref.dispute_id, "recommended", "request_evidence", False)
+
+    @activity.defn(name="escalate_dispute")
+    async def escalate_dispute(self, ref: DisputeRef) -> DisputeRecommended:
+        self.mail.log.append(f"escalate:{ref.dispute_id}")
+        return DisputeRecommended(ref.dispute_id, "recommended", "escalate", True)
 
 
 @pytest.fixture
@@ -164,25 +202,35 @@ async def workers(
     mail: FakeMail,
     classifier: FakeClassifier | None = None,
     extractor: FakeExtractor | None = None,
+    triage: FakeTriage | None = None,
 ) -> AsyncIterator[None]:
     classifier = classifier or FakeClassifier(mail)
     extractor = extractor or FakeExtractor(mail)
+    triage = triage or FakeTriage(mail)
     async with AsyncExitStack() as stack:
         await stack.enter_async_context(
             Worker(
                 env.client,
                 task_queue=p.WF_QUEUE,
-                workflows=[MailboxSync, EmailIngest, MailSubscriptionRenew],
+                workflows=[MailboxSync, EmailIngest, MailSubscriptionRenew, DisputeTriage],
             )
         )
         await stack.enter_async_context(
-            Worker(env.client, task_queue=p.IO_QUEUE, activities=mail.all())
+            Worker(
+                env.client,
+                task_queue=p.IO_QUEUE,
+                activities=[*mail.all(), triage.open_dispute, triage.escalate_dispute],
+            )
         )
         await stack.enter_async_context(
             Worker(
                 env.client,
                 task_queue=p.LLM_QUEUE,
-                activities=[classifier.classify_email, extractor.extract_email_facts],
+                activities=[
+                    classifier.classify_email,
+                    extractor.extract_email_facts,
+                    triage.recommend_dispute,
+                ],
             )
         )
         yield

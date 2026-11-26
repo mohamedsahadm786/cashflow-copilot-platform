@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1751,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 186,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "43be59b8a7ade2f697d1f60d364aa381d9e02982a7f73c58cc76521d997a5150",
+  "recorded_at": "2026-11-26T14:38:49.433677+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR Team, we received the latest shipment on 7 Nov 2026 but unfortunately 4 of the Samsung TV units have damaged packaging. The boxes are crushed on the corners and we cannot sell them in this condition. We are disputing AED 8,000 related to these 4 units. Please advise. Regards, Ahmed Khan, TechMart Electronics.",
+      "subject": "Issue with last delivery — Invoice INV-2026-0001"
+    }
+  }
+}

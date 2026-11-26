@@ -304,7 +304,7 @@ Split into two PRs (decided 15 Nov 2026), like 1.4.
 - **3.3** ✍️ The quarantined extractor + `EmailFacts`. 🧪 Injection emails can't change the schema or add tools.
 - **3.4** Embeddings (CPU torch from the CPU index **only**) + pgvector + FTS + RRF; retrieval eval with Arabic queries. Decide the embedding model (§22 question 4).
 - **3.5** PageIndex trees for the 10 MSAs + 3 policies. 📌 "TechMart damage window" → §7.3.
-- **3.6** The dispute agent (LangGraph in an activity, read-only tools, the limits from §14). `evals/disputes` baseline.
+- **3.6** The dispute agent (our own bounded tool loop in an activity, ADR-026; read-only tools, the limits from §14). `evals/disputes` baseline.
 - **3.7** Approvals for credit notes + `CreditNoteSaga`. 🧪 End to end, including a failed step and compensation.
 - **3.8** promptfoo red-team suite in CI. 📌 0 successful attacks.
 - **3.9** The dispute detail page. **3.10** Demo 3 + the first article. Tag `m3-done`.

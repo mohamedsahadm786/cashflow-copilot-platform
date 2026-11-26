@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1650,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0055\"],\"amounts\":[9150.00,8400.00,750.00],\"claim_type\":\"damaged_goods\",\"quantity\":2,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"2 units of Hydraulic Pump HP-450-XR were damaged and cannot be sold. We claim AED 9,150.00\"}",
+    "usage": {
+      "cache_read_tokens": 2971,
+      "cache_write_tokens": 0,
+      "input_tokens": 234,
+      "output_tokens": 149
+    }
+  },
+  "format": 1,
+  "key": "77b744310645d9bae0f03c28af79d888657ca60a6a59543b434bc99ce1262efa",
+  "recorded_at": "2026-11-26T14:41:37.861265+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0055 arrived on 3 November 2026. On inspection 2 units of Hydraulic Pump HP-450-XR were damaged and cannot be sold. We claim AED 9,150.00: AED 8,400.00 for the units and AED 750.00 for handling and disposal. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nTariq Bin Saeed\nPurchasing Manager, Sharjah Industrial Supplies",
+      "subject": "Damaged goods on INV-2026-0055"
+    }
+  }
+}

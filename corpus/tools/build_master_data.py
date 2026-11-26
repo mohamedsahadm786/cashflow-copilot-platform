@@ -87,6 +87,25 @@ def add_crm(customers: dict[str, dict[str, Any]]) -> None:
             )
 
 
+# 3.6: the CRM's own words for a group ("group parent of TechMart Electronics LLC and Dubai
+# Fashion Mart"): the only place the corpus states who owns whom.
+GROUP_PARENT = re.compile(r"group parent of (.+?)\.(?:\s|$)")
+
+
+def add_groups(customers: dict[str, dict[str, Any]]) -> None:
+    """Set each subsidiary's `parent_code` from its parent's CRM description."""
+    by_name = {c["name"]: c for c in customers.values()}
+    for parent in customers.values():
+        m = GROUP_PARENT.search(parent.get("relationship_notes", ""))
+        if m is None:
+            continue
+        for name in re.split(r",\s*|\s+and\s+", m.group(1)):
+            child = by_name.get(name.strip())
+            if child is None:
+                raise SystemExit(f"{parent['name']}: group member {name!r} is not a customer")
+            child["parent_code"] = parent["code"]
+
+
 def load_contacts(customers: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     code_by_name = {c["name"]: c["code"] for c in customers.values()}
     contacts: dict[str, dict[str, Any]] = {}
@@ -176,6 +195,7 @@ def build() -> dict[str, Any]:
         c["aliases"] = sorted({short_name(c["name"])} - {c["name"]})
         c["parent_code"] = None
         c["preferred_language"] = "en"
+    add_groups(customers)
     return {
         "as_of_date": meta["as_of_date"],
         "tenant": {

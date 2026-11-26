@@ -287,7 +287,7 @@ flowchart LR
 | 10 | **Evals as a release gate** (golden sets, CI fails on regression, judges calibrated with kappa ≥ 0.7) | AI quality must be measured, not demoed | — |
 | 11 | **PageIndex section trees** for contracts; hybrid retrieval (FTS + pgvector + RRF) for past cases | Contracts are structured documents; past cases need keywords + meaning, in Arabic too | GraphRAG |
 | 12 | Similar-case search returns **structured fields**, never old email text | Stops an old malicious email injecting through search results | — |
-| 13 | **LangGraph only for the dispute agent's inner tool loop**, inside one Temporal activity | Temporal owns durability; the agent framework owns only reasoning steps | Long-running state inside the agent framework |
+| 13 | **Our own bounded tool loop for the dispute agent** (changed from LangGraph in 3.6, ADR-026), inside one Temporal activity | Temporal owns durability; the gateway owns every model call; the loop owns only the reasoning steps and their limits | LangGraph (a second checkpoint layer, CVE-laden); long-running state inside an agent framework |
 | 14 | **REST + OpenAPI + SSE** | One first-party frontend; generated TypeScript client | GraphQL |
 | 15 | **Kubernetes + Helm + ArgoCD**, Compose for dev | BYOC = install identically into many clusters | ECS (can't install into a customer's Azure) |
 | 16 | **AWS me-central-1 primary, Azure UAE North for DR + BYOC** | Regional outage risk; UAE job market split between AWS and Azure; government and banks lean Azure | Single cloud |
@@ -417,7 +417,7 @@ approvals, audit_log (hash-chained), outbox, event_deliveries, inbox, llm_usage
 | Backend | FastAPI, Uvicorn, SQLAlchemy 2, Alembic, Pydantic v2, pydantic-settings, PyJWT, Argon2, Authlib (OIDC) |
 | Data | PostgreSQL 16+ (RLS, JSONB, full-text search), pgvector, pg_trgm, Redis, RustFS (laptop S3) / S3 / Azure Blob |
 | Workflows and events | Temporal, transactional outbox, Debezium (Kafka Connect), Apache Kafka (KRaft; Strimzi on Kubernetes) |
-| AI | Own LLM gateway; Anthropic API (Haiku/Sonnet-class), OpenAI API, Azure OpenAI UAE North, Core42 Compass, vLLM; LangGraph; PageIndex; multilingual CPU embeddings (Qwen3-Embedding-0.6B or BGE-M3); MCP Python SDK; Langfuse; promptfoo; Ragas; PEFT/TRL (GPU machines only) |
+| AI | Own LLM gateway; Anthropic API (Haiku/Sonnet-class), OpenAI API, Azure OpenAI UAE North, Core42 Compass, vLLM; own bounded agent tool loop (not LangGraph, ADR-026); PageIndex; multilingual CPU embeddings (Qwen3-Embedding-0.6B or BGE-M3); MCP Python SDK; Langfuse; promptfoo; Ragas; PEFT/TRL (GPU machines only) |
 | Frontend | React 19, TypeScript, Vite, TanStack Router + Query, Tailwind, generated OpenAPI client |
 | Integrations | Odoo, Salesforce, Microsoft Graph (M365), Gmail API, SFTP, PINT AE (UBL XML) |
 | Platform | Docker, Docker Compose, Kubernetes (EKS, AKS, k3d), Helm, ArgoCD, KEDA, Karpenter, Kyverno, External Secrets Operator |

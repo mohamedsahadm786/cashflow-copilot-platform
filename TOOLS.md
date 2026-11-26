@@ -93,7 +93,7 @@
 | Anthropic API (Haiku 5.5 / Sonnet 5.5) and OpenAI API | `global` tier | 007 | M2 |
 | Azure OpenAI UAE North (Regional), Core42 Compass, OCI GenAI Abu Dhabi | `uae_managed` tier | 007 | M8 |
 | vLLM production-stack | `uae_selfhosted` tier, on GPU only | 014 | M8 |
-| LangGraph | Agent graphs inside Temporal activities | 008 | M3 |
+| Own bounded tool loop (`disputes/agent.py`, ~300 lines on the gateway's `complete_turn`) | The dispute agent inside one Temporal activity: ≤ 8 tool calls, ≤ 60 s. **Not LangGraph** (decided 26 Nov 2026): Temporal is the durable state machine, the gateway owns every model call, no new dependency | 008, 026 | M3 |
 | PageIndex (the idea, built in 3.5: our numbering parser + Haiku summaries + outline navigation checked in code; not the VectifyAI package) | Contract and policy navigation | 009 | M3 |
 | Multilingual embeddings: **BAAI/bge-m3** on CPU, chosen by measurement in 3.4 over Qwen3-Embedding-0.6B (gte-multilingual-base could not run under the 14-day rule) | Arabic and English retrieval | 009, 025 | M3 |
 | MCP Python SDK | Product MCP server with OAuth | — | M4 |

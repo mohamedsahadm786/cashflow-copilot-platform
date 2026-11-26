@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1090,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"dispute\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1923,
+      "cache_write_tokens": 0,
+      "input_tokens": 143,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "d1f8bfce8d4a99773aed718cb352877bae49432b0b6b7df49eb35749bd9ef873",
+  "recorded_at": "2026-11-26T14:40:04.710762+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Fatima, we note that the volume rebate of 5% per Schedule B of our MSA has not been applied to INV-2026-0047 for AED 145,200. We are due a credit of AED 7,260. Hassan Mubarak, Finance Director.",
+      "subject": "Volume rebate not applied — INV-2026-0047"
+    }
+  }
+}
