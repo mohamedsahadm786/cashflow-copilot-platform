@@ -1547,3 +1547,30 @@ backfill  none (1 email stored from a full inbox)
 ```
 
 **Interview line:** see INTERVIEW_PREP, "How does your system receive customer emails from Gmail, and what can go wrong?"
+
+## #039 · Phase 3.3 · The quarantined extractor + the grounding check · 26 Nov 2026
+
+**What happened:** plan and targets approved (values with references: OWASP LLM01, the dual-LLM pattern, CaMeL). Built by a helper agent, reviewed here; PR #53 green in CI on the first run (incl. migration 0013 and the new integration tests, which the laptop couldn't run: 0.65–0.99 GB free).
+
+**Decisions → why:**
+1. **Extraction only for dispute / remittance / promise_to_pay / query:** spam and other never feed an agent.
+2. **The grounding check (code, after the model):** every invoice ref and amount must appear in the email's own text (refs case-insensitive; amounts in their written forms incl. `24,085.00`, `AED 24,085` and Arabic-Indic digits). Otherwise the facts are stored `is_valid=false` with `{field, code, values, blocking}` and the email goes to `needs_review`. A new defence layer (2b) in ADR-008.
+3. **Two views:** `EmailFacts` (stored, incl. `quoted_text` for humans) and `EmailFactsForAgents` (no `quoted_text`, unknown keys rejected): the agent can't receive email sentences by mistake.
+4. **Unknown invoices are flagged, not dropped:** a typo is evidence for a person.
+5. **`invoice_refs` = the invoices the email is about**, not every number it mentions (the corpus labels' meaning; defined in the prompt from the field, not tuned on emails).
+6. **Honest limit, documented:** grounding can't catch a value that is in the email but chosen on an injection's order; human approval remains the last gate.
+
+**Proof** (26 Nov 2026):
+```
+live eval   extract_email_facts@v1 · claude-haiku-5-5 · 110 calls + 1 repair · first run (no v2)
+            schema 110/110 · refs exact 85/85 · claim_type 17/17 · Arabic/bilingual refs 28/28
+            12 injection/phishing emails run directly: 0 ungrounded values produced or accepted
+            cost $0.018465 ($0.000168 per email)
+tests       unit 990 (55 new: schema caps, every amount form, Arabic digits, invented ref/amount rejected,
+            an obeying scripted model caught, agent view excludes quoted_text, idempotency) · CI integration ✅
+            (facts under RLS + outbox + audit; full-corpus sync extracts; invented values → needs_review)
+exam        docs/learn/exams/3.3_GROUNDING.md (the grounding check + the agent view)
+```
+**Note:** the live model ignored every injection, so live grounding caught nothing; the check is proven by the scripted-obeying-model tests. Synthetic corpus caveat as in #037.
+
+**Interview line:** see INTERVIEW_PREP, "How do you stop a prompt-injection email from hijacking your agent?"
