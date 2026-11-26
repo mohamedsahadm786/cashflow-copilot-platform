@@ -2149,3 +2149,45 @@ Temporal Schedules: renew watch daily + catch-up sync (missed pushes)
 → sync: history.list → 1,000 message ids → 1,000 EmailIngest (id = message id, no duplicates)
 → workers PULL: fetch → S3 + row → classify → quarantined extract → dispute → DisputeTriage → Priya's task (no auto-send)
 ```
+
+## Doubt 56 (26 Nov 2026): "Is the dispute agent scalable? If 1 lakh (100,000) disputes come together across all tenants, which is better: LangGraph or our own loop?" (before phase 3.6)
+
+**Short answer:** scale doesn't depend on LangGraph vs our loop: in both, the agent runs inside a Temporal activity. The limits at 100,000 disputes are the **AI provider's tokens-per-minute limit, cost, and the database**; **Temporal + the gateway + autoscaled workers** do the scaling.
+
+### The cast
+| Name | Example value | What it is |
+|---|---|---|
+| The burst | 100,000 disputes, 1,000 tenants | e.g. after a big shipping problem |
+| One dispute | ~3 Sonnet calls + ~5 tool calls, ~30 s, ~20k tokens | the agent's work |
+| Workflows | 100,000 `DisputeTriage` | cheap: a row until a worker picks it up |
+| Task queue `llm` | 100,000 waiting tasks | workers **pull** |
+| Workers | 10 → 50 pods, scaled on queue length | |
+| Provider limit | N tokens/minute for our account tier | **the real ceiling** |
+| Per-tenant budget | Redis `t:{tenant}:` limits + the gateway budget | fairness |
+
+### Steps
+1. 100,000 workflows start (cheap). 2. Agent steps wait on the `llm` queue; nothing breaks. 3. Workers pull at the provider's pace; a `429` → gateway backoff + Temporal retry; nothing lost. 4. Fairness: per-tenant limits/budget so one tenant's 60,000 can't block another's 5. 5. Drain time = total tokens ÷ provider tokens per minute (2 billion tokens → hours); more pods don't help past the provider limit; a higher tier or a second provider through the gateway does. 6. Cost ≈ $0.02–0.05 × 100,000 = $2,000–5,000 → why budgets exist.
+
+### LangGraph vs our loop at 100k
+| Concern | LangGraph | Our loop | Who solves it |
+|---|---|---|---|
+| Queueing / back-pressure | needs LangGraph Platform or Temporal anyway | Temporal | Temporal |
+| Crash mid-run | its checkpointer (where its CVEs are) | Temporal resumes | Temporal |
+| Provider 429s | must be wired to the gateway | gateway | gateway |
+| Per-tenant fairness | not its job | gateway + Redis | gateway + Redis |
+
+### What if
+| Situation | Result |
+|---|---|
+| Worker pod dies | another pod takes the step ✅ |
+| Provider 429 for 10 min | steps wait and retry ✅ |
+| One tenant sends 60,000 | its budget throttles it; others flow ✅ |
+| Budget spent | dispute → person (`escalate`), no AI cost ✅ |
+
+Reality: a mid-market company has ~50–200 disputes a month; 100k at once is a stress test. Decision (user, 26 Nov): **B, our own loop** (ADR amendment in 3.6).
+
+### Mind map
+```
+100k disputes → 100k workflows → llm queue → workers PULL → gateway (429 backoff, per-tenant budget) → provider limit = ceiling
+LangGraph or our loop = same; Temporal + gateway do the scaling
+```
