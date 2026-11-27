@@ -1658,3 +1658,35 @@ caveat      generated cases are clear-cut by design: shows policy applied to rea
 ```
 
 **Interview line:** see INTERVIEW_PREP, "Walk me through your dispute agent. Why not LangGraph?"
+
+## #043 · Phase 3.7 · Approvals + the CreditNoteSaga · 27 Nov 2026
+
+**What happened:** values approved (1.4b engine for decisions; ERP ref = dispute number; e-invoice "not connected" / 48 h / RE → task; never auto-reverse; template reply, no model; allowlist + 3/contact + 500/tenant per day; Gmail send in M4). Built by a helper agent (~55 min); PR #61.
+
+**Decisions → why:**
+1. **Decisions keyed by `disputes.decision_id`**, not the dispute id: after an ERP refusal the dispute returns to `recommended` and the same people must be able to decide again (the one-decision-per-person key would block it).
+2. **The saga:** create in ERP (look up the ref first) → e-invoice → resolve (+ re-index for search) → draft template reply → reply approval → send last. New status `awaiting_evidence`.
+3. **Failure policy:** ERP refused before creating → back to `recommended` + task; retries exhausted (unknown whether created) or any later failure → `needs_manual_action` + task with the ERP ref/number. Never an automatic reversal.
+4. **Daily caps counted in Postgres** under a per-tenant advisory lock (transactional with the status change; the table is the audit trail), not Redis.
+5. **Accepting an `escalate` recommendation requires a modify** (a person must say what to do).
+
+**Problems → cause → fix:**
+1. **CI's frontend build failed:** the new `api/disputes.py` declared a second Pydantic model named `DecisionOut`; FastAPI renamed BOTH to `cashflow__api__…__DecisionOut`, which removed `DecisionOut` from the web app's generated types. Fix: `DisputeDecisionOut`, regenerated OpenAPI, and a guard test (`test_schema_names_are_unique_and_short`) that fails on any module-qualified schema name.
+2. `delivered_on` still unfilled: the ERP seed has no delivery dates (recorded).
+
+**Proof** (27 Nov 2026):
+```
+e2e (integration, real Postgres, fake ERP + fake mailbox)
+            approve → credit note (ERP ref = D-…) → resolved → Arabic reply drafted → approved by a 2nd person → 1 .eml sent
+also        ERP down through 10 retries → needs_manual_action + task, credit note stays requested, nothing reversed
+            retried create → one credit note (created=False audited) · allowlist block · 4th email to a contact blocked
+            idempotent send · two-person rule (maker-checker 403) · modify above open amount → 422
+            reject → closed_no_action · request_evidence → awaiting_evidence · MLS RE → task, not resolved · RLS
+tests       unit 1,203 · integration 224 + saga 13/13 · CI ✅ (after the OpenAPI fix)
+cost        $0 (no model calls)
+exam        docs/learn/exams/3.7_CREDIT_NOTE_SAGA.md
+left        live Odoo create_credit_note (odoo-marked contract tests) · real Gmail send (M4) · ASP MLS feed (4.3) ·
+            notify controllers on step-1 approvals · continue-as-new for long waits
+```
+
+**Interview line:** see INTERVIEW_PREP, "How do you make a multi-step money workflow safe?"
