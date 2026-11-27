@@ -55,9 +55,12 @@ from cashflow.connectors.base import PermanentConnectorError, TransientConnector
 from cashflow.connectors.mail.base import (
     MailboxAuthExpired,
     MailboxCursorExpired,
+    MailboxSendNotAllowed,
     MessagePage,
     MessageRef,
+    OutboundEmail,
     RawEmail,
+    SentEmail,
     Subscription,
 )
 from cashflow.mail.limits import MAX_RAW_EMAIL_BYTES
@@ -382,6 +385,15 @@ class GmailMailbox:
         if len(data) > MAX_RAW_EMAIL_BYTES:
             return RawEmail(b"", len(data))
         return RawEmail(data, len(data))
+
+    # ---------------------------------------------------------------- sending (M4)
+    async def send(self, email: OutboundEmail) -> SentEmail:
+        """Not yet: the mailbox was connected with read scopes only (3.1b). Sending needs
+        the `gmail.send` scope and a reconnect (M4). Refused loudly, never dropped: the
+        message stays `approved` and a person gets a task."""
+        raise MailboxSendNotAllowed(
+            "sending needs the gmail.send scope (M4): reconnect the mailbox with it"
+        )
 
 
 def gmail_app_from_settings(settings: Settings) -> GmailApp | None:

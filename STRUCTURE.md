@@ -41,19 +41,19 @@ CRM_ERP_Application/
 │   │   ├── tenancy/             ← tenant context, RLS session setup
 │   │   ├── db/                  ← SQLAlchemy models, sessions, Alembic migrations
 │   │   ├── connectors/          ← base interface + odoo/, sap_b1/, dynamics_bc/, salesforce/; mail/ (3.1a: base.py the MailboxConnector, fake.py the corpus mailbox; Gmail 3.1b, M365 later)
-│   │   ├── mail/                ← 3.1a: limits.py (70 MB, 100 KB, 80 fetches/min), parse.py (RFC 5322 → stored fields), push.py (the Gmail Pub/Sub push token + body checks)
+│   │   ├── mail/                ← 3.1a: limits.py (70 MB, 100 KB, 80 fetches/min), parse.py (RFC 5322 → stored fields), push.py (the Gmail Pub/Sub push token + body checks); 3.7: outbound.py (message decisions, the guarded send: allowlist + daily caps)
 │   │   ├── einvoice/            ← PINT AE (UBL XML) parser, MLS status, mock ASP client
 │   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines; ingest.py (S3 + rows + events), accounts.py (2.4c: the tenant's registered accounts)
 │   │   ├── storage/             ← ObjectStore: S3 / RustFS via boto3 (+ an in-memory store for tests)
 │   │   ├── matching/            ← cash matching: clean.py, rules.py (R1–R6), subset_sum.py, service.py (apply, manual match), ai.py (2.4a), calibration.py + calibrations/ (2.4b maps + the auto-apply gate)
 │   │   ├── evals/               ← the eval harness (2.6): report.py (one result per suite), gate.py (rules, compare, waivers), markdown.py (the report), golden.py (JSONL golden-set format)
 │   │   ├── demo/                ← seed.py: the Rimalcrest demo tenant (`make seed-demo`)
-│   │   ├── disputes/            ← 3.4: history.py (the 25 past disputes from corpus/disputes → `disputes` rows). 3.6: case.py (the agent's input: validated fields only), tools.py (the 5 read-only tools, evidence + audit), agent.py (our own bounded tool loop + the code's checks, ADR-026), triage.py (open_dispute, recommend, store)
+│   │   ├── disputes/            ← 3.4: history.py (the 25 past disputes from corpus/disputes → `disputes` rows). 3.6: case.py (the agent's input: validated fields only), tools.py (the 5 read-only tools, evidence + audit), agent.py (our own bounded tool loop + the code's checks, ADR-026), triage.py (open_dispute, recommend, store). 3.7: decisions.py (approve / modify / reject on the 1.4b engine), credit.py (the CreditNoteSaga's steps + the compensation policy), reply.py (the fixed EN/AR reply template, no model)
 │   │   ├── search/              ← 3.4 hybrid search: documents.py (the text that stands for a dispute / an email), index.py (one vector per source per model, `content_sha256` cache, disputes.tsv), hybrid.py (HNSW vector + FTS + RRF k=60; results are structured fields only), backfill.py (`make embed-backfill TENANT=…`)
 │   │   ├── collections/         ← tone policy, drafting, bilingual templates
 │   │   ├── documents/           ← 3.5 PageIndex: parse.py (PDF → section tree by its numbering, pypdf, no model), summaries.py (≤ 60 words, `summarize_section`, cached by input hash), index.py (store `tenants/{t}/documents/{sha256}.pdf` + the tree), corpus.py (the demo's 13 PDFs; an MSA's customer = the Buyer on its cover), index_documents.py (`make index-documents TENANT=…`), lookup.py (`find_clause`: outline → ≤ 3 sections, checked in code)
 │   │   ├── llm/                 ← gateway.py (ONLY entry point: complete(), 3.4 embed(), 3.6 complete_turn(): one tool-use turn, never on a quarantined call), providers/ (anthropic, openai, local_embed: sentence-transformers on CPU), tiers, metering
-│   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints; mail.py + mail_activities.py (3.1a: MailboxSync, EmailIngest, MailSubscriptionRenew), mail_sync.py (`make mail-sync`), disputes.py + dispute_activities.py (3.6: DisputeTriage)
+│   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints; mail.py + mail_activities.py (3.1a: MailboxSync, EmailIngest, MailSubscriptionRenew), mail_sync.py (`make mail-sync`), disputes.py + dispute_activities.py (3.6: DisputeTriage; 3.7: the approval wait), credit_notes.py + credit_activities.py (3.7: CreditNoteSaga)
 │   │   ├── events/              ← outbox writer, envelope schemas, postgres poller, kafka consumers
 │   │   ├── mcp/                 ← MCP server (tools, OAuth)
 │   │   ├── audit/               ← hash-chained audit log

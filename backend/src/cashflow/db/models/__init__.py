@@ -5,6 +5,7 @@ When you add a model module, import it here.
 
 from cashflow.db.models import (
     access,
+    actions,
     ai,
     cash,
     customers,
@@ -17,6 +18,7 @@ from cashflow.db.models import (
 
 __all__ = [
     "access",
+    "actions",
     "ai",
     "cash",
     "customers",

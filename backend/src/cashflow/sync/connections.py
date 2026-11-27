@@ -7,12 +7,14 @@ memory, to build a connector. It is never logged, never returned by an API.
 from __future__ import annotations
 
 import uuid
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from cashflow.config import REPO_ROOT
 from cashflow.connectors.base import ErpConnector, PermanentConnectorError
 from cashflow.connectors.fake import FakeErpConnector
 from cashflow.connectors.mail.base import MailboxConnector, Subscription
@@ -22,6 +24,9 @@ from cashflow.connectors.odoo import OdooConnector
 from cashflow.db.enums import ConnectionKind, ConnectionStatus, MailProvider
 from cashflow.db.models.integrations import Connection, WebhookSubscription
 from cashflow.security.envelope import Kms, Sealed, context_for, open_sealed, seal
+
+# Where the fake mailbox "sends" (git-ignored `var/`): `var/sent_mail/{tenant id}/`.
+SENT_MAIL_ROOT = REPO_ROOT / "var" / "sent_mail"
 
 
 async def create_connection(
@@ -97,6 +102,7 @@ async def open_mailbox_connector(
     allow_fake: bool = False,
     kms: Kms | None = None,
     gmail: GmailApp | None = None,
+    sent_mail_root: Path = SENT_MAIL_ROOT,
 ) -> MailboxConnector:
     """Build the mailbox connector for a GMAIL or M365 connection (RLS applies, as above).
 
@@ -123,7 +129,8 @@ async def open_mailbox_connector(
     if url.startswith("fake://"):
         if not allow_fake:
             raise PermanentConnectorError("a fake mailbox connection outside dev/test")
-        return FakeMailbox(mailbox)
+        # 3.7: what the demo "sends" lands here, one folder per tenant.
+        return FakeMailbox(mailbox, sent_dir=sent_mail_root / str(connection.tenant_id))
     if connection.kind is ConnectionKind.GMAIL:
         if url.rstrip("/") != GMAIL_API:
             raise PermanentConnectorError(f"connection {connection_id}: not a gmail url")

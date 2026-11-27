@@ -35,6 +35,7 @@ from sqlalchemy import (
     Numeric,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.dialects.postgresql.base import ischema_names
@@ -45,6 +46,7 @@ from sqlalchemy.types import UserDefinedType
 
 from cashflow.db.base import Base, CreatedAt, TenantFk, UpdatedAt, UuidPk, db_enum
 from cashflow.db.enums import (
+    DecidedAction,
     DisputeClaimType,
     DisputeOutcome,
     DisputeStatus,
@@ -150,6 +152,15 @@ class Dispute(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
             name="outcome_iff_closed",
         ),
         CheckConstraint("length(notes) <= 20000", name="notes_length"),
+        # 3.7: the id the current round of approvals is about (`approvals.subject_id`).
+        UniqueConstraint("tenant_id", "decision_id"),
+        CheckConstraint(
+            "decided_amount IS NULL OR decided_amount > 0", name="decided_amount_positive"
+        ),
+        CheckConstraint(
+            "decided_amount IS NULL OR decided_action IN ('full_credit', 'partial_credit')",
+            name="decided_amount_only_for_credit",
+        ),
     )
 
     ref: Mapped[str] = mapped_column(Text)  # the tenant's own dispute number, e.g. D-001
@@ -180,6 +191,19 @@ class Dispute(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     recommendation: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     recommended_amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
     workflow_id: Mapped[str | None] = mapped_column(Text)
+    # 3.7. `decision_id`: what the approvals of this round point at (subject_type
+    # `credit_note`). A new round (the ERP refused the credit note before creating it, so
+    # the dispute went back to `recommended`) gets a new id, so the same people may decide
+    # again while every earlier decision stays in `approvals`.
+    decision_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), server_default=text("uuidv7()")
+    )
+    # What the person approves: the recommendation as is, or as they modified it. Written
+    # at step 1, so a step-2 approver approves exactly what step 1 approved.
+    decided_action: Mapped[DecidedAction | None] = mapped_column(
+        db_enum(DecidedAction, "decided_action")
+    )
+    decided_amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
 
 
 class DisputeEvidence(UuidPk, TenantFk, CreatedAt, Base):

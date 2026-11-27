@@ -23,6 +23,7 @@ import pytest
 
 from cashflow.config import REPO_ROOT
 from cashflow.connectors.base import (
+    CreditNoteDTO,
     CustomerDTO,
     ErpConnector,
     InvoiceDTO,
@@ -196,6 +197,47 @@ async def test_overpayment_and_closed_invoices_are_refused(erp: ErpConnector) ->
     paid = PaymentDTO(paid_one.erp_id, Decimal("1.00"), dt.date(2026, 11, 10), "x")
     with pytest.raises(PermanentConnectorError):
         await erp.register_payment(paid, f"test-{uuid.uuid4()}")
+
+
+# ================================================================== credit notes (3.7)
+async def _open_target(erp: ErpConnector) -> tuple[InvoiceDTO, dt.datetime]:
+    rows = await _invoices(erp)
+    target = max(
+        (r for r in rows if r.status is InvoiceStatus.OPEN and r.number in INVOICES),
+        key=lambda r: r.total_amount,
+    )
+    return target, max(r.updated_at for r in rows)
+
+
+async def test_credit_note_is_idempotent_by_ref(erp: ErpConnector) -> None:
+    """The live-Odoo run of this test (marker `odoo`) has not been run yet: it needs
+    `make erp-up` + `make odoo-init-test` (Odoo's RAM), planned with the M4 demo."""
+    target, cursor = await _open_target(erp)
+    ref = f"D-TEST-{uuid.uuid4().hex[:8]}"
+    credit = CreditNoteDTO(target.erp_id, Decimal("1.00"), f"Contract test: dispute {ref}")
+
+    first = await erp.create_credit_note(credit, ref)
+    again = await erp.create_credit_note(credit, ref)  # a retry after a lost answer
+    assert first.created and not again.created and again.erp_id == first.erp_id
+    assert first.number and again.number == first.number
+
+    after = {r.erp_id: r for r in await _invoices(erp, since=cursor)}[target.erp_id]
+    assert after.open_amount == target.open_amount - Decimal("1.00")  # credited once
+    assert after.status is InvoiceStatus.PARTIALLY_PAID
+
+
+async def test_overcredit_and_closed_invoices_are_refused(erp: ErpConnector) -> None:
+    rows = await _invoices(erp)
+    open_one = next(r for r in rows if r.status is InvoiceStatus.OPEN and r.number in INVOICES)
+    paid_one = next(r for r in rows if r.status is InvoiceStatus.PAID)
+    too_much = CreditNoteDTO(open_one.erp_id, open_one.open_amount + 1, "x")
+    with pytest.raises(PermanentConnectorError):
+        await erp.create_credit_note(too_much, f"D-TEST-{uuid.uuid4().hex[:8]}")
+    paid = CreditNoteDTO(paid_one.erp_id, Decimal("1.00"), "x")
+    with pytest.raises(PermanentConnectorError):
+        await erp.create_credit_note(paid, f"D-TEST-{uuid.uuid4().hex[:8]}")
+    unchanged = {r.erp_id: r for r in await _invoices(erp)}[open_one.erp_id]
+    assert unchanged.open_amount == open_one.open_amount  # a refusal writes nothing
 
 
 # ================================================================== errors (real Odoo)
