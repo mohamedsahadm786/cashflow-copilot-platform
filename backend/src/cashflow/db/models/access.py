@@ -47,6 +47,7 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
         CheckConstraint("slug ~ '^[a-z0-9][a-z0-9-]{1,62}$'", name="slug_format"),
         CheckConstraint("auto_apply_threshold BETWEEN 0.5 AND 1", name="threshold_range"),
         CheckConstraint("daily_email_cap >= 0", name="email_cap_not_negative"),
+        CheckConstraint("daily_contact_email_cap >= 0", name="contact_email_cap_not_negative"),
         CheckConstraint("daily_llm_budget_usd >= 0", name="llm_budget_not_negative"),
         CheckConstraint("fee_tolerance >= 0", name="fee_tolerance_not_negative"),
     )
@@ -60,7 +61,11 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
         db_enum(ResidencyTier, "residency_tier"), server_default=ResidencyTier.GLOBAL.value
     )
     auto_apply_threshold: Mapped[Score] = mapped_column(server_default=text("0.980"))
-    daily_email_cap: Mapped[int] = mapped_column(Integer, server_default=text("200"))
+    # Outbound email caps per day in the tenant's time zone (defence layer 6; 3.7, approved
+    # 27 Nov 2026): 500 for the whole tenant, 3 to one contact. Counted from
+    # `outbound_messages` in the sending transaction (`cashflow.mail.outbound`).
+    daily_email_cap: Mapped[int] = mapped_column(Integer, server_default=text("500"))
+    daily_contact_email_cap: Mapped[int] = mapped_column(Integer, server_default=text("3"))
     daily_llm_budget_usd: Mapped[Decimal] = mapped_column(
         Numeric(10, 2), server_default=text("20.00")
     )

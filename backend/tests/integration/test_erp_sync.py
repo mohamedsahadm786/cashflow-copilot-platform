@@ -22,6 +22,7 @@ from sqlalchemy import text
 
 from cashflow.config import REPO_ROOT
 from cashflow.connectors.base import (
+    CreditNoteDTO,
     CustomerDTO,
     ErpConnector,
     InvoiceDTO,
@@ -169,6 +170,9 @@ class CrashAfter:
 
     async def register_payment(self, payment: PaymentDTO, ref: str) -> Any:
         return await self.inner.register_payment(payment, ref)
+
+    async def create_credit_note(self, credit: CreditNoteDTO, ref: str) -> Any:
+        return await self.inner.create_credit_note(credit, ref)
 
     async def aclose(self) -> None:
         await self.inner.aclose()

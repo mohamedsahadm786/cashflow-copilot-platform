@@ -244,3 +244,92 @@ class DisputeRecommended:
     outcome: str  # recommended | unchanged
     action: str | None = None
     escalation_required: bool | None = None
+
+
+# ------------------------------------------------------------------ approvals + saga (3.7)
+@dataclass(frozen=True)
+class DecisionChanged:
+    """The `approval` signal (DisputeTriage, CreditNoteSaga): "a person decided, look
+    again". The database says what was decided; `event_id` (the outbox event) lets the
+    workflow ignore the same signal sent twice."""
+
+    event_id: str
+
+
+@dataclass(frozen=True)
+class DisputeState:
+    """`dispute_state`'s answer: the dispute's status words, never its content."""
+
+    status: str
+    waiting: bool  # recommended / awaiting_controller: a person must decide
+    credit_note_id: str | None = None  # a requested (live) credit note to create
+
+
+@dataclass(frozen=True)
+class DecisionReminder:
+    """One reminder about an item waiting for a person (`remind_decision`)."""
+
+    tenant_id: str
+    subject_type: str  # dispute | outbound_message
+    subject_id: str
+    number: int  # 1 = the first (after 3 days), 2 = a day later, ...
+
+
+@dataclass(frozen=True)
+class EmbeddedDispute:
+    dispute_id: str
+    outcome: str  # embedded | reused | unchanged
+
+
+@dataclass(frozen=True)
+class EInvoiceStatusSignal:
+    """The `einvoice_status` signal (CreditNoteSaga): the MLS code of the credit note's
+    e-invoice (`AB` / `AP` accepted, `RE` rejected). From the ASP webhook in 4.3."""
+
+    event_id: str
+    code: str
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class EInvoiceUpdate:
+    tenant_id: str
+    dispute_id: str
+    code: str
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class SagaStep:
+    """One saga step's answer: what happened and ids, never content."""
+
+    outcome: str
+    credit_note_id: str | None = None
+    message_id: str | None = None
+    reason: str | None = None  # a short machine reason (e.g. blocked: contact_daily_cap)
+
+
+@dataclass(frozen=True)
+class OutboundRef:
+    tenant_id: str
+    message_id: str
+
+
+@dataclass(frozen=True)
+class SagaFailure:
+    tenant_id: str
+    dispute_id: str
+    stage: str  # create_refused | create_unknown | einvoice | resolve | draft | send
+    reason: str
+    message_id: str | None = None
+
+
+@dataclass(frozen=True)
+class SagaResult:
+    """How the CreditNoteSaga ended: sent | blocked | not_sendable | send_failed |
+    reply_discarded | no_recipient | einvoice_rejected | back_to_recommended |
+    needs_manual_action | not_requested."""
+
+    outcome: str
+    credit_note_id: str | None = None
+    message_id: str | None = None

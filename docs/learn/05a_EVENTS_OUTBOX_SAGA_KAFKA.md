@@ -378,6 +378,11 @@ await send_reply_email()                 # step 3: irreversible, so last
 ```
 Temporal remembers which steps finished. If the worker crashes between step 2 and 3, it resumes at step 3; it doesn't redo step 2.
 
+> **As built in 3.7 (what the code really does; BLUEPRINT §9.4 "As built in 3.7"):**
+> - The saga is its own workflow, **`CreditNoteSaga`** (`{t}:creditnote:{dispute id}`), a child that `DisputeTriage` starts after the approval and waits for. The order is: credit note in the ERP (ref = the dispute number, looked up first) → the e-invoice status (no ASP yet: recorded and skipped) → resolve the dispute (outbox `ar.credit_note.issued` + `ar.dispute.resolved`) → draft the reply (a fixed template, no model) → wait for a person to approve the reply → **send the email last**.
+> - **We never reverse a credit note automatically**, so the "cancel it in Odoo" in the table above is never done by code. If Odoo **says no** before creating anything, there is nothing to undo: our row becomes `cancelled`, the dispute goes back to `recommended` and a person decides again. If Odoo **stays down** (all 10 retries failed), we can't know whether it created the credit note, so the dispute goes to `needs_manual_action` with a task that names the reference to look up. A failure **after** Odoo created it gets the same kind of task, holding the ERP's id and number. Reversing a numbered legal document is an accounting decision, so a person makes it.
+> - Worked example: D-2026-0001, AED 2,400 on INV-2026-0076 (Al Noor). Priya approves → credit note `RINV/2026/00001` in Odoo → dispute resolved, invoice open 24,085 → 21,685 → Arabic reply drafted to Aisha (she wrote in Arabic) → Noura approves it → it is sent, once.
+
 **Why orchestration and not choreography for this?**
 - With choreography, the business flow is **scattered across many listeners**. Nobody can see "where is Omar's dispute right now?", and compensation logic gets messy.
 - With Temporal, the flow is **one readable function** with a visible history. Auditors and debuggers love it.

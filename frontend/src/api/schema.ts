@@ -300,6 +300,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/disputes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Disputes */
+    get: operations["list_disputes_api_v1_disputes_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/disputes/{dispute_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Dispute */
+    get: operations["get_dispute_api_v1_disputes__dispute_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/disputes/{dispute_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve Dispute */
+    post: operations["approve_dispute_api_v1_disputes__dispute_id__approve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/disputes/{dispute_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject Dispute */
+    post: operations["reject_dispute_api_v1_disputes__dispute_id__reject_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/invoices": {
     parameters: {
       query?: never;
@@ -328,6 +396,58 @@ export interface paths {
     get: operations["me_api_v1_me_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/outbound-messages/{message_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Message */
+    get: operations["get_message_api_v1_outbound_messages__message_id__get"];
+    put?: never;
+    /** Edit Message */
+    post: operations["edit_message_api_v1_outbound_messages__message_id__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/outbound-messages/{message_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve Message */
+    post: operations["approve_message_api_v1_outbound_messages__message_id__approve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/outbound-messages/{message_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject Message */
+    post: operations["reject_message_api_v1_outbound_messages__message_id__reject_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -467,6 +587,31 @@ export interface components {
       total: string;
       /** Unapplied Left */
       unapplied_left: string;
+    };
+    /** ApprovalOut */
+    ApprovalOut: {
+      /** Amount */
+      amount: string | null;
+      /** Comment */
+      comment: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Decision */
+      decision: string;
+      /** Is Final */
+      is_final: boolean;
+      /** Role */
+      role: string;
+      /** Step */
+      step: number;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
     };
     /** AuditEntryOut */
     AuditEntryOut: {
@@ -641,6 +786,52 @@ export interface components {
       /** Rows Checked */
       rows_checked: number;
     };
+    /** CommentIn */
+    CommentIn: {
+      /** Comment */
+      comment?: string | null;
+    };
+    /** CreditNoteOut */
+    CreditNoteOut: {
+      /** Amount */
+      amount: string;
+      /** Erp Id */
+      erp_id: string | null;
+      /** Erp Ref */
+      erp_ref: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Mls Code */
+      mls_code: string | null;
+      /** Number */
+      number: string | null;
+      /** Reason */
+      reason: string;
+      status: components["schemas"]["CreditNoteStatus"];
+    };
+    /**
+     * CreditNoteStatus
+     * @description Section 6 (`credit_notes.status`, 3.7). `cancelled`: the ERP refused before anything
+     *     was created there (the dispute went back to `recommended`); never a reversal.
+     * @enum {string}
+     */
+    CreditNoteStatus:
+      | "requested"
+      | "created_in_erp"
+      | "e_invoice_submitted"
+      | "accepted"
+      | "rejected"
+      | "cancelled";
+    /**
+     * DecidedAction
+     * @description What a person decided on a dispute (3.7): the agent's action words, minus `escalate`
+     *     (escalating is the agent asking a person; the person must pick one of these).
+     * @enum {string}
+     */
+    DecidedAction: "reject_claim" | "full_credit" | "partial_credit" | "request_evidence";
     /** DecisionBody */
     DecisionBody: {
       /** Comment */
@@ -670,6 +861,182 @@ export interface components {
       subject_type: string;
       /** Task Id */
       task_id: string | null;
+    };
+    /** DisputeDecisionIn */
+    DisputeDecisionIn: {
+      /** Comment */
+      comment?: string | null;
+      modify?: components["schemas"]["ModifyIn"] | null;
+    };
+    /**
+     * DisputeDecisionOut
+     * @description The engine's answer (`Result.as_json`), plus the dispute's side for a dispute.
+     */
+    DisputeDecisionOut: {
+      /** Action */
+      action?: string | null;
+      /** Amount */
+      amount: string | null;
+      /** Approval Id */
+      approval_id: string | null;
+      /** Credit Note Id */
+      credit_note_id?: string | null;
+      /** Decided Amount */
+      decided_amount?: string | null;
+      /** Dispute Status */
+      dispute_status?: string | null;
+      /** Is Final */
+      is_final: boolean;
+      /** Needs Role */
+      needs_role: string | null;
+      /** Outcome */
+      outcome: string;
+      /** Step */
+      step: number | null;
+      /** Subject Id */
+      subject_id: string;
+      /** Subject Type */
+      subject_type: string;
+      /** Task Id */
+      task_id: string | null;
+    };
+    /** DisputeDetail */
+    DisputeDetail: {
+      /** Approvals */
+      approvals: components["schemas"]["ApprovalOut"][];
+      /** Claim Type */
+      claim_type: string;
+      /** Claimed Amount */
+      claimed_amount: string | null;
+      credit_note: components["schemas"]["CreditNoteOut"] | null;
+      /**
+       * Customer Id
+       * Format: uuid
+       */
+      customer_id: string;
+      /** Customer Name */
+      customer_name: string;
+      /** Decided Action */
+      decided_action: string | null;
+      /** Decided Amount */
+      decided_amount: string | null;
+      /** Escalation Required */
+      escalation_required: boolean | null;
+      /** Evidence */
+      evidence: components["schemas"]["EvidenceOut"][];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Invoice Number */
+      invoice_number: string | null;
+      /** Messages */
+      messages: components["schemas"]["MessageOut"][];
+      /** Needs Role */
+      needs_role: string | null;
+      /**
+       * Opened On
+       * Format: date
+       */
+      opened_on: string;
+      /** Outcome */
+      outcome: string | null;
+      recommendation: components["schemas"]["RecommendationOut"] | null;
+      /** Recommended Action */
+      recommended_action: string | null;
+      /** Recommended Amount */
+      recommended_amount: string | null;
+      /** Ref */
+      ref: string;
+      /** Resolved Amount */
+      resolved_amount: string | null;
+      /** Resolved On */
+      resolved_on: string | null;
+      status: components["schemas"]["DisputeStatus"];
+    };
+    /** DisputeOut */
+    DisputeOut: {
+      /** Claim Type */
+      claim_type: string;
+      /** Claimed Amount */
+      claimed_amount: string | null;
+      /**
+       * Customer Id
+       * Format: uuid
+       */
+      customer_id: string;
+      /** Customer Name */
+      customer_name: string;
+      /** Escalation Required */
+      escalation_required: boolean | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Invoice Number */
+      invoice_number: string | null;
+      /** Needs Role */
+      needs_role: string | null;
+      /**
+       * Opened On
+       * Format: date
+       */
+      opened_on: string;
+      /** Outcome */
+      outcome: string | null;
+      /** Recommended Action */
+      recommended_action: string | null;
+      /** Recommended Amount */
+      recommended_amount: string | null;
+      /** Ref */
+      ref: string;
+      /** Resolved Amount */
+      resolved_amount: string | null;
+      /** Resolved On */
+      resolved_on: string | null;
+      status: components["schemas"]["DisputeStatus"];
+    };
+    /** DisputePage */
+    DisputePage: {
+      /** Items */
+      items: components["schemas"]["DisputeOut"][];
+      /** Next After */
+      next_after: string | null;
+    };
+    /**
+     * DisputeStatus
+     * @description Section 6 (`disputes.status`). 3.4 stores past disputes (`resolved`,
+     *     `closed_no_action`); the triage workflow (3.6) moves new ones through the rest.
+     * @enum {string}
+     */
+    DisputeStatus:
+      | "open"
+      | "investigating"
+      | "recommended"
+      | "awaiting_controller"
+      | "approved"
+      | "rejected"
+      | "resolved"
+      | "closed_no_action"
+      | "needs_manual_action"
+      | "awaiting_evidence";
+    /** EvidenceOut */
+    EvidenceOut: {
+      /** Excerpt */
+      excerpt: string;
+      /** Handle */
+      handle: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Kind */
+      kind: string;
+      /** Ref */
+      ref: string;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -795,6 +1162,51 @@ export interface components {
       /** User Id */
       user_id: string;
     };
+    /** MessageEditIn */
+    MessageEditIn: {
+      /** Body */
+      body: string;
+      /** Subject */
+      subject: string;
+    };
+    /** MessageOut */
+    MessageOut: {
+      /** Approved By */
+      approved_by: string | null;
+      /** Blocked Reason */
+      blocked_reason: string | null;
+      /** Body */
+      body: string;
+      /**
+       * Dispute Id
+       * Format: uuid
+       */
+      dispute_id: string;
+      /** Edited By */
+      edited_by: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Language */
+      language: string;
+      /** Sent At */
+      sent_at: string | null;
+      status: components["schemas"]["OutboundStatus"];
+      /** Subject */
+      subject: string;
+      /** Template */
+      template: string;
+      /** To Email */
+      to_email: string;
+    };
+    /** ModifyIn */
+    ModifyIn: {
+      action: components["schemas"]["DecidedAction"];
+      /** Amount */
+      amount?: number | string | null;
+    };
     /** MyLimit */
     MyLimit: {
       /** Action Type */
@@ -802,6 +1214,12 @@ export interface components {
       /** Max Amount */
       max_amount: string | null;
     };
+    /**
+     * OutboundStatus
+     * @description Section 6 (`outbound_messages.status`, 3.7). Nothing is sent from `draft`.
+     * @enum {string}
+     */
+    OutboundStatus: "draft" | "approved" | "sending" | "sent" | "blocked" | "failed" | "discarded";
     /** ProposalOut */
     ProposalOut: {
       /** Allocations */
@@ -844,6 +1262,29 @@ export interface components {
       unmatched: number;
       /** Waiting For Me */
       waiting_for_me: number;
+    };
+    /** RecommendationOut */
+    RecommendationOut: {
+      /** Above Every Limit */
+      above_every_limit: boolean;
+      /** Action */
+      action: string;
+      /** Amount */
+      amount: string | null;
+      /** Claims */
+      claims: {
+        [key: string]: unknown;
+      }[];
+      /** Escalation Required */
+      escalation_required: boolean;
+      /** Needs Role */
+      needs_role: string | null;
+      /** Rationale */
+      rationale: string;
+      /** Stop Reason */
+      stop_reason: string;
+      /** Validation Errors */
+      validation_errors: string[];
     };
     /**
      * Role
@@ -1496,6 +1937,144 @@ export interface operations {
       };
     };
   };
+  list_disputes_api_v1_disputes_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["DisputeStatus"] | null;
+        after?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DisputePage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_dispute_api_v1_disputes__dispute_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DisputeDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  approve_dispute_api_v1_disputes__dispute_id__approve_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: string | null;
+      };
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DisputeDecisionIn"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DisputeDecisionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reject_dispute_api_v1_disputes__dispute_id__reject_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: string | null;
+      };
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["CommentIn"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DisputeDecisionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_invoices_api_v1_invoices_get: {
     parameters: {
       query?: {
@@ -1546,6 +2125,146 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MeResponse"];
+        };
+      };
+    };
+  };
+  get_message_api_v1_outbound_messages__message_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessageOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  edit_message_api_v1_outbound_messages__message_id__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MessageEditIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessageOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  approve_message_api_v1_outbound_messages__message_id__approve_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: string | null;
+      };
+      path: {
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["CommentIn"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DisputeDecisionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reject_message_api_v1_outbound_messages__message_id__reject_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: string | null;
+      };
+      path: {
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["CommentIn"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DisputeDecisionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

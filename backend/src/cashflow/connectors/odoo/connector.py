@@ -15,6 +15,9 @@ Odoo → our model:
 - invoices: posted or cancelled `out_invoice`s; `amount_residual` → open amount;
   `payment_state` → our status (`in_payment` counts as paid: the money is registered,
   only the bank reconciliation is pending).
+- credit notes (3.7): a posted `out_refund` with `reversed_entry_id` = the invoice and
+  `ref` = the dispute's number, reconciled with the invoice's receivable line so the
+  invoice's `amount_residual` drops by the credit (what the next sync reads back).
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from typing import Any
 from cashflow.connectors.base import (
     ConnectionCheck,
     ContactDTO,
+    CreditNoteDTO,
     CustomerDTO,
     ErpRef,
     InvoiceDTO,
@@ -269,3 +273,93 @@ class OdooConnector:
             "account.payment.register", "action_create_payments", ids=[wizard], context=context
         )
         return ErpRef(erp_id=str(action.get("res_id", "")), created=True)
+
+    async def create_credit_note(self, credit: CreditNoteDTO, ref: str) -> ErpRef:
+        """A credit note (Odoo: `account.move` of type `out_refund`) for part or all of what
+        the invoice still owes. `ref` (the dispute's number) goes into the move's `ref`; a
+        non-cancelled refund with that ref already there → it is returned, nothing new is
+        written (a retry is safe). As with payments, "look up, then create" is two calls;
+        one `CreditNoteSaga` per dispute (Temporal) means one writer per ref.
+
+        Steps: check the invoice (posted customer invoice, the credit ≤ `amount_residual`,
+        else `PermanentConnectorError` before anything is written) → create the refund with
+        one line (the reason, quantity 1, the amount, no taxes: the amount is already
+        VAT-inclusive, as our invoice amounts) → `action_post` → reconcile the refund's and
+        the invoice's open receivable lines → read the posted number back. A failure after
+        the create leaves a refund that the next call finds by its ref: it is never
+        created twice, and never reversed by us."""
+        existing = await self._odoo.search_read(
+            "account.move",
+            [["move_type", "=", "out_refund"], ["ref", "=", ref], ["state", "!=", "cancel"]],
+            ["id", "name", "state"],
+            limit=1,
+        )
+        if existing:
+            found = existing[0]
+            if found["state"] == "draft":  # created, the post failed: finish it
+                await self._post_and_reconcile(int(found["id"]), int(credit.invoice_erp_id))
+                found = (
+                    await self._odoo.search_read(
+                        "account.move", [["id", "=", found["id"]]], ["id", "name"]
+                    )
+                )[0]
+            return ErpRef(erp_id=str(found["id"]), created=False, number=_text(found["name"]))
+        invoice_id = int(credit.invoice_erp_id)
+        rows = await self._odoo.search_read(
+            "account.move",
+            [["id", "=", invoice_id]],
+            ["state", "move_type", "amount_residual", "partner_id", "currency_id"],
+        )
+        invoice = rows[0] if rows else None
+        if invoice is None or invoice["state"] != "posted" or invoice["move_type"] != "out_invoice":
+            raise PermanentConnectorError(
+                f"Odoo invoice {invoice_id} is not open for a credit note"
+            )
+        if credit.amount <= 0 or credit.amount > _money(invoice["amount_residual"]):
+            raise PermanentConnectorError(
+                f"credit {credit.amount} is more than invoice {invoice_id} still owes"
+            )
+        (refund_id,) = await self._odoo.call(
+            "account.move",
+            "create",
+            vals_list=[
+                {
+                    "move_type": "out_refund",
+                    "partner_id": _id(invoice["partner_id"]),
+                    "currency_id": _id(invoice["currency_id"]),
+                    "reversed_entry_id": invoice_id,
+                    "ref": ref,
+                    "invoice_line_ids": [
+                        [
+                            0,
+                            0,
+                            {
+                                "name": credit.reason,
+                                "quantity": 1,
+                                "price_unit": float(credit.amount),
+                                "tax_ids": [[6, 0, []]],
+                            },
+                        ]
+                    ],
+                }
+            ],
+        )
+        await self._post_and_reconcile(int(refund_id), invoice_id)
+        (posted,) = await self._odoo.search_read(
+            "account.move", [["id", "=", refund_id]], ["id", "name"]
+        )
+        return ErpRef(erp_id=str(refund_id), created=True, number=_text(posted["name"]))
+
+    async def _post_and_reconcile(self, refund_id: int, invoice_id: int) -> None:
+        await self._odoo.call("account.move", "action_post", ids=[refund_id])
+        lines = await self._odoo.search_read(
+            "account.move.line",
+            [
+                ["move_id", "in", [refund_id, invoice_id]],
+                ["account_type", "=", "asset_receivable"],
+                ["reconciled", "=", False],
+            ],
+            ["id"],
+        )
+        if len(lines) >= 2:
+            await self._odoo.call("account.move.line", "reconcile", ids=[x["id"] for x in lines])

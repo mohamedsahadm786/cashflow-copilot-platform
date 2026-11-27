@@ -18,8 +18,11 @@ Rules (the same as the ERP connectors, `connectors/base.py`):
 
 Different from BLUEPRINT's sketch, on purpose: `subscribe()` takes no arguments (a Gmail watch
 needs the Pub/Sub topic, a Graph subscription the notification URL and client state: each
-connector reads its own from the connection's config), and `send()` is not here yet: it
-joins with its first caller, the approved outbound message (M4).
+connector reads its own from the connection's config). `send()` joined with its first
+caller, the approved dispute reply (3.7): the fake writes the message to
+`var/sent_mail/{tenant}/`; Gmail refuses until the mailbox is connected with the
+`gmail.send` scope (M4), with `MailboxSendNotAllowed`, so a message is never dropped
+silently.
 
 Two permanent errors are named (3.1b), because the sync answers them differently from a plain
 "no": `MailboxAuthExpired` (the mailbox owner's consent is gone: the connection goes to
@@ -39,6 +42,11 @@ from cashflow.connectors.base import PermanentConnectorError
 class MailboxAuthExpired(PermanentConnectorError):
     """The mailbox's authorization is revoked or expired (Gmail: `invalid_grant`). Only a
     person can fix it, by connecting the mailbox again."""
+
+
+class MailboxSendNotAllowed(PermanentConnectorError):
+    """This mailbox connection may read but not send (Gmail connected with read scopes
+    only). The message stays `approved` and a person gets a task."""
 
 
 class MailboxCursorExpired(PermanentConnectorError):
@@ -70,6 +78,25 @@ class MessagePage:
 
 
 @dataclass(frozen=True, slots=True)
+class OutboundEmail:
+    """One approved email to send (3.7). `idempotency_key` is our message id: a connector
+    must not send the same key twice (the fake: one file per key; Gmail, M4: our
+    `Message-ID` header is derived from it and looked up with `rfc822msgid:` first)."""
+
+    idempotency_key: str
+    to: str
+    subject: str
+    body: str  # plain text, UTF-8 (Arabic included)
+    in_reply_to: str | None = None  # the customer's Message-ID, so the reply threads
+
+
+@dataclass(frozen=True, slots=True)
+class SentEmail:
+    provider_message_id: str
+    created: bool  # False: this key was sent before; nothing was sent now
+
+
+@dataclass(frozen=True, slots=True)
 class RawEmail:
     data: bytes  # empty when `size` is over the limit
     size: int
@@ -85,6 +112,10 @@ class MailboxConnector(Protocol):
     async def list_new(self, cursor: str | None, limit: int) -> MessagePage: ...
 
     async def fetch(self, ref: MessageRef) -> RawEmail: ...
+
+    async def send(self, email: OutboundEmail) -> SentEmail:
+        """Send from this mailbox, once per `email.idempotency_key`."""
+        ...
 
     async def aclose(self) -> None:
         """Close the network client (the fake holds nothing)."""

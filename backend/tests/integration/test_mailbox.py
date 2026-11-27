@@ -81,6 +81,7 @@ from cashflow.workflows.types import (
     DisputeRef,
     EmailRef,
     EmailToClassify,
+    EmbeddedDispute,
     MailCursor,
     MailSyncRef,
     MailSyncSummary,
@@ -249,6 +250,12 @@ class HeldAgent(DisputeAiActivities):
                 await asyncio.wait_for(self.release.wait(), timeout=1)
         return await super().recommend_dispute(ref)
 
+    @activity.defn(name="embed_dispute")
+    async def embed_dispute(self, ref: DisputeRef) -> EmbeddedDispute:
+        """3.7: indexing a new dispute is best effort and needs the local embedding model,
+        which tests don't load; it has its own tests (3.4)."""
+        return EmbeddedDispute(ref.dispute_id, "unchanged")
+
 
 async def _release_when_all_open(st: Setup, env: WorkflowEnvironment, agent: HeldAgent) -> None:
     """Every dispute email's triage either ended without a dispute or waits at the agent."""
@@ -299,6 +306,7 @@ async def _run_sync(st: Setup, env: WorkflowEnvironment, workflow_id: str) -> Ma
                 activities=[
                     *st.ai_activities().all(),
                     agent.recommend_dispute,
+                    agent.embed_dispute,
                 ],
             )
         )
@@ -322,11 +330,22 @@ async def _triages_done(st: Setup, env: WorkflowEnvironment) -> None:
         "SELECT e.id FROM email_messages e JOIN extracted_email_facts f ON f.email_id = e.id"
         " WHERE e.classification = 'dispute' AND f.is_valid",
     )
+    # 3.7: a triage with a recommendation then waits for a person (it never ends by itself),
+    # so "done" = completed (no dispute opened) or waiting at the decision.
     for r in rows:
         dispute_id = dispute_id_for(str(st.tenant_id), str(r.id))
-        await env.client.get_workflow_handle(
+        handle = env.client.get_workflow_handle(
             dispute_workflow_id(str(st.tenant_id), str(dispute_id))
-        ).result()
+        )
+        for _ in range(600):
+            if (await handle.describe()).status is WorkflowExecutionStatus.COMPLETED:
+                break
+            with contextlib.suppress(Exception):  # the query fails until the run has started
+                if await handle.query("status") in ("recommended", "awaiting_controller"):
+                    break
+            await asyncio.sleep(0.1)
+        else:
+            raise AssertionError(f"the triage of {dispute_id} never reached the decision")
 
 
 # ================================================================== the proof

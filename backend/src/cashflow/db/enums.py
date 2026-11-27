@@ -282,6 +282,51 @@ class DisputeStatus(StrEnum):
     RESOLVED = "resolved"
     CLOSED_NO_ACTION = "closed_no_action"
     NEEDS_MANUAL_ACTION = "needs_manual_action"
+    # 3.7: a person accepted `request_evidence`: the dispute stays open and visible, waiting
+    # for the customer's evidence (a new triage reads it; nothing is credited meanwhile).
+    AWAITING_EVIDENCE = "awaiting_evidence"
+
+
+class DecidedAction(StrEnum):
+    """What a person decided on a dispute (3.7): the agent's action words, minus `escalate`
+    (escalating is the agent asking a person; the person must pick one of these)."""
+
+    REJECT_CLAIM = "reject_claim"
+    FULL_CREDIT = "full_credit"
+    PARTIAL_CREDIT = "partial_credit"
+    REQUEST_EVIDENCE = "request_evidence"
+
+
+class CreditNoteStatus(StrEnum):
+    """Section 6 (`credit_notes.status`, 3.7). `cancelled`: the ERP refused before anything
+    was created there (the dispute went back to `recommended`); never a reversal."""
+
+    REQUESTED = "requested"
+    CREATED_IN_ERP = "created_in_erp"
+    E_INVOICE_SUBMITTED = "e_invoice_submitted"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+
+
+class OutboundStatus(StrEnum):
+    """Section 6 (`outbound_messages.status`, 3.7). Nothing is sent from `draft`."""
+
+    DRAFT = "draft"
+    APPROVED = "approved"
+    SENDING = "sending"
+    SENT = "sent"
+    BLOCKED = "blocked"  # not on the allowlist, or a daily cap reached
+    FAILED = "failed"  # the provider failed after retries
+    DISCARDED = "discarded"  # a person rejected the draft
+
+
+class ReplyLanguage(StrEnum):
+    """An outbound message's language (3.7): English, Arabic, or both in one message."""
+
+    EN = "en"
+    AR = "ar"
+    BILINGUAL = "bilingual"
 
 
 class EvidenceKind(StrEnum):

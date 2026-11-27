@@ -29,6 +29,7 @@ from temporalio.worker import Worker
 
 from cashflow.config import AppEnv, Settings, load_settings
 from cashflow.connectors.mail.gmail import gmail_app_from_settings
+from cashflow.events.erp_writer import connection_opener
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.ratelimit import RateLimiter
@@ -36,6 +37,8 @@ from cashflow.security.envelope import kms_from_settings
 from cashflow.storage.objects import object_store_from_settings
 from cashflow.workflows.activities import BankActivities, ErpActivities, PollActivities
 from cashflow.workflows.bank import BankStatementIngest, CashApplication
+from cashflow.workflows.credit_activities import CreditNoteActivities, mailbox_opener
+from cashflow.workflows.credit_notes import CreditNoteSaga
 from cashflow.workflows.dispute_activities import DisputeActivities
 from cashflow.workflows.disputes import DisputeTriage
 from cashflow.workflows.intake import BankStatementPoll, ErpSync
@@ -84,7 +87,17 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
                 kms=kms_from_settings(settings),
                 gmail=gmail_app_from_settings(settings),
             ).all(),
-            *DisputeActivities(sessions).all(),  # 3.6: open_dispute, escalate_dispute
+            *DisputeActivities(sessions).all(),  # 3.6: open/escalate; 3.7: state, reminders
+            # 3.7: the credit-note saga's steps (the tenant's ERP and mailbox, per call).
+            *CreditNoteActivities(
+                sessions,
+                connection_opener(kms_from_settings(settings), allow_fake=allow_fake),
+                mailbox_opener(
+                    allow_fake=allow_fake,
+                    kms=kms_from_settings(settings),
+                    gmail=gmail_app_from_settings(settings),
+                ),
+            ).all(),
         ]
         async with AsyncExitStack() as stack:
             await stack.enter_async_context(
@@ -100,6 +113,7 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
                         EmailIngest,
                         MailSubscriptionRenew,
                         DisputeTriage,
+                        CreditNoteSaga,
                     ],
                 )
             )

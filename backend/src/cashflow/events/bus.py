@@ -45,7 +45,10 @@ log = logging.getLogger(__name__)
 # consumer name → the event types it handles (BLUEPRINT 10.5). Built so far:
 CONSUMERS: dict[str, frozenset[str]] = {
     "erp-writer": frozenset({"ar.payment.applied"}),  # 2.3d: the payment into the ERP
-    "signaller": frozenset({"ar.payment.applied"}),  # 2.3b: wake the line's workflow
+    # 2.3b: wake the line's workflow; 3.7: wake a dispute's triage or credit-note saga.
+    "signaller": frozenset(
+        {"ar.payment.applied", "ar.dispute.decided", "ar.outbound_message.decided"}
+    ),
 }
 
 DISPATCH_BATCH = 100  # outbox rows per poller step (BLUEPRINT 10.3)

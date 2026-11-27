@@ -16,10 +16,18 @@ Each decision writes an `approvals` row, an outbox event (`ar.approval.recorded`
 audit-log row, all in the same transaction.
 
 Amounts and limits are both in the tenant's currency (AED for every v1 tenant).
+
+**Subjects** (3.7 added two): `payment_proposal` (1.4b), `credit_note` (the decision on a
+dispute's recommendation: `subject_id` = `disputes.decision_id`, the amount = the credit the
+person approves, none for a decision that credits nothing) and `outbound_message` (an email
+draft; no amount). Each adapter speaks the engine's words (`pending_review`,
+`awaiting_controller`, `approved`, `rejected`, `needs_manual_action`) and maps them to its
+own table's statuses, so the algorithm below is the same for all three.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -27,7 +35,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any, Protocol
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cashflow.audit import log as audit
@@ -38,12 +46,17 @@ from cashflow.db.enums import (
     ApprovalSubject,
     ArTaskKind,
     Decision,
+    DisputeOutcome,
+    DisputeStatus,
+    OutboundStatus,
     Role,
 )
 from cashflow.db.models.access import ApprovalLimit
+from cashflow.db.models.actions import OutboundMessage
 from cashflow.db.models.cash import PaymentAllocation
 from cashflow.db.models.customers import ArTask
 from cashflow.db.models.ledger import Approval
+from cashflow.db.models.search import Dispute
 from cashflow.events.outbox import add_event
 
 PENDING = AllocationStatus.PENDING_REVIEW.value
@@ -184,8 +197,97 @@ class PaymentProposal:
         )
 
 
+UAE = dt.timezone(dt.timedelta(hours=4))  # Asia/Dubai: no daylight saving
+
+# The dispute's statuses in the engine's words, and back.
+_DISPUTE_TO_ENGINE = {
+    DisputeStatus.RECOMMENDED: PENDING,
+    DisputeStatus.AWAITING_CONTROLLER: AWAITING,
+}
+_ENGINE_TO_DISPUTE = {
+    AllocationStatus.APPROVED.value: DisputeStatus.APPROVED,
+    AWAITING: DisputeStatus.AWAITING_CONTROLLER,
+    AllocationStatus.REJECTED.value: DisputeStatus.CLOSED_NO_ACTION,
+    AllocationStatus.NEEDS_MANUAL_ACTION.value: DisputeStatus.NEEDS_MANUAL_ACTION,
+}
+
+
+class DisputeDecision:
+    """The decision on a dispute's recommendation (3.7). `subject_id` is the dispute's
+    `decision_id` (this round of approvals), the amount the credit being approved
+    (`decided_amount`, written by `cashflow.disputes.decisions` before the engine runs;
+    None for a decision that credits nothing, which any credit-note approver may take).
+    Rejected → `closed_no_action` with outcome `no_action`, in the same UPDATE (the
+    database requires an outcome exactly when a dispute is closed)."""
+
+    subject_type = ApprovalSubject.CREDIT_NOTE
+    action_type = ActionType.CREDIT_NOTE
+
+    async def lock(self, s: AsyncSession, subject_id: uuid.UUID) -> Locked | None:
+        d = (
+            await s.execute(
+                select(Dispute).where(Dispute.decision_id == subject_id).with_for_update()
+            )
+        ).scalar_one_or_none()
+        if d is None:
+            return None
+        return Locked(
+            status=_DISPUTE_TO_ENGINE.get(d.status, d.status.value),
+            amount=d.decided_amount,
+            invoice_ids=[d.invoice_id] if d.invoice_id is not None else [],
+        )
+
+    async def set_status(
+        self, s: AsyncSession, subject_id: uuid.UUID, status: str, final_approver: uuid.UUID | None
+    ) -> None:
+        new = _ENGINE_TO_DISPUTE[status]
+        values: dict[str, Any] = {"status": new, "updated_at": func.now()}
+        if new is DisputeStatus.CLOSED_NO_ACTION:
+            values |= {
+                "outcome": DisputeOutcome.NO_ACTION,
+                "resolved_on": dt.datetime.now(UAE).date(),
+            }
+        await s.execute(update(Dispute).where(Dispute.decision_id == subject_id).values(**values))
+
+
+class OutboundMessageSubject:
+    """An email draft (3.7). No amount: anyone whose role has an `outbound_message` row
+    may approve (NULL max_amount). The person who edited the draft is its maker and can't
+    approve it too. Rejected → `discarded`."""
+
+    subject_type = ApprovalSubject.OUTBOUND_MESSAGE
+    action_type = ActionType.OUTBOUND_MESSAGE
+
+    async def lock(self, s: AsyncSession, subject_id: uuid.UUID) -> Locked | None:
+        m = (
+            await s.execute(
+                select(OutboundMessage).where(OutboundMessage.id == subject_id).with_for_update()
+            )
+        ).scalar_one_or_none()
+        if m is None:
+            return None
+        status = PENDING if m.status is OutboundStatus.DRAFT else m.status.value
+        return Locked(status=status, amount=None, maker=m.edited_by)
+
+    async def set_status(
+        self, s: AsyncSession, subject_id: uuid.UUID, status: str, final_approver: uuid.UUID | None
+    ) -> None:
+        values: dict[str, Any] = {"updated_at": func.now()}
+        if status == AllocationStatus.APPROVED.value:
+            values |= {"status": OutboundStatus.APPROVED, "approved_by": final_approver}
+        elif status == AllocationStatus.REJECTED.value:
+            values["status"] = OutboundStatus.DISCARDED
+        else:  # pragma: no cover - a message has no amount, so no step 1 and no manual task
+            raise ApprovalError("not-reviewable", f"A message can't become {status}", 409)
+        await s.execute(
+            update(OutboundMessage).where(OutboundMessage.id == subject_id).values(**values)
+        )
+
+
 SUBJECTS: dict[ApprovalSubject, Subject] = {
     ApprovalSubject.PAYMENT_PROPOSAL: PaymentProposal(),
+    ApprovalSubject.CREDIT_NOTE: DisputeDecision(),
+    ApprovalSubject.OUTBOUND_MESSAGE: OutboundMessageSubject(),
 }
 
 

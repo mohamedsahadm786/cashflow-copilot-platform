@@ -26,3 +26,12 @@ def test_every_api_route_has_a_documented_response() -> None:
             if "200" in op["responses"]:
                 schema = op["responses"]["200"]["content"]["application/json"]["schema"]
                 assert schema, f"{method.upper()} {path} has no response schema"
+
+
+def test_schema_names_are_unique_and_short() -> None:
+    """Two Pydantic models with the same class name in different modules make FastAPI rename
+    BOTH to `cashflow__api__x__Name`, which silently removes `Name` from the frontend's types
+    (3.7: a second `DecisionOut` broke the web build). Give every API model its own name."""
+    names = openapi_export.build()["components"]["schemas"]
+    clashes = sorted(n for n in names if "__" in n)
+    assert not clashes, f"rename these API models so each name is unique: {clashes}"

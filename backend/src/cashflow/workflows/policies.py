@@ -96,3 +96,9 @@ MAIL_FETCH_RETRY = RetryPolicy(
 # comes after every model turn and tool call, so a dead worker is noticed in 30 s.
 DISPUTE_RECOMMEND_TIMEOUT = timedelta(seconds=150)
 DISPUTE_HEARTBEAT = timedelta(seconds=30)
+
+# CreditNoteSaga (3.7, approved 27 Nov 2026): with an ASP connected, wait this long for the
+# credit note's MLS status, then a task for a person (the saga keeps waiting). The waits for
+# a person's approval (a dispute decision, a reply) remind like CashApplication's: after
+# FIRST_REMINDER, then every NEXT_REMINDER.
+EINVOICE_WAIT = timedelta(hours=48)

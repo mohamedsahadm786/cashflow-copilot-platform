@@ -10,12 +10,18 @@ It behaves like Gmail where it matters, so the sync and its tests run with no Go
   `To`, `Subject`, and `In-Reply-To` / `References` pointing at the previous message of the
   same thread, so the parser meets what a real mailbox sends;
 - a watch lasts 7 days, like Gmail's.
+
+**Sending (3.7):** `send` writes the message as an RFC 5322 `.eml` file to `sent_dir`
+(`var/sent_mail/{tenant}/` from `open_mailbox_connector`), one file per idempotency key:
+the same key again finds the file and sends nothing (`created=False`). No `sent_dir` →
+refused (a fake mailbox opened without one can't pretend to send).
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from collections.abc import Callable
 from email.message import EmailMessage
 from email.utils import format_datetime
@@ -24,10 +30,18 @@ from typing import Any
 
 from cashflow.config import REPO_ROOT
 from cashflow.connectors.base import PermanentConnectorError
-from cashflow.connectors.mail.base import MessagePage, MessageRef, RawEmail, Subscription
+from cashflow.connectors.mail.base import (
+    MessagePage,
+    MessageRef,
+    OutboundEmail,
+    RawEmail,
+    SentEmail,
+    Subscription,
+)
 
 CORPUS = REPO_ROOT / "corpus"
-WATCH_LIFETIME = dt.timedelta(days=7)  # Gmail: "call watch at least every 7 days"
+WATCH_LIFETIME = dt.timedelta(days=7)
+_SAFE_KEY = re.compile(r"^[A-Za-z0-9-]{1,100}$")  # Gmail: "call watch at least every 7 days"
 EMAIL_FILES = ("emails.json", "emails_ar.json", "emails_extra.json")
 
 
@@ -72,8 +86,9 @@ class FakeMailbox:
         mailbox: str,
         corpus: Path = CORPUS,
         clock: Callable[[], dt.datetime] = _utc_now,
+        sent_dir: Path | None = None,
     ) -> None:
-        self.mailbox, self._clock = mailbox.lower(), clock
+        self.mailbox, self._clock, self.sent_dir = mailbox.lower(), clock, sent_dir
         emails = corpus_emails(corpus)
         self._order = [provider_id(e) for e in emails]
         self._raw: dict[str, bytes] = {}
@@ -109,6 +124,31 @@ class FakeMailbox:
         if data is None:  # Gmail: 404 for a message deleted since it was listed
             raise PermanentConnectorError("no such message in the mailbox")
         return RawEmail(data, len(data))
+
+    async def send(self, email: OutboundEmail) -> SentEmail:
+        if self.sent_dir is None:
+            raise PermanentConnectorError("this fake mailbox has no sent-mail folder")
+        if not _SAFE_KEY.match(email.idempotency_key):
+            raise PermanentConnectorError("an idempotency key is letters, digits and dashes")
+        provider_id = f"<{email.idempotency_key}@{self.mailbox.rsplit('@', 1)[-1]}>"
+        path = self.sent_dir / f"{email.idempotency_key}.eml"
+        if path.exists():  # sent before: a retry, nothing new
+            return SentEmail(provider_id, created=False)
+        msg = EmailMessage()
+        msg["Message-ID"] = provider_id
+        msg["Date"] = format_datetime(self._clock())
+        msg["From"] = self.mailbox
+        msg["To"] = email.to
+        msg["Subject"] = email.subject
+        if email.in_reply_to:
+            msg["In-Reply-To"] = email.in_reply_to
+            msg["References"] = email.in_reply_to
+        msg.set_content(email.body, charset="utf-8")
+        self.sent_dir.mkdir(parents=True, exist_ok=True)
+        partial = path.with_suffix(".part")
+        partial.write_bytes(msg.as_bytes())
+        partial.replace(path)  # whole or nothing: a crash never leaves half a message
+        return SentEmail(provider_id, created=True)
 
     async def aclose(self) -> None:
         return None

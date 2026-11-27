@@ -3,7 +3,9 @@ seeding script loads into Odoo (corpus/master_data.json, corpus/odoo_seeds/invoi
 
 It passes the same contract tests as the real Odoo connector, so the sync (and CI, which
 has no Odoo) can run against it. It behaves like an ERP where it matters: incremental reads
-"at or after" a time, ordered by change time, and idempotent payments by `ref`.
+"at or after" a time, ordered by change time, and idempotent payments and credit notes by
+`ref`. A credit note lowers what the invoice still owes (as Odoo does once the credit note
+is reconciled with the invoice): fully credited → `credited`, partly → `partially_paid`.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from cashflow.config import REPO_ROOT
 from cashflow.connectors.base import (
     ConnectionCheck,
     ContactDTO,
+    CreditNoteDTO,
     CustomerDTO,
     ErpRef,
     InvoiceDTO,
@@ -101,6 +104,8 @@ class FakeErpConnector:
             )
             self.invoices[invoice.erp_id] = invoice
         self._payments: dict[str, str] = {}  # ref -> payment id
+        self.credit_notes: dict[str, ErpRef] = {}  # ref -> the credit note
+        self.credit_note_calls = 0  # create_credit_note calls, repeats included (tests)
 
     async def aclose(self) -> None:
         return None
@@ -142,3 +147,31 @@ class FakeErpConnector:
         )
         self._payments[ref] = f"payment-{len(self._payments) + 1}"
         return ErpRef(erp_id=self._payments[ref], created=True)
+
+    async def create_credit_note(self, credit: CreditNoteDTO, ref: str) -> ErpRef:
+        self.credit_note_calls += 1
+        if ref in self.credit_notes:
+            return replace(self.credit_notes[ref], created=False)
+        invoice = self.invoices.get(credit.invoice_erp_id)
+        if invoice is None or invoice.status not in (
+            InvoiceStatus.OPEN,
+            InvoiceStatus.PARTIALLY_PAID,
+        ):
+            raise PermanentConnectorError(
+                f"invoice {credit.invoice_erp_id} is not open for a credit note"
+            )
+        if credit.amount <= 0 or credit.amount > invoice.open_amount:
+            raise PermanentConnectorError(
+                f"credit {credit.amount} is more than invoice {invoice.erp_id} still owes"
+            )
+        left = invoice.open_amount - credit.amount
+        self.invoices[invoice.erp_id] = replace(
+            invoice,
+            open_amount=left,
+            status=InvoiceStatus.CREDITED if left == 0 else InvoiceStatus.PARTIALLY_PAID,
+            updated_at=self._clock(),
+        )
+        n = len(self.credit_notes) + 1
+        done = ErpRef(erp_id=f"credit-note-{n}", created=True, number=f"RINV/2026/{n:05d}")
+        self.credit_notes[ref] = done
+        return done

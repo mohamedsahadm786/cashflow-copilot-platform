@@ -8,7 +8,8 @@ Rules for every connector:
 - Reads are incremental: `fetch_*(since)` returns what changed at or after `since`, oldest
   first, so the caller can save the newest `updated_at` as its cursor. Seeing a record twice
   is fine (the sync upserts); missing one is not, which is why it is "at or after".
-- Writes take a `ref` (our event id): calling twice with the same ref must not pay twice.
+- Writes take a `ref` (our event id; for a credit note the dispute's number): calling twice
+  with the same ref must not pay or credit twice. The connector looks the ref up first.
 
 Money is `Decimal` with 2 places; times are UTC.
 """
@@ -100,14 +101,24 @@ class PaymentDTO:
 
 
 @dataclass(frozen=True, slots=True)
+class CreditNoteDTO:
+    """A credit note against one customer invoice (3.7): the legal document is the ERP's."""
+
+    invoice_erp_id: str
+    amount: Decimal  # VAT-inclusive, as the invoice's amounts; > 0, ≤ what it still owes
+    reason: str  # shown on the document, e.g. "Damaged goods: dispute D-2026-0001"
+
+
+@dataclass(frozen=True, slots=True)
 class ErpRef:
     erp_id: str
     created: bool  # False: this ref was already done, nothing new was written
+    number: str | None = None  # the document's number in the ERP, when it has one
 
 
 class ErpConnector(Protocol):
-    """Odoo now (M1); SAP Business One and Dynamics 365 BC later. Credit notes join with
-    the credit-note saga (M2/M3), when the first caller exists."""
+    """Odoo now (M1); SAP Business One and Dynamics 365 BC later. `create_credit_note`
+    joined with its first caller, the credit-note saga (3.7)."""
 
     async def check(self) -> ConnectionCheck: ...
 
@@ -116,6 +127,13 @@ class ErpConnector(Protocol):
     def fetch_invoices(self, since: dt.datetime | None) -> AsyncIterator[InvoiceDTO]: ...
 
     async def register_payment(self, payment: PaymentDTO, ref: str) -> ErpRef: ...
+
+    async def create_credit_note(self, credit: CreditNoteDTO, ref: str) -> ErpRef:
+        """A posted credit note for the invoice, `ref` (the dispute's number) on it. Looked
+        up by `ref` first: a repeat returns the existing one with `created=False`. More than
+        the invoice still owes, or an invoice not open → `PermanentConnectorError` (nothing
+        was created)."""
+        ...
 
     async def aclose(self) -> None:
         """Close the network client (every connector holds one; the fake holds nothing)."""

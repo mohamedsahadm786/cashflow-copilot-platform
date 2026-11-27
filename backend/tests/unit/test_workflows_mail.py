@@ -36,12 +36,15 @@ from cashflow.workflows.runner import TemporalMailSyncStarter
 from cashflow.workflows.schedules import mail_renew_schedule, mail_sync_schedule
 from cashflow.workflows.types import (
     ClassifiedEmail,
+    DecisionReminder,
     DisputeOpened,
     DisputeRecommended,
     DisputeRef,
+    DisputeState,
     EmailRef,
     EmailReview,
     EmailToClassify,
+    EmbeddedDispute,
     ExtractedEmail,
     FetchedEmail,
     MailCursor,
@@ -163,12 +166,27 @@ class FakeExtractor:
 
 
 class FakeTriage:
-    """The triage's three activities by their real names (3.6)."""
+    """The triage's activities by their real names (3.6; 3.7 adds the decision wait: the
+    fake dispute is already decided, `closed_no_action`, unless a test says otherwise)."""
 
     def __init__(self, mail: FakeMail) -> None:
         self.mail = mail
         self.not_opened: set[str] = set()  # email ids whose dispute can't be opened
         self.agent_down = False
+        self.state = DisputeState("closed_no_action", waiting=False)
+
+    @activity.defn(name="dispute_state")
+    async def dispute_state(self, ref: DisputeRef) -> DisputeState:
+        return self.state
+
+    @activity.defn(name="remind_decision")
+    async def remind_decision(self, reminder: DecisionReminder) -> bool:
+        self.mail.log.append(f"remind:{reminder.subject_id}:{reminder.number}")
+        return True
+
+    @activity.defn(name="embed_dispute")
+    async def embed_dispute(self, ref: DisputeRef) -> EmbeddedDispute:
+        return EmbeddedDispute(ref.dispute_id, "embedded")
 
     @activity.defn(name="open_dispute")
     async def open_dispute(self, ref: TriageRef) -> DisputeOpened:
@@ -219,7 +237,13 @@ async def workers(
             Worker(
                 env.client,
                 task_queue=p.IO_QUEUE,
-                activities=[*mail.all(), triage.open_dispute, triage.escalate_dispute],
+                activities=[
+                    *mail.all(),
+                    triage.open_dispute,
+                    triage.escalate_dispute,
+                    triage.dispute_state,
+                    triage.remind_decision,
+                ],
             )
         )
         await stack.enter_async_context(
@@ -230,6 +254,7 @@ async def workers(
                     classifier.classify_email,
                     extractor.extract_email_facts,
                     triage.recommend_dispute,
+                    triage.embed_dispute,
                 ],
             )
         )
