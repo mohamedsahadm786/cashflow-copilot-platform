@@ -174,7 +174,7 @@ class MessageEditIn(BaseModel):
     body: str = Field(min_length=1, max_length=20000)
 
 
-class DecisionOut(BaseModel):
+class DisputeDecisionOut(BaseModel):
     """The engine's answer (`Result.as_json`), plus the dispute's side for a dispute."""
 
     outcome: str  # approved | awaiting_controller | rejected | needs_manual_action
@@ -384,7 +384,7 @@ async def _idempotent(
     return JSONResponse(payload)
 
 
-@router.post("/disputes/{dispute_id}/approve", response_model=DecisionOut)
+@router.post("/disputes/{dispute_id}/approve", response_model=DisputeDecisionOut)
 async def approve_dispute(
     dispute_id: uuid.UUID,
     request: Request,
@@ -407,7 +407,7 @@ async def approve_dispute(
     return await _idempotent(request, principal, session, key, body, work)
 
 
-@router.post("/disputes/{dispute_id}/reject", response_model=DecisionOut)
+@router.post("/disputes/{dispute_id}/reject", response_model=DisputeDecisionOut)
 async def reject_dispute(
     dispute_id: uuid.UUID,
     request: Request,
@@ -454,7 +454,7 @@ async def edit_message(
     return _message(m)
 
 
-@router.post("/outbound-messages/{message_id}/approve", response_model=DecisionOut)
+@router.post("/outbound-messages/{message_id}/approve", response_model=DisputeDecisionOut)
 async def approve_message(
     message_id: uuid.UUID,
     request: Request,
@@ -471,7 +471,7 @@ async def approve_message(
     return await _idempotent(request, principal, session, key, body, work)
 
 
-@router.post("/outbound-messages/{message_id}/reject", response_model=DecisionOut)
+@router.post("/outbound-messages/{message_id}/reject", response_model=DisputeDecisionOut)
 async def reject_message(
     message_id: uuid.UUID,
     request: Request,

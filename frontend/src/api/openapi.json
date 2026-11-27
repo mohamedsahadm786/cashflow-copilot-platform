@@ -781,6 +781,105 @@
         "title": "DecisionBody",
         "type": "object"
       },
+      "DecisionOut": {
+        "description": "The response shape (documented for the generated client; built by `Result.as_json`).",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "applied": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppliedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "is_final": {
+            "title": "Is Final",
+            "type": "boolean"
+          },
+          "needs_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Role"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "subject_id": {
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "subject_type": {
+            "title": "Subject Type",
+            "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "required": [
+          "outcome",
+          "subject_type",
+          "subject_id",
+          "amount",
+          "approval_id",
+          "step",
+          "is_final",
+          "needs_role",
+          "task_id"
+        ],
+        "title": "DecisionOut",
+        "type": "object"
+      },
       "DisputeDecisionIn": {
         "properties": {
           "comment": {
@@ -807,6 +906,139 @@
           }
         },
         "title": "DisputeDecisionIn",
+        "type": "object"
+      },
+      "DisputeDecisionOut": {
+        "description": "The engine's answer (`Result.as_json`), plus the dispute's side for a dispute.",
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "credit_note_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Note Id"
+          },
+          "decided_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided Amount"
+          },
+          "dispute_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispute Status"
+          },
+          "is_final": {
+            "title": "Is Final",
+            "type": "boolean"
+          },
+          "needs_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Role"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "subject_id": {
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "subject_type": {
+            "title": "Subject Type",
+            "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "required": [
+          "outcome",
+          "subject_type",
+          "subject_id",
+          "amount",
+          "approval_id",
+          "step",
+          "is_final",
+          "needs_role",
+          "task_id"
+        ],
+        "title": "DisputeDecisionOut",
         "type": "object"
       },
       "DisputeDetail": {
@@ -2153,238 +2385,6 @@
         ],
         "title": "ValidationError",
         "type": "object"
-      },
-      "cashflow__api__approvals__DecisionOut": {
-        "description": "The response shape (documented for the generated client; built by `Result.as_json`).",
-        "properties": {
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "applied": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AppliedOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "approval_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approval Id"
-          },
-          "is_final": {
-            "title": "Is Final",
-            "type": "boolean"
-          },
-          "needs_role": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Needs Role"
-          },
-          "outcome": {
-            "title": "Outcome",
-            "type": "string"
-          },
-          "step": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Step"
-          },
-          "subject_id": {
-            "title": "Subject Id",
-            "type": "string"
-          },
-          "subject_type": {
-            "title": "Subject Type",
-            "type": "string"
-          },
-          "task_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Id"
-          }
-        },
-        "required": [
-          "outcome",
-          "subject_type",
-          "subject_id",
-          "amount",
-          "approval_id",
-          "step",
-          "is_final",
-          "needs_role",
-          "task_id"
-        ],
-        "title": "DecisionOut",
-        "type": "object"
-      },
-      "cashflow__api__disputes__DecisionOut": {
-        "description": "The engine's answer (`Result.as_json`), plus the dispute's side for a dispute.",
-        "properties": {
-          "action": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Action"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "approval_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approval Id"
-          },
-          "credit_note_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Credit Note Id"
-          },
-          "decided_amount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decided Amount"
-          },
-          "dispute_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Dispute Status"
-          },
-          "is_final": {
-            "title": "Is Final",
-            "type": "boolean"
-          },
-          "needs_role": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Needs Role"
-          },
-          "outcome": {
-            "title": "Outcome",
-            "type": "string"
-          },
-          "step": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Step"
-          },
-          "subject_id": {
-            "title": "Subject Id",
-            "type": "string"
-          },
-          "subject_type": {
-            "title": "Subject Type",
-            "type": "string"
-          },
-          "task_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Id"
-          }
-        },
-        "required": [
-          "outcome",
-          "subject_type",
-          "subject_id",
-          "amount",
-          "approval_id",
-          "step",
-          "is_final",
-          "needs_role",
-          "task_id"
-        ],
-        "title": "DecisionOut",
-        "type": "object"
       }
     },
     "securitySchemes": {
@@ -3568,7 +3568,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/cashflow__api__disputes__DecisionOut"
+                  "$ref": "#/components/schemas/DisputeDecisionOut"
                 }
               }
             },
@@ -3649,7 +3649,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/cashflow__api__disputes__DecisionOut"
+                  "$ref": "#/components/schemas/DisputeDecisionOut"
                 }
               }
             },
@@ -3957,7 +3957,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/cashflow__api__disputes__DecisionOut"
+                  "$ref": "#/components/schemas/DisputeDecisionOut"
                 }
               }
             },
@@ -4038,7 +4038,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/cashflow__api__disputes__DecisionOut"
+                  "$ref": "#/components/schemas/DisputeDecisionOut"
                 }
               }
             },
@@ -4119,7 +4119,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/cashflow__api__approvals__DecisionOut"
+                  "$ref": "#/components/schemas/DecisionOut"
                 }
               }
             },
@@ -4197,7 +4197,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/cashflow__api__approvals__DecisionOut"
+                  "$ref": "#/components/schemas/DecisionOut"
                 }
               }
             },

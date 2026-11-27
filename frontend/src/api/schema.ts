@@ -837,11 +837,68 @@ export interface components {
       /** Comment */
       comment?: string | null;
     };
+    /**
+     * DecisionOut
+     * @description The response shape (documented for the generated client; built by `Result.as_json`).
+     */
+    DecisionOut: {
+      /** Amount */
+      amount: string | null;
+      applied?: components["schemas"]["AppliedOut"] | null;
+      /** Approval Id */
+      approval_id: string | null;
+      /** Is Final */
+      is_final: boolean;
+      /** Needs Role */
+      needs_role: string | null;
+      /** Outcome */
+      outcome: string;
+      /** Step */
+      step: number | null;
+      /** Subject Id */
+      subject_id: string;
+      /** Subject Type */
+      subject_type: string;
+      /** Task Id */
+      task_id: string | null;
+    };
     /** DisputeDecisionIn */
     DisputeDecisionIn: {
       /** Comment */
       comment?: string | null;
       modify?: components["schemas"]["ModifyIn"] | null;
+    };
+    /**
+     * DisputeDecisionOut
+     * @description The engine's answer (`Result.as_json`), plus the dispute's side for a dispute.
+     */
+    DisputeDecisionOut: {
+      /** Action */
+      action?: string | null;
+      /** Amount */
+      amount: string | null;
+      /** Approval Id */
+      approval_id: string | null;
+      /** Credit Note Id */
+      credit_note_id?: string | null;
+      /** Decided Amount */
+      decided_amount?: string | null;
+      /** Dispute Status */
+      dispute_status?: string | null;
+      /** Is Final */
+      is_final: boolean;
+      /** Needs Role */
+      needs_role: string | null;
+      /** Outcome */
+      outcome: string;
+      /** Step */
+      step: number | null;
+      /** Subject Id */
+      subject_id: string;
+      /** Subject Type */
+      subject_type: string;
+      /** Task Id */
+      task_id: string | null;
     };
     /** DisputeDetail */
     DisputeDetail: {
@@ -1313,63 +1370,6 @@ export interface components {
       msg: string;
       /** Error Type */
       type: string;
-    };
-    /**
-     * DecisionOut
-     * @description The response shape (documented for the generated client; built by `Result.as_json`).
-     */
-    cashflow__api__approvals__DecisionOut: {
-      /** Amount */
-      amount: string | null;
-      applied?: components["schemas"]["AppliedOut"] | null;
-      /** Approval Id */
-      approval_id: string | null;
-      /** Is Final */
-      is_final: boolean;
-      /** Needs Role */
-      needs_role: string | null;
-      /** Outcome */
-      outcome: string;
-      /** Step */
-      step: number | null;
-      /** Subject Id */
-      subject_id: string;
-      /** Subject Type */
-      subject_type: string;
-      /** Task Id */
-      task_id: string | null;
-    };
-    /**
-     * DecisionOut
-     * @description The engine's answer (`Result.as_json`), plus the dispute's side for a dispute.
-     */
-    cashflow__api__disputes__DecisionOut: {
-      /** Action */
-      action?: string | null;
-      /** Amount */
-      amount: string | null;
-      /** Approval Id */
-      approval_id: string | null;
-      /** Credit Note Id */
-      credit_note_id?: string | null;
-      /** Decided Amount */
-      decided_amount?: string | null;
-      /** Dispute Status */
-      dispute_status?: string | null;
-      /** Is Final */
-      is_final: boolean;
-      /** Needs Role */
-      needs_role: string | null;
-      /** Outcome */
-      outcome: string;
-      /** Step */
-      step: number | null;
-      /** Subject Id */
-      subject_id: string;
-      /** Subject Type */
-      subject_type: string;
-      /** Task Id */
-      task_id: string | null;
     };
   };
   responses: never;
@@ -2024,7 +2024,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["cashflow__api__disputes__DecisionOut"];
+          "application/json": components["schemas"]["DisputeDecisionOut"];
         };
       };
       /** @description Validation Error */
@@ -2061,7 +2061,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["cashflow__api__disputes__DecisionOut"];
+          "application/json": components["schemas"]["DisputeDecisionOut"];
         };
       };
       /** @description Validation Error */
@@ -2218,7 +2218,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["cashflow__api__disputes__DecisionOut"];
+          "application/json": components["schemas"]["DisputeDecisionOut"];
         };
       };
       /** @description Validation Error */
@@ -2255,7 +2255,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["cashflow__api__disputes__DecisionOut"];
+          "application/json": components["schemas"]["DisputeDecisionOut"];
         };
       };
       /** @description Validation Error */
@@ -2292,7 +2292,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["cashflow__api__approvals__DecisionOut"];
+          "application/json": components["schemas"]["DecisionOut"];
         };
       };
       /** @description Validation Error */
@@ -2329,7 +2329,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["cashflow__api__approvals__DecisionOut"];
+          "application/json": components["schemas"]["DecisionOut"];
         };
       };
       /** @description Validation Error */
