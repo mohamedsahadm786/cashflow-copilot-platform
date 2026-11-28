@@ -404,6 +404,11 @@
       },
       "BankLineDetail": {
         "properties": {
+          "above_every_limit": {
+            "default": false,
+            "title": "Above Every Limit",
+            "type": "boolean"
+          },
           "amount": {
             "title": "Amount",
             "type": "string"
@@ -431,6 +436,17 @@
           "file_name": {
             "title": "File Name",
             "type": "string"
+          },
+          "highest_approval_limit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Approval Limit"
           },
           "id": {
             "format": "uuid",
@@ -1125,6 +1141,11 @@
       },
       "DisputeDetail": {
         "properties": {
+          "above_every_limit": {
+            "default": false,
+            "title": "Above Every Limit",
+            "type": "boolean"
+          },
           "approvals": {
             "items": {
               "$ref": "#/components/schemas/ApprovalOut"
@@ -1221,6 +1242,17 @@
             },
             "title": "Evidence",
             "type": "array"
+          },
+          "highest_approval_limit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Approval Limit"
           },
           "id": {
             "format": "uuid",

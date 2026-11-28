@@ -92,7 +92,12 @@ export function LineDetail({ lineId }: { lineId: string }) {
   const canDecide = p !== null && DECIDABLE.has(p.status);
   // 3.7b follow-up. The server decides; these only spare the person a click into a 4xx.
   const waitingForSomeoneElse = l.approved_step1_by_me; // I gave step 1: a different person
-  const blocked = l.approve_blocked_reason ?? null; // strict dual approval would refuse me
+  const blocked = l.approve_blocked_reason ?? null; // the server would refuse my click (403)
+  // Above every role's limit: "approving" only hands it to the ERP as a manual task (1.4b).
+  const handOver = l.above_every_limit;
+  const handOverNotice = l.highest_approval_limit
+    ? `Above every approval limit in this company (highest: ${money(l.highest_approval_limit)}). It has to be handled in the ERP under your delegation of authority.`
+    : "No role in this company has an approval limit for this. It has to be handled in the ERP under your delegation of authority.";
   const canReassign = l.status === "review" || l.status === "unmatched";
 
   return (
@@ -156,8 +161,12 @@ export function LineDetail({ lineId }: { lineId: string }) {
                   className="rounded bg-emerald-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
                 >
                   {decide.isPending && decide.variables.action === "approve"
-                    ? "Approving…"
-                    : `Approve ${money(p.total)}`}
+                    ? handOver
+                      ? "Handing over…"
+                      : "Approving…"
+                    : handOver
+                      ? "Hand over to the ERP"
+                      : `Approve ${money(p.total)}`}
                 </button>
                 <button
                   disabled={decide.isPending}
@@ -172,6 +181,11 @@ export function LineDetail({ lineId }: { lineId: string }) {
               {blocked && (
                 <p role="note" className="text-xs text-slate-500">
                   {blocked}
+                </p>
+              )}
+              {handOver && (
+                <p role="note" className="text-xs text-amber-800">
+                  {handOverNotice}
                 </p>
               )}
             </div>

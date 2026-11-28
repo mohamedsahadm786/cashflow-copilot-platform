@@ -750,6 +750,11 @@ export interface components {
     };
     /** BankLineDetail */
     BankLineDetail: {
+      /**
+       * Above Every Limit
+       * @default false
+       */
+      above_every_limit: boolean;
       /** Amount */
       amount: string;
       /** Approve Blocked Reason */
@@ -763,6 +768,8 @@ export interface components {
       currency: string;
       /** File Name */
       file_name: string;
+      /** Highest Approval Limit */
+      highest_approval_limit?: string | null;
       /**
        * Id
        * Format: uuid
@@ -990,6 +997,11 @@ export interface components {
     };
     /** DisputeDetail */
     DisputeDetail: {
+      /**
+       * Above Every Limit
+       * @default false
+       */
+      above_every_limit: boolean;
       /** Approvals */
       approvals: components["schemas"]["ApprovalOut"][];
       /** Approve Blocked Reason */
@@ -1019,6 +1031,8 @@ export interface components {
       escalation_required: boolean | null;
       /** Evidence */
       evidence: components["schemas"]["EvidenceOut"][];
+      /** Highest Approval Limit */
+      highest_approval_limit?: string | null;
       /**
        * Id
        * Format: uuid

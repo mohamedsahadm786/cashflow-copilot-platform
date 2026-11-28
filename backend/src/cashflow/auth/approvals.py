@@ -383,6 +383,59 @@ async def strict_dual_refusal(
     )
 
 
+async def highest_limit(s: AsyncSession, action: ActionType) -> Decimal | None:
+    """The largest limit any role has for `action` (None = no role has an amount limit)."""
+    return await s.scalar(
+        select(func.max(ApprovalLimit.max_amount)).where(ApprovalLimit.action_type == action)
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class ApproveView:
+    """What my Approve click would do, read-only, for the detail screens (3.7b follow-up).
+
+    `blocked_reason`: the engine would refuse it (403), one sentence. `above_every_limit`:
+    the engine would turn it into a manual ERP task (rule 4), so the screen says "Hand over
+    to the ERP" instead of "Approve"; `highest_limit` is then the tenant's top limit."""
+
+    blocked_reason: str | None = None
+    above_every_limit: bool = False
+    highest_limit: Decimal | None = None
+
+
+async def approve_view(
+    s: AsyncSession, role: Role, action: ActionType, amount: Decimal | None, *, final_step: bool
+) -> ApproveView:
+    """The same branches as `approve`, in the same order, without locking or writing:
+    within my limit → nothing to say; above every limit → the manual-task path (checked
+    before the other refusals, as in `approve`); at step 2 over my limit → rule 4's refusal;
+    at step 1 → rule 6 (`strict_dual_refusal`). `final_step` = the item already has its
+    step 1. Maker-checker and "I gave step 1" are the callers' (they know the item)."""
+    if amount is None:
+        return ApproveView()
+    limit = await limit_for(s, role, action)
+    if limit is None:  # no right at all: refused with `no-approval-right` before anything
+        return ApproveView()
+    if limit.max_amount is not None and amount <= limit.max_amount:
+        return ApproveView()
+    if await lowest_role_covering(s, action, amount) is None:
+        return ApproveView(above_every_limit=True, highest_limit=await highest_limit(s, action))
+    if final_step:
+        return ApproveView(
+            blocked_reason=(
+                f"This needs a final approval from someone whose limit covers {_money(amount)};"
+                f" your limit is {_money(limit.max_amount)} ({role.value})."
+            )
+        )
+    refusal = await strict_dual_refusal(s, role, limit, action, amount)
+    return ApproveView(None if refusal is None else f"{refusal.title}. {refusal.detail}")
+
+
+def _money(amount: Decimal | None) -> str:
+    """The way the screen writes money ("AED 200,000.00")."""
+    return "no amount" if amount is None else f"AED {amount:,.2f}"
+
+
 async def seed_default_limits(s: AsyncSession, tenant_id: uuid.UUID) -> None:
     """Give a new tenant the section 5.1 defaults (called when a tenant is created)."""
     s.add_all(
