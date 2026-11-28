@@ -88,7 +88,7 @@ async def test_above_the_dual_amount_two_different_people_must_approve(shop: Sho
     p = await shop.proposal("30000.00")  # proposed before the rule exists
     put = await _put(shop, "admin", DUAL, PAYMENTS_AT_20K)
     assert put.status_code == 200, put.text
-    assert put.json() == PAYMENTS_AT_20K
+    assert put.json() == PAYMENTS_AT_20K | {"strict": True}  # strict is ON by default
 
     async with client(shop.app) as c:
         omar = await _decide(c, shop, "omar", p)
@@ -131,7 +131,10 @@ async def test_above_the_dual_amount_two_different_people_must_approve(shop: Sho
         "SELECT actor_id, details FROM audit_log WHERE action = 'dual_approval.replaced'"
     )
     assert trail["actor_id"] == shop.users["admin"]
-    assert trail["details"] == {"before": [], "after": PAYMENTS_AT_20K["rules"]}
+    assert trail["details"] == {
+        "before": {"rules": [], "strict": True},
+        "after": {"rules": PAYMENTS_AT_20K["rules"], "strict": True},
+    }
 
 
 async def test_exactly_the_dual_amount_is_one_approval(shop: Shop) -> None:
@@ -149,7 +152,7 @@ async def test_exactly_the_dual_amount_is_one_approval(shop: Shop) -> None:
 async def test_turning_the_rule_off_restores_one_approval(shop: Shop) -> None:
     await _put(shop, "admin", DUAL, PAYMENTS_AT_20K)
     off = await _put(shop, "admin", DUAL, {"rules": []})
-    assert off.status_code == 200 and off.json() == {"rules": []}
+    assert off.status_code == 200 and off.json() == {"rules": [], "strict": True}
     p = await shop.proposal("30000.00")
     async with client(shop.app) as c:
         r = await _decide(c, shop, "omar", p)
@@ -163,6 +166,136 @@ async def test_the_rule_does_not_apply_to_other_actions(shop: Shop) -> None:
     async with client(shop.app) as c:
         r = await _decide(c, shop, "omar", p)
     assert r.json()["outcome"] == "approved"
+
+
+# ================================================================== strict dual approval
+ADMIN_10K = {"role": "tenant_admin", "action_type": "payment_allocation", "max_amount": "10000.00"}
+
+
+async def _line_of(shop: Shop, p: uuid.UUID) -> str:
+    (row,) = await shop.rows(
+        "SELECT DISTINCT bank_line_id FROM payment_allocations WHERE proposal_id = :p", p=p
+    )
+    return str(row["bank_line_id"])
+
+
+async def _detail(shop: Shop, who: str, p: uuid.UUID) -> dict[str, Any]:
+    async with client(shop.app) as c:
+        r = await c.get(f"/api/v1/bank-lines/{await _line_of(shop, p)}", headers=shop.auth(who))
+    assert r.status_code == 200, r.text
+    body: dict[str, Any] = r.json()
+    return body
+
+
+async def test_strict_refuses_a_first_approval_over_the_approvers_limit(shop: Shop) -> None:
+    """Strict ON (the default): above AED 20,000, both people must be within their own limit.
+    The admin (AED 10,000) can't give step 1 on AED 200,000; two controllers can."""
+    rows = await _limits(shop) + [ADMIN_10K]
+    assert (await _put(shop, "admin", LIMITS, {"limits": rows})).status_code == 200
+    assert (await _put(shop, "admin", DUAL, PAYMENTS_AT_20K)).status_code == 200
+    p = await shop.proposal("200000.00")
+
+    # The screen knows before the click (the same check, read-only).
+    seen = await _detail(shop, "admin", p)
+    assert seen["approve_blocked_reason"] == (
+        "Above 20,000.00 AED this company needs two people who can each approve this amount."
+        " 200,000.00 AED > 10,000.00 AED for tenant_admin. Someone whose own limit covers it"
+        " must give the first approval."
+    )
+    assert seen["approved_step1_by_me"] is False
+    assert (await _detail(shop, "omar", p))["approve_blocked_reason"] is None
+
+    async with client(shop.app) as c:
+        r = await _decide(c, shop, "admin", p)
+        _problem(r, 403, "not-authorised-for-dual-approval")
+        assert r.json()["title"] == (
+            "Above 20,000.00 AED this company needs two people who can each approve this amount"
+        )
+        # Nothing recorded: no approval, no event, no audit row, the status unchanged.
+        assert await shop.rows("SELECT 1 FROM approvals WHERE subject_id = :p", p=p) == []
+        assert await shop.rows("SELECT 1 FROM outbox WHERE aggregate_id = :p", p=p) == []
+        assert await shop.status(p) == ["pending_review"]
+        # An analyst (AED 25,000) is refused the same way.
+        _problem(await _decide(c, shop, "priya", p), 403, "not-authorised-for-dual-approval")
+
+        omar = await _decide(c, shop, "omar", p)
+        assert (omar.json()["outcome"], omar.json()["dual_approval"]) == (
+            "awaiting_controller",
+            True,
+        )
+        assert (await _detail(shop, "omar", p))["approved_step1_by_me"] is True
+        assert (await _detail(shop, "sara", p))["approved_step1_by_me"] is False
+        sara = await _decide(c, shop, "sara", p)
+    assert (sara.json()["outcome"], sara.json()["step"]) == ("approved", 2)
+    assert await shop.status(p) == ["applied"]
+
+
+async def test_strict_off_lets_a_low_limit_give_step_1(shop: Shop) -> None:
+    """Strict OFF: the 3.7b behaviour. The admin's AED 10,000 approval is step 1, a
+    controller finishes it."""
+    rows = await _limits(shop) + [ADMIN_10K]
+    assert (await _put(shop, "admin", LIMITS, {"limits": rows})).status_code == 200
+    off = await _put(shop, "admin", DUAL, PAYMENTS_AT_20K | {"strict": False})
+    assert off.status_code == 200 and off.json() == PAYMENTS_AT_20K | {"strict": False}
+    p = await shop.proposal("200000.00")
+    assert (await _detail(shop, "admin", p))["approve_blocked_reason"] is None
+    async with client(shop.app) as c:
+        admin = await _decide(c, shop, "admin", p)
+        assert (admin.json()["outcome"], admin.json()["step"]) == ("awaiting_controller", 1)
+        assert admin.json()["dual_approval"] is False  # over his limit: a plain step 1
+        omar = await _decide(c, shop, "omar", p)
+    assert (omar.json()["outcome"], omar.json()["step"]) == ("approved", 2)
+    decisions = await shop.rows(
+        "SELECT user_id, step FROM approvals WHERE subject_id = :p ORDER BY step", p=p
+    )
+    assert [(d["user_id"], d["step"]) for d in decisions] == [
+        (shop.users["admin"], 1),
+        (shop.users["omar"], 2),
+    ]
+
+
+async def test_strict_changes_nothing_below_the_dual_amount(shop: Shop) -> None:
+    await _put(
+        shop,
+        "admin",
+        DUAL,
+        {"rules": [{"action_type": "payment_allocation", "above_amount": "50000.00"}]},
+    )
+    p = await shop.proposal("30000.00")  # over priya's 25,000, under the dual 50,000
+    assert (await _detail(shop, "priya", p))["approve_blocked_reason"] is None
+    async with client(shop.app) as c:
+        r = await _decide(c, shop, "priya", p)
+    assert (r.json()["outcome"], r.json()["step"]) == ("awaiting_controller", 1)
+
+
+async def test_switching_strict_is_audited_and_omitting_it_keeps_it(shop: Shop) -> None:
+    off = await _put(shop, "admin", DUAL, {"rules": [], "strict": False})
+    assert off.json() == {"rules": [], "strict": False}
+    kept = await _put(shop, "admin", DUAL, PAYMENTS_AT_20K)  # no `strict`: left as it is
+    assert kept.json() == PAYMENTS_AT_20K | {"strict": False}
+    assert await shop.rows("SELECT dual_approval_strict AS s FROM tenants") == [{"s": False}]
+    trail = await shop.rows(
+        "SELECT actor_id, details FROM audit_log WHERE action = 'dual_approval.replaced'"
+        " ORDER BY seq"
+    )
+    assert [t["actor_id"] for t in trail] == [shop.users["admin"]] * 2
+    assert trail[0]["details"] == {
+        "before": {"rules": [], "strict": True},
+        "after": {"rules": [], "strict": False},
+    }
+    assert trail[1]["details"]["after"] == PAYMENTS_AT_20K | {"strict": False}
+
+
+async def test_a_step_1_given_before_strict_was_switched_on_stays(shop: Shop) -> None:
+    """Documented: strict only judges new first approvals. A step 1 recorded while it was
+    off stays; the finisher must still be within their own limit (rule 4)."""
+    await _put(shop, "admin", DUAL, PAYMENTS_AT_20K | {"strict": False})
+    p = await shop.proposal("30000.00")
+    async with client(shop.app) as c:
+        assert (await _decide(c, shop, "priya", p)).json()["step"] == 1
+        await _put(shop, "admin", DUAL, PAYMENTS_AT_20K | {"strict": True})
+        omar = await _decide(c, shop, "omar", p)
+    assert (omar.json()["outcome"], omar.json()["step"]) == ("approved", 2)
 
 
 # ================================================================== decision time
@@ -221,6 +354,10 @@ async def test_every_settings_write_needs_a_tenant_admin(shop: Shop, who: str) -
         _problem(r, 403, "forbidden")
     assert len(await shop.rows("SELECT 1 FROM approval_limits")) == 6  # nothing changed
     assert await shop.rows("SELECT 1 FROM dual_approval_rules") == []
+    async with client(shop.app) as c:
+        off = await c.put(DUAL, headers=shop.auth(who), json={"rules": [], "strict": False})
+    _problem(off, 403, "forbidden")
+    assert await shop.rows("SELECT dual_approval_strict AS s FROM tenants") == [{"s": True}]
 
 
 async def test_controllers_read_the_rules_analysts_do_not(shop: Shop) -> None:
@@ -228,7 +365,7 @@ async def test_controllers_read_the_rules_analysts_do_not(shop: Shop) -> None:
     async with client(shop.app) as c:
         omar = await c.get(DUAL, headers=shop.auth("omar"))
         priya = await c.get(DUAL, headers=shop.auth("priya"))
-    assert omar.status_code == 200 and omar.json() == PAYMENTS_AT_20K
+    assert omar.status_code == 200 and omar.json() == PAYMENTS_AT_20K | {"strict": True}
     _problem(priya, 403, "forbidden")
 
 
@@ -359,7 +496,10 @@ async def test_another_tenants_rules_do_not_apply(shop: Shop) -> None:
     try:
         assert (await _put(other, "admin", DUAL, PAYMENTS_AT_20K)).status_code == 200
         async with client(app) as c:
-            assert (await c.get(DUAL, headers=shop.auth("omar"))).json() == {"rules": []}
+            assert (await c.get(DUAL, headers=shop.auth("omar"))).json() == {
+                "rules": [],
+                "strict": True,
+            }
             p = await shop.proposal("30000.00")
             assert (await _decide(c, shop, "omar", p)).json()["outcome"] == "approved"
     finally:

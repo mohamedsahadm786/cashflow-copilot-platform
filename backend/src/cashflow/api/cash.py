@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cashflow.api import idempotency
 from cashflow.api.deps import Principal, TenantSession, rate_limit, require
 from cashflow.api.problems import ProblemError
-from cashflow.auth.approvals import limit_for
+from cashflow.auth.approvals import limit_for, strict_dual_refusal
 from cashflow.auth.permissions import Permission
 from cashflow.bankfiles import BankFileError
 from cashflow.bankfiles.ingest import MAX_FILE_BYTES, ingest_bank_file
@@ -38,6 +38,7 @@ from cashflow.db.enums import (
     ActionType,
     ActorType,
     AllocationStatus,
+    ApprovalSubject,
     ArTaskKind,
     BankLineStatus,
     Direction,
@@ -178,6 +179,32 @@ class BankLinePage(BaseModel):
 class BankLineDetail(BankLineOut):
     proposals: list[ProposalOut]  # every proposal, newest first
     tasks: list[TaskOut]
+    # About `proposal` while it waits for a decision, for the person asking (3.7b follow-up),
+    # so the screen can hide or disable Approve. The approve endpoint stays the real guard.
+    approved_step1_by_me: bool = False  # I gave step 1: a different person must finish
+    approve_blocked_reason: str | None = None  # strict dual approval would refuse my click
+
+
+async def _my_approve_state(
+    session: AsyncSession, principal: Principal, proposal: ProposalOut | None
+) -> tuple[bool, str | None]:
+    if proposal is None or proposal.status not in ACTIVE:
+        return False, None
+    if proposal.status is AllocationStatus.AWAITING_CONTROLLER:
+        step1_by = await session.scalar(
+            select(Approval.user_id).where(
+                Approval.subject_type == ApprovalSubject.PAYMENT_PROPOSAL,
+                Approval.subject_id == proposal.proposal_id,
+                Approval.step == 1,
+            )
+        )
+        return step1_by == principal.user_id, None
+    action = ActionType.PAYMENT_ALLOCATION
+    limit = await limit_for(session, principal.role, action)
+    refusal = await strict_dual_refusal(
+        session, principal.role, limit, action, Decimal(proposal.total)
+    )
+    return False, None if refusal is None else f"{refusal.title}. {refusal.detail}"
 
 
 async def _proposals(
@@ -412,9 +439,12 @@ async def get_bank_line(
         )
     ).all()
     base = _line_out(line, file_name, proposals)
+    step1_by_me, blocked = await _my_approve_state(session, principal, base.proposal)
     return BankLineDetail(
         **base.model_dump(),
         proposals=proposals,
+        approved_step1_by_me=step1_by_me,
+        approve_blocked_reason=blocked,
         tasks=[
             TaskOut(
                 id=t.id,

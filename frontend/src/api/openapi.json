@@ -408,6 +408,22 @@
             "title": "Amount",
             "type": "string"
           },
+          "approve_blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approve Blocked Reason"
+          },
+          "approved_step1_by_me": {
+            "default": false,
+            "title": "Approved Step1 By Me",
+            "type": "boolean"
+          },
           "currency": {
             "title": "Currency",
             "type": "string"
@@ -1116,6 +1132,22 @@
             "title": "Approvals",
             "type": "array"
           },
+          "approve_blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approve Blocked Reason"
+          },
+          "approved_step1_by_me": {
+            "default": false,
+            "title": "Approved Step1 By Me",
+            "type": "boolean"
+          },
           "claim_type": {
             "title": "Claim Type",
             "type": "string"
@@ -1540,6 +1572,17 @@
             "maxItems": 2,
             "title": "Rules",
             "type": "array"
+          },
+          "strict": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strict"
           }
         },
         "required": [
@@ -1582,10 +1625,15 @@
             },
             "title": "Rules",
             "type": "array"
+          },
+          "strict": {
+            "title": "Strict",
+            "type": "boolean"
           }
         },
         "required": [
-          "rules"
+          "rules",
+          "strict"
         ],
         "title": "DualApprovalOut",
         "type": "object"
@@ -4384,7 +4432,7 @@
         ]
       },
       "put": {
-        "description": "Replace the tenant's rules in one transaction (an empty list turns the rule off).\nApplies to the next decision, also on items already waiting (decision time).",
+        "description": "Replace the tenant's rules in one transaction (an empty list turns the rule off), and\nset `strict` when given. Applies to the next decision, also on items already waiting\n(decision time); a step 1 recorded before strict was switched on stays recorded.",
         "operationId": "put_dual_approval_api_v1_settings_dual_approval_put",
         "requestBody": {
           "content": {

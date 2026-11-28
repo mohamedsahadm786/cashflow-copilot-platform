@@ -272,6 +272,7 @@ function DualForm({ current }: { current: Schemas["DualApprovalOut"] }) {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(current.rules.map((r) => [r.action_type, r.above_amount])),
   );
+  const [strict, setStrict] = useState(current.strict);
   const errors = Object.fromEntries(MONEY_ACTIONS.map((a) => [a, amountError(values[a] ?? "")]));
   const invalid = Object.values(errors).some((e) => e !== null);
   const save = useMutation({
@@ -280,7 +281,7 @@ function DualForm({ current }: { current: Schemas["DualApprovalOut"] }) {
         action_type: a,
         above_amount: clean(values[a] ?? ""),
       }));
-      return unwrap(await api.PUT("/api/v1/settings/dual-approval", { body: { rules } }));
+      return unwrap(await api.PUT("/api/v1/settings/dual-approval", { body: { rules, strict } }));
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["dual-approval"] });
@@ -298,6 +299,24 @@ function DualForm({ current }: { current: Schemas["DualApprovalOut"] }) {
         (&quot;four eyes&quot;). The second must be within their own limit. Empty = off: one
         approval within a limit is enough.
       </p>
+      <div>
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={strict}
+            onChange={(e) => {
+              save.reset();
+              setStrict(e.target.checked);
+            }}
+          />
+          Both approvers must be within their own limit (strict)
+        </label>
+        <p className="text-xs text-slate-500">
+          {strict
+            ? "On: above the amount, someone whose limit doesn't cover it can't give the first approval either."
+            : "Off: above the amount, someone over their limit may give the first approval; a higher limit finishes it."}
+        </p>
+      </div>
       {MONEY_ACTIONS.map((a) => {
         const label = `${ACTION_LABELS[a] ?? a} above (AED)`;
         const v = clean(values[a] ?? "");

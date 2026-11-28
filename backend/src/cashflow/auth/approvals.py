@@ -14,6 +14,12 @@ Rules:
    whose limit covers the amount, and a **different** person within their own limit must
    finish it ("four eyes"). Some companies require two signatures on large payments, others
    don't: it is the tenant's choice, set in the settings tab.
+6. **Strict dual approval (3.7b follow-up, per tenant, default ON):** above that amount *both*
+   people must be within their own limit ("any two authorised signatories"). A first
+   approval from someone whose limit doesn't cover the amount is refused
+   (`not-authorised-for-dual-approval`, 403) and nothing is recorded. Strict off: rule 3
+   applies above the dual amount too (over your limit → step 1, a higher limit finishes).
+   Below the dual amount, or with no dual rule, strict changes nothing.
 
 Limits and the dual-approval rule are read **when someone decides**, inside the decision's
 transaction, never copied onto the item when it was proposed: an item waiting for approval is
@@ -60,7 +66,7 @@ from cashflow.db.enums import (
     OutboundStatus,
     Role,
 )
-from cashflow.db.models.access import ApprovalLimit, DualApprovalRule
+from cashflow.db.models.access import ApprovalLimit, DualApprovalRule, Tenant
 from cashflow.db.models.actions import OutboundMessage
 from cashflow.db.models.cash import PaymentAllocation
 from cashflow.db.models.customers import ArTask
@@ -336,6 +342,47 @@ async def dual_approval_above(s: AsyncSession, action: ActionType) -> Decimal | 
     ).scalar_one_or_none()
 
 
+async def strict_dual_approval(s: AsyncSession) -> bool:
+    """The tenant's strict flag (rule 6). RLS on `tenants`: the only row is the caller's."""
+    return bool(await s.scalar(select(Tenant.dual_approval_strict)))
+
+
+async def strict_dual_refusal(
+    s: AsyncSession,
+    role: Role,
+    limit: ApprovalLimit | None,
+    action: ActionType,
+    amount: Decimal | None,
+) -> ApprovalError | None:
+    """Would rule 6 refuse a *first* approval of `amount` by this role? None = no.
+
+    Used by `approve` (the real guard) and by the detail endpoints, so the screen can show
+    the Approve button disabled with the same reason instead of letting the person click
+    into a 403. Not refused: no amount; no dual rule or at/below its amount; within my
+    limit; above every limit (that path makes a manual task, rule 4); strict off; and a role
+    with no limit at all (refused earlier, `no-approval-right`)."""
+    if amount is None or limit is None:
+        return None
+    if limit.max_amount is not None and amount <= limit.max_amount:
+        return None
+    above = await dual_approval_above(s, action)
+    if above is None or amount <= above:
+        return None
+    if await lowest_role_covering(s, action, amount) is None:
+        return None
+    if not await strict_dual_approval(s):
+        return None
+    return ApprovalError(
+        "not-authorised-for-dual-approval",
+        f"Above {_aed(above)} this company needs two people who can each approve this amount",
+        403,
+        detail=(
+            f"{_aed(amount)} > {_aed(limit.max_amount)} for {role.value}. Someone whose own"
+            " limit covers it must give the first approval."
+        ),
+    )
+
+
 async def seed_default_limits(s: AsyncSession, tenant_id: uuid.UUID) -> None:
     """Give a new tenant the section 5.1 defaults (called when a tenant is created)."""
     s.add_all(
@@ -513,6 +560,13 @@ async def approve(
         task_id = await _manual_action_task(s, who, subject, subject_id, locked)
         await subject.set_status(s, subject_id, AllocationStatus.NEEDS_MANUAL_ACTION.value, None)
         return result(Outcome.NEEDS_MANUAL_ACTION, task_id=task_id)
+
+    # 3a. Strict dual approval (rule 6): above the dual amount, a first approval from
+    #     someone over their own limit is refused, and nothing is recorded.
+    if two_people and not within_mine:
+        refusal = await strict_dual_refusal(s, who.role, limit, subject.action_type, amount)
+        if refusal is not None:
+            raise refusal
 
     # 3. Over my limit, within someone's (or above the dual-approval amount): step 1 of 2.
     if locked.status == PENDING:

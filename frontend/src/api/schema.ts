@@ -501,8 +501,9 @@ export interface paths {
     get: operations["get_dual_approval_api_v1_settings_dual_approval_get"];
     /**
      * Put Dual Approval
-     * @description Replace the tenant's rules in one transaction (an empty list turns the rule off).
-     *     Applies to the next decision, also on items already waiting (decision time).
+     * @description Replace the tenant's rules in one transaction (an empty list turns the rule off), and
+     *     set `strict` when given. Applies to the next decision, also on items already waiting
+     *     (decision time); a step 1 recorded before strict was switched on stays recorded.
      */
     put: operations["put_dual_approval_api_v1_settings_dual_approval_put"];
     post?: never;
@@ -751,6 +752,13 @@ export interface components {
     BankLineDetail: {
       /** Amount */
       amount: string;
+      /** Approve Blocked Reason */
+      approve_blocked_reason?: string | null;
+      /**
+       * Approved Step1 By Me
+       * @default false
+       */
+      approved_step1_by_me: boolean;
       /** Currency */
       currency: string;
       /** File Name */
@@ -984,6 +992,13 @@ export interface components {
     DisputeDetail: {
       /** Approvals */
       approvals: components["schemas"]["ApprovalOut"][];
+      /** Approve Blocked Reason */
+      approve_blocked_reason?: string | null;
+      /**
+       * Approved Step1 By Me
+       * @default false
+       */
+      approved_step1_by_me: boolean;
       /** Claim Type */
       claim_type: string;
       /** Claimed Amount */
@@ -1106,6 +1121,8 @@ export interface components {
     DualApprovalBody: {
       /** Rules */
       rules: components["schemas"]["DualApprovalItem"][];
+      /** Strict */
+      strict?: boolean | null;
     };
     /** DualApprovalItem */
     DualApprovalItem: {
@@ -1117,6 +1134,8 @@ export interface components {
     DualApprovalOut: {
       /** Rules */
       rules: components["schemas"]["DualApprovalRow"][];
+      /** Strict */
+      strict: boolean;
     };
     /** DualApprovalRow */
     DualApprovalRow: {
