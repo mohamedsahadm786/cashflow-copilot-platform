@@ -215,6 +215,8 @@ Last updated: 10 Nov 2026
 - 3.6 (26–27 Nov): the user asked about scale at 100k disputes (Doubt 56) and chose our own loop over LangGraph; the helper built the agent + DisputeTriage + eval (~80 min); 28/28 on the first run; PR #59 green first time; $1.16.
 - 3.7 (27 Nov): approvals + CreditNoteSaga + dispute API built by a helper (~55 min); e2e proof on fakes; CI caught a duplicate OpenAPI model name that broke the web types (fixed + guard test); PR #61; $0.
 - 3.7b (28–29 Nov): settings tab built (#63); the user's live walkthrough passed and found 3 improvements (no double-approve button, strict two-authorised-signatories mode, final-over-limit and above-every-limit button states), all merged (#64, #65). Doubts 57–59. $0.
+### Session 24–29 Nov 2026: wind-up
+- M3 from 3.1 to 3.7b built and merged (PRs #46–#66), each phase planned with referenced values, built by a helper agent from a written spec, reviewed, CI-green, merged, documented. Live proofs: a real Gmail email pushed → stored → classified (3.1b) and the 3.7b settings walkthrough in the user's browser, which found 3 improvements (all merged). Decisions: bge-m3 (ADR-025), no LangGraph (ADR-026), strict dual approval default on. Spend ≈ $1.24 LLM + $0 cloud (a US$50 Google card hold). Next: 3.8 red team. The full hand-off is in CHECKPOINT.
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
