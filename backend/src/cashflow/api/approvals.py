@@ -5,6 +5,9 @@ POST /api/v1/proposals/{id}/approve   Idempotency-Key required; the section 7 al
 POST /api/v1/proposals/{id}/reject    Idempotency-Key required
 GET  /api/v1/approval-limits          controller, tenant_admin
 PUT  /api/v1/approval-limits          tenant_admin: replaces the tenant's whole table
+
+The dual-approval rule and the email caps (the rest of the settings tab, 3.7b) are in
+`api/settings.py`.
 """
 
 from __future__ import annotations
@@ -60,6 +63,8 @@ class DecisionOut(BaseModel):
     is_final: bool
     needs_role: str | None
     task_id: str | None
+    # True when this step 1 is only because of the tenant's dual-approval rule (3.7b).
+    dual_approval: bool = False
     applied: AppliedOut | None = None  # set when a final approval moved the money
 
 
@@ -146,10 +151,17 @@ async def reject_proposal(
 
 
 # ------------------------------------------------------------------ approval limits
+# The settings tab's ceiling (approved 28 Nov 2026): no tenant needs a limit above
+# AED 100 million in the app; above every limit an item becomes a manual task anyway.
+MAX_SETTING_AMOUNT = Decimal("100000000")
+
+
 class LimitItem(BaseModel):
     role: Role
     action_type: ActionType
-    max_amount: Decimal | None = Field(default=None, gt=0, max_digits=18, decimal_places=2)
+    max_amount: Decimal | None = Field(
+        default=None, gt=0, le=MAX_SETTING_AMOUNT, max_digits=18, decimal_places=2
+    )
 
     @model_validator(mode="after")
     def _amount_matches_action(self) -> LimitItem:
@@ -173,39 +185,76 @@ class LimitsBody(BaseModel):
         return self
 
 
-def _limits_json(rows: list[ApprovalLimit]) -> dict[str, list[dict[str, str | None]]]:
-    return {
-        "limits": [
-            {
-                "role": r.role.value,
-                "action_type": r.action_type.value,
-                "max_amount": None if r.max_amount is None else f"{r.max_amount:.2f}",
-            }
-            for r in sorted(rows, key=lambda r: (r.role.value, r.action_type.value))
-        ]
-    }
+class ApprovalLimitRow(BaseModel):
+    role: str
+    action_type: str
+    max_amount: str | None  # "25000.00"; None = an action without an amount (a message)
+
+
+class ApprovalLimitsOut(BaseModel):
+    limits: list[ApprovalLimitRow]
+    # The tenant's admins can approve something (their role has a limit row). Shown as a
+    # standing warning: the person who sets the limits can then also use them.
+    admin_can_approve: bool = False
+    # Only on a PUT: this change gave the caller's own role (tenant_admin) a new or a higher
+    # limit ("self-promotion"). Allowed, but shown, and marked in the audit row; the
+    # dual-approval rule still applies to the admin like to anyone.
+    self_promotion: bool = False
+
+
+def _rows(rows: list[ApprovalLimit]) -> list[ApprovalLimitRow]:
+    return [
+        ApprovalLimitRow(
+            role=r.role.value,
+            action_type=r.action_type.value,
+            max_amount=None if r.max_amount is None else f"{r.max_amount:.2f}",
+        )
+        for r in sorted(rows, key=lambda r: (r.role.value, r.action_type.value))
+    ]
 
 
 async def _all_limits(session: AsyncSession) -> list[ApprovalLimit]:
     return list((await session.execute(select(ApprovalLimit))).scalars().all())
 
 
-@router.get("/approval-limits")
+def _admin_rows(rows: list[ApprovalLimit]) -> dict[ActionType, Decimal | None]:
+    return {r.action_type: r.max_amount for r in rows if r.role is Role.TENANT_ADMIN}
+
+
+def _promoted(
+    before: dict[ActionType, Decimal | None], after: dict[ActionType, Decimal | None]
+) -> bool:
+    """A new tenant_admin row, or a higher amount on an existing one."""
+    for action, amount in after.items():
+        if action not in before:
+            return True
+        old = before[action]
+        if amount is not None and (old is None or amount > old):
+            return True
+    return False
+
+
+@router.get("/approval-limits", response_model=ApprovalLimitsOut)
 async def get_limits(
     _: Annotated[Principal, Depends(require(Permission.READ_LIMITS))], session: TenantSession
-) -> dict[str, list[dict[str, str | None]]]:
-    return _limits_json(await _all_limits(session))
+) -> ApprovalLimitsOut:
+    rows = await _all_limits(session)
+    return ApprovalLimitsOut(limits=_rows(rows), admin_can_approve=bool(_admin_rows(rows)))
 
 
-@router.put("/approval-limits")
+@router.put("/approval-limits", response_model=ApprovalLimitsOut)
 async def put_limits(
     body: LimitsBody,
     principal: Annotated[Principal, Depends(require(Permission.MANAGE_TENANT))],
     session: TenantSession,
-) -> dict[str, list[dict[str, str | None]]]:
+) -> ApprovalLimitsOut:
     """Replace the tenant's whole table in one transaction: no half-updated limits.
-    The audit row keeps both the old and the new table."""
-    before = _limits_json(await _all_limits(session))["limits"]
+    The audit row keeps both the old and the new table. An item already waiting for
+    approval is judged by the new table at its next decision (the engine reads limits
+    when someone decides)."""
+    old_rows = await _all_limits(session)
+    before = [r.model_dump() for r in _rows(old_rows)]
+    admin_before = _admin_rows(old_rows)
     await session.execute(delete(ApprovalLimit))  # RLS: only this tenant's rows
     session.add_all(
         ApprovalLimit(
@@ -217,7 +266,13 @@ async def put_limits(
         for i in body.limits
     )
     await session.flush()
-    after = _limits_json(await _all_limits(session))
+    new_rows = await _all_limits(session)
+    admin_after = _admin_rows(new_rows)
+    out = ApprovalLimitsOut(
+        limits=_rows(new_rows),
+        admin_can_approve=bool(admin_after),
+        self_promotion=_promoted(admin_before, admin_after),
+    )
     await audit.append(
         session,
         tenant_id=principal.tenant_id,
@@ -225,6 +280,10 @@ async def put_limits(
         actor_id=principal.user_id,
         action="approval_limits.replaced",
         subject_type="approval_limits",
-        details={"before": before, "after": after["limits"]},
+        details={
+            "before": before,
+            "after": [r.model_dump() for r in out.limits],
+            "self_promotion": out.self_promotion,
+        },
     )
-    return after
+    return out

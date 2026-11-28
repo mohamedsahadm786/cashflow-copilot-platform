@@ -17,7 +17,10 @@ function outcomeMessage(d: Schemas["DecisionOut"]): string {
               : "")
         : "Approved";
     case "awaiting_controller":
-      return `Step 1 recorded. A ${d.needs_role ?? "controller"} must give the final approval.`;
+      // 3.7b: above the company's dual-approval amount, even a high enough limit is step 1.
+      return d.dual_approval
+        ? `Step 1 recorded. Above its dual-approval amount this company needs two people: a different ${d.needs_role ?? "controller"} must give the final approval.`
+        : `Step 1 recorded. A ${d.needs_role ?? "controller"} must give the final approval.`;
     case "needs_manual_action":
       return "Above every approval limit: a task was created to handle it in the ERP.";
     case "rejected":

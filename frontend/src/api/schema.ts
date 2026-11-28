@@ -33,7 +33,9 @@ export interface paths {
     /**
      * Put Limits
      * @description Replace the tenant's whole table in one transaction: no half-updated limits.
-     *     The audit row keeps both the old and the new table.
+     *     The audit row keeps both the old and the new table. An item already waiting for
+     *     approval is judged by the new table at its next decision (the engine reads limits
+     *     when someone decides).
      */
     put: operations["put_limits_api_v1_approval_limits_put"];
     post?: never;
@@ -488,6 +490,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/settings/dual-approval": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Dual Approval */
+    get: operations["get_dual_approval_api_v1_settings_dual_approval_get"];
+    /**
+     * Put Dual Approval
+     * @description Replace the tenant's rules in one transaction (an empty list turns the rule off).
+     *     Applies to the next decision, also on items already waiting (decision time).
+     */
+    put: operations["put_dual_approval_api_v1_settings_dual_approval_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/settings/email-caps": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Email Caps */
+    get: operations["get_email_caps_api_v1_settings_email_caps_get"];
+    /**
+     * Put Email Caps
+     * @description The next send is counted against the new caps (they are read in the sending
+     *     transaction, `cashflow.mail.outbound`).
+     */
+    put: operations["put_email_caps_api_v1_settings_email_caps_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/healthz": {
     parameters: {
       query?: never;
@@ -587,6 +633,30 @@ export interface components {
       total: string;
       /** Unapplied Left */
       unapplied_left: string;
+    };
+    /** ApprovalLimitRow */
+    ApprovalLimitRow: {
+      /** Action Type */
+      action_type: string;
+      /** Max Amount */
+      max_amount: string | null;
+      /** Role */
+      role: string;
+    };
+    /** ApprovalLimitsOut */
+    ApprovalLimitsOut: {
+      /**
+       * Admin Can Approve
+       * @default false
+       */
+      admin_can_approve: boolean;
+      /** Limits */
+      limits: components["schemas"]["ApprovalLimitRow"][];
+      /**
+       * Self Promotion
+       * @default false
+       */
+      self_promotion: boolean;
     };
     /** ApprovalOut */
     ApprovalOut: {
@@ -847,6 +917,11 @@ export interface components {
       applied?: components["schemas"]["AppliedOut"] | null;
       /** Approval Id */
       approval_id: string | null;
+      /**
+       * Dual Approval
+       * @default false
+       */
+      dual_approval: boolean;
       /** Is Final */
       is_final: boolean;
       /** Needs Role */
@@ -885,6 +960,11 @@ export interface components {
       decided_amount?: string | null;
       /** Dispute Status */
       dispute_status?: string | null;
+      /**
+       * Dual Approval
+       * @default false
+       */
+      dual_approval: boolean;
       /** Is Final */
       is_final: boolean;
       /** Needs Role */
@@ -1022,6 +1102,39 @@ export interface components {
       | "closed_no_action"
       | "needs_manual_action"
       | "awaiting_evidence";
+    /** DualApprovalBody */
+    DualApprovalBody: {
+      /** Rules */
+      rules: components["schemas"]["DualApprovalItem"][];
+    };
+    /** DualApprovalItem */
+    DualApprovalItem: {
+      /** Above Amount */
+      above_amount: number | string;
+      action_type: components["schemas"]["ActionType"];
+    };
+    /** DualApprovalOut */
+    DualApprovalOut: {
+      /** Rules */
+      rules: components["schemas"]["DualApprovalRow"][];
+    };
+    /** DualApprovalRow */
+    DualApprovalRow: {
+      /** Above Amount */
+      above_amount: string;
+      /** Action Type */
+      action_type: string;
+    };
+    /**
+     * EmailCaps
+     * @description Outbound email caps per day, in the tenant's time zone (defence layer 6, 3.7).
+     */
+    EmailCaps: {
+      /** Daily Contact Email Cap */
+      daily_contact_email_cap: number;
+      /** Daily Email Cap */
+      daily_email_cap: number;
+    };
     /** EvidenceOut */
     EvidenceOut: {
       /** Excerpt */
@@ -1419,11 +1532,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: {
-              [key: string]: string | null;
-            }[];
-          };
+          "application/json": components["schemas"]["ApprovalLimitsOut"];
         };
       };
     };
@@ -1447,11 +1556,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: {
-              [key: string]: string | null;
-            }[];
-          };
+          "application/json": components["schemas"]["ApprovalLimitsOut"];
         };
       };
       /** @description Validation Error */
@@ -1750,6 +1855,13 @@ export interface operations {
     responses: {
       /** @description Successful Response */
       204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Statements were loaded for this account */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -2330,6 +2442,112 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DecisionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_dual_approval_api_v1_settings_dual_approval_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DualApprovalOut"];
+        };
+      };
+    };
+  };
+  put_dual_approval_api_v1_settings_dual_approval_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DualApprovalBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DualApprovalOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_email_caps_api_v1_settings_email_caps_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmailCaps"];
+        };
+      };
+    };
+  };
+  put_email_caps_api_v1_settings_email_caps_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmailCaps"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmailCaps"];
         };
       };
       /** @description Validation Error */
