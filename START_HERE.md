@@ -10,12 +10,11 @@ Claude Code reads `CLAUDE.md` by itself, and `CLAUDE.md` points here. If you wan
 
 ```text
 We are continuing the Cashflow Copilot project in this repo (a new chat; the last one filled up).
-0. **First, before reading anything else: check the laptop's RAM** (PowerShell, read-only:
-   free RAM, Claude/`node.exe`/VS Code/Docker processes) and tell me in 3 lines whether there
-   is room for what the next step needs (the demo needs ~1.6-1.8 GB free; I want 2.3 GB+).
+0. **First: a read-only RAM check, reported in ONE line** (free RAM of the 7.4 GB). Never stop
+   or suggest a PC restart because it looks low: free RAM rises once work starts (my rule, 28 Nov).
 1. Read START_HERE.md and follow its read order: CHECKPOINT.md (incl. the 📌 PINNED list and the
    "Session hand-off" section: what the last session did, how to run things, gotchas),
-   CLAUDE.md, docs/learn/HOW_TO_TEACH_ME.md, the last 3 entries of docs/BUILD_LOG.md,
+   CLAUDE.md, docs/learn/HOW_TO_TEACH_ME.md, the last 4 entries of docs/BUILD_LOG.md (#041–#044),
    BUILD_GUIDE Part A + the next phase's steps, and the BLUEPRINT sections that phase touches.
 2. Check CHECKPOINT.md against the repo (git log -10, git status, the folders). If they
    disagree, the repo wins: tell me and fix the checkpoint.

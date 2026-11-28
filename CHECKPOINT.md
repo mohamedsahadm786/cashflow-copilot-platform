@@ -13,21 +13,25 @@
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Between phases, then `make up` again.
 > 4. Optional: VS Code default terminal → PowerShell.
 > 5. **Demo video:** separate milestone videos are dropped (D5); the competition video (≤ 2 min, webcam overlay) is recorded 22–28 Dec. Its scenes come from `docs/demo/DEMO_M1.md` + `DEMO_M2.md` (rehearsed).
-> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b, 2.3c, 2.4a, 2.4b, **2.5, 2.6, 2.7**. None taken yet.
+> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b, 2.3c, 2.4a, 2.4b, 2.5, 2.6, 2.7, **3.3 (grounding), 3.7 (credit-note saga)**. None taken yet.
 > 7. **OpenAI credit:** the key works but the account has $0 (`insufficient_quota`, 18 Nov). Add $5–10 at platform.openai.com → Billing before an OpenAI record run. Anthropic key + credit ✅.
 > 8. **Live SSO proof (2.7, ⏳ pending):** the personal Microsoft account (gmail-based, `live.com`) has **no Entra directory** (AADSTS16000), and starting the Azure free trial now would start its 30-day credit clock before the December cloud demo. Waits for the **next Azure account (~8 Dec 2026)**. Then, click by click: Entra → App registrations → New (multitenant; Web redirect `http://localhost:5173/api/v1/auth/sso/callback`) → client secret (the user pastes id + secret into `.env`: `OIDC_ENTRA_CLIENT_ID`, `OIDC_ENTRA_CLIENT_SECRET`) → one test user → `make sso-config TENANT=rimalcrest PROVIDER=entra DIRECTORY=<directory id> DOMAINS=<x>.onmicrosoft.com` → `make invite TENANT=rimalcrest EMAIL=<test user> ROLE=analyst` → sign in → screenshots `docs/proofs/2.7/` → proof tracker row ⏳ → ✅.
+> 9. **Google card hold:** Google placed a US$50 authorisation on the user's card on 26 Nov (Pub/Sub billing, free trial). If the bank hasn't released it by **~6 Dec**, contact Google Cloud billing support (Billing → Support).
+> 10. **Gmail test inbox:** connected 26 Nov in Testing mode → the authorisation and the watch end **~2 Dec**; the system then opens a `mailbox_reauth_required` task. Fix: `make gmail-connect TENANT=rimalcrest MAILBOX=<test address> TOPIC=projects/cashflow-copilot-demo/topics/gmail-push` (runbook `docs/runbooks/gmail.md`; each live session needs a new cloudflared URL in `.env` + the Pub/Sub subscription).
+> 11. **AWS:** the 2nd account is active ($100 credit, Free plan since 26 Nov, ends ~late May 2027). Still to do (user: later): root MFA, a $1 budget (also earns credit), check the Credits page (plan + expiry); ask AWS support to **close the 1st account** (auto-closed at phone verification, case open). No resources before M6.
+> 12. **Open product ideas from the 3.7b walkthrough (not built):** per-person approval limits or a CFO / finance-director role (today above every limit → ERP task); a limit change confirmed by a second admin.
 
 ## Now
 
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | M2: AI foundations, **done** (tag `m2-done` on `fdeebcf`, 24 Nov 2026; the tag notes the pending live SSO login). **M1 ✅** (tag `m1-done`). Next: the learning pass, then **M3** |
+| **Current milestone** | **M3: disputes** (3.1–3.7b ✅ 25–29 Nov; 3.8, 3.9, 3.10 left → tag `m3-done`). M1 ✅ (`m1-done`), M2 ✅ (`m2-done`, live SSO login pending) |
 | **Current phase** | **M3.** 3.1–3.7 ✅ · **3.7b ✅** (#63 + follow-ups #64 strict dual approval, #65 button states; live walkthrough passed) · next **3.8** (promptfoo red team) |
 | **Last finished step** | 29 Nov 2026: 3.7b live walkthrough done by the user (all steps); 3 improvements found and merged (#64, #65). BUILD_LOG #044, Doubts 57–59. Dev DB at migration 0019; nothing running |
 | **Next step** | **0. RAM (one line); no restart suggestions (user).** **1. Phase 3.8: red-team suite** (promptfoo in CI: injection, exfiltration, fake-instruction emails against the classifier, extractor, dispute agent; target 0 successful attacks; new dependency → pin ≥ 14 days + advisories check). Show plan + values first. Then 3.9 (dispute detail page: evidence, citations, approve/modify/reject; uses the 3.7 API + `approve_view` fields), 3.10 (Demo 3 + first article → tag `m3-done`). **Open items:** per-person limits / CFO role; second-admin confirmation of limit changes; live Odoo `create_credit_note`; notify controllers on step-1 approvals. **AWS:** root MFA + $1 budget; close the 1st account. **Pinned:** the US$50 Google hold (~6 Dec); exams 3.3 + 3.7 ready. **When the new Azure account exists:** pinned 8 |
-| **Waiting on** | The user: pinned 1–8 (the live SSO proof, OpenAI credit, Docker update, contract/IP check, exams) |
-| **Last updated** | 26 Nov 2026 ~02:20. **Environment:** nothing running, 0 containers; cloudflared 2026.10.7 installed (laptop tool); Google Cloud project `cashflow-copilot-demo` exists (Pub/Sub topic + push subscription to an expired tunnel URL; costs $0); `main` clean |
+| **Waiting on** | The user: pinned 1–12 (live SSO proof ~8 Dec, OpenAI credit, Docker update, contract/IP check, exams, Google hold, Gmail reconnect ~2 Dec, AWS safety steps) |
+| **Last updated** | 29 Nov 2026, session wind-up (context ~64% of 1M used). **Environment:** nothing running, 0 containers, Docker Desktop off; `main` = the wind-up PR, clean; dev DB `cashflow` at migration **0019** with the 3.7b walkthrough's leftovers (re-seed with `make demo p=Demo-Rimalcrest-2026`); models cached: bge-m3 + gte (`%USERPROFILE%\.cache\huggingface\hub`, ~4.9 GB); cloudflared 2026.10.7 installed; Google Cloud project `cashflow-copilot-demo` (free trial, $1 alarm, topic + push subscription to an expired tunnel URL, $0 idle); AWS 2nd account idle |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -63,42 +67,55 @@
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
 
-## Session hand-off (23–24 Nov 2026): what this session did, and what the next one must know
+## Session hand-off (24–29 Nov 2026): what this session did, and what the next one must know
+
+**In one line:** learning pass started (topic 3 auth) then paused by the user; **M3 built from 3.1 to 3.7b** (+ follow-ups), each phase: values with references → user OK → a helper agent built it from a written spec → reviewed here → PR → green CI → merged → docs PR. Live proofs: real Gmail push (3.1b) and the 3.7b settings walkthrough in the user's browser.
 
 **Merged (all squash, green CI, branch deleted):**
 | PR | What |
 |---|---|
-| #37 | 2.5 tracing: OTel (FastAPI, SQLAlchemy in all 4 processes, Temporal, outbox `_trace`), one GenAI span per LLM call (no text), Jaeger (laptop), Langfuse Cloud EU for global-tier LLM spans with **our** cost; live-proven + 8 fixes found by the live trace (2.5c) |
-| #38, #40 | 2.6 eval harness + CI gate: `make eval`, `evals/gates.toml` (0 tolerance in replay, cost +10%), `evals.yml` compares with **main's** baselines; prompt lock (`llm/prompts/LOCK.json`); proof PR #39 failed and was closed unmerged |
-| #41, #42 | 2.7 OIDC SSO (Entra, Google): our own client on PyJWT + httpx2 (no Authlib), PKCE S256, sealed 10-min login cookie, `tid`+`oid` / `sub` never email, migration 0010, `make sso-config` / `make invite`, login buttons. Live login ⏳ |
-| #43 | 2.8 Demo 2, rehearsed **live** (real model calls): `docs/demo/DEMO_M2.md`; fix: the AI's no-match reason shown on the line's task |
-| #44 | checkpoint + tag `m2-done` |
+| #46 | Learning pass topic 3 (`docs/learn/pass/03_auth.md`), Doubts 51–53, "illustrative story" banners on lessons 01/03/04/05/05c |
+| #47, #48 | 3.1a mailbox: FakeMailbox (corpus emails), `POST /webhooks/gmail` (Pub/Sub OIDC), MailboxSync / EmailIngest / MailSubscriptionRenew, migration 0011; BUILD_LOG #036 |
+| #49, #50 | 3.2 classifier `classify_email@v1` (Haiku, quarantined) + 40 generated emails (110 total) + `evals/email_classify` (109/110, disputes 17/17); migration 0012; #037 |
+| #51, #52 | 3.1b real Gmail connector (`make gmail-connect` / `gmail-disconnect`, reauth task, no backfill) + **live proof** (real email → push → stored → classified dispute 0.97); runbook `docs/runbooks/gmail.md`; #038 |
+| #53, #54 | 3.3 quarantined extractor `EmailFacts` + **grounding check** + agent view (`EmailFactsForAgents`); migration 0013; exam 3.3; #039 |
+| #55, #56 | 3.4 hybrid search: bge-m3 (measured vs Qwen3; ADR-025), CPU-only torch in the optional `embed` group, gateway `embed` with recorded vectors, HNSW + FTS + RRF; migration 0014; #040 |
+| #57, #58 | 3.5 PageIndex: own pypdf parser, section trees for 10 MSAs + 3 policies, `find_clause`; migration 0015; #041 |
+| #59, #60 | 3.6 dispute agent: **own bounded tool loop (no LangGraph, ADR-026)**, 5 read-only tools, evidence + citations checked in code, DisputeTriage; migration 0016; `evals/disputes` 28/28; Doubt 56 (scale at 100k disputes); #042 |
+| #61, #62 | 3.7 approvals + CreditNoteSaga (ERP ref = dispute no., never auto-reverse, template reply EN/AR, send last with allowlist + caps), dispute + outbound-message API; migration 0017; exam 3.7; #043 |
+| #63–#66 | 3.7b settings tab (limits, dual approval, email caps, bank accounts) + **strict dual approval (default on)** + Approve-button states (`approve_view`); migrations 0018–0019; live walkthrough; Doubts 57–59; #044 |
+
+**Spend this session:** live LLM calls ≈ **$1.24** (3.2 $0.007 · 3.1b $0.0003 · 3.3 $0.018 · 3.5 $0.042 · 3.6 $1.16 · 3.4/3.7/3.7b $0). Google Cloud $0 (US$50 card hold, pinned 9). AWS $0.
+
+**How we work now (the user's choices):**
+- Plan + values **with references** → user OK → build. Phases are built by a **helper agent from a written spec** (it can't push/merge); the main session reviews, pushes, runs CI, merges, writes the docs PR (BUILD_LOG, proof tracker, INTERVIEW_PREP, CHECKPOINT, progress; DOUBTS for every question).
+- **RAM:** report it in one line, never stop or suggest a PC restart (the user: free RAM rises when work starts).
+- **Integration tests often can't run on the laptop: CI is the integration test of record.** Lessons that broke CI and are now in every agent brief: activities that read activity context run under `ActivityEnvironment`; never hard-code corpus sizes; every model call an integration test makes needs a recording; optional imports (torch, sentence_transformers, huggingface_hub) need the mypy override; our own rate limit can stall a bulk test (pass a wide `fetch_rule`); every API model needs a unique class name (guard test `test_schema_names_are_unique_and_short`); run `make openapi` after API changes.
+- **`gh pr create/merge` often fails with GraphQL errors:** use the REST API: `gh api repos/mohamedsahadm786/cashflow-copilot-platform/pulls -f title=… -f head=… -f base=main -f body=…` and `gh api -X PUT …/pulls/N/merge -f merge_method=squash`; a 502 can still merge (check `…/pulls/N --jq .merged`).
+- The UI walkthrough pattern: the main session starts Docker + `make up-lite` + `make demo`; the user runs `make api` and `make web` in two PowerShell windows; one step per reply with screenshots.
 
 **Run things (laptop):**
-- Integration tests need only Postgres + Redis: `docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core up -d --wait postgres redis`, then `cd backend && uv run pytest -m integration <files>`; stop them after.
-- The full live stack (Demo 2): `make up`, `make obs-up`, `make demo p=Demo-Rimalcrest-2026`, then the 5 processes with `WORKFLOWS_BACKEND=temporal LLM_MODE=live` (commands in `docs/demo/DEMO_M2.md`). ~3 GB; restart the PC first. Login: `priya@rimalcrest-distribution.example.com` / the `p=` password.
-- `make eval` (the gate, $0), `make eval w=1` (ratchet baselines), `make prompt-lock` (after adding a prompt version; released prompts are immutable), `make openapi` after any API change.
-- Python is pinned to **3.13.18** (`backend/.python-version`; CI checks it).
+- `make embed-install` installs the optional CPU torch group (needed only to record new vectors or run live embeddings; ~0.5 GB in `.venv`).
+- `make eval` needs Postgres up and migrated (since 3.4); `make index-documents TENANT=…`, `make embed-backfill TENANT=…`, `make mail-sync TENANT=…`.
+- Live Gmail: `docs/runbooks/gmail.md` (new cloudflared URL each session → `.env` `GMAIL_PUSH_AUDIENCE` + edit the subscription). After `make demo`, the demo's fake mailbox exists next to the real one: don't run `make schedules` with live LLM before disabling it.
+- 3.7b demo: `docs/demo/WALKTHROUGH_3.7b.md` (payment AED 89,950 Al Noor; dual approval 20,000; omar → sara).
 
-**Gotchas learned (save time):**
-- Bash heredocs break on an apostrophe inside Python text: write edit scripts to the scratchpad with the Write tool and run them.
-- Git Bash + `docker exec` paths: prefix `MSYS_NO_PATHCONV=1`. `gh` is at `C:\Program Files\GitHub CLI\gh.exe`.
-- Windows console is cp1252: CLIs that print emoji reconfigure stdout to UTF-8 (done in `evals/gate.py`).
-- In `src/`, `print` needs a per-file ruff ignore (command-line tools only); `pytest.raises(match=...)` needs a raw regex.
-- The laptop `.env` has `OTEL_EXPORTER_OTLP_ENDPOINT`; unit and integration test settings force it off.
-- Approval limits in the demo: analyst AED 25,000, controller 250,000: nobody can fully approve more (choose demo amounts accordingly).
+**Decisions this session (ADRs):** ADR-025 bge-m3 (gte to re-measure after ~8 Dec when transformers 5.23 is 14 days old); ADR-026 own tool loop, no LangGraph (Temporal is the state machine; 4 checkpoint-layer CVEs); ADR-008 layer 2b grounding check; strict dual approval default ON.
 
-**Open findings (not blocking; pick up in the phase named):**
-- **No cross-tab refresh lock** (found 25 Nov while teaching auth): `service.py` says the web app must refresh under a Web Lock, but `frontend/src/api/client.ts` only shares the refresh inside one tab, so two tabs refreshing at the same moment look like token reuse and log the user out. Small fix (`navigator.locks`); agree before building.
-- A stale `ErpSync` Temporal schedule after `make demo` points to a deleted connection (fails each run): prune in the 3.x schedules work.
-- Redis has no spans yet (M4 observability). FastAPI 0.162's built-in telemetry could replace the instrumentor later (ADR-024 trigger).
-- An intermittent unit-test ResourceWarning (seen once on 24 Nov, not reproducible): watch.
-- The competition video script (`docs/competition/04_DEMO_VIDEO_SCRIPT.md`) is outdated; rewrite in W5 from the rehearsed demos, never claiming unbuilt scenes (Arabic remittance email, disputes, e-invoice rejection).
+**Open findings (pick up in the phase named):**
+- `find_similar_cases` runs **FTS-only** (3.6): restore vectors (flip `SIMILAR_CASES_MODE`, re-record with ≥ 4 GB free).
+- `delivered_on` never filled (no delivery dates in the ERP seed): the agent asks for the delivery note.
+- Live Odoo `create_credit_note` not run (odoo-marked contract tests); real Gmail **send** needs `gmail.send` (M4); ASP MLS feed (4.3).
+- Notify controllers on step-1 approvals; continue-as-new for sagas that wait months; OpenAI adapter has no tool turn.
+- Policy conflict in the demo data: SOP gives analysts 10,000, the tenant limit is 5,000 (the configured limit wins).
+- Spam-classified emails must stay visible to a person (3.9); the classifier's one live miss was a real customer query → spam.
+- No cross-tab refresh lock in `frontend/src/api/client.ts` (two tabs refreshing at once log the user out).
+- A bank-account delete and a concurrent ingest of the same IBAN aren't serialised.
+- Stale `ErpSync` schedule after `make demo` (prune in schedules work).
 
-**Spend this session:** live LLM calls $0.016 (2.5 proofs) + $0.020 (2.8 rehearsal) = **$0.036**. Nothing else.
+**Learning pass:** paused after topic 3 (the user: "we can learn things in detail in the next phase"). Lesson `docs/learn/pass/03_auth.md`. Topics left: the 20-topic map (CHECKPOINT history / progress) minus 3, 16, 17, 19.
 
-**The learning-pass topic map (for next session's first answer):**
-1. The database: tables, tenant ids, migrations (1.2) · 2. RLS + pre-tenant lookups (1.3) · 3. Login, JWT, refresh rotation, login limits (1.4a) · 4. Approvals, limits, two-person rule, idempotency, rate limits (1.4b) · 5. The hash-chained audit log (1.5) · 6. ERP sync + outbox (1.6) · 7. Bank files: MT940/camt/CSV parsing + the account check (1.7, 2.4c) · 8. Rule matching + subset-sum (1.8) · 9. The React app (1.9) · 10. The LLM gateway, tiers, record/replay, budget (2.1) · 11. Breakers + fallback (2.2) · 12. Temporal workflows (2.3a) · 13. The event bus: outbox → inbox, SKIP LOCKED, signals (2.3b) · 14. Schedules + ERP write-back (2.3c–d) · 15. The AI step: quarantine, payment kind (2.4a, 2.4d) · 16. Calibration (2.4b; already taught: `docs/learn/eval/`) · 17. Tracing (2.5) · 18. The eval gate + prompt lock (2.6) · 19. SSO (2.7; Doubt 50 + `docs/learn/sso/`) · 20. How all of it runs at high scale (Kubernetes, Kafka, multi-region, cost).
+**Next session starts with:** RAM (one line) → **3.8 red team** (promptfoo in CI: injection, exfiltration and fake-instruction emails against the classifier, extractor and dispute agent; target 0 successful attacks; a new dependency → pin ≥ 14 days old + check its advisories; show plan + values first) → 3.9 dispute detail page (uses the 3.7 API + `approve_view` fields) → 3.10 Demo 3 + first article → tag `m3-done`. Competition target submit 4 Dec (deadline 4 Jan): see pinned 1.
 
 ## Open threads (things half-done or promised)
 - **Stale Temporal schedules after `make demo`** (found in the 2.5 live proof): an `ErpSync` schedule still points to a connection the re-seed deleted and fails every run. Fix with the 3.x schedules work (prune schedules whose connection is gone, or reset them in `make demo`).
