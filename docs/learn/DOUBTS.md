@@ -2191,3 +2191,39 @@ Reality: a mid-market company has ~50–200 disputes a month; 100k at once is a 
 100k disputes → 100k workflows → llm queue → workers PULL → gateway (429 backoff, per-tenant budget) → provider limit = ceiling
 LangGraph or our loop = same; Temporal + gateway do the scaling
 ```
+
+## Doubt 57 (28 Nov 2026): "What is dual approval? Analyst AND controller must both approve? And above the controller's limit, who approves: the CEO?" (3.7b walkthrough)
+
+**Short answer:** dual approval = **two different people**, not "analyst + controller". Above the tenant's amount (demo: AED 20,000 for payments), the first approval is only step 1 even if that person's limit covers it; a **different** person within their own limit finishes. Above **every** limit nobody can approve in the app: it becomes a manual task, handled in the ERP/bank under the company's own delegation of authority (typically the CFO).
+
+| Payment (demo limits: analyst 25,000, controller 250,000; dual above 20,000) | Who can approve |
+|---|---|
+| AED 15,000 / exactly 20,000 | one person whose limit covers it (strictly *above* 20,000 triggers dual) |
+| AED 24,000 | two different people (Priya's limit covers it, dual asks for a second) |
+| AED 89,950 | two different people (walkthrough: Omar step 1, Omar again refused, Sara final) |
+| AED 1,054,800 | nobody in the app → manual task (CFO in the ERP) |
+
+**Open item:** limits are per role; there's no CFO role or per-person limit yet (common in real AR tools).
+
+### Mind map
+```
+≤ threshold → one person within limit · > threshold → step 1 + a DIFFERENT person within limit · > every limit → manual task (CFO, ERP)
+```
+
+## Doubt 58 (28 Nov 2026): "What is the purpose of the self-promotion warning?" (3.7b walkthrough)
+
+**Short answer:** segregation of duties. The person who **writes** the approval rules (tenant admin, "can't approve" by default) should not silently **use** them. Example: an admin gives their own role AED 10,000, approves a AED 9,800 credit note for a friend's company, then removes the limit again. We **allow** it (a small company's finance manager may legitimately be both) but **never silently**: an on-screen warning + `self_promotion: true` in the hash-chained audit log (a *detective* control), and dual approval still forces a second person above the threshold. Stricter later option: a limit change needs a second admin to confirm (*preventive*).
+
+### Mind map
+```
+admin gives own role a limit → allowed, warned + audit flag → dual approval still needs a 2nd person above the threshold
+```
+
+## Doubt 59 (28 Nov 2026): "The admin's limit is 10,000, but approving AED 200,000 was accepted. How?" (3.7b walkthrough)
+
+**Short answer:** it was only **step 1** (`is_final: false`, `needs_role: controller`): the 1.4b two-step rule lets anyone who can approve give a first signature above their limit; a person whose limit covers it must finish. No money moved. **The real gap the user found:** with dual approval, that low-limit step 1 counted as one of the "two people". Many bank mandates require **any two *authorised* signatories** (both within their limit). **Decision (user, 28 Nov):** add a **strict mode** tenant setting, **on by default**: above the dual-approval amount both approvers must be within their own limit; a low-limit first approval is refused, not recorded. Plus the user's UX fix: Approve disabled while processing, hidden after your own step 1, disabled with the reason when strict mode would refuse.
+
+### Mind map
+```
+over your limit → step 1 only (no money) · strict dual ON → above threshold both must be within limit (low-limit step 1 refused)
+```
