@@ -629,6 +629,37 @@ async def test_dual_approval_on_credit_notes_needs_two_analysts(world: World) ->
     ]
 
 
+async def test_strict_dual_approval_refuses_an_analyst_over_her_limit(world: World) -> None:
+    """3.7b follow-up: strict is ON by default. Above the AED 1,000 dual amount, a credit of
+    AED 8,000 is over an analyst's AED 5,000, so her first approval is refused and nothing
+    is recorded; a controller (AED 50,000) gives step 1 and the screen knows it was him."""
+    w = world
+    await w.exec(
+        "INSERT INTO dual_approval_rules (tenant_id, action_type, above_amount)"
+        " VALUES (:t, 'credit_note', 1000.00)",
+        t=w.tenant_id,
+    )
+    d = await w.dispute(claimed="8000.00", action="full_credit", amount="8000.00")
+    async with client(w.app) as c:
+        seen = (await c.get(f"/api/v1/disputes/{d}", headers=w.auth("priya"))).json()
+        assert seen["approve_blocked_reason"].startswith(
+            "Above 1,000.00 AED this company needs two people who can each approve this amount"
+        )
+        r = await c.post(f"/api/v1/disputes/{d}/approve", headers=w.auth("priya"))
+        assert r.status_code == 403, r.text
+        assert r.json()["type"].endswith("not-authorised-for-dual-approval")
+        assert await w.rows("SELECT 1 FROM approvals") == []
+        assert (await w.one("SELECT status FROM disputes")).status == "recommended"
+
+        omar = await c.post(f"/api/v1/disputes/{d}/approve", headers=w.auth("omar"))
+        assert omar.status_code == 200, omar.text
+        assert (omar.json()["step"], omar.json()["dual_approval"]) == (1, True)
+        mine = (await c.get(f"/api/v1/disputes/{d}", headers=w.auth("omar"))).json()
+        theirs = (await c.get(f"/api/v1/disputes/{d}", headers=w.auth("noura"))).json()
+    assert (mine["approved_step1_by_me"], theirs["approved_step1_by_me"]) == (True, False)
+    assert mine["approve_blocked_reason"] is None
+
+
 async def test_a_modify_above_the_open_amount_is_refused(world: World) -> None:
     w = world
     d = await w.dispute(claimed=None, action="partial_credit", amount="1000.00")

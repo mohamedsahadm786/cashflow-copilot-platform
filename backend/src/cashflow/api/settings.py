@@ -2,7 +2,8 @@
 
 GET /api/v1/settings/dual-approval   controller, tenant_admin (like the limits: who decides
                                      needs to know when a second person is required)
-PUT /api/v1/settings/dual-approval   tenant_admin: replaces the tenant's rules
+PUT /api/v1/settings/dual-approval   tenant_admin: replaces the tenant's rules and, when
+                                     given, sets `strict` (3.7b follow-up, default ON)
 GET /api/v1/settings/email-caps      tenant_admin
 PUT /api/v1/settings/email-caps      tenant_admin
 
@@ -14,6 +15,9 @@ audit row with the values before and after, in the same transaction.
 Ranges (approved by the user, 28 Nov 2026), also held by CHECK constraints (migration 0018):
 - dual approval: per money action, an amount > 0 and at most AED 100,000,000, 2 decimals;
   no rule = off. A message has no amount, so it can't have one.
+- `strict` (one flag per tenant, migration 0019): above the dual amount both approvers must be
+  within their own limit. Omitted in a PUT = left as it is, so a client that only edits the
+  amounts can't switch it off by accident.
 - `daily_contact_email_cap` 1-10 per address per day; `daily_email_cap` 1-5,000 per tenant
   per day. Not 0: a cap of 0 would block every email silently.
 """
@@ -25,12 +29,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cashflow.api.approvals import MAX_SETTING_AMOUNT
 from cashflow.api.deps import Principal, TenantSession, require
 from cashflow.audit import log as audit
+from cashflow.auth.approvals import strict_dual_approval
 from cashflow.auth.permissions import Permission
 from cashflow.db.enums import ActionType, ActorType
 from cashflow.db.models.access import DualApprovalRule, Tenant
@@ -54,6 +59,8 @@ class DualApprovalItem(BaseModel):
 
 class DualApprovalBody(BaseModel):
     rules: list[DualApprovalItem] = Field(max_length=2)
+    # Both approvers must be within their own limit above the dual amount. None = unchanged.
+    strict: bool | None = None
 
     @model_validator(mode="after")
     def _one_per_action(self) -> DualApprovalBody:
@@ -70,6 +77,7 @@ class DualApprovalRow(BaseModel):
 
 class DualApprovalOut(BaseModel):
     rules: list[DualApprovalRow]  # an action not listed: one approval within a limit is enough
+    strict: bool  # above the dual amount, both approvers must be within their own limit
 
 
 async def _dual_rules(session: AsyncSession) -> DualApprovalOut:
@@ -82,7 +90,8 @@ async def _dual_rules(session: AsyncSession) -> DualApprovalOut:
         rules=[
             DualApprovalRow(action_type=r.action_type.value, above_amount=f"{r.above_amount:.2f}")
             for r in rows
-        ]
+        ],
+        strict=await strict_dual_approval(session),
     )
 
 
@@ -95,9 +104,17 @@ async def get_dual_approval(_: LimitReader, session: TenantSession) -> DualAppro
 async def put_dual_approval(
     body: DualApprovalBody, principal: Admin, session: TenantSession
 ) -> DualApprovalOut:
-    """Replace the tenant's rules in one transaction (an empty list turns the rule off).
-    Applies to the next decision, also on items already waiting (decision time)."""
+    """Replace the tenant's rules in one transaction (an empty list turns the rule off), and
+    set `strict` when given. Applies to the next decision, also on items already waiting
+    (decision time); a step 1 recorded before strict was switched on stays recorded."""
     before = await _dual_rules(session)
+    if body.strict is not None:
+        # The caller's own row (RLS on `tenants` would hide any other one anyway).
+        await session.execute(
+            update(Tenant)
+            .where(Tenant.id == principal.tenant_id)
+            .values(dual_approval_strict=body.strict)
+        )
     await session.execute(delete(DualApprovalRule))  # RLS: only this tenant's rows
     session.add_all(
         DualApprovalRule(
@@ -114,10 +131,7 @@ async def put_dual_approval(
         actor_id=principal.user_id,
         action="dual_approval.replaced",
         subject_type="dual_approval_rules",
-        details={
-            "before": [r.model_dump() for r in before.rules],
-            "after": [r.model_dump() for r in after.rules],
-        },
+        details={"before": before.model_dump(), "after": after.model_dump()},
     )
     return after
 

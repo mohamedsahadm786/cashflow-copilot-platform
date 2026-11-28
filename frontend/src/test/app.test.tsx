@@ -58,6 +58,8 @@ const detail: Schemas["BankLineDetail"] = {
   proposal: PROPOSAL_OUT,
   proposals: [],
   tasks: [],
+  approved_step1_by_me: false,
+  approve_blocked_reason: null,
 };
 
 beforeEach(() => {
@@ -276,6 +278,83 @@ describe("a payment in the review queue", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "A second person must approve this. You made this match yourself.",
     );
+  });
+});
+
+describe("the Approve button (3.7b follow-up)", () => {
+  const STEP1 = {
+    outcome: "awaiting_controller",
+    subject_type: "payment_proposal",
+    subject_id: PROPOSAL,
+    amount: "89950.00",
+    approval_id: "a",
+    step: 1,
+    is_final: false,
+    needs_role: "controller",
+    task_id: null,
+  };
+
+  it("is disabled while the request is in flight: one click, one request", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { calls, fetchMock } = fakeApi({
+      [`GET /api/v1/bank-lines/${LINE}`]: { body: detail },
+      [`POST /api/v1/proposals/${PROPOSAL}/approve`]: { body: STEP1 },
+    });
+    const answer = fetchMock.getMockImplementation();
+    if (answer === undefined) throw new Error("fakeApi installs an implementation");
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(input, init);
+      if (req.method === "POST") await gate;
+      return answer(req, undefined);
+    });
+    wrap(<LineDetail lineId={LINE} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Approve AED 89,950.00" }));
+    const busy = await screen.findByRole("button", { name: "Approving…" });
+    expect(busy).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled();
+    await userEvent.click(busy);
+    release();
+    expect(await screen.findByRole("status")).toHaveTextContent("Step 1 recorded");
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+  });
+
+  it("is replaced by a note when I gave step 1", async () => {
+    fakeApi({
+      [`GET /api/v1/bank-lines/${LINE}`]: {
+        body: {
+          ...detail,
+          approved_step1_by_me: true,
+          proposal: { ...PROPOSAL_OUT, status: "awaiting_controller" },
+        },
+      },
+    });
+    wrap(<LineDetail lineId={LINE} />);
+    expect(
+      await screen.findByText("You gave the first approval. Waiting for a different person."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
+  });
+
+  it("is disabled with the reason when strict dual approval would refuse me", async () => {
+    const reason =
+      "Above 20,000.00 AED this company needs two people who can each approve this amount." +
+      " 89,950.00 AED > 10,000.00 AED for tenant_admin. Someone whose own limit covers it" +
+      " must give the first approval.";
+    const { calls } = fakeApi({
+      [`GET /api/v1/bank-lines/${LINE}`]: { body: { ...detail, approve_blocked_reason: reason } },
+    });
+    wrap(<LineDetail lineId={LINE} />);
+    const approve = await screen.findByRole("button", { name: "Approve AED 89,950.00" });
+    expect(approve).toBeDisabled();
+    expect(approve).toHaveAttribute("title", reason);
+    expect(screen.getByRole("note")).toHaveTextContent(reason);
+    expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled(); // rejecting moves no money
+    await userEvent.click(approve);
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
   });
 });
 

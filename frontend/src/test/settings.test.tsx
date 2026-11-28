@@ -128,7 +128,7 @@ describe("settings", () => {
   it("sets dual approval for payments and refuses 0", async () => {
     const { calls } = fakeApi({
       "GET /api/v1/me": { body: me("tenant_admin") },
-      "GET /api/v1/settings/dual-approval": { body: { rules: [] } },
+      "GET /api/v1/settings/dual-approval": { body: { rules: [], strict: true } },
       "PUT /api/v1/settings/dual-approval": (call) => ({ body: call.body }),
     });
     wrap(<SettingsPage />);
@@ -143,10 +143,16 @@ describe("settings", () => {
     await userEvent.clear(payments);
     await userEvent.type(payments, "20000");
     expect(screen.getByText("Two people above AED 20,000.00")).toBeInTheDocument();
+    // Strict is ON by default; the user switches it off.
+    const strict = screen.getByLabelText("Both approvers must be within their own limit (strict)");
+    expect(strict).toBeChecked();
+    await userEvent.click(strict);
+    expect(screen.getByText(/Off: above the amount, someone over their limit/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Save dual approval" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Saved");
     expect(calls.find((c) => c.method === "PUT")?.body).toEqual({
       rules: [{ action_type: "payment_allocation", above_amount: "20000" }],
+      strict: false,
     });
   });
 

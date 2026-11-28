@@ -74,6 +74,13 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
     invoice_number_pattern: Mapped[str] = mapped_column(Text, server_default=r"INV-\d{4}-\d{4}")
     # Bank fees a customer may short-pay without it counting as a partial payment.
     fee_tolerance: Mapped[Money] = mapped_column(server_default=text("0.00"))
+    # Strict dual approval (3.7b follow-up, migration 0019): above the dual-approval amount,
+    # *both* approvers must be within their own limit. Off = a low limit may give step 1.
+    # Deferred: only the approvals engine and the settings tab read it (by column), so an
+    # ordinary tenant load never fetches it.
+    dual_approval_strict: Mapped[bool] = mapped_column(
+        Boolean, server_default=text("true"), deferred=True
+    )
 
 
 class User(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):

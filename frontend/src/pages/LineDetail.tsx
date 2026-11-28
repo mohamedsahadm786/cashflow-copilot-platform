@@ -90,6 +90,9 @@ export function LineDetail({ lineId }: { lineId: string }) {
   const l = line.data;
   const p = l.proposal;
   const canDecide = p !== null && DECIDABLE.has(p.status);
+  // 3.7b follow-up. The server decides; these only spare the person a click into a 4xx.
+  const waitingForSomeoneElse = l.approved_step1_by_me; // I gave step 1: a different person
+  const blocked = l.approve_blocked_reason ?? null; // strict dual approval would refuse me
   const canReassign = l.status === "review" || l.status === "unmatched";
 
   return (
@@ -136,26 +139,41 @@ export function LineDetail({ lineId }: { lineId: string }) {
               ))}
             </tbody>
           </table>
-          {canDecide && (
-            <div className="mt-4 flex gap-2">
-              <button
-                disabled={decide.isPending}
-                onClick={() => {
-                  decide.mutate({ action: "approve", proposalId: p.proposal_id });
-                }}
-                className="rounded bg-emerald-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-              >
-                Approve {money(p.total)}
-              </button>
-              <button
-                disabled={decide.isPending}
-                onClick={() => {
-                  decide.mutate({ action: "reject", proposalId: p.proposal_id });
-                }}
-                className="rounded border border-slate-300 px-4 py-2 text-sm disabled:opacity-50"
-              >
-                Reject
-              </button>
+          {canDecide && waitingForSomeoneElse && (
+            <p role="note" className="mt-4 text-sm text-slate-500">
+              You gave the first approval. Waiting for a different person.
+            </p>
+          )}
+          {canDecide && !waitingForSomeoneElse && (
+            <div className="mt-4 space-y-2">
+              <div className="flex gap-2">
+                <button
+                  disabled={decide.isPending || blocked !== null}
+                  title={blocked ?? undefined}
+                  onClick={() => {
+                    decide.mutate({ action: "approve", proposalId: p.proposal_id });
+                  }}
+                  className="rounded bg-emerald-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                >
+                  {decide.isPending && decide.variables.action === "approve"
+                    ? "Approving…"
+                    : `Approve ${money(p.total)}`}
+                </button>
+                <button
+                  disabled={decide.isPending}
+                  onClick={() => {
+                    decide.mutate({ action: "reject", proposalId: p.proposal_id });
+                  }}
+                  className="rounded border border-slate-300 px-4 py-2 text-sm disabled:opacity-50"
+                >
+                  Reject
+                </button>
+              </div>
+              {blocked && (
+                <p role="note" className="text-xs text-slate-500">
+                  {blocked}
+                </p>
+              )}
             </div>
           )}
         </section>
