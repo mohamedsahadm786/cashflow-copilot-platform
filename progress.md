@@ -214,6 +214,7 @@ Last updated: 10 Nov 2026
 - 3.5 (26 Nov evening): plan approved; helper built PageIndex (own parser, summaries, navigation, eval vs chunks); all targets on the first live run; PR #57 green first time; $0.042. Qwen3 model deleted.
 - 3.6 (26–27 Nov): the user asked about scale at 100k disputes (Doubt 56) and chose our own loop over LangGraph; the helper built the agent + DisputeTriage + eval (~80 min); 28/28 on the first run; PR #59 green first time; $1.16.
 - 3.7 (27 Nov): approvals + CreditNoteSaga + dispute API built by a helper (~55 min); e2e proof on fakes; CI caught a duplicate OpenAPI model name that broke the web types (fixed + guard test); PR #61; $0.
+- 3.7b (28–29 Nov): settings tab built (#63); the user's live walkthrough passed and found 3 improvements (no double-approve button, strict two-authorised-signatories mode, final-over-limit and above-every-limit button states), all merged (#64, #65). Doubts 57–59. $0.
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).

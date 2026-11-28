@@ -1690,3 +1690,36 @@ left        live Odoo create_credit_note (odoo-marked contract tests) · real Gm
 ```
 
 **Interview line:** see INTERVIEW_PREP, "How do you make a multi-step money workflow safe?"
+
+## #044 · Phase 3.7b · Tenant settings tab + strict dual approval + button states · 28–29 Nov 2026
+
+**What happened:** values approved; the settings tab built by a helper (PR #63, CI green first run). The user's **live walkthrough** (no PC restart, at the user's request) passed every scripted step and found three real improvements, each built and merged the same night: strict dual approval + the Approve-button states (PR #64), and the final-over-limit / above-every-limit states (PR #65).
+
+**Decisions → why:**
+1. **Settings for tenant admins only, enforced in the API** (`MANAGE_TENANT`); controllers read limits; everything audited with the whole table before/after.
+2. **Dual approval per action** (payments, credit notes): above the amount, step 1 is never final; a different person within their own limit finishes.
+3. **Strict mode, default ON** (the user's decision after Doubt 59): above the dual amount **both** approvers must be within their own limit ("any two authorised signatories"); a low-limit first approval → 403 `not-authorised-for-dual-approval`, nothing recorded. Off = the previous rule.
+4. **Self-promotion: warn + audit flag, not block** (a small firm's finance manager may legitimately be both admin and approver; Doubt 58).
+5. **One read-only `approve_view()`** mirrors `approve()`'s branches, so the screen never disagrees with the server: Approve disabled while sending; hidden after my own step 1; disabled with the reason when strict would refuse or a final approval exceeds my limit; above every limit → "Hand over to the ERP" (the same existing path → manual task).
+6. Bank-account removal → 409 while statements reference it (reverses 2.4d's "removal allowed").
+
+**Problems → cause → fix (found live by the user):**
+1. Omar could still click Approve after his own step 1 (the server refused, the screen offered it) → hidden after your own step 1.
+2. The admin (limit 10,000) gave step 1 on AED 200,000 and it counted as one of the two people → strict mode.
+3. A final approval above Priya's limit and an above-every-limit item both offered "Approve" → disabled with the reason / "Hand over to the ERP".
+
+**Proof** (live, 28–29 Nov 2026, `docs/demo/WALKTHROUGH_3.7b.md`):
+```
+admin       Settings: limits table; dual approval 0 → "Must be more than 0"; 20,000 saved; audit dual_approval.replaced, chain intact (67)
+omar        AED 89,950 Al Noor (within his 250,000) → "Step 1 recorded… two people" · again → refused (maker-checker)
+sara        → approved and applied
+admin       own role 10,000 → self-promotion warning + audit flag → reverted
+priya       no Settings link; /settings → "Settings are for tenant admins"
+strict      AED 118,110 → Approve greyed out with the strict reason (after PR #64)
+tests       #63 integration (dual proof + 34 cases), #64 strict on/off, #65 approve_view states · CI green on all three
+cost        $0
+```
+
+**Open items recorded (not built):** per-person limits or a CFO/finance-director role (today above every limit → ERP task); a limit change confirmed by a second admin (preventive control).
+
+**Interview line:** see INTERVIEW_PREP, "How do you design approval controls for money in a multi-tenant SaaS?"
