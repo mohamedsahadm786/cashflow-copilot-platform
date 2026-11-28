@@ -98,6 +98,7 @@ TABLES = (
     "invoices",
     "contacts",
     "customers",
+    "dual_approval_rules",
     "approval_limits",
     "users",
     "connections",
@@ -592,6 +593,40 @@ async def test_a_credit_over_the_analysts_limit_needs_a_second_person(world: Wor
     assert (await w.one("SELECT status FROM disputes")).status == "approved"
     rows = await w.rows("SELECT step, is_final FROM approvals ORDER BY step")
     assert [tuple(r) for r in rows] == [(1, False), (2, True)]
+
+
+async def test_dual_approval_on_credit_notes_needs_two_analysts(world: World) -> None:
+    """3.7b: with the tenant's dual-approval amount for credit notes at AED 1,000, a credit
+    of AED 2,400 (within an analyst's AED 5,000) needs two different people."""
+    w = world
+    await w.exec(
+        "INSERT INTO dual_approval_rules (tenant_id, action_type, above_amount)"
+        " VALUES (:t, 'credit_note', 1000.00)",
+        t=w.tenant_id,
+    )
+    d = await w.dispute(claimed="2400.00", action="full_credit", amount="2400.00")
+    async with client(w.app) as c:
+        r = await c.post(f"/api/v1/disputes/{d}/approve", headers=w.auth("priya"))
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert (body["outcome"], body["step"], body["dual_approval"]) == (
+            "awaiting_controller",
+            1,
+            True,
+        )
+        assert body["needs_role"] == "analyst"  # any other analyst may finish it
+        assert await w.rows("SELECT id FROM credit_notes") == []
+        again = await c.post(f"/api/v1/disputes/{d}/approve", headers=w.auth("priya"))
+        assert again.status_code == 403 and again.json()["type"].endswith("maker-checker")
+        noura = await c.post(f"/api/v1/disputes/{d}/approve", headers=w.auth("noura"))
+        assert noura.status_code == 200, noura.text
+        assert (noura.json()["outcome"], noura.json()["step"]) == ("approved", 2)
+    assert (await w.one("SELECT status FROM credit_notes")).status == "requested"
+    rows = await w.rows("SELECT user_id, step, is_final FROM approvals ORDER BY step")
+    assert [tuple(r) for r in rows] == [
+        (w.users["priya"], 1, False),
+        (w.users["noura"], 2, True),
+    ]
 
 
 async def test_a_modify_above_the_open_amount_is_refused(world: World) -> None:

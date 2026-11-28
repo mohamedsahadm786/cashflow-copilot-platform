@@ -45,6 +45,7 @@ CHILD_TABLES = (
     "bank_statements",
     "invoices",
     "customers",
+    "dual_approval_rules",
     "approval_limits",
     "users",
 )

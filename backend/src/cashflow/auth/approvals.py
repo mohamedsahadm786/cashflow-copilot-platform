@@ -9,6 +9,15 @@ Rules:
    a higher limit (`awaiting_controller`). The final approver must be a **different person**.
 4. Over **every** limit in the tenant, nobody approves it here: it becomes a manual task to
    handle in the ERP, and leaves the review queue (`needs_manual_action`).
+5. **Dual approval (3.7b, optional per tenant and action):** above the tenant's
+   `dual_approval_rules.above_amount`, the first approval is always step 1, even from someone
+   whose limit covers the amount, and a **different** person within their own limit must
+   finish it ("four eyes"). Some companies require two signatures on large payments, others
+   don't: it is the tenant's choice, set in the settings tab.
+
+Limits and the dual-approval rule are read **when someone decides**, inside the decision's
+transaction, never copied onto the item when it was proposed: an item waiting for approval is
+judged by the rules in force at the moment of the click (a lowered limit applies at once).
 
 Everything happens in the caller's transaction, after the item is locked (`FOR UPDATE`), so
 two people clicking at the same moment are decided one after the other, never both.
@@ -51,7 +60,7 @@ from cashflow.db.enums import (
     OutboundStatus,
     Role,
 )
-from cashflow.db.models.access import ApprovalLimit
+from cashflow.db.models.access import ApprovalLimit, DualApprovalRule
 from cashflow.db.models.actions import OutboundMessage
 from cashflow.db.models.cash import PaymentAllocation
 from cashflow.db.models.customers import ArTask
@@ -109,6 +118,9 @@ class Result:
     is_final: bool = False
     needs_role: Role | None = None
     task_id: uuid.UUID | None = None
+    # True when this step 1 is only because of the tenant's dual-approval rule (3.7b): the
+    # approver's limit covered the amount, but a second, different person must finish it.
+    dual_approval: bool = False
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -121,6 +133,7 @@ class Result:
             "is_final": self.is_final,
             "needs_role": None if self.needs_role is None else self.needs_role.value,
             "task_id": None if self.task_id is None else str(self.task_id),
+            "dual_approval": self.dual_approval,
         }
 
 
@@ -314,6 +327,15 @@ async def lowest_role_covering(s: AsyncSession, action: ActionType, amount: Deci
     ).scalar_one_or_none()
 
 
+async def dual_approval_above(s: AsyncSession, action: ActionType) -> Decimal | None:
+    """The tenant's dual-approval amount for `action` (3.7b), or None when the rule is off."""
+    return (
+        await s.execute(
+            select(DualApprovalRule.above_amount).where(DualApprovalRule.action_type == action)
+        )
+    ).scalar_one_or_none()
+
+
 async def seed_default_limits(s: AsyncSession, tenant_id: uuid.UUID) -> None:
     """Give a new tenant the section 5.1 defaults (called when a tenant is created)."""
     s.add_all(
@@ -388,6 +410,7 @@ async def _record(
     is_final: bool,
     needs_role: Role | None,
     comment: str | None,
+    dual_approval: bool = False,
 ) -> uuid.UUID:
     row = Approval(
         tenant_id=who.tenant_id,
@@ -415,6 +438,7 @@ async def _record(
         "user_id": str(who.user_id),
         "role": who.role.value,
         "amount": None if locked.amount is None else f"{locked.amount:.2f}",
+        "dual_approval": dual_approval,
     }
     await add_event(
         s,
@@ -460,8 +484,14 @@ async def approve(
     def result(outcome: Outcome, **kw: Any) -> Result:
         return Result(outcome, subject.subject_type, subject_id, amount, **kw)
 
+    within_mine = amount is None or (limit.max_amount is not None and amount <= limit.max_amount)
+    # 0. The tenant's four-eyes rule (3.7b), read now (decision time): above its amount, a
+    #    first approval is never final, whatever the approver's limit.
+    above = None if amount is None else await dual_approval_above(s, subject.action_type)
+    two_people = step == 1 and above is not None and amount is not None and amount > above
+
     # 1. Within my limit (or an action with no amount, like an email): final.
-    if amount is None or (limit.max_amount is not None and amount <= limit.max_amount):
+    if amount is None or (within_mine and not two_people):
         approval_id = await _record(
             s,
             who,
@@ -484,7 +514,7 @@ async def approve(
         await subject.set_status(s, subject_id, AllocationStatus.NEEDS_MANUAL_ACTION.value, None)
         return result(Outcome.NEEDS_MANUAL_ACTION, task_id=task_id)
 
-    # 3. Over my limit, within someone's: my approval is step 1 of 2.
+    # 3. Over my limit, within someone's (or above the dual-approval amount): step 1 of 2.
     if locked.status == PENDING:
         approval_id = await _record(
             s,
@@ -497,10 +527,15 @@ async def approve(
             is_final=False,
             needs_role=next_role,
             comment=comment,
+            dual_approval=two_people and within_mine,
         )
         await subject.set_status(s, subject_id, AWAITING, None)
         return result(
-            Outcome.AWAITING_CONTROLLER, approval_id=approval_id, step=1, needs_role=next_role
+            Outcome.AWAITING_CONTROLLER,
+            approval_id=approval_id,
+            step=1,
+            needs_role=next_role,
+            dual_approval=two_people and within_mine,
         )
 
     # 4. Already step 2, and over my limit too: two small limits never add up to a big one.

@@ -186,6 +186,7 @@ class DisputeDecisionOut(BaseModel):
     is_final: bool
     needs_role: str | None
     task_id: str | None
+    dual_approval: bool = False  # step 1 only because of the tenant's two-person rule (3.7b)
     dispute_status: str | None = None
     action: str | None = None
     decided_amount: str | None = None

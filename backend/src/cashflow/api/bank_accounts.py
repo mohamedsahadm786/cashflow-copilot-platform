@@ -6,7 +6,10 @@ DELETE /api/v1/bank-accounts/{id}     remove one
 
 Tenant admins only (`manage_tenant`, like users and connections): this list decides whose
 money a bank file may load. Registering is safe to repeat (the same IBAN twice → the existing
-row, 200). Removing an account stops future files for it; statements already loaded stay.
+row, 200). Removing an account stops future files for it. **An account that statements were
+loaded for can't be removed (409, 3.7b)**: its statements, lines and applied payments stay
+in the books and point at it by IBAN, and removing it would make the next upload of a
+correction for that account fail with "unknown account" while the old money still shows.
 Every change writes an audit row, with the IBAN masked (`AE07…6001`).
 """
 
@@ -19,7 +22,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import exists, select
 
 from cashflow.api.deps import Principal, TenantSession, require
 from cashflow.api.problems import ProblemError
@@ -27,7 +30,7 @@ from cashflow.audit import log as audit
 from cashflow.auth.permissions import Permission
 from cashflow.bankfiles.accounts import mask, normalise_iban
 from cashflow.db.enums import ActorType
-from cashflow.db.models.cash import TenantBankAccount
+from cashflow.db.models.cash import BankStatement, TenantBankAccount
 
 router = APIRouter(prefix="/api/v1", tags=["settings"])
 Admin = Annotated[Principal, Depends(require(Permission.MANAGE_TENANT))]
@@ -101,13 +104,25 @@ async def register_bank_account(
     return _out(row)
 
 
-@router.delete("/bank-accounts/{account_id}", status_code=204)
+@router.delete(
+    "/bank-accounts/{account_id}",
+    status_code=204,
+    responses={409: {"description": "Statements were loaded for this account"}},
+)
 async def remove_bank_account(
     account_id: uuid.UUID, principal: Admin, session: TenantSession
 ) -> None:
     row = await session.get(TenantBankAccount, account_id)
     if row is None:  # RLS: another tenant's account looks exactly like a missing one
         raise ProblemError("not-found", "Bank account not found", 404)
+    in_use = await session.scalar(select(exists().where(BankStatement.account_iban == row.iban)))
+    if in_use:
+        raise ProblemError(
+            "bank-account-in-use",
+            "This account has statements",
+            409,
+            detail=f"Bank statements were loaded for {mask(row.iban)}; it can't be removed.",
+        )
     await session.delete(row)
     await audit.append(
         session,

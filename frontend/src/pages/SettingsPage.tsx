@@ -1,0 +1,419 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type SubmitEvent } from "react";
+
+import { api, unwrap, type Schemas } from "../api/client";
+import { money } from "../format";
+import { useMe } from "./AppLayout";
+import { BankAccountsPage } from "./BankAccountsPage";
+
+/** The tenant settings tab (phase 3.7b): approval limits, dual approval, email caps and the
+ *  bank accounts. Tenant admins only. The API refuses every write to anyone else (403); hiding
+ *  the screen here is only a convenience. Each save is one request, one transaction and one
+ *  audit row on the server. The forms check the same ranges the API does, so a person sees
+ *  the reason before saving; the server's answer is shown if it still refuses. */
+
+export type SettingsTab = "limits" | "dual" | "caps" | "bank";
+
+const TABS: { id: SettingsTab; label: string }[] = [
+  { id: "limits", label: "Approval limits" },
+  { id: "dual", label: "Dual approval" },
+  { id: "caps", label: "Email caps" },
+  { id: "bank", label: "Bank accounts" },
+];
+
+const ROLES = ["analyst", "controller", "tenant_admin"] as const;
+const ROLE_LABELS: Record<(typeof ROLES)[number], string> = {
+  analyst: "Analyst",
+  controller: "Controller",
+  tenant_admin: "Tenant admin",
+};
+const MONEY_ACTIONS = ["payment_allocation", "credit_note"] as const;
+const ACTION_LABELS: Record<string, string> = {
+  payment_allocation: "Payments",
+  credit_note: "Credit notes",
+  outbound_message: "Emails",
+};
+const MAX_AMOUNT = 100_000_000;
+
+/** The ranges approved on 28 Nov 2026 (the API and the database hold them too). */
+export function amountError(text: string): string | null {
+  const t = text.trim().replaceAll(",", "");
+  if (t === "") return null;
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return "Use a number with at most 2 decimals";
+  const n = Number(t);
+  if (n <= 0) return "Must be more than 0";
+  if (n > MAX_AMOUNT) return "At most AED 100,000,000";
+  return null;
+}
+
+function capError(text: string, max: number): string | null {
+  if (!/^\d+$/.test(text.trim())) return `A whole number from 1 to ${max.toLocaleString("en")}`;
+  const n = Number(text);
+  return n < 1 || n > max ? `A whole number from 1 to ${max.toLocaleString("en")}` : null;
+}
+
+const clean = (text: string) => text.trim().replaceAll(",", "");
+
+export function SettingsPage({ initialTab = "limits" }: { initialTab?: SettingsTab }) {
+  const me = useMe();
+  const [tab, setTab] = useState<SettingsTab>(initialTab);
+
+  if (me.isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (me.data?.role !== "tenant_admin") {
+    return (
+      <p role="alert" className="text-sm text-slate-700">
+        Settings are for tenant admins. Ask your admin to change limits, dual approval, email caps
+        or bank accounts.
+      </p>
+    );
+  }
+  return (
+    <section aria-label="Settings" className="space-y-4">
+      <h1 className="text-lg font-semibold text-slate-900">Settings</h1>
+      <div role="tablist" className="flex gap-2 border-b border-slate-200">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => {
+              setTab(t.id);
+            }}
+            className={
+              tab === t.id
+                ? "border-b-2 border-slate-900 px-3 py-2 text-sm font-medium text-slate-900"
+                : "px-3 py-2 text-sm text-slate-600 hover:text-slate-900"
+            }
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === "limits" && <LimitsTab />}
+      {tab === "dual" && <DualTab />}
+      {tab === "caps" && <CapsTab />}
+      {tab === "bank" && <BankAccountsPage />}
+    </section>
+  );
+}
+
+const APPLIES_AT_DECISION = "It applies to the next decision, also on items already waiting.";
+
+function Saved({ error, saved, note }: { error: Error | null; saved: boolean; note?: string }) {
+  if (error) {
+    return (
+      <p role="alert" className="text-sm text-red-700">
+        {error.message}
+      </p>
+    );
+  }
+  return saved ? (
+    <p role="status" className="text-sm text-green-700">
+      Saved. {note}
+    </p>
+  ) : null;
+}
+
+// ------------------------------------------------------------------ approval limits
+type Cells = Record<string, string>; // "analyst:payment_allocation" → "25000.00" ("" = no right)
+const cellKey = (role: string, action: string) => `${role}:${action}`;
+
+function LimitsTab() {
+  const limits = useQuery({
+    queryKey: ["approval-limits"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/approval-limits")),
+  });
+  if (limits.error) return <Saved error={limits.error} saved={false} />;
+  if (!limits.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  return <LimitsForm current={limits.data} />;
+}
+
+function LimitsForm({ current }: { current: Schemas["ApprovalLimitsOut"] }) {
+  const queryClient = useQueryClient();
+  const [cells, setCells] = useState<Cells>(() => {
+    const c: Cells = {};
+    for (const l of current.limits) {
+      c[cellKey(l.role, l.action_type)] = l.max_amount ?? "yes";
+    }
+    return c;
+  });
+  const [result, setResult] = useState<Schemas["ApprovalLimitsOut"]>(current);
+  const errors = Object.fromEntries(
+    Object.entries(cells)
+      .filter(([k]) => !k.endsWith(":outbound_message"))
+      .map(([k, v]) => [k, amountError(v)]),
+  );
+  const invalid = Object.values(errors).some((e) => e !== null);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const rows: Schemas["LimitItem"][] = [];
+      for (const role of ROLES) {
+        for (const action of MONEY_ACTIONS) {
+          const v = clean(cells[cellKey(role, action)] ?? "");
+          if (v !== "") rows.push({ role, action_type: action, max_amount: v });
+        }
+        if (cells[cellKey(role, "outbound_message")] === "yes") {
+          rows.push({ role, action_type: "outbound_message", max_amount: null });
+        }
+      }
+      return unwrap(await api.PUT("/api/v1/approval-limits", { body: { limits: rows } }));
+    },
+    onSuccess: (data) => {
+      setResult(data);
+      void queryClient.invalidateQueries({ queryKey: ["approval-limits"] });
+      void queryClient.invalidateQueries({ queryKey: ["me"] });
+    },
+  });
+  const set = (key: string, value: string) => {
+    save.reset();
+    setCells((c) => ({ ...c, [key]: value }));
+  };
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    if (!invalid) save.mutate();
+  };
+
+  return (
+    <form onSubmit={submit} className="max-w-4xl space-y-3">
+      <p className="text-sm text-slate-600">
+        The most each role may approve, in AED. Empty = that role can't approve it. Above every
+        limit, an item becomes a task to handle in the ERP.
+      </p>
+      {result.self_promotion && save.isSuccess && (
+        <p role="alert" className="rounded bg-amber-50 p-2 text-sm text-amber-900">
+          Warning: you gave your own role (tenant admin) an approval limit. The person who sets the
+          limits can now also use them. This change is marked in the audit log.
+        </p>
+      )}
+      {result.admin_can_approve && !(result.self_promotion && save.isSuccess) && (
+        <p className="rounded bg-amber-50 p-2 text-sm text-amber-900">
+          Tenant admins can approve items (their role has a limit).
+        </p>
+      )}
+      <div className="overflow-x-auto rounded-lg bg-white ring-1 ring-slate-200">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-left text-xs text-slate-500">
+            <tr>
+              <th className="px-3 py-2">Role</th>
+              {[...MONEY_ACTIONS, "outbound_message"].map((a) => (
+                <th key={a} className="px-3 py-2">
+                  {ACTION_LABELS[a]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ROLES.map((role) => (
+              <tr key={role} className="border-t border-slate-100 align-top">
+                <td className="px-3 py-2 font-medium">{ROLE_LABELS[role]}</td>
+                {MONEY_ACTIONS.map((action) => {
+                  const key = cellKey(role, action);
+                  const label = `${ROLE_LABELS[role]} ${ACTION_LABELS[action] ?? action} limit`;
+                  return (
+                    <td key={action} className="px-3 py-2">
+                      <input
+                        aria-label={label}
+                        value={cells[key] ?? ""}
+                        inputMode="decimal"
+                        placeholder="can't approve"
+                        onChange={(e) => {
+                          set(key, e.target.value);
+                        }}
+                        className="w-36 rounded border border-slate-300 px-2 py-1 font-mono"
+                      />
+                      {errors[key] && <p className="text-xs text-red-700">{errors[key]}</p>}
+                    </td>
+                  );
+                })}
+                <td className="px-3 py-2">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={cells[cellKey(role, "outbound_message")] === "yes"}
+                      onChange={(e) => {
+                        set(cellKey(role, "outbound_message"), e.target.checked ? "yes" : "");
+                      }}
+                    />
+                    {`${ROLE_LABELS[role]} may approve emails`}
+                  </label>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-slate-500">Viewers can never approve anything.</p>
+      <button
+        type="submit"
+        disabled={invalid || save.isPending}
+        className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+      >
+        {save.isPending ? "Saving…" : "Save limits"}
+      </button>
+      <Saved error={save.error} saved={save.isSuccess} note={APPLIES_AT_DECISION} />
+    </form>
+  );
+}
+
+// ------------------------------------------------------------------ dual approval
+function DualTab() {
+  const rules = useQuery({
+    queryKey: ["dual-approval"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/settings/dual-approval")),
+  });
+  if (rules.error) return <Saved error={rules.error} saved={false} />;
+  if (!rules.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  return <DualForm current={rules.data} />;
+}
+
+function DualForm({ current }: { current: Schemas["DualApprovalOut"] }) {
+  const queryClient = useQueryClient();
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(current.rules.map((r) => [r.action_type, r.above_amount])),
+  );
+  const errors = Object.fromEntries(MONEY_ACTIONS.map((a) => [a, amountError(values[a] ?? "")]));
+  const invalid = Object.values(errors).some((e) => e !== null);
+  const save = useMutation({
+    mutationFn: async () => {
+      const rules = MONEY_ACTIONS.filter((a) => clean(values[a] ?? "") !== "").map((a) => ({
+        action_type: a,
+        above_amount: clean(values[a] ?? ""),
+      }));
+      return unwrap(await api.PUT("/api/v1/settings/dual-approval", { body: { rules } }));
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["dual-approval"] });
+    },
+  });
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    if (!invalid) save.mutate();
+  };
+
+  return (
+    <form onSubmit={submit} className="max-w-2xl space-y-3">
+      <p className="text-sm text-slate-600">
+        Above this amount, two different people must approve, whatever the first one&apos;s limit
+        (&quot;four eyes&quot;). The second must be within their own limit. Empty = off: one
+        approval within a limit is enough.
+      </p>
+      {MONEY_ACTIONS.map((a) => {
+        const label = `${ACTION_LABELS[a] ?? a} above (AED)`;
+        const v = clean(values[a] ?? "");
+        return (
+          <div key={a}>
+            <label className="flex flex-col text-sm text-slate-700">
+              {label}
+              <input
+                value={values[a] ?? ""}
+                inputMode="decimal"
+                placeholder="off"
+                onChange={(e) => {
+                  save.reset();
+                  setValues((old) => ({ ...old, [a]: e.target.value }));
+                }}
+                className="w-48 rounded border border-slate-300 px-2 py-1 font-mono"
+              />
+            </label>
+            {errors[a] ? (
+              <p className="text-xs text-red-700">{errors[a]}</p>
+            ) : (
+              <p className="text-xs text-slate-500">
+                {v === "" ? "Off" : `Two people above ${money(v)}`}
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <button
+        type="submit"
+        disabled={invalid || save.isPending}
+        className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+      >
+        {save.isPending ? "Saving…" : "Save dual approval"}
+      </button>
+      <Saved error={save.error} saved={save.isSuccess} note={APPLIES_AT_DECISION} />
+    </form>
+  );
+}
+
+// ------------------------------------------------------------------ email caps
+function CapsTab() {
+  const caps = useQuery({
+    queryKey: ["email-caps"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/settings/email-caps")),
+  });
+  if (caps.error) return <Saved error={caps.error} saved={false} />;
+  if (!caps.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  return <CapsForm current={caps.data} />;
+}
+
+function CapsForm({ current }: { current: Schemas["EmailCaps"] }) {
+  const queryClient = useQueryClient();
+  const [contact, setContact] = useState(String(current.daily_contact_email_cap));
+  const [total, setTotal] = useState(String(current.daily_email_cap));
+  const contactError = capError(contact, 10);
+  const totalError = capError(total, 5000);
+  const invalid = contactError !== null || totalError !== null;
+  const save = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.PUT("/api/v1/settings/email-caps", {
+          body: { daily_contact_email_cap: Number(contact), daily_email_cap: Number(total) },
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["email-caps"] });
+    },
+  });
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    if (!invalid) save.mutate();
+  };
+  const field = (
+    label: string,
+    value: string,
+    setValue: (v: string) => void,
+    error: string | null,
+  ) => (
+    <div>
+      <label className="flex flex-col text-sm text-slate-700">
+        {label}
+        <input
+          value={value}
+          inputMode="numeric"
+          onChange={(e) => {
+            save.reset();
+            setValue(e.target.value);
+          }}
+          className="w-32 rounded border border-slate-300 px-2 py-1 font-mono"
+        />
+      </label>
+      {error && <p className="text-xs text-red-700">{error}</p>}
+    </div>
+  );
+
+  return (
+    <form onSubmit={submit} className="max-w-2xl space-y-3">
+      <p className="text-sm text-slate-600">
+        The most emails sent per day (in the company&apos;s time zone). An approved email over a cap
+        is blocked, not sent, and shows up as a task.
+      </p>
+      {field("Emails to one contact per day (1–10)", contact, setContact, contactError)}
+      {field("Emails for the whole company per day (1–5,000)", total, setTotal, totalError)}
+      <button
+        type="submit"
+        disabled={invalid || save.isPending}
+        className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+      >
+        {save.isPending ? "Saving…" : "Save email caps"}
+      </button>
+      <Saved
+        error={save.error}
+        saved={save.isSuccess}
+        note="The next email is counted against them."
+      />
+    </form>
+  );
+}

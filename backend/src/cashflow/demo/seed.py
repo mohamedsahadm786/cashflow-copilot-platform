@@ -4,7 +4,8 @@
     uv run python -m cashflow.demo.seed --password '…'
 
 What it does, in order (each step is the real code path, not a shortcut):
-1. the tenant `rimalcrest` with the default approval limits (§5.1);
+1. the tenant `rimalcrest` with the default approval limits (§5.1) and no dual-approval rule
+   (off, 3.7b: the earlier demos keep one approval within a limit; the 3.7b walkthrough sets it);
 2. five people, one password for all (given, or a random one printed once):
    priya (analyst), noura (analyst), omar (controller), sara (controller), admin (tenant_admin);
 3. an Odoo connection (envelope-encrypted) and `run_erp_sync` against the corpus fake ERP:

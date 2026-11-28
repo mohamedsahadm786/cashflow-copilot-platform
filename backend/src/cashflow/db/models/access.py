@@ -46,8 +46,9 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
         UniqueConstraint("slug"),
         CheckConstraint("slug ~ '^[a-z0-9][a-z0-9-]{1,62}$'", name="slug_format"),
         CheckConstraint("auto_apply_threshold BETWEEN 0.5 AND 1", name="threshold_range"),
-        CheckConstraint("daily_email_cap >= 0", name="email_cap_not_negative"),
-        CheckConstraint("daily_contact_email_cap >= 0", name="contact_email_cap_not_negative"),
+        # The settings tab's ranges (3.7b, approved 28 Nov 2026), held by the database too.
+        CheckConstraint("daily_email_cap BETWEEN 1 AND 5000", name="email_cap_range"),
+        CheckConstraint("daily_contact_email_cap BETWEEN 1 AND 10", name="contact_email_cap_range"),
         CheckConstraint("daily_llm_budget_usd >= 0", name="llm_budget_not_negative"),
         CheckConstraint("fee_tolerance >= 0", name="fee_tolerance_not_negative"),
     )
@@ -160,11 +161,31 @@ class ApprovalLimit(TenantFk, CreatedAt, UpdatedAt, Base):
             " AND max_amount > 0)",
             name="amount_matches_action",
         ),
+        # 3.7b: the settings tab's ceiling (AED 100,000,000), held by the database too.
+        CheckConstraint("max_amount IS NULL OR max_amount <= 100000000", name="max_amount_ceiling"),
     )
 
     role: Mapped[Role] = mapped_column(db_enum(Role, "limit_role"))
     action_type: Mapped[ActionType] = mapped_column(db_enum(ActionType, "limit_action_type"))
     max_amount: Mapped[Money | None]
+
+
+class DualApprovalRule(TenantFk, CreatedAt, UpdatedAt, Base):
+    """The tenant's optional "four eyes" rule (3.7b): above `above_amount`, two different
+    people must approve an action, whatever the first one's limit (section 7). No row = off
+    for that action. Only money actions: a message has no amount to compare."""
+
+    __tablename__ = "dual_approval_rules"
+    __table_args__ = (
+        PrimaryKeyConstraint("tenant_id", "action_type"),
+        CheckConstraint("action_type <> 'outbound_message'", name="money_actions_only"),
+        CheckConstraint(
+            "above_amount > 0 AND above_amount <= 100000000", name="above_amount_range"
+        ),
+    )
+
+    action_type: Mapped[ActionType] = mapped_column(db_enum(ActionType, "dual_action_type"))
+    above_amount: Mapped[Money]
 
 
 class RefreshToken(UuidPk, TenantFk, CreatedAt, Base):

@@ -63,7 +63,7 @@ CRM_ERP_Application/
 │   (docs/demo/ holds the Demo 1 script DEMO_M1.md and its bank file)
 │   (docs/learn/exams/ holds the closed-book exams for the ✍️ core pieces; answers go in exams/attempts/)
 │
-├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind (1.9): src/api (client + generated schema.ts from openapi.json), src/pages (login, queue, line detail, reassign, invoices), src/test
+├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind (1.9): src/api (client + generated schema.ts from openapi.json), src/pages (login, queue, line detail, reassign, invoices, audit, settings with its four tabs: limits, dual approval, email caps, bank accounts), src/test
 │   └── src/ (routes/, components/, api/ generated client, hooks/)
 │
 ├── evals/                       ← golden sets + the gate (2.6): gate.py (suite registry + CLI), gates.toml (rules), waivers.toml, README.md, baselines/<suite>.json, cash/ (1.8 run.py + golden.json; 2.4a run_ai.py; 2.4b calibrate.py + synthetic_hard.json), email_classify/, email_extract/, retrieval/ (3.4: run_retrieval.py the suite against Postgres, compare_models.py + model_comparison.json the embedding-model choice, retrieval_cases.py, queries_ar.json), pageindex/ (3.5: run_pageindex.py the suite against Postgres + the chunk-search comparison, pageindex_cases.py, queries_ar.json), disputes/ (3.6: run_disputes.py the email-to-recommendation pipeline against Postgres, dispute_cases.py the corpus mapping + the generated cases), reports/ (latest.md generated; 2.4b report); later dunning/, redteam/ (promptfoo)

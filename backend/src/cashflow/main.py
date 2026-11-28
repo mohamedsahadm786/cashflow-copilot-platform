@@ -36,6 +36,7 @@ from cashflow.api import (
 from cashflow.api.health import ReadinessCheck
 from cashflow.api.middleware import RequestContextMiddleware
 from cashflow.api.problems import install_problem_handlers
+from cashflow.api.settings import router as settings_router
 from cashflow.auth.keys import load_signing_key
 from cashflow.auth.login_limits import LoginLimiter
 from cashflow.auth.oidc import OidcClient
@@ -144,6 +145,7 @@ def create_app(
     app.include_router(audit.router)
     app.include_router(cash.router)
     app.include_router(bank_accounts.router)
+    app.include_router(settings_router)
     app.include_router(disputes.router)
     app.include_router(webhooks.router)
 

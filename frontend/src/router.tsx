@@ -11,10 +11,10 @@ import {
 import { isSignedIn, refresh } from "./api/client";
 import { AppLayout } from "./pages/AppLayout";
 import { AuditPage } from "./pages/AuditPage";
-import { BankAccountsPage } from "./pages/BankAccountsPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { QueuePage } from "./pages/QueuePage";
+import { SettingsPage } from "./pages/SettingsPage";
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -77,16 +77,22 @@ const invoices = createRoute({
 });
 
 const audit = createRoute({ getParentRoute: () => app, path: "/audit", component: AuditPage });
+// 3.7b: one Settings screen with four tabs; the 2.4d address opens it on Bank accounts.
+const settings = createRoute({
+  getParentRoute: () => app,
+  path: "/settings",
+  component: () => <SettingsPage />,
+});
 const bankAccounts = createRoute({
   getParentRoute: () => app,
   path: "/settings/bank-accounts",
-  component: BankAccountsPage,
+  component: () => <SettingsPage initialTab="bank" />,
 });
 
 export const router = createRouter({
   routeTree: root.addChildren([
     login,
-    app.addChildren([home, queue, queueLine, invoices, audit, bankAccounts]),
+    app.addChildren([home, queue, queueLine, invoices, audit, settings, bankAccounts]),
   ]),
   context: {},
 });

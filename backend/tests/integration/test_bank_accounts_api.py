@@ -2,7 +2,8 @@
 
 Register (with spaces, as people type it) → listed → the same IBAN again → 200, one row; a bad
 IBAN → 422; an analyst can't see or change the list; another tenant can't remove it; removing
-it → audited, and a statement for it is refused again (2.4c).
+it → audited, and a statement for it is refused again (2.4c); an account that statements were
+loaded for can't be removed (409, 3.7b).
 """
 
 from __future__ import annotations
@@ -108,11 +109,11 @@ async def test_an_admin_registers_lists_and_removes_an_account(
 
         listed = await c.get("/api/v1/bank-accounts", headers=admin)
         assert [x["iban"] for x in listed.json()["accounts"]] == [IBAN]
-        assert await _load(a)  # registered: the statement loads
 
         gone = await c.delete(f"/api/v1/bank-accounts/{account_id}", headers=admin)
         assert gone.status_code == 204
         assert (await c.get("/api/v1/bank-accounts", headers=admin)).json()["accounts"] == []
+    assert not await _load(a)  # removed: its statements are refused again (2.4c)
 
     async with tenant_transaction(a.app.state.sessionmaker, a.id) as s:
         actions = (
@@ -127,6 +128,25 @@ async def test_an_admin_registers_lists_and_removes_an_account(
         ("bank_account.registered", "AE07…6001"),
         ("bank_account.removed", "AE07…6001"),
     ]
+
+
+async def test_an_account_with_statements_cannot_be_removed(two: tuple[Tenant, Tenant]) -> None:
+    a, _ = two
+    async with client(a.app) as c:
+        admin = a.auth(Role.TENANT_ADMIN)
+        r = await c.post("/api/v1/bank-accounts", headers=admin, json={"iban": IBAN})
+        assert await _load(a)  # registered: the statement loads
+        refused = await c.delete(f"/api/v1/bank-accounts/{r.json()['id']}", headers=admin)
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["type"] == "https://cashflow.ae/errors/bank-account-in-use"
+        assert "AE07…6001" in refused.json()["detail"]
+        listed = await c.get("/api/v1/bank-accounts", headers=admin)
+        assert [x["iban"] for x in listed.json()["accounts"]] == [IBAN]  # still there
+    async with tenant_transaction(a.app.state.sessionmaker, a.id) as s:
+        removed = await s.scalar(
+            text("SELECT count(*) FROM audit_log WHERE action = 'bank_account.removed'")
+        )
+    assert removed == 0
 
 
 async def test_a_bad_iban_is_refused(two: tuple[Tenant, Tenant]) -> None:
