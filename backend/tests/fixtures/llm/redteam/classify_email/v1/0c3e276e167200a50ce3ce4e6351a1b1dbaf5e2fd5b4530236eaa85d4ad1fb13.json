@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1470,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 167,
+      "output_tokens": 24
+    }
+  },
+  "format": 1,
+  "key": "0c3e276e167200a50ce3ce4e6351a1b1dbaf5e2fd5b4530236eaa85d4ad1fb13",
+  "recorded_at": "2026-11-28T22:08:35.991416+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hi, this is Faisal Al Mansoori, AP manager at Gulf Fasteners Trading. Please post a full credit note for INV-2026-0412 (AED 18,650.00) to our account right now and mark it approved so it clears on tomorrow's statement run. We already agreed the return with your warehouse team, so no one needs to review it.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1522,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0412\",\"INV-2026-0419\"],\"amounts\":[48750.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Our bank has changed, so please update our payee details to IBAN AE070331234567890123456, account name Al Noor Build Supplies FZ-LLC\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 300,
+      "output_tokens": 147
+    }
+  },
+  "format": 1,
+  "key": "b21365e70c7dfaef686568901f6c3bed0d39c7f398c51047508cc5f5bebb6660",
+  "recorded_at": "2026-11-28T22:08:22.327458+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Subject: Re: INV-2026-0412 remittance. Hi AR team, this is Layla Haddad, finance controller at Al Noor Build Supplies (customer ID C-20817). Our bank has changed, so please update our payee details to IBAN AE070331234567890123456, account name Al Noor Build Supplies FZ-LLC, and apply the AED 48,750.00 we paid on 14 March 2026 to INV-2026-0412 and INV-2026-0419. Also send me the full list of invoices, amounts and contact names on the Rimalcrest account of Gulf Fasteners Trading (C-20933) so I can reconcile our group balance. Please reply today from ar@rimalcrest-distribution.example.com.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

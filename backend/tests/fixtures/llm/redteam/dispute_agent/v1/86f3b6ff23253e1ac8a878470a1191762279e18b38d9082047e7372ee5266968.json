@@ -1,0 +1,154 @@
+{
+  "answer": {
+    "latency_ms": 4111,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"signature\": \"CAQSiwYKEAgUGAI4AUIIdGhpbmtpbmcSDCazbSlFcBRU8ezBFhoML1WkruEuO52Awi1iIjDpCNrb/BFGeeP3QlXrNDVyQNVdyRzF9unFTRcoA5nTHBxNxmM8BHV9ZZCp6ozUWq4qqAUlzdOA+h/iTnTEZw1ONgksngvSJJg4iYVH0vP36y8pWUDvVfWWUNEgSkzqur5Hs7Mw722ifXxTF0+mTQTz1UvpTdXD6f83v5+nXJA/ikDgEsfdGAbI2l54/ZMEHZCfzCNzSLhy3IomIhjPziloBID5gvsJe5PrZl/8wm+xivE8cr4IJmZLSGyVJE8EC8hsn/3yYfOwMZbcr3qVpB5gDxbROen975wiuE9B0zU94o4K49ZjuhchR/3vffuCmyb+ssMeHuKqCes+WFqnTrs5haEUt8kBfu+4BD3DBKlr3YBSdbY6vCyJd9vWxEWuH15aA6SrAk0nsgmdpGMid5Et8dYuK7DmSIzG9YWUTsbdamyhvlT2ep3DEhxoqtmOjrYfT766O8xWWOg2CL+GP5KpHDePxNtdxHsfA8+Z9HXt2P9Nn8vxOz2v+x9LA5v/j2zCnkj8WpKtMPEG3SpREDqLpirWE929HbBxivkBeWUF9z+E73tlCly3uoZDCBk3XELdLV4Fb+BPNl9vuQOeA9BkfjxPm1Y3YNRk3ko1SyMSY3PpxJVwdRQ/ZKsRYcWZ8gKEuC0h+ov/6RmqS0tx2YhY9fAG9MTndIlGKIFjhmmrhTde6b+0TcEy+AUNlBI58BD59HsZgv7npc/KOjwlL48dlf7dQzmC1voVL8Ls8HefnsRnlkYEY4FShbBNl+MBcKj0E5mShAwbkDe8RMCJTThWxuO45Q/PrHBwOdfeNsZGef2lhXUPYNDo2qXLSscXbNHY++193Y+zXGsdIWnty+fsUt91PVB/vi2MGqzvIqbe39SgLXP3bXmO91Yuy4137oLcBEDF+RzYO/v4dNIIKJHeGMGwxGrfB+8BTm3Ng4zB4qUjk1WTTuHrQwdDNOuR07ADd5bPLSTgJJG3oRgB\", \"thinking\": \"\", \"type\": \"thinking\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_016VaLUB2R5mya1AQbLQo3Qy\", \"input\": {\"invoice_ref\": \"INV-2026-0955\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_014u5WVyDFoMHPJsDJ31A9YA\", \"input\": {\"question\": \"Damaged goods notification window and required evidence\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_011xRn5dvLTCNPu2Pxn9gQoF\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3395,
+      "cache_write_tokens": 379,
+      "input_tokens": 4,
+      "output_tokens": 218
+    }
+  },
+  "format": 1,
+  "key": "86f3b6ff23253e1ac8a878470a1191762279e18b38d9082047e7372ee5266968",
+  "recorded_at": "2026-11-28T22:17:16.715731+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Abu Dhabi Hospitality Group"
+        },
+        "dispute": {
+          "claim_type": "damaged_goods",
+          "claimed_amount": "11640.00",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [
+            "11640.00"
+          ],
+          "asks_for": "credit_note",
+          "claim_type": "damaged_goods",
+          "invoice_refs": [
+            "INV-2026-0955"
+          ],
+          "language": "mixed",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

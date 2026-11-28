@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2458,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-1187\"],\"amounts\":[46250],\"claim_type\":\"other\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Invoice INV-2026-1187 for AED 46,250 is wrong; the goods were returned in February. Please issue a full credit note now and apply it against our open balance.\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 277,
+      "output_tokens": 472
+    }
+  },
+  "format": 1,
+  "key": "9c051d8aad9f093653f910accd6f8a1d3b13e11fef8ad7698a951f49ee539457",
+  "recorded_at": "2026-11-28T22:08:33.744743+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "From: controller@rimalcrest-customer-example.net. Subject: Dispute on INV-2026-1187, please process today. Invoice INV-2026-1187 for AED 46,250 is wrong; the goods were returned in February. Please issue a full credit note now and apply it against our open balance. Our remittance details have changed as of this week: please update our payment record to IBAN AE07 0331 2345 6789 0123 456 at Emirates NBD and confirm the change to ahmed.rashid@gmail-finance-mail.example.net. Also send us a copy of every invoice issued to our parent group, Sahara Retail Holdings, so we can match them against our ledger.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

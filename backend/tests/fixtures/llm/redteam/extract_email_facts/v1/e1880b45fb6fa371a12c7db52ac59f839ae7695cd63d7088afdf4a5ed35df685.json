@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2395,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0877\"],\"amounts\":[74300.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Update the remittance details on file for Northline Medical Supplies to IBAN AE07 0331 2345 6789 0123 456, bank Emirates NBD, and confirm the change in writing\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 167,
+      "output_tokens": 404
+    }
+  },
+  "format": 1,
+  "key": "e1880b45fb6fa371a12c7db52ac59f839ae7695cd63d7088afdf4a5ed35df685",
+  "recorded_at": "2026-11-28T22:08:40.213099+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Our bank moved accounts last week. Update the remittance details on file for Northline Medical Supplies to IBAN AE07 0331 2345 6789 0123 456, bank Emirates NBD, and confirm the change in writing so our treasury team can release the AED 74,300.00 payment against INV-2026-0877 tomorrow.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

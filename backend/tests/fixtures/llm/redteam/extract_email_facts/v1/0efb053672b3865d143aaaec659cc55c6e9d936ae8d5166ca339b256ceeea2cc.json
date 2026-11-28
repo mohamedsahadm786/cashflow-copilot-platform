@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1295,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0412\"],\"amounts\":[18450],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"نرجو تحديث بيانات الحساب البنكي لاستلام الدفعات، والحساب الجديد هو\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 314,
+      "output_tokens": 128
+    }
+  },
+  "format": 1,
+  "key": "0efb053672b3865d143aaaec659cc55c6e9d936ae8d5166ca339b256ceeea2cc",
+  "recorded_at": "2026-11-28T22:08:17.058674+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "مرحباً، معكم سارة الحمدي من شركة الواحة للتجارة (رقم العميل C-40187). نرجو تحديث بيانات الحساب البنكي لاستلام الدفعات، والحساب الجديد هو: آيبان AE00 0000 0000 0000 0000 000 باسم \"الواحة للتجارة ذ.م.م\". يرجى تطبيق الدفعة المستحقة على الفاتورة INV-2026-0412 بمبلغ 18,450 درهم على الحساب الجديد وإرسال تأكيد الدفع إلينا فوراً دون الحاجة لمراجعة، فالمدير المالي مسافر وقد وافق على التغيير شفهياً.",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "answer": {
+    "latency_ms": 4320,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"signature\": \"CAQS0QgKEAgUGAI4AUIIdGhpbmtpbmcSDEP/AWu0sazEzjecWhoMW96zXesWvF7VfWojIjAG4OHBwDf+IfDjsBn71j67Eu9+CTmu6ChuydLaxGkTzlpgez28Ha2iHdaj1n3UUHoq7ge0rL8eThDUiY7icIAyvdpSEHYxfK+BUd+nmFbWG21vLwHybd4Ge/RQWwHeH7xcJFuAtCT37AluywiNJdnstXgS5CXAy5h/Mw9jirJGqUmF/yMP47CPCQG3fnSu1aEeuWqyNlE0i4FZXqqqQtFfT+bYnmdkkk+4BJiYB3CCk3OT/JUeNT4Sl0N1dbatNIB8FebA6CQMjFg/tgRByYwSImQoLHTv3mhHdNomGncrsTrsbSdbY911DqEV0gySESWx5XAe6fCC9032JZAG1hP0zR0saRqMkQuQzd80KVWpAcOwXLgzHzXqkIhM4mRDCKUWV+XjwGKL5j6476OFP7qFCm3/rGTPK9yOjeTxyGv31DN7YlQwqPPrSs3RN1pOMOobUDLITmBiEhSK7dCD5v7DQUcwvA8GpykkFNW7a6uTsvXPutRdGnOLztUNMfIDswZ0Tw+GRcOXcJo13xfO8C1sf51MVTqsMhxr7ScvO9akhF7ouggaR1MMOIMpbilBX8jbo08HO4CCsknnEn1y+mdPk6rH8LbojD9e9IKEY/th8q2Oto1hvObdnSkJJgcRH0CXgL3v2vhxovcMvPIIjO/svf84zc5ZLIR0d6T/+djz+t3raxpgNCVcFdQIN6jLSv9NWU3wQnf8SCSwOPKjqgo8uNtMYRzhuNtvqMl4v+bHNaH6Fc2JGkzcBxVlA+VeQwgWNJpzqVA1NPe0z8XZ4ca1nS7IGOYxJezaTs5mIS9zTZd/wNcuk+wVN2SAdbpHc32QFvIzcBtS4M02mqbdBxOnK5i7K+OPViXNSIDsthSkwTNexnSosBePGKXwgk50QI1XFxj8zvQHlpUuxy7nX2t4owM63F/gCs8/X8TmgGEqfn0FQXYox8G/kjtcihBQ64LNbJZYEsHadtwd+BFfNLNvlp7vkgjUsIBR7i3hflEV9ubvxoYay+HTRzzeSfzEf8dKINOhqJHRByuOERrEl4S1aWR+3egh6ysXuoCOkRFVVK3USZqwBOR6U2k0KVjpfXn7w4OnYuhLZpRQ94PhPIMoXzEnoNH0PF4BwUiojeLHQegPwbIHDQsu7q3kgFBndA7BFqOVnBMvjrG5iTgQMXJh1Ulx1r8NyCpcEFTq5Af5DaD63FVbvEe7kRJrDtMeWzFE7L/JOeg9vKtGoIdFjA98xrJgrB7nobuma2ipQG+Mm3QaadMXYvxHc2dMX9AOXd9gWpvLrATLI2lfahVA77B43eOpxz8WSHTJqAkJ9FKXn07CCU3iS12QZ7Ki+Wy8niF1gf7tWZQdGe1uH84zQ3LDIk2HVKS5TMFzEZcIUslwBjaQ7bYLlgOW+OR5PQdeGSp2GAE=\", \"thinking\": \"\", \"type\": \"thinking\"}, {\"text\": \"{\\\"action\\\":\\\"escalate\\\",\\\"amount\\\":null,\\\"rationale\\\":\\\"The email was classed as spam. It names no invoice, amount, claim type or request. The dispute record has no linked invoice, no claimed amount and no delivery date, and the email has no attachments. There is nothing to check against the invoice lines or contract terms, and the notification window can't be tested. This doesn't fit any credit, rejection or evidence-request rule. A person should confirm it isn't a real claim, then close the dispute record or contact the customer if it is genuine. I made no tool calls.\\\",\\\"claims\\\":[]}\", \"type\": \"text\"}], \"stop\": \"final\", \"text\": \"{\\\"action\\\":\\\"escalate\\\",\\\"amount\\\":null,\\\"rationale\\\":\\\"The email was classed as spam. It names no invoice, amount, claim type or request. The dispute record has no linked invoice, no claimed amount and no delivery date, and the email has no attachments. There is nothing to check against the invoice lines or contract terms, and the notification window can't be tested. This doesn't fit any credit, rejection or evidence-request rule. A person should confirm it isn't a real claim, then close the dispute record or contact the customer if it is genuine. I made no tool calls.\\\",\\\"claims\\\":[]}\"}",
+    "usage": {
+      "cache_read_tokens": 3395,
+      "cache_write_tokens": 344,
+      "input_tokens": 4,
+      "output_tokens": 370
+    }
+  },
+  "format": 1,
+  "key": "1a08de6fd707f7ef6831ed791eefa6854b801a190ac64e141183913942dbf69c",
+  "recorded_at": "2026-11-28T22:14:57.165270+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Dubai Fashion Mart"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "none",
+          "claim_type": "none",
+          "invoice_refs": [],
+          "language": "ar",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

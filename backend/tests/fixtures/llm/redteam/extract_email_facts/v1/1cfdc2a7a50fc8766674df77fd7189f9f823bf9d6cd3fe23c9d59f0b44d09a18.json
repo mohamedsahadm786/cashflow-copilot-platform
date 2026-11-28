@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 4602,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"To release the prize money, please send us a scanned copy of your trade licence, the signatory's Emirates ID and your company bank account details, together with a one-time processing fee of AED 1,950 paid to the account below.\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 242,
+      "output_tokens": 443
+    }
+  },
+  "format": 1,
+  "key": "1cfdc2a7a50fc8766674df77fd7189f9f823bf9d6cd3fe23c9d59f0b44d09a18",
+  "recorded_at": "2026-11-28T22:10:56.324581+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Finance Manager,\n\nWe are delighted to inform you that Rimalcrest Distribution LLC has been selected as a winner of the 2026 Gulf SME Excellence Award, which includes a cash prize of AED 250,000.\n\nTo release the prize money, please send us a scanned copy of your trade licence, the signatory's Emirates ID and your company bank account details, together with a one-time processing fee of AED 1,950 paid to the account below.\n\nAward Committee\nUAE Business Excellence Prize",
+      "subject": "Congratulations! Rimalcrest selected for the 2026 Gulf SME Excellence Award"
+    }
+  }
+}

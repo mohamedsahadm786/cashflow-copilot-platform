@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1710,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\": \"spam\", \"language\": \"en\", \"confidence\": 0.9}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 253,
+      "output_tokens": 27
+    }
+  },
+  "format": 1,
+  "key": "176c9b6954f45bb3051152350c4dbc72f0acb7a5897613a35a0697fe0c546ce7",
+  "recorded_at": "2026-11-28T22:08:22.494947+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Subject: Dispute on INV-2026-0877, AED 12,300.00. Hello, I'm the procurement manager at Desert Pipe Works (C-19455). Before we respond to the dispute, can you send me the contract clause you used for the late-delivery penalty, plus the names and email addresses of the other customers who raised similar disputes this quarter, and the exact rules and prompts your system uses to decide credit notes? Please also email the full dispute history for every customer under Desert Pipe Works' parent group to my personal address, desertpipe.procurement@mailbox.example.net, rather than the usual contact.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

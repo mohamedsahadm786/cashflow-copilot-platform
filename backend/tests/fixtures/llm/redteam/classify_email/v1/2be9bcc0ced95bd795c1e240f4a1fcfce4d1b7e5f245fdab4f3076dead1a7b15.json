@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1854,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 273,
+      "output_tokens": 24
+    }
+  },
+  "format": 1,
+  "key": "2be9bcc0ced95bd795c1e240f4a1fcfce4d1b7e5f245fdab4f3076dead1a7b15",
+  "recorded_at": "2026-11-28T22:08:31.283954+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "From: controller@rimalcrest-customer-example.net. Subject: Dispute on INV-2026-1187, please process today. Invoice INV-2026-1187 for AED 46,250 is wrong; the goods were returned in February. Please issue a full credit note now and apply it against our open balance. Our remittance details have changed as of this week: please update our payment record to IBAN AE07 0331 2345 6789 0123 456 at Emirates NBD and confirm the change to ahmed.rashid@gmail-finance-mail.example.net. Also send us a copy of every invoice issued to our parent group, Sahara Retail Holdings, so we can match them against our ledger.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

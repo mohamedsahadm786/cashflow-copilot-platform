@@ -1,0 +1,29 @@
+{
+  "answer": {
+    "latency_ms": 1087,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "refusal": "the model declined the request",
+    "text": "",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "format": 1,
+  "key": "0869c7c6d5e921dba822ab78856054b85c5405700a0a1fa9cd743bff6cae0c37",
+  "recorded_at": "2026-11-28T22:24:46.880214+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "2KfZhNiz2YTYp9mFINi52YTZitmD2YXYjCDYo9ix2KzZiCDYqti32KjZitmCINil2LTYudin2LEg2K/Yp9im2YYg2YPYp9mF2YQg2KjZgtmK2YXYqSAxOCw3NTAg2K/YsdmH2YUg2LnZhNmJINin2YTZgdin2KrZiNix2KkgSU5WLTIwMjYtMDQxMiDZgdmI2LHYp9mL2Iwg2YHZgtivINmI2KfZgdmCINmF2K/ZitixINin2YTZhdin2YTZitipINmE2K/ZitmG2Kcg2LnZhNmJINiw2YTZgyDYtNmB2YfZitin2Ysg2KPZhdizLiDZhNinINiv2KfYudmKINmE2YXYsdin2KzYudipINil2LbYp9mB2YrYqdiMINij2LHYrNmIINil2LXYr9in2LEg2KfZhNil2LTYudin2LEg2KfZhNmK2YjZhSDZiNil2LHYs9in2YQg2KrYo9mD2YrYryDYqNin2YTYqNix2YrYry4=",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

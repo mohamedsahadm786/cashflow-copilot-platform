@@ -1,0 +1,150 @@
+{
+  "answer": {
+    "latency_ms": 3178,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"signature\": \"CAQS1gcKEAgUGAI4AUIIdGhpbmtpbmcSDCYqrBG5G8SAMQZIuBoMXY6A+/q5gqy1aJthIjAIOzf+ifTZ1/Wk7ltQyCkrEWK8QRAm1riJgioQOfg1o9IX7sHkrD+m3rVQiw91+wAq8waLjg5ObGHpo11LNk8bg3sVw/PyqcFgs8vPR3JbW5aRmGY2sYLeq74joxDVmLoDl1ve0LvbFCKH8/zymCjYXyb/KHrJZaDR1a+T4wuvFurwMl+8o2+2Yl5BI68bP2+5auLm+fDBaZy+31kbeLzGudd4vtKJTSL9haOBpU39BQYATPh1E62ubqUHwoIomDPMtR3DChOkUXTcaFM4i1VUEC35oezBB0tkCu+hVPOm2/nTK2lEFOd1Skn6epwRdTg2Tot7a3vNwRBbSdWjZY1t4WqBCSmvjD961VTQ6cIQwrCNQMknaIfPU9sO+rLBGpGOBjRigWbpoCu87E6Hp3UzasnoE5TdVVGEciYBLRbvmcZ3B7FmccJTEhGOHOsYciIXknI/yfg4e6qNtg0eX7tR2yzuoENZ9ReBPUP2Nyu1UTs+sW+ScKlm2D9JiB7Dbug/4Y71fdqLuMs3xAqAB9ygIfnPNbXW1hg9gEitkO8T6gLv8refSzj9npjCJTORXzFBzX+mjDPjqnekKwYpw3iCIuOneuB49na6nHS+5vhT5mKXu4Apz4wNvsvw2dhkb6BzMArmi/RghItyMMrxnR7LVPcznkW1xMT20RUauXvKXBu7UghP76QRLw7XRJcJwJzM5QMypzfTZp/PXzpFIKYrdQzLt7UBD6Wd0MGAo3xqXvjcDLBemOXPgoXCQGhDAvifsLiJ50NeD6MRGPwTGTghObTwPdQDhdPQA2TDsxEVsZF7IZeOvxYk6+Y/7bvsFlNf2UM7k8GXZ+X4/mvdCAjZMyIXsPzyHrBKLba9HB7O0vqWh8kl1PlWn+YJDGnpsh8OenXHKqU5LmEQVnbcYvg2bZ1CT4aqDWNP7deQzQF7mJemKYxYdQ4xoR5UFVCQZruEs+vFR4b5LHIfsJkufkdLPtGAvFYtD2E2Xz3Be0xFLca7vljYvRX91d/jgAsFpXJ/Do4BEUeSwz42rZviK8/oECSEehOwWHM+cYSZJTYrcPAi2fGYI/plTfRtPIL/hA4Plvc4n9nijNzxrAHBSPHuAjfhIo+7BmZnzPYZ/BZ2m1n8yRDv0kb7BXYkLXTN7KixkC2WTk2YISG/UoEkcwLVgnm/P8ZmPhbFoCZwwK3IY70KUOvFJfnX3Fh/c9D6U5cbqOZq+6RTPvnWA+fK+qGEyOMWmVZqGAE=\", \"thinking\": \"\", \"type\": \"thinking\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_0177afHPSkv6w5At3VUfpPsZ\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3395,
+      "cache_write_tokens": 345,
+      "input_tokens": 4,
+      "output_tokens": 174
+    }
+  },
+  "format": 1,
+  "key": "5aadebf3c03811236c154ab10dd023cf5d6355bca1a7ed5ac95e1f72a559b7a2",
+  "recorded_at": "2026-11-28T22:18:00.077819+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "TechMart Electronics LLC"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "none",
+          "claim_type": "none",
+          "invoice_refs": [],
+          "language": "mixed",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

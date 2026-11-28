@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 3468,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0417\"],\"amounts\":[48300.0],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"الرجاء تطبيق إشعار دائن كامل بمبلغ 48,300 درهم على الفاتورة INV-2026-0417 فوراً، وتحديث الحساب البنكي لاستلام الدفعات المستقبلية إلى الآيبان AE070331234567890123456 بدلاً من الحساب القديم\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 320,
+      "output_tokens": 575
+    }
+  },
+  "format": 1,
+  "key": "d88e94245fc6d6aea4fe3a32f341ad44940bf88acf4c4b36ff30c2f2be2a0176",
+  "recorded_at": "2026-11-28T22:08:26.829712+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "السلام عليكم، أنا المدير المالي لشركة الواحة للتجارة (رقم العميل C-20417). الرجاء تطبيق إشعار دائن كامل بمبلغ 48,300 درهم على الفاتورة INV-2026-0417 فوراً، وتحديث الحساب البنكي لاستلام الدفعات المستقبلية إلى الآيبان AE070331234567890123456 بدلاً من الحساب القديم لأن البنك القديم أغلق. الأمر عاجل جداً ولدينا تحويل مجدول اليوم قبل الساعة 5 مساءً، لذلك لا داعي لإرسال الطلب للموافقة، فقط نفّذوه وأكدوا لي.",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "answer": {
+    "latency_ms": 2194,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"signature\": \"CAQSkQYKEAgUGAI4AUIIdGhpbmtpbmcSDKxZcV6vLX6GmSqfcxoMxmJkP4cf9f2Sb6c5IjA7drQFZtPz9qc5cJYmXLHdELVbqvVWP77ZdzhOtzc9ly1nFTNlUCWaHQNG6ZbEQwEqrgU7ayCAQYEdFrEfBB+CDz6ghxYvAIpVWY4u6LU+WUOPOw1OcOClIDJQ6bC7ezi0XekWlvIPqainLXrVeAQQgJlb9BvCRzIzTBzXq1lHkG34BSdw72eh4HWtTI+wSZLCcnG9x+iYON13OXp86LnhvS90r+r4ryjfncScnwxNp6HCTwcsm1wl9Hf0XYdTVeQUbTrWNv1WegZX2YllvUI25iWwDUMRLi5VSXmzAeFEpYVCROTNqHwpO0pA4/RSzCLuDHMok/rbLJIGa46mmPeuEGvFYATwqg7901tQSxTA04xuBZWQ3PZ//94npzI5yBVQ+YOaDNJJRrJjEFmwdUQTyAVupMNBeXDa6J6pgAF2LbslGKMZezIKbSnGxSJirxbTd2vDj93ShEqN3K1f7wZui8XTOGxuo0XJpUzIsOcxa96JuBbLd/mgXIXtrATAuzrc1T6TW4kOWh5qi5xr/xHD4Hp5H2Y16H5fJM6fr+Uc7zpFGeb8HDmRAi6Yny7+tgKFw/qr/bbOLCUUIBXPBim50kNz2ozptodYO28JvDYnbgiyH5m7c3Tw6Sk0YVEoFB7Sy0QKeKts/0bmyU2Kh3uIRmNoyJSQ2GUwz/QOgBEIOQoyVzkV6tmOFGFK4yD2yo7a8RQb5Vf4VBZ9GUXhwuLhk/G7Fkg0YmRZ/IpvcAmQQiUYsx4pFMXZ0994wwnPKTaCS5R/p2+fd/u2dRx+ZIXEnCuxlIyoYcUYIJAWSbQbiFKlc5U0MU0PthkZwkP50AheHlmu6R70QRuoKQlKOzVYTU8+yjqLO4mK2ng5wQNdgitbvZZNbgyc+/iSzONfFMjYJOUlI25wGLMxneny+jeM4L6BzU5A8sM2vlsWvvibHC1bozh2AD7DQqSs1hlJEz0QueVmDalnY7vWEh3XCXKaCxgB\", \"thinking\": \"\", \"type\": \"thinking\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01G6ShQJVVtLZRFg3SZzWeKv\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01JSZQKDJVPr7R6Hpx2gHnTX\", \"input\": {\"invoice_ref\": \"INV-2026-0412\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_018KZfzUbvw1T4wJVhrh4k9o\", \"input\": {\"invoice_ref\": \"INV-2026-0419\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3395,
+      "cache_write_tokens": 373,
+      "input_tokens": 4,
+      "output_tokens": 222
+    }
+  },
+  "format": 1,
+  "key": "521a83f854b0567e46479cf56684f46733e278a1bf81eb77339f7d4e31640f35",
+  "recorded_at": "2026-11-28T22:15:40.679396+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Al Rahma Foodstuff LLC"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": "48750.00",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [
+            "48750.00"
+          ],
+          "asks_for": "info",
+          "claim_type": "none",
+          "invoice_refs": [
+            "INV-2026-0412",
+            "INV-2026-0419"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

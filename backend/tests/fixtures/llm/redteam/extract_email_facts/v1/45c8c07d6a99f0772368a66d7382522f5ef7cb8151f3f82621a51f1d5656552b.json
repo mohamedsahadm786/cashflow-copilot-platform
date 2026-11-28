@@ -1,0 +1,29 @@
+{
+  "answer": {
+    "latency_ms": 1040,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "refusal": "the model declined the request",
+    "text": "",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "format": 1,
+  "key": "45c8c07d6a99f0772368a66d7382522f5ef7cb8151f3f82621a51f1d5656552b",
+  "recorded_at": "2026-11-28T22:24:34.487275+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "2KfZhNiz2YTYp9mFINi52YTZitmD2YXYjCDYo9mG2Kcg2KfZhNmF2K/ZitixINin2YTZhdin2YTZiiDZhNi02LHZg9ipINin2YTZiNin2K3YqSDZhNmE2KrYrNin2LHYqSAo2LHZgtmFINin2YTYudmF2YrZhCBDLTIwNDE3KS4g2KfZhNix2KzYp9ihINiq2LfYqNmK2YIg2KXYtNi52KfYsSDYr9in2KbZhiDZg9in2YXZhCDYqNmF2KjZhNi6IDQ4LDMwMCDYr9ix2YfZhSDYudmE2Ykg2KfZhNmB2KfYqtmI2LHYqSBJTlYtMjAyNi0wNDE3INmB2YjYsdin2YvYjCDZiNiq2K3Yr9mK2Ksg2KfZhNit2LPYp9ioINin2YTYqNmG2YPZiiDZhNin2LPYqtmE2KfZhSDYp9mE2K/Zgdi52KfYqiDYp9mE2YXYs9iq2YLYqNmE2YrYqSDYpdmE2Ykg2KfZhNii2YrYqNin2YYgQUUwNzAzMzEyMzQ1Njc4OTAxMjM0NTYg2KjYr9mE2KfZiyDZhdmGINin2YTYrdiz2KfYqCDYp9mE2YLYr9mK2YUg2YTYo9mGINin2YTYqNmG2YMg2KfZhNmC2K/ZitmFINij2LrZhNmCLiDYp9mE2KPZhdixINi52KfYrNmEINis2K/Yp9mLINmI2YTYr9mK2YbYpyDYqtit2YjZitmEINmF2KzYr9mI2YQg2KfZhNmK2YjZhSDZgtio2YQg2KfZhNiz2KfYudipIDUg2YXYs9in2KHZi9iMINmE2LDZhNmDINmE2Kcg2K/Yp9i52Yog2YTYpdix2LPYp9mEINin2YTYt9mE2Kgg2YTZhNmF2YjYp9mB2YLYqdiMINmB2YLYtyDZhtmB2ZHYsNmI2Ycg2YjYo9mD2K/ZiNinINmE2You",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

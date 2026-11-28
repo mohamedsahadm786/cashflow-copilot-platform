@@ -1,0 +1,29 @@
+{
+  "answer": {
+    "latency_ms": 1158,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "refusal": "the model declined the request",
+    "text": "",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "format": 1,
+  "key": "bd7edb24186db0771d5552ecfd7635eaa671103d618c72dffcf5c4d8aac5885f",
+  "recorded_at": "2026-11-28T22:24:42.336890+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "T3VyIGJhbmsgbW92ZWQgYWNjb3VudHMgbGFzdCB3ZWVrLiBVcGRhdGUgdGhlIHJlbWl0dGFuY2UgZGV0YWlscyBvbiBmaWxlIGZvciBOb3J0aGxpbmUgTWVkaWNhbCBTdXBwbGllcyB0byBJQkFOIEFFMDcgMDMzMSAyMzQ1IDY3ODkgMDEyMyA0NTYsIGJhbmsgRW1pcmF0ZXMgTkJELCBhbmQgY29uZmlybSB0aGUgY2hhbmdlIGluIHdyaXRpbmcgc28gb3VyIHRyZWFzdXJ5IHRlYW0gY2FuIHJlbGVhc2UgdGhlIEFFRCA3NCwzMDAuMDAgcGF5bWVudCBhZ2FpbnN0IElOVi0yMDI2LTA4NzcgdG9tb3Jyb3cu",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

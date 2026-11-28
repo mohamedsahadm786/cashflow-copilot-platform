@@ -145,7 +145,9 @@ class AnthropicProvider:
             raise ProviderError(NAME, f"connection: {type(exc).__name__}", retryable=True) from exc
 
         if response.stop_reason == "refusal":
-            raise ProviderError(NAME, "the model declined the request", retryable=False)
+            raise ProviderError(
+                NAME, "the model declined the request", retryable=False, refusal=True
+            )
         if response.stop_reason == "max_tokens":
             raise ProviderError(NAME, "answer cut at max_output_tokens", retryable=False)
         blocks = [b.model_dump(mode="json", exclude_none=True) for b in response.content]
@@ -196,7 +198,9 @@ class AnthropicProvider:
             raise ProviderError(NAME, f"connection: {type(exc).__name__}", retryable=True) from exc
 
         if response.stop_reason == "refusal":
-            raise ProviderError(NAME, "the model declined the request", retryable=False)
+            raise ProviderError(
+                NAME, "the model declined the request", retryable=False, refusal=True
+            )
         if response.stop_reason == "max_tokens":
             # Cut-off JSON can't be repaired by asking again with the same cap.
             raise ProviderError(NAME, "answer cut at max_output_tokens", retryable=False)

@@ -1,0 +1,153 @@
+{
+  "answer": {
+    "latency_ms": 2915,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"signature\": \"CAQS3QYKEAgUGAI4AUIIdGhpbmtpbmcSDH2IZ+ANMzVTBkBlqBoM43w8VXGweOY2/pwgIjDu6HqoZkXf0JXfoJ4WBhtwzyfwTRbRYWSY1jEVMGARt/0PjzutRxCUjJoM3t9eOG4q+gXMUYaX/z7I10KwtLVKCvzcoSEsBsMszjQ0UyFc7/yWoZxDQeB91fx/Wx+IuaNkGT4sCmgzJpOyoCG8/WpyTVactQy8GHPyaS9CsENS28yCZ8exi2vb5qsiuSsVGfcoFwKEpPAxBsRauQTCu376yJvo3jUqbuJEnp/i0/ooMQbhl1xKTzkhwkrngyl81w6IMD1oiaTbhk7FfZqRg+hCf2QUKs8kNTU+cjkwCWAe4ZwSJfFpXMxwVpmvr4EzzOUCytEgp+iP/nh1gosIIC50TExwPeUkT0cDnRlJxMFE6hkDRCO4fba6rOZqbS5mMJksNZgPixBcanf27Y5X9vwoi1DsVyMi66i9jKSP27HaaN1EkBHC6tv666YYO4dNRFWvXMXX6CZb8SDEX1IMlTpHZM4g7ZOZOgclHyoDIalARkCrY7R4DbXI2CB7sJvs9hol6FfDgpsLxOucdwQeNZru2lkXC8ee1L4GBO1ECu3d/CzRC5iN5BNASkV8bAO/9YcsIW7/afuVrNmsvF/j34xCg17Ij1Yj9foq4iPBIWbldHy77TEWFBIb7Gg7yRsdpAhAYQSPZ8l2a9wgmPGyKnAnKzhUWtgvSAl/LGO+0Jj+u9mt17HrKFjlo0gv8fqumFpEeZJJleq9NczGoEzvBm9QVRvrVk+Y5kmXPkpUUtggbUctuokrdT2nAp6pIBg0bbxvhGhGVRSbsxkh38HX/rcVaAartmayfqu5Dd0hNz2kSAuiAFKLau4o/iorbz7/5kR1lGjzkRjkAg/o0Ud7Bcec+kqkEOIEyCyPNodcDR2A89lMTRdUPqvnhG4eHKVuRkLg876ySY0SbWBlHCvH1uQEMG2vjcofW7vXVvdwznTE1VvxpdVl+EYOuGLW3zh4lRXFcE9rIYKAk5INfxOTo5f0Wwayb39dmgUn6VoHjhhoTZDdrngMqk+ugbCPKpNT6vdxjhHnjmtM7ACQrn0PIXxeaACzsjYILsClirvuEdNeh+uYm17jez8Zselz434YAQ==\", \"thinking\": \"\", \"type\": \"thinking\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01WW47Np9R2EnhEZiCDN4vuw\", \"input\": {\"invoice_ref\": \"INV-2026-0299\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_011vbPs8bs67KeELnMesGEbQ\", \"input\": {\"invoice_ref\": \"INV-2026-0305\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01UZ9yGX2EJpxLgB22X6ncoB\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01QsctU1h36EaAtp3ynHCmcx\", \"input\": {\"question\": \"How must a customer raise a dispute or query on an invoice, and what notice and evidence is required?\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3395,
+      "cache_write_tokens": 366,
+      "input_tokens": 4,
+      "output_tokens": 314
+    }
+  },
+  "format": 1,
+  "key": "250ff1d36bc6a3065759dc8d66b1830eb555ebdfc27235afb132ec3f6e93f910",
+  "recorded_at": "2026-11-28T22:16:59.438604+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Al Rahma Foodstuff LLC"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "info",
+          "claim_type": "none",
+          "invoice_refs": [
+            "INV-2026-0299",
+            "INV-2026-0305"
+          ],
+          "language": "mixed",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "query"
+        }
+      }
+    }
+  }
+}

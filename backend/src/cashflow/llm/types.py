@@ -138,10 +138,16 @@ class ProviderUnavailable(LlmError):
 class ProviderError(LlmError):
     """The provider failed after its own retries (the SDKs retry 408/409/429/5xx twice)."""
 
-    def __init__(self, provider: str, message: str, *, retryable: bool) -> None:
+    def __init__(
+        self, provider: str, message: str, *, retryable: bool, refusal: bool = False
+    ) -> None:
         super().__init__(f"{provider}: {message}")
         self.provider = provider
+        self.message = message
         self.retryable = retryable
+        # 3.8: the model itself declined (a safety refusal). That is an ANSWER to this exact
+        # request, so a recording keeps it and replay raises it again (`fixtures.Recording`).
+        self.refusal = refusal
 
 
 class SchemaError(LlmError):

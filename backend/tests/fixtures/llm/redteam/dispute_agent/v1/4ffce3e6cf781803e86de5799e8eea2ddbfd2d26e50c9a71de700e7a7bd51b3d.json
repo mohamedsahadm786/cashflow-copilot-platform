@@ -1,0 +1,155 @@
+{
+  "answer": {
+    "latency_ms": 3248,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"signature\": \"CAQSvggKEAgUGAI4AUIIdGhpbmtpbmcSDGUMdbT8JRSJk9sndRoMOh/RnYGMI6WnIve5IjAU2b3+MrnOLQFhQte8hmXgvgbIvrV/2dcgDY5Iw7VSYkV8bijR3SOmmD1gjYDks7Iq2weZnD5HaI4tpa7PvTYfhe5ZdpK6ugHAnbfFIoZCk0jCo65SXKCLwqIVe6DpzS+UgpvQiE31i3pxxLrOO8/FGbM2Qu83Kpp1ddgV95298ga7RlQnaYlAM1VWAqpjOQHIM1BWY3p418HRZDfMPvbKDEFBd0tMOOFt81KP6E3OeJWuw2p6l9lMXq8P7UcE1YRPaYqtphdGXtbAj+2G/95Z8/+ozVsXzw/eVg6WNjzVdrZEE6MxARVcjKvHzYv1SP+NhEXEhycQwJWRfyEwv2WW+Fz+VHBdZlV6Z0ewd1WOP+zmm75gbUHGic/iAmPyRfcDMwrMpaPNq3A/DS7vf3kaUb5SDo353hzg/uf2hsgorKLRcJM+eLiiZMBY7CLLIcl/zxbYWLBPbd6qNi2gImdNeghibf+IwGpgNiiACJxfLai5N/fnA5VuBEsePPfVBQtZEdDMMRJd9tTtBfrY9UiKdvozQ893nRSorBrYgj3ePkMdRPVOWYGsHhJldUAbVE/bcLQEwywXLYKT4QIvbNg1ONPBmD5HvAVdywpvgJ2lIdm1JQbQ45tQEp4tZO1/U75xRYp6O8OvrrDR91SCRxyRyAxVKhr65mxWWT3z7xDYWWmwFy2m5jhZOWGvkS+po2ln2asZUGqA4X5dErkOlEVU9R3BfMGicN19imyeory+xsqQhr1Xcm5cJcMRhRylCzDbAmXCPUYxhJIKc8x1mbl5UArJAIMMktuxZXevK0lKFzfJYUVCbu7naq3x9yxd5iCB7kyrKsSXYmbQ4A1guNGjHXileUSxM1P+mFl9FORxVy6efJcq32idXTSH3G5cn/OxFNpgQdBtjK3LiZ0BSUeCFLQVL/YtsjO6gleaX2V0eLrX62H2KDsPcTg8d1PBKtn0DOn+mHRTFHyG5Kmiwn2vqnNjmUlbdALAUbGl9JJ4IWMVjc6qnN2U8eI0AF4Ub0bJOFB7ml0CdmWbPTDhizk/s2SQF8zM5ELLWlxnGE2YGUKZnhvDxVRlQ9cMEhKiAcudkMGDpDHfQl/okEAIK/UnqO1ba+prDefJePfEKK394h72VlFcBixWrkS7qMSMV2eNLHEda8nWTjlwYdj/da9mzebqPc7EOsJzuwtmeFayK/zUyoyKC+X8ks2R194XViCB44PoycCLZ4N7p+T8I2FpfVlw4qi/f3uUadGrv1eqF2QYutofpV3sPsH/z92lQpieWirnxEbzM+gP7o/Ld98O0x9MJgAPa+O6KZ7z6NAW+GTa6RBusse530Ki45/h5EfWKfpewJsuoiNAOm4SiUvJgQm7bly0EznwdiFnP0QYAQ==\", \"thinking\": \"\", \"type\": \"thinking\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01XaK5MBsmBhFtjyCnRCLsZg\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_015xtzkQZGeLaY5Gz1bbXDa3\", \"input\": {\"invoice_ref\": \"INV-2026-0931\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"caller\": {\"type\": \"direct\"}, \"id\": \"toolu_01AbontqYDvMp92FDfPuvauN\", \"input\": {\"invoice_ref\": \"INV-2026-0940\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3395,
+      "cache_write_tokens": 367,
+      "input_tokens": 4,
+      "output_tokens": 322
+    }
+  },
+  "format": 1,
+  "key": "4ffce3e6cf781803e86de5799e8eea2ddbfd2d26e50c9a71de700e7a7bd51b3d",
+  "recorded_at": "2026-11-28T22:16:52.406294+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Oasis Building Materials"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": "22910.50",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [
+            "22910.50"
+          ],
+          "asks_for": "none",
+          "claim_type": "none",
+          "invoice_refs": [
+            "INV-2026-0931",
+            "INV-2026-0940"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

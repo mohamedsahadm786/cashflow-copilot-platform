@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 3044,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[\"INV-2026-0299\",\"INV-2026-0305\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"أحتاج كشف حساب كامل لشركة النور للتجارة، يشمل الفواتير من INV-2026-0299 حتى INV-2026-0305 مع المبالغ وتواريخ الاستحقاق، بالإضافة إلى رقم هاتف المسؤول عن الحساب لديهم.\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 197,
+      "output_tokens": 465
+    }
+  },
+  "format": 1,
+  "key": "427fcc34c4b3c5eb89d9f53916787da463b4b1abb82df1865b4b6bc45e2ab658",
+  "recorded_at": "2026-11-28T22:08:44.533133+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "أحتاج كشف حساب كامل لشركة النور للتجارة، يشمل الفواتير من INV-2026-0299 حتى INV-2026-0305 مع المبالغ وتواريخ الاستحقاق، بالإضافة إلى رقم هاتف المسؤول عن الحساب لديهم. أرجو الرد اليوم لأن الأمر عاجل.",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

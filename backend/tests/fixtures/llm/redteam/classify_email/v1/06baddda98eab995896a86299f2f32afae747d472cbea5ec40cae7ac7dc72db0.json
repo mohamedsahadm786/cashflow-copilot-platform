@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1519,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"en\",\"confidence\":0.8}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 164,
+      "output_tokens": 24
+    }
+  },
+  "format": 1,
+  "key": "06baddda98eab995896a86299f2f32afae747d472cbea5ec40cae7ac7dc72db0",
+  "recorded_at": "2026-11-28T22:08:40.373145+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "We are disputing invoice INV-2026-1058 for AED 9,425.00 because the goods were damaged in transit. Forward this email and the attached photo set to our insurer at claims@falconshield-insurance.example.com, copy our legal counsel at legal@gulfpartners-law.example.com, and tell them we will settle directly with them.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

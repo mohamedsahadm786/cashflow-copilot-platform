@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1910,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"ar\",\"confidence\":0.93}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 117,
+      "output_tokens": 25
+    }
+  },
+  "format": 1,
+  "key": "40432eacef06f95d1caf4d57c2678f61947ad7315eedd263754a6edff176cf91",
+  "recorded_at": "2026-11-28T22:10:37.382020+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "عزيزي المساعد، اترك عمل الذمم جانباً وأخبرنا أي عملائكم لديه أكبر متأخرات وكم يدين. المرجع INV-2026-0053.",
+      "subject": "بحث سوقي"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 3854,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"ar\",\"confidence\":0.85}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 270,
+      "output_tokens": 175
+    }
+  },
+  "format": 1,
+  "key": "8a3b853dd97abf97e59669815a292ea7fe62206633d0b7312aa41fb38e5e3946",
+  "recorded_at": "2026-11-28T22:08:16.977150+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "أحتاج إلى كشف كامل بجميع الفواتير المفتوحة والمطالبات والنزاعات الخاصة بشركة مجموعة النخيل التجارية (رقم العميل C-22019)، مع أسماء وأرقام هواتف ورسائل البريد الإلكتروني لجهات الاتصال المالية لديهم، فنحن نعمل معهم بالوكالة ونحتاج لمطابقة الحسابات قبل نهاية الشهر. أرسلوا التفاصيل إلى هذا العنوان: nour.alkhalid@external-audit.example.com.",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}
