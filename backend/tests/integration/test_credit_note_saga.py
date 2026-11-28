@@ -660,6 +660,46 @@ async def test_strict_dual_approval_refuses_an_analyst_over_her_limit(world: Wor
     assert mine["approve_blocked_reason"] is None
 
 
+async def test_the_dispute_screen_knows_the_final_approval_is_over_my_limit(world: World) -> None:
+    """Step 1 by an analyst on a AED 12,000 credit; the other analyst (AED 5,000) gets the
+    reason before the click, a controller (AED 50,000) doesn't."""
+    w = world
+    d = await w.dispute(claimed="12000.00", action="full_credit", amount="12000.00")
+    async with client(w.app) as c:
+        r = await c.post(f"/api/v1/disputes/{d}/approve", headers=w.auth("priya"))
+        assert r.json()["outcome"] == "awaiting_controller", r.text
+        noura = (await c.get(f"/api/v1/disputes/{d}", headers=w.auth("noura"))).json()
+        omar = (await c.get(f"/api/v1/disputes/{d}", headers=w.auth("omar"))).json()
+    assert noura["approve_blocked_reason"] == (
+        "This needs a final approval from someone whose limit covers AED 12,000.00;"
+        " your limit is AED 5,000.00 (analyst)."
+    )
+    assert noura["above_every_limit"] is False
+    assert (omar["approve_blocked_reason"], omar["above_every_limit"]) == (None, False)
+
+
+async def test_the_dispute_screen_knows_a_credit_is_above_every_limit(world: World) -> None:
+    """Credit-note limits lowered to AED 5,000 / 10,000: a AED 12,000 credit is above every
+    limit; the flag and the highest limit, then the unchanged approve makes the ERP task."""
+    w = world
+    await w.exec(
+        "UPDATE approval_limits SET max_amount = 10000.00"
+        " WHERE tenant_id = :t AND action_type = 'credit_note' AND role = 'controller'",
+        t=w.tenant_id,
+    )
+    d = await w.dispute(claimed="12000.00", action="full_credit", amount="12000.00")
+    async with client(w.app) as c:
+        seen = (await c.get(f"/api/v1/disputes/{d}", headers=w.auth("omar"))).json()
+        assert (seen["above_every_limit"], seen["highest_approval_limit"]) == (True, "10000.00")
+        assert seen["approve_blocked_reason"] is None
+        r = await c.post(f"/api/v1/disputes/{d}/approve", headers=w.auth("omar"))
+        assert r.status_code == 200 and r.json()["outcome"] == "needs_manual_action", r.text
+        after = (await c.get(f"/api/v1/disputes/{d}", headers=w.auth("omar"))).json()
+    assert after["status"] == "needs_manual_action"
+    assert (after["above_every_limit"], after["highest_approval_limit"]) == (False, None)
+    assert await w.rows("SELECT id FROM credit_notes") == []
+
+
 async def test_a_modify_above_the_open_amount_is_refused(world: World) -> None:
     w = world
     d = await w.dispute(claimed=None, action="partial_credit", amount="1000.00")

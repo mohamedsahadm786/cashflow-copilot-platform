@@ -112,10 +112,79 @@ async def test_strict_off_or_no_dual_rule_changes_nothing(tenant: dict[str, Any]
 
 
 def test_the_detail_shapes_expose_the_button_state() -> None:
-    """The web app reads these two fields to hide or disable Approve (LineDetail.tsx)."""
+    """The web app reads these fields to hide or disable Approve, or to offer "Hand over to
+    the ERP" instead (LineDetail.tsx)."""
     schemas = openapi_export.build()["components"]["schemas"]
     for name in ("BankLineDetail", "DisputeDetail"):
         props = schemas[name]["properties"]
         assert props["approved_step1_by_me"]["type"] == "boolean", name
         assert "approve_blocked_reason" in props, name
+        assert props["above_every_limit"]["type"] == "boolean", name
+        assert "highest_approval_limit" in props, name
     assert schemas["DualApprovalOut"]["properties"]["strict"]["type"] == "boolean"
+
+
+# ------------------------------------------------------------------ approve_view (the button)
+async def _view(
+    tenant: dict[str, Any], monkeypatch: pytest.MonkeyPatch, amount: str, *, final_step: bool
+) -> approvals.ApproveView:
+    """An analyst with AED 25,000; the tenant's top limit is `tenant["top"]`."""
+
+    async def limit_for(_s: Any, _r: Role, _a: ActionType) -> ApprovalLimit:
+        return _limit("25000.00")
+
+    async def highest(_s: Any, _a: ActionType) -> Decimal | None:
+        return tenant["top"]  # type: ignore[no-any-return]
+
+    monkeypatch.setattr(approvals, "limit_for", limit_for)
+    monkeypatch.setattr(approvals, "highest_limit", highest)
+    return await approvals.approve_view(
+        None,  # type: ignore[arg-type]
+        Role.ANALYST,
+        PAY,
+        Decimal(amount),
+        final_step=final_step,
+    )
+
+
+async def test_view_within_my_limit_says_nothing(
+    tenant: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for final_step in (False, True):
+        assert await _view(tenant, monkeypatch, "25000.00", final_step=final_step) == (
+            approvals.ApproveView()
+        )
+
+
+async def test_view_final_step_over_my_limit_gives_the_reason(
+    tenant: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    view = await _view(tenant, monkeypatch, "200000.00", final_step=True)
+    assert view.blocked_reason == (
+        "This needs a final approval from someone whose limit covers AED 200,000.00;"
+        " your limit is AED 25,000.00 (analyst)."
+    )
+    assert view.above_every_limit is False
+
+
+async def test_view_above_every_limit_wins_over_the_refusals(
+    tenant: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As in `approve`: rule 4 (manual task) is checked before rule 6 and the step-2 refusal."""
+    for final_step in (False, True):
+        view = await _view(tenant, monkeypatch, "746640.00", final_step=final_step)
+        assert view == approvals.ApproveView(
+            above_every_limit=True, highest_limit=Decimal("250000.00")
+        )
+
+
+async def test_view_first_step_uses_the_strict_rule(
+    tenant: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    view = await _view(tenant, monkeypatch, "200000.00", final_step=False)
+    assert view.blocked_reason is not None
+    assert view.blocked_reason.startswith("Above 20,000.00 AED this company needs two people")
+    tenant["strict"] = False
+    assert await _view(tenant, monkeypatch, "200000.00", final_step=False) == (
+        approvals.ApproveView()
+    )

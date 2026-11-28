@@ -504,3 +504,49 @@ async def test_another_tenants_rules_do_not_apply(shop: Shop) -> None:
             assert (await _decide(c, shop, "omar", p)).json()["outcome"] == "approved"
     finally:
         await drop_tenant(app, other.tenant_id, CHILD_TABLES)
+
+
+# ================================================================== the Approve button's limits
+async def test_the_screen_knows_a_final_approval_is_over_my_limit(shop: Shop) -> None:
+    """Step 1 given by an analyst; a second analyst (AED 25,000) opens the AED 200,000 line:
+    the screen gets the reason before the click, and the click is refused the same way."""
+    p = await shop.proposal("200000.00")
+    assert (await _detail(shop, "priya", p))["approve_blocked_reason"] is None  # step 1 is fine
+    async with client(shop.app) as c:
+        step1 = await _decide(c, shop, "priya", p)
+        assert step1.json()["outcome"] == "awaiting_controller"
+        noura = await _detail(shop, "noura", p)
+        assert noura["approve_blocked_reason"] == (
+            "This needs a final approval from someone whose limit covers AED 200,000.00;"
+            " your limit is AED 25,000.00 (analyst)."
+        )
+        assert (noura["approved_step1_by_me"], noura["above_every_limit"]) == (False, False)
+        _problem(await _decide(c, shop, "noura", p), 403, "approval-limit")
+        mine = await _detail(shop, "priya", p)
+        assert (mine["approved_step1_by_me"], mine["approve_blocked_reason"]) == (True, None)
+        omar = await _detail(shop, "omar", p)  # within his AED 250,000: free to finish it
+        assert (omar["approve_blocked_reason"], omar["above_every_limit"]) == (None, False)
+
+
+async def test_the_screen_knows_an_item_is_above_every_limit(shop: Shop) -> None:
+    """AED 746,640 is above the controllers' AED 250,000: the screen gets the flag and the
+    highest limit; the unchanged approve path turns it into a manual ERP task (1.4b)."""
+    p = await shop.proposal("746640.00")
+    for who in ("priya", "omar"):
+        seen = await _detail(shop, who, p)
+        assert (seen["above_every_limit"], seen["highest_approval_limit"]) == (True, "250000.00")
+        assert seen["approve_blocked_reason"] is None
+    async with client(shop.app) as c:
+        r = await _decide(c, shop, "priya", p)
+    assert r.status_code == 200 and r.json()["outcome"] == "needs_manual_action", r.text
+    assert await shop.status(p) == ["needs_manual_action"]
+    after = await _detail(shop, "omar", p)  # handed over: no longer waiting for a decision
+    assert (after["above_every_limit"], after["highest_approval_limit"]) == (False, None)
+
+
+async def test_a_normal_approval_has_nothing_to_say(shop: Shop) -> None:
+    p = await shop.proposal("30000.00")
+    seen = await _detail(shop, "omar", p)
+    assert seen["approve_blocked_reason"] is None
+    assert seen["approved_step1_by_me"] is False
+    assert (seen["above_every_limit"], seen["highest_approval_limit"]) == (False, None)

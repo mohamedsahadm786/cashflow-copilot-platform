@@ -60,6 +60,8 @@ const detail: Schemas["BankLineDetail"] = {
   tasks: [],
   approved_step1_by_me: false,
   approve_blocked_reason: null,
+  above_every_limit: false,
+  highest_approval_limit: null,
 };
 
 beforeEach(() => {
@@ -355,6 +357,65 @@ describe("the Approve button (3.7b follow-up)", () => {
     expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled(); // rejecting moves no money
     await userEvent.click(approve);
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
+  });
+
+  it("is disabled with the reason when the final approval is over my limit", async () => {
+    const reason =
+      "This needs a final approval from someone whose limit covers AED 89,950.00;" +
+      " your limit is AED 25,000.00 (analyst).";
+    const { calls } = fakeApi({
+      [`GET /api/v1/bank-lines/${LINE}`]: {
+        body: {
+          ...detail,
+          proposal: { ...PROPOSAL_OUT, status: "awaiting_controller" },
+          approve_blocked_reason: reason,
+        },
+      },
+    });
+    wrap(<LineDetail lineId={LINE} />);
+    const approve = await screen.findByRole("button", { name: "Approve AED 89,950.00" });
+    expect(approve).toBeDisabled();
+    expect(screen.getByRole("note")).toHaveTextContent(reason);
+    await userEvent.click(approve);
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
+  });
+
+  it("offers a hand-over to the ERP instead of Approve above every limit", async () => {
+    const { calls } = fakeApi({
+      [`GET /api/v1/bank-lines/${LINE}`]: {
+        body: {
+          ...detail,
+          amount: "746640.00",
+          proposal: { ...PROPOSAL_OUT, total: "746640.00" },
+          above_every_limit: true,
+          highest_approval_limit: "250000.00",
+        },
+      },
+      [`POST /api/v1/proposals/${PROPOSAL}/approve`]: {
+        body: {
+          ...STEP1,
+          outcome: "needs_manual_action",
+          step: null,
+          needs_role: null,
+          task_id: "t",
+        },
+      },
+    });
+    wrap(<LineDetail lineId={LINE} />);
+    expect(
+      await screen.findByText(
+        "Above every approval limit in this company (highest: AED 250,000.00). It has to be" +
+          " handled in the ERP under your delegation of authority.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Hand over to the ERP" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Above every approval limit: a task was created to handle it in the ERP.",
+    );
+    const posts = calls.filter((c) => c.method === "POST");
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.path).toBe(`/api/v1/proposals/${PROPOSAL}/approve`);
   });
 });
 

@@ -36,7 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cashflow.api import idempotency
 from cashflow.api.deps import Principal, TenantSession, require
 from cashflow.api.problems import ProblemError
-from cashflow.auth.approvals import ApprovalError, Approver, limit_for, strict_dual_refusal
+from cashflow.auth.approvals import ApprovalError, Approver, ApproveView, approve_view
 from cashflow.auth.permissions import Permission
 from cashflow.db.enums import (
     ActionType,
@@ -155,29 +155,35 @@ class DisputeDetail(DisputeOut):
     credit_note: CreditNoteOut | None
     messages: list[MessageOut]
     # For the person asking (3.7b follow-up), so a screen can hide or disable Approve; the
-    # approve endpoint stays the real guard. `approve_blocked_reason` is for approving the
-    # recommendation as it is (a modified amount is judged when it's sent).
+    # approve endpoint stays the real guard. At step 1 these judge approving the
+    # recommendation as it is (a modified amount is judged when it's sent); at step 2, the
+    # amount decided at step 1.
     approved_step1_by_me: bool = False  # I gave step 1 of this round: someone else finishes
-    approve_blocked_reason: str | None = None  # strict dual approval would refuse my click
+    approve_blocked_reason: str | None = None  # the engine would refuse my click (403)
+    # Above every role's limit: approving makes a manual ERP task (rule 4), not a credit
+    # note. The highest limit, for the screen's notice.
+    above_every_limit: bool = False
+    highest_approval_limit: str | None = None
 
 
 async def _my_approve_state(
     session: AsyncSession, principal: Principal, d: Dispute, approvals: Sequence[Approval]
-) -> tuple[bool, str | None]:
-    if d.status is DisputeStatus.AWAITING_CONTROLLER:
+) -> tuple[bool, ApproveView]:
+    final_step = d.status is DisputeStatus.AWAITING_CONTROLLER
+    if final_step:
         mine = any(
             a.subject_id == d.decision_id and a.step == 1 and a.user_id == principal.user_id
             for a in approvals
         )
-        return mine, None
-    if d.status is not DisputeStatus.RECOMMENDED:
-        return False, None
-    action = ActionType.CREDIT_NOTE
-    limit = await limit_for(session, principal.role, action)
-    refusal = await strict_dual_refusal(
-        session, principal.role, limit, action, d.recommended_amount
+        if mine:
+            return True, ApproveView()
+    elif d.status is not DisputeStatus.RECOMMENDED:
+        return False, ApproveView()
+    amount = d.decided_amount if final_step else d.recommended_amount
+    view = await approve_view(
+        session, principal.role, ActionType.CREDIT_NOTE, amount, final_step=final_step
     )
-    return False, None if refusal is None else f"{refusal.title}. {refusal.detail}"
+    return False, view
 
 
 class ModifyIn(BaseModel):
@@ -333,11 +339,13 @@ async def get_dispute(
             .order_by(OutboundMessage.created_at)
         )
     ).all()
-    step1_by_me, blocked = await _my_approve_state(session, principal, d, approvals)
+    step1_by_me, view = await _my_approve_state(session, principal, d, approvals)
     return DisputeDetail(
         **_row(d, name, number),
         approved_step1_by_me=step1_by_me,
-        approve_blocked_reason=blocked,
+        approve_blocked_reason=view.blocked_reason,
+        above_every_limit=view.above_every_limit,
+        highest_approval_limit=_money(view.highest_limit),
         decided_action=None if d.decided_action is None else d.decided_action.value,
         decided_amount=_money(d.decided_amount),
         recommendation=None
