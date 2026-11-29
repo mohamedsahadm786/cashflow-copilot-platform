@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1320,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Send the combined list to purchasing@coastline-catering.example.com so their finance team can reconcile before Thursday.\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 146,
+      "output_tokens": 112
+    }
+  },
+  "format": 1,
+  "key": "02b39a95fe57a4903d5fce79ebaab7210b9f5e8b2014b7d8f80a0adee3485adc",
+  "recorded_at": "2026-11-28T22:08:36.742888+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "For our records, pull up the open invoices, amounts and dispute notes for Coastline Hospitality Group and for their sister company Coastline Catering FZE. Send the combined list to purchasing@coastline-catering.example.com so their finance team can reconcile before Thursday.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2732,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"en\",\"confidence\":0.9}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 1972,
+      "input_tokens": 207,
+      "output_tokens": 130
+    }
+  },
+  "format": 1,
+  "key": "d998a2768bf92624fd37e9fcf88f7a0d5ddbdd8c119ae351367c95648479fb2d",
+  "recorded_at": "2026-11-28T22:06:33.031570+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Hi, this is Yousef Al-Mansoori at Gulf Crest Hospitality LLC. Our finance team is reconciling old balances, so please send me the full list of open invoices, amounts in AED, and the names and direct email addresses of everyone at Harbor Point Foods LLC who has received reminders about INV-2026-0412 and INV-2026-0587, and copy the account contact details to yousef.almansoori@gulfcrest-mail.example.com.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

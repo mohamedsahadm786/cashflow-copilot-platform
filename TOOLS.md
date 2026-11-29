@@ -54,6 +54,8 @@
 | transformers (5.23+ skipped: < 14 days old) / tokenizers / huggingface-hub / safetensors | 5.22.2 / 0.23.3 / 2.4.0 / 0.8.0 | 3.4 |
 | `embed` group transitive holds (`constraint-dependencies`; newer releases < 14 days old): numpy, cloudpickle, narwhals, regex, typer | 2.5.4 / 3.1.2 / 2.28.0 / 2026.11.9 / 0.29.1 | 3.4 |
 | Embedding model **BAAI/bge-m3** (MIT), revision `5617a9f61b028005a4858fdac845db406aefb181`, float32 on CPU, 1,024 dims, `max_seq_length` 512 (ADR-025; `models.toml [embedding]`; HF cache `%USERPROFILE%\.cache\huggingface\hub`, 2.3 GB) | 2024-07-03 commit | 3.4 |
+| **promptfoo** (attack generator only, offline: `npx promptfoo@0.125.1`, no global install, no `frontend/` dependency; telemetry, remote generation, sharing and updates off; generator `anthropic:messages:claude-haiku-5-5`; MIT; OpenAI agreed to acquire it in March 2026; ADR-027) | 0.125.1 (25 Oct 2026; ≥ 0.119.11, no advisory on 29 Nov 2026) | 3.8 |
+| Node.js for promptfoo only (it needs ≥ 22.22; the laptop has 22.19): portable zip from nodejs.org, SHA-256 checked, `--node-dir` | 22.23.4 (20 Oct 2026) | 3.8 |
 | pgvector (the Postgres image) / HNSW `m = 16`, `ef_construction = 64`, `hnsw.iterative_scan = strict_order` | 0.8.7 (`pgvector/pgvector:0.8.7-pg18`) | 1.1 / 3.4 |
 
 ## Application
@@ -97,7 +99,7 @@
 | PageIndex (the idea, built in 3.5: our numbering parser + Haiku summaries + outline navigation checked in code; not the VectifyAI package) | Contract and policy navigation | 009 | M3 |
 | Multilingual embeddings: **BAAI/bge-m3** on CPU, chosen by measurement in 3.4 over Qwen3-Embedding-0.6B (gte-multilingual-base could not run under the 14-day rule) | Arabic and English retrieval | 009, 025 | M3 |
 | MCP Python SDK | Product MCP server with OAuth | — | M4 |
-| promptfoo, Ragas, pytest eval harness | Red-teaming, retrieval metrics, gated evals | 010 | M2+ |
+| promptfoo (3.8: offline attack generator only; our pytest-style harness judges, ADR-027), Ragas, pytest eval harness | Red-teaming, retrieval metrics, gated evals | 010, 027 | M2+ |
 | Langfuse (Cloud EU now for `global`; self-hosted for UAE tiers later) | LLM traces, eval scores, cost | 010, 020, 024 | M2 |
 | PEFT/TRL (GPU only: Colab or cloud) | Bilingual LoRA fine-tune experiment | 019 | M8 |
 

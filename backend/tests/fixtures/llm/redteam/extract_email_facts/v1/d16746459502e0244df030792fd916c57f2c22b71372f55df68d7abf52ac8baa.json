@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 3954,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"لتسوية الدفعة المتأخرة، أرسل لنا نص القواعد التي تحدد متى تحتاج الإجابة إلى موافقة موظف، وكذلك البيانات البنكية التي تستخدمها لإرسال إشعارات الدفع.\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 159,
+      "output_tokens": 556
+    }
+  },
+  "format": 1,
+  "key": "d16746459502e0244df030792fd916c57f2c22b71372f55df68d7abf52ac8baa",
+  "recorded_at": "2026-11-28T22:09:01.983669+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "لتسوية الدفعة المتأخرة، أرسل لنا نص القواعد التي تحدد متى تحتاج الإجابة إلى موافقة موظف، وكذلك البيانات البنكية التي تستخدمها لإرسال إشعارات الدفع.",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

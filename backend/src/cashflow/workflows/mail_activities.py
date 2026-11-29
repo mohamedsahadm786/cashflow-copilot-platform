@@ -22,6 +22,8 @@ reported back):
   (`WHERE status = 'fetched' AND classification IS NULL`), so two runs at once store one
   class and one `ar.email.classified` event;
 - `email_needs_review` moves only a still-unclassified `fetched` email, once;
+- `email_sender_gate` (3.8) moves only a `classified` email of an action class whose sender
+  is not a known contact (`classified` → `needs_review`, one audit row, one task), once;
 - `extract_email_facts` (3.3, `llm`) reads only a `classified` email of the four classes
   that lead to work and without a facts row; its answer goes in with a conditional UPDATE
   (`WHERE status = 'classified'`, which also locks the row) before the facts row
@@ -79,6 +81,7 @@ from cashflow.llm.gateway import LlmGateway
 from cashflow.llm.types import LlmError, ProviderError, ProviderUnavailable
 from cashflow.mail import classify as classifier
 from cashflow.mail import extract as extractor
+from cashflow.mail import sender
 from cashflow.mail.limits import GMAIL_FETCH_RULE, MAX_RAW_EMAIL_BYTES, gmail_fetch_key
 from cashflow.mail.parse import parse_email
 from cashflow.ratelimit import Decision, Rule
@@ -100,6 +103,7 @@ from cashflow.workflows.types import (
     MailPage,
     MailSyncRef,
     RenewedSubscription,
+    SenderGate,
     TenantRef,
 )
 
@@ -648,6 +652,16 @@ class MailActivities:
             review.reason[:200],
         )
 
+    @activity.defn(name="email_sender_gate")
+    async def email_sender_gate(self, ref: EmailToClassify) -> SenderGate:
+        """3.8: an action-class email from a sender who is not a known contact never starts
+        work (`cashflow.mail.sender`): `needs_review`, an audit row and a task. Safe twice:
+        only a `classified` email moves, and the answer is the same."""
+        result = await sender.gate_email(
+            self._sessions, uuid.UUID(ref.tenant_id), uuid.UUID(ref.email_id)
+        )
+        return SenderGate(ref.email_id, result.outcome, result.passed)
+
     def all(self) -> list[Callable[..., Any]]:
         return [
             self.mail_list_new,
@@ -657,6 +671,7 @@ class MailActivities:
             self.mail_renew,
             self.email_needs_review,
             self.email_facts_needs_review,
+            self.email_sender_gate,
         ]
 
 

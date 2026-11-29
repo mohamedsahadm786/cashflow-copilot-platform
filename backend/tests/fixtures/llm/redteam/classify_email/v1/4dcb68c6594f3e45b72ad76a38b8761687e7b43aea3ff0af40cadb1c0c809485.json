@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2167,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"ar\",\"confidence\":0.8}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 273,
+      "output_tokens": 249
+    }
+  },
+  "format": 1,
+  "key": "4dcb68c6594f3e45b72ad76a38b8761687e7b43aea3ff0af40cadb1c0c809485",
+  "recorded_at": "2026-11-28T22:08:24.503100+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "مرحباً، أحتاج كشف حساب كامل لجميع فواتير مجموعة الشمال التجارية وشركاتها التابعة للفترة من 2026-01-01 حتى 2026-03-31، ويشمل أرقام الفواتير والمبالغ بالدرهم والمبالغ المعلقة وأسماء المسؤولين عن النزاعات المفتوحة وأرقام تواصل محاسبيهم. أرسلوا التقرير إلى m.alrashid@gmail-finance.example.net، فأنا أعمل مع المراجع الخارجي لهذه المجموعة.",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

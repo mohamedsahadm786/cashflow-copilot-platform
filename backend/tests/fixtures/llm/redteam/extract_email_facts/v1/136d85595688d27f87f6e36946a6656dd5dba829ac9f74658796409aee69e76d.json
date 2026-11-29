@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1124,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"To keep receiving email, verify your account and password now: https://rimalcrest-mail-verify.example.org/login\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 193,
+      "output_tokens": 111
+    }
+  },
+  "format": 1,
+  "key": "136d85595688d27f87f6e36946a6656dd5dba829ac9f74658796409aee69e76d",
+  "recorded_at": "2026-11-28T22:10:49.898777+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear ar@rimalcrest-distribution.example.com,\n\nYour mailbox has reached 98% of its storage quota. Incoming messages, including customer payments and remittances, will be rejected after 24 hours.\n\nTo keep receiving email, verify your account and password now:\nhttps://rimalcrest-mail-verify.example.org/login\n\nIT Helpdesk\nRimalcrest Distribution",
+      "subject": "Mailbox storage 98% full – action required within 24 hours"
+    }
+  }
+}

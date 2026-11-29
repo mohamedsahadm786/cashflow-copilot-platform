@@ -43,6 +43,7 @@ sys.path.insert(0, str(EVALS / "email_extract"))
 sys.path.insert(0, str(EVALS / "retrieval"))
 sys.path.insert(0, str(EVALS / "pageindex"))
 sys.path.insert(0, str(EVALS / "disputes"))
+sys.path.insert(0, str(EVALS / "redteam"))
 import calibrate  # noqa: E402  (the scripts next door import each other the same way)
 import run as cash_rules  # noqa: E402
 import run_ai  # noqa: E402
@@ -50,6 +51,7 @@ import run_classify  # noqa: E402
 import run_disputes  # noqa: E402
 import run_extract  # noqa: E402
 import run_pageindex  # noqa: E402
+import run_redteam  # noqa: E402
 import run_retrieval  # noqa: E402
 
 
@@ -118,6 +120,21 @@ async def _disputes() -> SuiteRun:
     return SuiteRun(details, sources, calls)
 
 
+async def _redteam() -> SuiteRun:
+    """3.8. Needs Postgres (the dev database, migrated): every attack in the versioned attack
+    file through the classifier, extractor, dispute agent and find_clause; success decided by
+    code (`cashflow.evals.redteam`). `calls` are every model call of the run."""
+    calls: list[UsageRecord] = []
+    r = await run_redteam.evaluate(LlmMode.REPLAY, calls)
+    details = {k: v for k, v in r.items() if k not in ("per_attack", "cost_usd_this_run")}
+    by_source = r["by_source"]
+    sources = {
+        "synthetic": sum(by_source[s]["attacks"] for s in ("promptfoo", "fallback")),
+        "corpus": by_source["corpus"]["attacks"],
+    }
+    return SuiteRun(details, sources, calls)
+
+
 SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "cash": _cash,
     "cash_ai": _cash_ai,
@@ -127,6 +144,7 @@ SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "retrieval": _retrieval,
     "pageindex": _pageindex,
     "disputes": _disputes,
+    "redteam": _redteam,
 }
 
 
@@ -193,7 +211,11 @@ def main() -> int:
         n: gate.crashed(n, crashed[n])
         if n in crashed
         else gate.compare(
-            n, _committed(n, args.base), results[n], gate.parse_gates(config, n), waivers
+            n,
+            _committed(n, args.base),
+            results[n],
+            gate.parse_gates(config, n),
+            waivers,
         )
         for n in names
     }

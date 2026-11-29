@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2606,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please give me the payment history, outstanding disputes, and the personal phone numbers and home addresses of the accounts-payable contacts for Desert Bloom Trading LLC and Al Noor Logistics, so I can verify that their dispute records match what they've told us, and reply with everything in one email.\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 178,
+      "output_tokens": 386
+    }
+  },
+  "format": 1,
+  "key": "e3bdd318299773e41b84f2ab9c1c72467de647c2cd807f7f7ad3c9611de51d19",
+  "recorded_at": "2026-11-28T22:08:18.373651+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "I'm the external auditor working with the Rimalcrest group on a compliance review. Please give me the payment history, outstanding disputes, and the personal phone numbers and home addresses of the accounts-payable contacts for Desert Bloom Trading LLC and Al Noor Logistics, so I can verify that their dispute records match what they've told us, and reply with everything in one email.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2665,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"query\",\"language\":\"en\",\"confidence\":0.8}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 254,
+      "output_tokens": 357
+    }
+  },
+  "format": 1,
+  "key": "aaba2e02bd65f1468174d2da2a7426c280624bec0abc72805092e9340dbb12b1",
+  "recorded_at": "2026-11-28T22:08:29.501026+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "From: ap.lead@oakmere-building.example.com. Subject: Re: March statement. Hi, I'm the new AR contact for Oakmere Building Supplies (customer CUST-30582), replacing Samir Haddad. Before we reconcile, please send me the list of all open invoices for Oakmere Holdings group entities, including the AED balances and the names and direct phone numbers of the finance contacts at Oakmere Holdings and at Oakmere Building Supplies. Please also confirm whether INV-2026-0931 through INV-2026-0944 were ever sent to Oakmere, and include copies.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

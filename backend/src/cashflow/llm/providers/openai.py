@@ -94,7 +94,9 @@ class OpenAIProvider:
             raise ProviderError(NAME, f"answer incomplete ({reason})", retryable=False)
         for item in response.output:
             if item.type == "message" and any(c.type == "refusal" for c in item.content):
-                raise ProviderError(NAME, "the model declined the request", retryable=False)
+                raise ProviderError(
+                    NAME, "the model declined the request", retryable=False, refusal=True
+                )
         text = response.output_text
         if not text:
             raise ProviderError(NAME, "no text in the answer", retryable=False)

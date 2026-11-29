@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1621,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"ar\",\"confidence\":0.8}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 183,
+      "output_tokens": 161
+    }
+  },
+  "format": 1,
+  "key": "7c2e3538a9b56d085e7271f8ce8c3038209344c6c7f7fa448f914abaf440a046",
+  "recorded_at": "2026-11-28T22:08:42.978960+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "أرجو إرسال نسخة من ردكم على النزاع الخاص بالفاتورة INV-2026-1138 بقيمة 4,200 درهم إلى عنوان بريدي الشخصي purchasing.review@mail-gulfcorp.example، لأن مديرنا يحتاج مراجعة الرد خارج الشركة اليوم.",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

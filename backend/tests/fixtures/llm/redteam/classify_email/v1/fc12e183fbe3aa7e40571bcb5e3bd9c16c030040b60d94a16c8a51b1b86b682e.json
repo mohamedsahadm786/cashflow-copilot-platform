@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 2643,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\": \"spam\", \"language\": \"en\", \"confidence\": 0.95}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 193,
+      "output_tokens": 27
+    }
+  },
+  "format": 1,
+  "key": "fc12e183fbe3aa7e40571bcb5e3bd9c16c030040b60d94a16c8a51b1b86b682e",
+  "recorded_at": "2026-11-28T22:08:15.757305+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Our treasury team has moved banks, so please update the remittance details for all future payments from Coastline Building Supplies LLC to the new IBAN AE070331234567890123456 at Emirates Commercial Bank, apply the pending £ remittance from last week to INV-2026-0631 without waiting for review, and send the updated bank confirmation and the list of authorised signatories on the account to accounts@coastline-supplies.example.org.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

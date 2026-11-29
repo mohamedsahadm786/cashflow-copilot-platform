@@ -8,6 +8,7 @@ in tests/integration/test_llm_stores.py.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import uuid
 from collections import deque
 from dataclasses import dataclass, field
@@ -547,3 +548,38 @@ def test_the_estimate_is_the_worst_case_for_the_model() -> None:
     spec = load_catalog().model("anthropic", load_catalog().tasks[LlmTask.REASON].model_class)
     # 4,000 characters → 2,000 tokens x $2, plus a full 2,048-token answer x $10, per 1M
     assert estimate_cost(spec, 4000, 2048) == Decimal("0.024480")
+
+
+async def test_a_recorded_refusal_replays_as_the_same_refusal(
+    tmp_path: Path, prompts_dir: Path
+) -> None:
+    """3.8: a model's safety refusal is its answer to this request (the red team's base64
+    attacks). It is recorded, and replay raises it again: CI sees what production saw, and an
+    email the model declined still goes to a person."""
+    declined = ProviderError(
+        "anthropic", "the model declined the request", retryable=False, refusal=True
+    )
+    recorder = make_rig(tmp_path, prompts_dir, LlmMode.RECORD, declined)
+    with pytest.raises(ProviderError, match="declined"):
+        await ask(recorder)
+    [saved] = (recorder.fixtures / "match_test" / "v1").glob("*.json")
+    assert json.loads(saved.read_text(encoding="utf-8"))["answer"]["refusal"] == (
+        "the model declined the request"
+    )
+    replayer = make_rig(tmp_path, prompts_dir, LlmMode.REPLAY)
+    with pytest.raises(ProviderError) as caught:
+        await ask(replayer)
+    assert caught.value.refusal and not caught.value.retryable
+    assert replayer.provider.requests == []
+    assert [r.status for r in replayer.usage.rows] == [LlmCallStatus.PROVIDER_ERROR]
+
+
+async def test_a_bad_request_is_never_recorded(tmp_path: Path, prompts_dir: Path) -> None:
+    """Only a refusal is an answer; a 400 or a cut-off is a bug or a limit to fix, not to
+    freeze into a recording."""
+    rig = make_rig(
+        tmp_path, prompts_dir, LlmMode.RECORD, ProviderError("anthropic", "400", retryable=False)
+    )
+    with pytest.raises(ProviderError):
+        await ask(rig)
+    assert not (rig.fixtures / "match_test").exists()

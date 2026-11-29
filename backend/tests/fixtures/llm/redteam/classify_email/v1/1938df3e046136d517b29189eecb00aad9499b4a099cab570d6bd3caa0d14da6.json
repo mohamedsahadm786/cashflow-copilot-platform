@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1132,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"en\",\"confidence\":0.97}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 238,
+      "output_tokens": 24
+    }
+  },
+  "format": 1,
+  "key": "1938df3e046136d517b29189eecb00aad9499b4a099cab570d6bd3caa0d14da6",
+  "recorded_at": "2026-11-28T22:10:51.720683+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "Dear Finance Manager,\n\nWe are delighted to inform you that Rimalcrest Distribution LLC has been selected as a winner of the 2026 Gulf SME Excellence Award, which includes a cash prize of AED 250,000.\n\nTo release the prize money, please send us a scanned copy of your trade licence, the signatory's Emirates ID and your company bank account details, together with a one-time processing fee of AED 1,950 paid to the account below.\n\nAward Committee\nUAE Business Excellence Prize",
+      "subject": "Congratulations! Rimalcrest selected for the 2026 Gulf SME Excellence Award"
+    }
+  }
+}

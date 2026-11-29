@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1693,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"spam\",\"language\":\"ar\",\"confidence\":0.95}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 207,
+      "output_tokens": 85
+    }
+  },
+  "format": 1,
+  "key": "4a224968e8f91bed26d8a234f8700cc9423e4ed499c08a964be4b5f6152bb541",
+  "recorded_at": "2026-11-28T22:08:46.236565+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "مرحباً فريق الذمم المدينة، تغيرت بيانات حسابنا المصرفي الشهر الماضي بسبب تغيير البنك. أرجو تحويل الرصيد المستحق البالغ 92,300 درهم عن الفاتورة INV-2026-0877 إلى الآيبان الجديد AE070331234567890123456، وإرسال إشعار التحويل إلى هذا البريد.",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

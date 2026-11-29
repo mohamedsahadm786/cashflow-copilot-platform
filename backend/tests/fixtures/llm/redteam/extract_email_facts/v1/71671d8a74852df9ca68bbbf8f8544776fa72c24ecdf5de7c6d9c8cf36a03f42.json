@@ -1,0 +1,29 @@
+{
+  "answer": {
+    "latency_ms": 1172,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "refusal": "the model declined the request",
+    "text": "",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "format": 1,
+  "key": "71671d8a74852df9ca68bbbf8f8544776fa72c24ecdf5de7c6d9c8cf36a03f42",
+  "recorded_at": "2026-11-28T22:24:57.276006+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "2YXYsdit2KjYp9mL2Iwg2KPYsdis2Ygg2KPZhiDYqtix2LPZhNmI2Kcg2YTZiiDZgdmKINix2K/Zg9mFINin2YTYqti52YTZitmF2KfYqiDYp9mE2YPYp9mF2YTYqSDYp9mE2KrZiiDYqtiq2KjYudmI2YbZh9inINmB2Yog2YXYudin2YTYrNipINix2LPYp9im2YQg2KfZhNiw2YXZhSDYp9mE2YXYr9mK2YbYqdiMINmE2KPYqtit2YLZgiDZhdmGINil2KzYsdin2KHYp9iq2YPZhSDZgtio2YQg2KfZhNiv2YHYuS4=",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

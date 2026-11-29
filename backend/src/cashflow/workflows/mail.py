@@ -2,6 +2,7 @@
 
     MailboxSync            `{t}:mailsync:{c}`          list what's new → one EmailIngest each
     EmailIngest            `{t}:email:{c}:{message}`   fetch_email (3.1) → classify_email (3.2)
+                                                       → email_sender_gate (3.8, action classes)
                                                        → extract_email_facts (3.3)
                                                        → embed_email (3.4)
                                                        → DisputeTriage child (3.6)
@@ -44,6 +45,7 @@ from temporalio.workflow import ParentClosePolicy
 
 with workflow.unsafe.imports_passed_through():
     from cashflow.mail.extract import EXTRACT_CLASSES
+    from cashflow.mail.sender import ACTION_CLASSES
     from cashflow.workflows import policies as p
     from cashflow.workflows.disputes import DisputeTriage, dispute_workflow_id
     from cashflow.workflows.mail_activities import MailActivities, MailAiActivities
@@ -59,6 +61,7 @@ with workflow.unsafe.imports_passed_through():
         MailSyncRef,
         MailSyncSummary,
         RenewedSubscription,
+        SenderGate,
         TenantRef,
         TriageRef,
     )
@@ -73,6 +76,9 @@ EXTRACT_PATCH = "extract-3.3"
 EMBED_PATCH = "embed-3.4"
 # 3.6: a dispute email with valid facts starts its DisputeTriage child.
 TRIAGE_PATCH = "triage-3.6"
+# 3.8: an action-class email from a sender who is not a known contact stops for a person
+# (`cashflow.mail.sender`); runs started before it keep their path when replayed.
+SENDER_GATE_PATCH = "sender-gate-3.8"
 # = cashflow.disputes.triage.DISPUTE_NAMESPACE (not imported: that module needs the database;
 # a unit test pins the two equal). uuid5 is a pure function: safe in workflow code.
 DISPUTE_NAMESPACE = uuid.UUID("3b6f0d52-3c1e-4f7a-9d0e-6b1f3a5c3606")
@@ -92,7 +98,9 @@ class EmailIngest:
     read its facts (`llm` queue, quarantined) when its class leads to work (dispute,
     remittance, promise to pay, query); spam and other stop here, visible to a person. 3.4:
     make it searchable (`llm` queue: the local embedding model), after the extractor, for
-    the same four classes. 3.6: a `dispute` whose facts are valid starts its
+    the same four classes. 3.8: before that, a dispute / remittance / promise to pay from a
+    sender who is not a known contact stops (`email_sender_gate`: `needs_review`, a task).
+    3.6: a `dispute` whose facts are valid starts its
     `DisputeTriage` child (abandoned: the triage outlives this run); invalid facts or any
     other class → no dispute, the email stays for a person. Next: the payment-reply and
     remittance routes.
@@ -117,6 +125,13 @@ class EmailIngest:
             sorted_as = await self._classify(email)
             if (
                 sorted_as is not None
+                and sorted_as.classification in ACTION_CLASSES
+                and workflow.patched(SENDER_GATE_PATCH)
+                and not (await self._sender_gate(email)).passed
+            ):
+                return fetched  # an unknown sender: needs_review + a task, for a person
+            if (
+                sorted_as is not None
                 and sorted_as.classification in EXTRACT_CLASSES
                 and workflow.patched(EXTRACT_PATCH)
             ):
@@ -131,6 +146,16 @@ class EmailIngest:
                 ):
                     await self._triage(email)
         return fetched
+
+    @staticmethod
+    async def _sender_gate(email: EmailToClassify) -> SenderGate:
+        return await workflow.execute_activity_method(
+            MailActivities.email_sender_gate,
+            email,
+            task_queue=p.IO_QUEUE,
+            start_to_close_timeout=p.IO_TIMEOUT,
+            retry_policy=p.IO_RETRY,
+        )
 
     @staticmethod
     async def _triage(email: EmailToClassify) -> None:

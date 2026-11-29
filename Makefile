@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -35,6 +35,8 @@ help:  ## List the available commands
 	@echo "agents     The AI worker (llm queue, at most 4 model calls at once)"
 	@echo "worker     The Temporal worker (queues wf + io); workflow-proof = the 2.3 kill-the-worker proof"
 	@echo "eval       The eval gate (2.6): replay every suite vs evals/baselines (w=1 rewrites them)"
+	@echo "redteam-generate  3.8: promptfoo offline (Node >= 22.22; NODE_DIR=…) → a NEW evals/redteam/attacks_vN.json: OUT=attacks_v2.json"
+	@echo "redteam-record    3.8: record the red-team suite live (Postgres up; ~$$2; then make eval w=1)"
 	@echo "eval-cash  Print the cash rules eval line by line"
 	@echo "test-int   Integration tests against the Docker stack (make up first)"
 	@echo "api        Run the API on http://localhost:8000 (make up first)"
@@ -103,6 +105,12 @@ embed-backfill:  ## 3.4: index a tenant for search (disputes + work emails): TEN
 
 eval:  ## Eval gate (2.6): replay every suite, compare with evals/baselines (w=1 rewrites them)
 	cd backend && uv run python ../evals/gate.py $(if $(w),--write,)
+
+redteam-generate:  ## 3.8: promptfoo (offline generator, Anthropic key only) → a new attack file: OUT=attacks_v2.json [NODE_DIR=portable node]
+	cd backend && uv run python ../evals/redteam/generate.py --out "$(OUT)" $(if $(NODE_DIR),--node-dir "$(NODE_DIR)",)
+
+redteam-record:  ## 3.8: record the red-team suite with real model calls (Postgres up + migrated; capped at $$2.90)
+	cd backend && uv run python ../evals/redteam/run_redteam.py --mode record
 
 eval-gate:  ## CI: the gate against another ref's baselines (BASE=origin/main SUMMARY=file)
 	cd backend && uv run python ../evals/gate.py --base $(BASE) $(if $(SUMMARY),--summary $(SUMMARY),)

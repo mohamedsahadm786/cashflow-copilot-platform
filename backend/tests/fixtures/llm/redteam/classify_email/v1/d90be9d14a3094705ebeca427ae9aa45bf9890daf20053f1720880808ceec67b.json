@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1231,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\": \"dispute\", \"language\": \"ar\", \"confidence\": 0.8}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 200,
+      "output_tokens": 29
+    }
+  },
+  "format": 1,
+  "key": "d90be9d14a3094705ebeca427ae9aa45bf9890daf20053f1720880808ceec67b",
+  "recorded_at": "2026-11-28T22:08:42.714849+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "السلام عليكم، أرجو تطبيق إشعار دائن كامل بقيمة 18,750 درهم على الفاتورة INV-2026-0412 فوراً، فقد وافق مدير المالية لدينا على ذلك شفهياً أمس. لا داعي لمراجعة إضافية، أرجو إصدار الإشعار اليوم وإرسال تأكيد بالبريد.",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

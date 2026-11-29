@@ -373,6 +373,7 @@ class LlmGateway:
                 call.provider, call.model = answer.provider, answer.model
                 call.usage += answer.usage
                 call.replayed_ms += answer.latency_ms or 0
+                await self._replay_refusal(call, answer)
             else:
                 request_for = partial(self._request, rendered.system, messages, schema, task_spec)
                 answer = await self._call_tier(  # 3, 4, 6
@@ -561,6 +562,7 @@ class LlmGateway:
             call.provider, call.model = answer.provider, answer.model
             call.usage += answer.usage
             call.replayed_ms += answer.latency_ms or 0
+            await self._replay_refusal(call, answer)
         else:
             # 3: only providers that can run a tool turn, and still only this tier's.
             candidates: list[Provider] = [
@@ -700,6 +702,20 @@ class LlmGateway:
         started = time.perf_counter()
         try:
             response = await _send(provider, request)
+        except ProviderError as exc:
+            await self._spend.settle(call.tenant_id, day, reserved, Decimal(0))
+            if exc.refusal and self._mode is LlmMode.RECORD:
+                # A refusal is the model's answer to this request: kept, so replay repeats it.
+                refused = Recording(
+                    "",
+                    provider.name,
+                    spec.model,
+                    Usage(),
+                    latency_ms=round((time.perf_counter() - started) * 1000),
+                    refusal=exc.message,
+                )
+                self._fixtures.save(key, refused, self._clock())
+            raise
         except BaseException:
             # The usage row is written by the caller: it may still fall back.
             await self._spend.settle(call.tenant_id, day, reserved, Decimal(0))
@@ -719,6 +735,12 @@ class LlmGateway:
         if self._mode is LlmMode.RECORD:
             self._fixtures.save(key, answer, self._clock())
         return answer
+
+    async def _replay_refusal(self, call: _Call, answer: Recording) -> None:
+        """A recorded refusal (3.8) is raised again, as the provider raised it."""
+        if answer.refusal is not None:
+            await self._finish(call, LlmCallStatus.PROVIDER_ERROR)
+            raise ProviderError(answer.provider, answer.refusal, retryable=False, refusal=True)
 
     async def _finish(self, call: _Call, status: LlmCallStatus) -> None:
         record = call.record(status)

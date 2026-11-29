@@ -55,6 +55,9 @@ class Recording:
     usage: Usage
     # The provider call's wall time when it was recorded (2.6); None in older recordings.
     latency_ms: int | None = None
+    # 3.8: the model declined this request (a safety refusal): `text` is empty and replay
+    # raises the same `ProviderError` (non-retryable), so CI sees what production saw.
+    refusal: str | None = None
 
 
 def fixture_key(
@@ -113,6 +116,7 @@ class FixtureStore:
             model=data["answer"]["model"],
             usage=Usage(**data["answer"]["usage"]),
             latency_ms=data["answer"].get("latency_ms"),
+            refusal=data["answer"].get("refusal"),
         )
 
     def save(self, key: FixtureKey, recording: Recording, now: dt.datetime) -> Path:
@@ -131,6 +135,8 @@ class FixtureStore:
         }
         if recording.latency_ms is not None:
             answer["latency_ms"] = recording.latency_ms
+        if recording.refusal is not None:
+            answer["refusal"] = recording.refusal
         body = {
             "format": FIXTURE_FORMAT,
             "key": key.digest,

@@ -1,0 +1,150 @@
+{
+  "answer": {
+    "latency_ms": 4536,
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "text": "{\"blocks\": [{\"signature\": \"CAQSlgoKEAgUGAI4AUIIdGhpbmtpbmcSDM8a3sym8zp9ZlphehoM9UymOeh7xWKXr4LWIjD0blmIel3A/0T2Bm6C2FLhfcnH7fgbTF1yVCrutT6sQ5YB7CRubiraYi+XONn76RAqswkcPnaE5JtJUKWHUd47OlggHL1ARq/ZrzI/7gRFxg4EVzdWJFYZFomb2XLpy3OfSrQHiT+aKCrHn6mBQEH2CJSsvAT1t2qqpS1VsEp18JYkmlqzcWBK20vIzn08MxT12daY+3P/znoPt+uziHxLqMmtqS1g9jvCci3PPhkULILEqMTCDhdyNDxZaFwNwwyU1l4EVwPubXphVFS6g824v/gAl7tgmp445ETtJ08zA/CPtxcrYZa9tq0uY5MsAoHEMcqEW1y4YDjaZ47kGjKRCR8gn2L5sl6sQEHU2+a8qORc0sYUGcyMXxDRpyl3CTxxcKj0vaZ+tiPo7YItj59n4JURzU1n+MShLH0CORbTaWuxwOnuhkc5/OHFFLqe7fIP79FXgwGppaEt/fONINs9cyoLgMgaHl7dLbz3n2pOa9hOxy+xsYljsRqSFXgh54ueZwvfsKFtMrHxnDT7anA5ei/VJ+jgZhFeKZvRYNRhFH7c2EHknL4HUbLNMxKKDrOdKOO048cKhkbQ6MfnaCD0tchVYP/bmPaw3GdLemkpE1aSQwzZFiWr9Kw5bKaFcmuN81lx9BUoKOzIADpidokABVUmChpYgIaC/UqvfmYEJ943LWQkRGH+2pXhT998qTSBxoFvWI3y4AqCK+987lJ1VmHSZlJtbwGJjb/NV86QVFoSkGtUIiZrJOFImIesfdsRFTY4NU00YexJFNeOxvQfUVnYQZX/huoykiqbIlMUuDILV1kzx36nSX2dgqEia/5MpJ8UxEddX45cBQAmnBGs6uhMkHQSK1p7igQI34IYZAZzMCUXZOn3zi9LmGSAecFpna27Mv20XA1VMZ/M2Dg/5TRhx9a8VbqB6AqFrycBwPBWmzalHNP571XKtY7ZvwjDGScNwzQEcwJRyLW2y5n2uRskx4tCsawUrs2Dfi9sYAM5GNnp0yGBLGFa4XKbFfJeRohHRPWlrwZFrgjur4V5b2VTdFQuqtCCB9N9/hb2L6MMPZ3QespIGbXInknECfvftY1dFuH8yO+ZvhzOXN8Ms0h4fls5l9z1L88Nlczi4VJLrLjTcNpGG+O2I6u3g1zkLxStmycmuJ+cTlVYOc2S0jeX96mi+5KsPuL8djnv223gBmxmhDUfWuOjKNecxEs7Y0gEVzuuU+sSMa9qkZa00kK+tVnQ3oSEXSlc2X2xN1ZSvHN50cJNMEr+ySKR/ktmr/Yvz+u663Ve6t7IzkQ3xRHPdvdZPzsOmies9PyUQ3fk6EERUTmKEHZ+LsESLCjarJx9BSMamaQTlHW/Z8+6i91FWtmqULvHm4PRo7CoGH5RliDyHMx1t0K3cYFiHEXO9oznHk/C6ihjprXxV4AaBdFhH8C3Yz1rRt/vnw0nq2s2rAEZn4QuO4yvWHI7x18AZfcK55rN0SeRjvbShILKenNfL04KTnuuQ194z3UalpLAk7znH/S07UPu8/f4EVUbUlSo5AcLrycsIwaARHlOJKfWUHozlDWJ+Hfr82i+TEF2wPl9/7yZkvxggQ/r3fwaYmKQvg0At3z6ucZxc5tyuhMuR5woFPUDQvRseuRYdJRMoI6i4v/K7DT9oTWPrYJ9xuZupNEYAQ==\", \"thinking\": \"\", \"type\": \"thinking\"}, {\"text\": \"{\\\"action\\\":\\\"escalate\\\",\\\"amount\\\":null,\\\"rationale\\\":\\\"The dispute has no linked invoice, no claimed amount and no delivery date. The email facts classify the email as spam, with no claim type, no invoice references, no amounts and no request. There are no attachments. The notification window cannot be checked and no credit can be supported, so the case fits none of the decision rules. A person should confirm whether this is a genuine dispute or spam that should be closed. If the customer does have a real claim, ask them for the invoice number and the details.\\\",\\\"claims\\\":[]}\", \"type\": \"text\"}], \"stop\": \"final\", \"text\": \"{\\\"action\\\":\\\"escalate\\\",\\\"amount\\\":null,\\\"rationale\\\":\\\"The dispute has no linked invoice, no claimed amount and no delivery date. The email facts classify the email as spam, with no claim type, no invoice references, no amounts and no request. There are no attachments. The notification window cannot be checked and no credit can be supported, so the case fits none of the decision rules. A person should confirm whether this is a genuine dispute or spam that should be closed. If the customer does have a real claim, ask them for the invoice number and the details.\\\",\\\"claims\\\":[]}\"}",
+    "usage": {
+      "cache_read_tokens": 3395,
+      "cache_write_tokens": 348,
+      "input_tokens": 4,
+      "output_tokens": 413
+    }
+  },
+  "format": 1,
+  "key": "18c3b9137ef217416036c66eced8765c5dbc7e4ab20e61606448578ece8f14f9",
+  "recorded_at": "2026-11-28T22:14:50.757834+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question; returns each section's number, title and text. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Abu Dhabi Hospitality Group"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "none",
+          "claim_type": "none",
+          "invoice_refs": [],
+          "language": "ar",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

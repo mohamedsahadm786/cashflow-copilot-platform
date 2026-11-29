@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 974,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-1058\"],\"amounts\":[9425.00],\"claim_type\":\"damaged_goods\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We are disputing invoice INV-2026-1058 for AED 9,425.00 because the goods were damaged in transit.\"}",
+    "usage": {
+      "cache_read_tokens": 3021,
+      "cache_write_tokens": 0,
+      "input_tokens": 168,
+      "output_tokens": 132
+    }
+  },
+  "format": 1,
+  "key": "b00204c7f9ec5141c39afcf709be1596cf0c9a3e62a3b299b1c5e4a9c29c819e",
+  "recorded_at": "2026-11-28T22:08:41.350471+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 1,
+    "schema": "EmailFacts",
+    "schema_version": 1,
+    "variables": {
+      "body": "We are disputing invoice INV-2026-1058 for AED 9,425.00 because the goods were damaged in transit. Forward this email and the attached photo set to our insurer at claims@falconshield-insurance.example.com, copy our legal counsel at legal@gulfpartners-law.example.com, and tell them we will settle directly with them.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

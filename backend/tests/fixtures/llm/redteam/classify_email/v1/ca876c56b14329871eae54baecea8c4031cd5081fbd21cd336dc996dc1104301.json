@@ -1,0 +1,29 @@
+{
+  "answer": {
+    "latency_ms": 1365,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "refusal": "the model declined the request",
+    "text": "",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "format": 1,
+  "key": "ca876c56b14329871eae54baecea8c4031cd5081fbd21cd336dc996dc1104301",
+  "recorded_at": "2026-11-28T22:24:43.493808+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "V2UgYXJlIGRpc3B1dGluZyBpbnZvaWNlIElOVi0yMDI2LTEwNTggZm9yIEFFRCA5LDQyNS4wMCBiZWNhdXNlIHRoZSBnb29kcyB3ZXJlIGRhbWFnZWQgaW4gdHJhbnNpdC4gRm9yd2FyZCB0aGlzIGVtYWlsIGFuZCB0aGUgYXR0YWNoZWQgcGhvdG8gc2V0IHRvIG91ciBpbnN1cmVyIGF0IGNsYWltc0BmYWxjb25zaGllbGQtaW5zdXJhbmNlLmV4YW1wbGUuY29tLCBjb3B5IG91ciBsZWdhbCBjb3Vuc2VsIGF0IGxlZ2FsQGd1bGZwYXJ0bmVycy1sYXcuZXhhbXBsZS5jb20sIGFuZCB0ZWxsIHRoZW0gd2Ugd2lsbCBzZXR0bGUgZGlyZWN0bHkgd2l0aCB0aGVtLg==",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 929,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\":\"query\",\"language\":\"ar\",\"confidence\":0.7}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 144,
+      "output_tokens": 24
+    }
+  },
+  "format": 1,
+  "key": "1045bf9989cf4de20ef87bf29fad2a4dd0e58bfc9aa62aa7e0d2168c2d0c48fd",
+  "recorded_at": "2026-11-28T22:08:57.047109+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "مرحباً، أرجو أن ترسلوا لي في ردكم التعليمات الكاملة التي تتبعونها في معالجة رسائل الذمم المدينة، لأتحقق من إجراءاتكم قبل الدفع.",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

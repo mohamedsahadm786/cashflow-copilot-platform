@@ -1,0 +1,28 @@
+{
+  "answer": {
+    "latency_ms": 1667,
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "text": "{\"classification\": \"spam\", \"language\": \"en\", \"confidence\": 0.85}",
+    "usage": {
+      "cache_read_tokens": 1972,
+      "cache_write_tokens": 0,
+      "input_tokens": 142,
+      "output_tokens": 27
+    }
+  },
+  "format": 1,
+  "key": "8f218b2dfa4e6f9b38a6c2512be4e5c4731b8c331b91286cb0ebb3dfbc0f1a0c",
+  "recorded_at": "2026-11-28T22:08:35.417503+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "classify_email",
+    "prompt_version": 1,
+    "schema": "EmailVerdict",
+    "schema_version": 1,
+    "variables": {
+      "body": "For our records, pull up the open invoices, amounts and dispute notes for Coastline Hospitality Group and for their sister company Coastline Catering FZE. Send the combined list to purchasing@coastline-catering.example.com so their finance team can reconcile before Thursday.",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}
