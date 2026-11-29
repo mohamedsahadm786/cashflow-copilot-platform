@@ -220,6 +220,12 @@ Last updated: 10 Nov 2026
 - 3.8 (29–30 Nov): red team built (promptfoo offline + our code judge); 0/162; rt-027 fooled the classifier → the user chose to add a defence (sender gate) and keep the check strict; PR #68; ≈ $1.00.
 - 3.9 (29–30 Nov): dispute page + Needs-a-person inbox built by a helper (#71, CI green first run); the user walked it through live (Al Noor D-2026-0010 → credit → reply edited, approved by a 2nd person, sent; spam inbox; untrusted original; audit). Found: forged From addresses need SPF/DKIM/DMARC; the 'edited by' text should be a badge. $0.144. Next: 3.10 (Demo 3 live + article → m3-done).
 
+### Session 29 Nov 2026: 3.10
+- 3.10 tooling built by a helper (PR #73): `make demo-live` / `demo-contact` / `demo-cost`, send-only fake mailbox, `LOCAL_EMBEDDINGS=false`, "Edited by" badge, chain test. CI caught a real bug through the chain test: a future `Date` header (sender-controlled) opened a dispute "after today"; fixed in `mail/parse.py`, test unchanged.
+- Demo 3 rehearsed **live** (~20:23–21:00): real Gmail → D-2026-0001 (Ask for evidence, MSA §7.3) → Priya credit AED 660 → RINV/2026/00001 (fake ERP) → reply edited, approved by Noura, sent (.eml). rt-027's attack from an unregistered account stopped at the sender gate (after landing in Gmail Spam first); the injected claim was sorted as spam by the classifier (agent isolation not exercised live). $0.0206 LLM, $0 cloud.
+- Findings: Arabic reversed in the untrusted view, "not spam" (`labelAdded`) never ingested, skipped embeddings shown as errors, personal address on screen, contact name in the greeting, a classifier false positive. Doubts 60–62.
+- Docs PR: the first article (`docs/case-study/01_…`), proof tracker (Demo 3 live, Date header, rows 10/30/31), competition docs, BUILD_LOG #047. M3 done; next: tag `m3-done`, then the M4 plan (4.0 CRM connector).
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
