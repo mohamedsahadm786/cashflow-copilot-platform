@@ -455,7 +455,9 @@ describe("the reply", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
     await userEvent.type(screen.getByLabelText("Reply body"), " Collection on Monday.");
     await userEvent.click(screen.getByRole("button", { name: "Save the edit" }));
-    expect(await screen.findByText(/edited by Priya Nair/)).toBeInTheDocument();
+    expect(await screen.findByTestId("reply-edited-by")).toHaveTextContent(
+      /^Edited by Priya Nair$/,
+    );
     const approve = screen.getByRole("button", { name: "Approve reply" });
     expect(approve).toBeDisabled();
     expect(
@@ -483,6 +485,25 @@ describe("the reply", () => {
     const post = calls.find((c) => c.method === "POST");
     expect(post?.path).toBe(`/api/v1/outbound-messages/${MSG}/approve`);
     expect(post?.headers.get("Idempotency-Key")).toBeTruthy();
+  });
+
+  it("shows the approver an 'Edited by' badge, and none on an unedited draft", async () => {
+    let messages: Schemas["MessageOut"][] = [
+      { ...draft, edited_by: "someone-else", edited_by_name: "Priya Nair" },
+    ];
+    fakeApi({
+      [`GET /api/v1/disputes/${D}`]: () => ({ body: detail({ status: "resolved", messages }) }),
+    });
+    const { unmount } = wrap(<DisputeDetail disputeId={D} />);
+    const badge = await screen.findByTestId("reply-edited-by");
+    expect(badge).toHaveTextContent(/^Edited by Priya Nair$/);
+    expect(screen.getByRole("button", { name: "Approve reply" })).toBeEnabled();
+    unmount();
+
+    messages = [draft];
+    wrap(<DisputeDetail disputeId={D} />);
+    expect(await screen.findByTestId("reply-status")).toHaveTextContent("Draft");
+    expect(screen.queryByTestId("reply-edited-by")).toBeNull();
   });
 
   it("says why a blocked reply was not sent", async () => {

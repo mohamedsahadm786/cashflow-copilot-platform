@@ -49,6 +49,7 @@ from cashflow.config import load_settings
 from cashflow.db.enums import ConnectionKind, ConnectionStatus
 from cashflow.db.models.integrations import Connection
 from cashflow.observability import tracing
+from cashflow.sync.connections import receives_mail
 from cashflow.tenancy.context import tenant_transaction
 from cashflow.tenancy.lookups import list_active_tenants
 from cashflow.workflows import policies as p
@@ -147,15 +148,16 @@ async def wanted_schedules(
         async with tenant_transaction(sessionmaker, tenant.tenant_id) as s:
             rows = (
                 await s.execute(
-                    select(Connection.id, Connection.kind)
+                    select(Connection.id, Connection.kind, Connection.config)
                     .where(Connection.status != ConnectionStatus.DISABLED)
                     .order_by(Connection.created_at, Connection.id)
                 )
             ).all()
-        for c, kind in rows:
+        for c, kind, config in rows:
             if kind is ConnectionKind.ODOO:
                 out.append(erp_sync_schedule(tenant.tenant_id, c))
-            elif kind in (ConnectionKind.GMAIL, ConnectionKind.M365):
+            elif kind in (ConnectionKind.GMAIL, ConnectionKind.M365) and receives_mail(config):
+                # A send-only mailbox (3.10, `"inbound": false`) is never synced.
                 out.append(mail_sync_schedule(tenant.tenant_id, c))
                 out.append(mail_renew_schedule(tenant.tenant_id, c))
     return out
@@ -174,6 +176,21 @@ async def ensure_schedules(
             await client.get_schedule_handle(listed.id).delete()
             done[listed.id] = "deleted"
     return done
+
+
+async def prune_schedules(
+    client: Client, sessionmaker: async_sessionmaker[AsyncSession]
+) -> list[str]:
+    """Only the deleting half of `ensure_schedules` (3.10, `make demo-live`): our schedules
+    that no longer match anything (a connection the demo re-seed deleted, a mailbox made
+    send-only, a tenant recreated with a new id). Creates and changes nothing."""
+    wanted = {sid for sid, _ in await wanted_schedules(sessionmaker)}
+    gone = []
+    async for listed in await client.list_schedules():
+        if TENANT_SCHEDULE.match(listed.id) and listed.id not in wanted:
+            await client.get_schedule_handle(listed.id).delete()
+            gone.append(listed.id)
+    return gone
 
 
 async def main() -> None:

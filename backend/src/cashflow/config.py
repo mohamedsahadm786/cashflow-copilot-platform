@@ -106,9 +106,18 @@ class Settings(BaseSettings):
     # mailbox owner for gmail.readonly with it, and the worker refreshes access tokens with it.
     gmail_oauth_client_id: str | None = None
     gmail_oauth_client_secret: SecretStr | None = None
+    # Demo 3 (3.10): the presenter's own sending address, registered as a customer contact
+    # by `make demo-contact` (read from here, never from the command line, so it never
+    # enters the repo, a shell history or a log line). Empty outside the live demo.
+    demo_sender_email: SecretStr | None = None
 
     # --- LLM gateway
     llm_mode: LlmMode = LlmMode.REPLAY
+    # 3.10: the worker-agents process loads the local embedding model (bge-m3, ~2.7 GB of
+    # RAM) on the first email it embeds in live/record mode. False = no local model in this
+    # process: `embed_email` / `embed_dispute` fail fast and the workflows carry on without
+    # the vector (best effort; `make embed-backfill` indexes later). For the 8 GB laptop.
+    local_embeddings: bool = True
     llm_fixtures_dir: Path = REPO_ROOT / "backend" / "tests" / "fixtures" / "llm"
     # The laptop's stand-in for bank SFTP (BLUEPRINT 2.3): one folder per tenant slug.
     bank_drop_dir: Path = REPO_ROOT / "var" / "bank_drop"

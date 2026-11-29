@@ -7,10 +7,11 @@ memory, to build a connector. It is never logged, never returned by an API.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import ColumnElement, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -93,6 +94,26 @@ async def open_erp_connector(
 
 
 MAIL_KINDS = frozenset({ConnectionKind.GMAIL, ConnectionKind.M365})
+
+# A mailbox connection with `"inbound": false` in its config **only sends** (3.10): no sync
+# schedule, no watch renewal, and `mail_list_new` lists nothing for it, so nothing it holds is
+# ever fetched or sent to a model. It still sends replies (`mailbox_opener`). The live Demo 3
+# keeps the seeded fake mailbox this way: its outbox (`var/sent_mail/`) is where an approved
+# reply goes while the real Gmail mailbox can only read (gmail.send is M4), and the 110
+# corpus emails in it are never synced with live models. Absent (every other connection) =
+# the mailbox receives, as before.
+INBOUND_KEY = "inbound"
+
+
+def receives_mail(config: Mapping[str, Any]) -> bool:
+    """False only for an explicit `"inbound": false` (a send-only mailbox)."""
+    return config.get(INBOUND_KEY, True) is not False
+
+
+def receives_mail_sql() -> ColumnElement[bool]:
+    """The same rule in SQL (`config->>'inbound'` is 'false' only for that JSON value)."""
+    inbound: ColumnElement[bool] = Connection.config[INBOUND_KEY].astext.is_distinct_from("false")
+    return inbound
 
 
 async def open_mailbox_connector(
