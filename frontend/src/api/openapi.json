@@ -195,6 +195,17 @@
             "format": "uuid",
             "title": "User Id",
             "type": "string"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
           }
         },
         "required": [
@@ -208,6 +219,39 @@
           "created_at"
         ],
         "title": "ApprovalOut",
+        "type": "object"
+      },
+      "ArTaskKind": {
+        "enum": [
+          "einvoice_rejected",
+          "manual_action",
+          "unmatched_cash",
+          "sales_hold"
+        ],
+        "title": "ArTaskKind",
+        "type": "string"
+      },
+      "AttachmentMeta": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "content_type",
+          "size"
+        ],
+        "title": "AttachmentMeta",
         "type": "object"
       },
       "AuditEntryOut": {
@@ -740,6 +784,109 @@
         "title": "ChainCheckOut",
         "type": "object"
       },
+      "ClaimOut": {
+        "properties": {
+          "evidence_id": {
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "evidence_row_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Row Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "evidence_id"
+        ],
+        "title": "ClaimOut",
+        "type": "object"
+      },
+      "ClauseCardOut": {
+        "description": "A contract or policy section: a trusted tenant document, never an email.",
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_title": {
+            "title": "Document Title",
+            "type": "string"
+          },
+          "page_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page End"
+          },
+          "page_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Start"
+          },
+          "section_no": {
+            "title": "Section No",
+            "type": "string"
+          },
+          "section_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Title"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "document_title",
+          "section_no",
+          "section_title",
+          "page_start",
+          "page_end",
+          "text"
+        ],
+        "title": "ClauseCardOut",
+        "type": "object"
+      },
       "CommentIn": {
         "properties": {
           "comment": {
@@ -1225,6 +1372,18 @@
             ],
             "title": "Decided Amount"
           },
+          "delivered_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered On"
+          },
           "escalation_required": {
             "anyOf": [
               {
@@ -1242,6 +1401,16 @@
             },
             "title": "Evidence",
             "type": "array"
+          },
+          "facts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DisputeFactsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "highest_approval_limit": {
             "anyOf": [
@@ -1269,6 +1438,22 @@
               }
             ],
             "title": "Invoice Number"
+          },
+          "invoice_open_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Open Amount"
+          },
+          "may_decide": {
+            "default": false,
+            "title": "May Decide",
+            "type": "boolean"
           },
           "messages": {
             "items": {
@@ -1363,6 +1548,18 @@
             ],
             "title": "Resolved On"
           },
+          "source_email_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Email Id"
+          },
           "status": {
             "$ref": "#/components/schemas/DisputeStatus"
           }
@@ -1393,6 +1590,141 @@
           "messages"
         ],
         "title": "DisputeDetail",
+        "type": "object"
+      },
+      "DisputeFactsOut": {
+        "description": "The checked facts of the email that opened the dispute: the agent view only\n(`EmailFactsForAgents`, no quoted text), plus the email's metadata. `valid` false:\nthe grounding check failed and the agent got none of them.",
+        "properties": {
+          "amounts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Amounts",
+            "type": "array"
+          },
+          "asks_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asks For"
+          },
+          "attachments": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Attachments",
+            "type": "object"
+          },
+          "claim_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Type"
+          },
+          "email_id": {
+            "format": "uuid",
+            "title": "Email Id",
+            "type": "string"
+          },
+          "from_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Email"
+          },
+          "invoice_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Invoice Refs",
+            "type": "array"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "promised_pay_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Pay Date"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email_id",
+          "received_at",
+          "from_email",
+          "valid",
+          "type",
+          "invoice_refs",
+          "amounts",
+          "claim_type",
+          "quantity",
+          "asks_for",
+          "promised_pay_date",
+          "language",
+          "attachments"
+        ],
+        "title": "DisputeFactsOut",
         "type": "object"
       },
       "DisputeOut": {
@@ -1711,11 +2043,49 @@
         "title": "EmailCaps",
         "type": "object"
       },
+      "EmailStatus": {
+        "description": "Section 5.6. `fetched` (3.1) \u2192 `classified` (3.2) \u2192 `extracted` (3.3) \u2192 `processed`;\n`needs_review` when a person must look (too large to read, a classification or extraction\nthat doesn't validate, the AI budget spent). `classified` was added in 3.2 (migration\n0012): none of the 3.1 values meant \"sorted, not yet read for facts\".",
+        "enum": [
+          "fetched",
+          "classified",
+          "extracted",
+          "needs_review",
+          "processed"
+        ],
+        "title": "EmailStatus",
+        "type": "string"
+      },
       "EvidenceOut": {
         "properties": {
+          "cited": {
+            "title": "Cited",
+            "type": "boolean"
+          },
+          "clause": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClauseCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "excerpt": {
             "title": "Excerpt",
             "type": "string"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
           },
           "handle": {
             "title": "Handle",
@@ -1733,14 +2103,34 @@
           "ref": {
             "title": "Ref",
             "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "handle",
           "kind",
+          "tool",
           "ref",
-          "excerpt"
+          "excerpt",
+          "score",
+          "cited",
+          "clause",
+          "fields"
         ],
         "title": "EvidenceOut",
         "type": "object"
@@ -1756,6 +2146,257 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InboxEmailOut": {
+        "properties": {
+          "attachment_count": {
+            "title": "Attachment Count",
+            "type": "integer"
+          },
+          "classification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification"
+          },
+          "from_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Email"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reason_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Detail"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EmailStatus"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "what_to_do": {
+            "title": "What To Do",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "received_at",
+          "from_email",
+          "subject",
+          "status",
+          "classification",
+          "language",
+          "size_bytes",
+          "attachment_count",
+          "reason",
+          "reason_detail",
+          "what_to_do",
+          "task_id"
+        ],
+        "title": "InboxEmailOut",
+        "type": "object"
+      },
+      "InboxEmailPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InboxEmailOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_after": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After"
+          }
+        },
+        "required": [
+          "items",
+          "next_after"
+        ],
+        "title": "InboxEmailPage",
+        "type": "object"
+      },
+      "InboxTaskOut": {
+        "properties": {
+          "assignee_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Role"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Number"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ArTaskKind"
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Links",
+            "type": "object"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reason_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Detail"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "what_to_do": {
+            "title": "What To Do",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "reason",
+          "reason_detail",
+          "what_to_do",
+          "assignee_role",
+          "invoice_number",
+          "links",
+          "created_at"
+        ],
+        "title": "InboxTaskOut",
+        "type": "object"
+      },
+      "InboxTaskPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InboxTaskOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_after": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After"
+          }
+        },
+        "required": [
+          "items",
+          "next_after"
+        ],
+        "title": "InboxTaskPage",
         "type": "object"
       },
       "InvoiceOut": {
@@ -2090,6 +2731,17 @@
       },
       "MessageOut": {
         "properties": {
+          "approve_blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approve Blocked Reason"
+          },
           "approved_by": {
             "anyOf": [
               {
@@ -2101,6 +2753,17 @@
               }
             ],
             "title": "Approved By"
+          },
+          "approved_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By Name"
           },
           "blocked_reason": {
             "anyOf": [
@@ -2116,6 +2779,18 @@
           "body": {
             "title": "Body",
             "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
           },
           "dispute_id": {
             "format": "uuid",
@@ -2133,6 +2808,22 @@
               }
             ],
             "title": "Edited By"
+          },
+          "edited_by_me": {
+            "default": false,
+            "title": "Edited By Me",
+            "type": "boolean"
+          },
+          "edited_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited By Name"
           },
           "id": {
             "format": "uuid",
@@ -2238,6 +2929,89 @@
           "max_amount"
         ],
         "title": "MyLimit",
+        "type": "object"
+      },
+      "OriginalEmailOut": {
+        "properties": {
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentMeta"
+            },
+            "title": "Attachments",
+            "type": "array"
+          },
+          "body_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Text"
+          },
+          "classification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification"
+          },
+          "from_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Email"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EmailStatus"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "untrusted": {
+            "default": true,
+            "title": "Untrusted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "from_email",
+          "subject",
+          "received_at",
+          "classification",
+          "status",
+          "size_bytes",
+          "body_text",
+          "attachments"
+        ],
+        "title": "OriginalEmailOut",
         "type": "object"
       },
       "OutboundStatus": {
@@ -2375,8 +3149,7 @@
           },
           "claims": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/ClaimOut"
             },
             "title": "Claims",
             "type": "array"
@@ -2384,6 +3157,17 @@
           "escalation_required": {
             "title": "Escalation Required",
             "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
           },
           "needs_role": {
             "anyOf": [
@@ -2403,6 +3187,11 @@
           "stop_reason": {
             "title": "Stop Reason",
             "type": "string"
+          },
+          "tool_calls": {
+            "default": 0,
+            "title": "Tool Calls",
+            "type": "integer"
           },
           "validation_errors": {
             "items": {
@@ -3890,6 +4679,204 @@
         "summary": "Reject Dispute",
         "tags": [
           "disputes"
+        ]
+      }
+    },
+    "/api/v1/emails/{email_id}/original": {
+      "get": {
+        "operationId": "original_email_api_v1_emails__email_id__original_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "email_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Email Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OriginalEmailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Original Email",
+        "tags": [
+          "inbox"
+        ]
+      }
+    },
+    "/api/v1/inbox/emails": {
+      "get": {
+        "operationId": "inbox_emails_api_v1_inbox_emails_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxEmailPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Inbox Emails",
+        "tags": [
+          "inbox"
+        ]
+      }
+    },
+    "/api/v1/inbox/tasks": {
+      "get": {
+        "operationId": "inbox_tasks_api_v1_inbox_tasks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ArTaskKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxTaskPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Inbox Tasks",
+        "tags": [
+          "inbox"
         ]
       }
     },

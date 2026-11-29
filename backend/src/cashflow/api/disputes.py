@@ -1,8 +1,9 @@
 """Disputes, their decisions and their outbound messages (BLUEPRINT 11.2; phase 3.7).
 
 GET  /api/v1/disputes?status=…&after=…          every tenant role; newest first, keyset paged
-GET  /api/v1/disputes/{id}                      the recommendation, its evidence, the
-                                                decisions, the credit note, the messages
+GET  /api/v1/disputes/{id}                      the recommendation, its evidence cards, the
+                                                checked facts, the decisions, the credit
+                                                note, the messages
 POST /api/v1/disputes/{id}/approve              analyst, controller (credit-note limits);
                                                 optional `modify` {action, amount}
 POST /api/v1/disputes/{id}/reject               → closed_no_action
@@ -11,6 +12,14 @@ POST /api/v1/outbound-messages/{id}             correct a draft's subject/body (
                                                 can't then approve it: maker-checker)
 POST /api/v1/outbound-messages/{id}/approve     outbound-message limit row needed
 POST /api/v1/outbound-messages/{id}/reject      → discarded
+
+**3.9, the dispute screen**: the detail adds the email's checked facts (the agent view,
+`EmailFactsForAgents`: never the email's text; the original has its own audited endpoint,
+`GET /api/v1/emails/{id}/original`), one card per evidence row (a clause's document, section
+title and pages from the PageIndex tree; the other kinds' structured fields), the claims
+with their `evidence_id`, the invoice's open amount today (the Modify form's hint), and per
+message what my Approve click would meet (`approve_blocked_reason`: I edited it, or my role
+has no outbound-message right). The screen only reflects these; the endpoints stay the guard.
 
 Decisions need an `Idempotency-Key` (as `/proposals/{id}/approve`): a retried click gets the
 stored answer. The rules are enforced here and in `cashflow.disputes.decisions` /
@@ -36,8 +45,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cashflow.api import idempotency
 from cashflow.api.deps import Principal, TenantSession, require
 from cashflow.api.problems import ProblemError
-from cashflow.auth.approvals import ApprovalError, Approver, ApproveView, approve_view
-from cashflow.auth.permissions import Permission
+from cashflow.auth.approvals import (
+    ApprovalError,
+    Approver,
+    ApproveView,
+    approve_view,
+    limit_for,
+)
+from cashflow.auth.permissions import Permission, has_permission
 from cashflow.db.enums import (
     ActionType,
     ApprovalSubject,
@@ -46,12 +61,17 @@ from cashflow.db.enums import (
     DisputeStatus,
     OutboundStatus,
 )
+from cashflow.db.models.access import User
 from cashflow.db.models.actions import CreditNote, OutboundMessage
 from cashflow.db.models.customers import Customer, Invoice
 from cashflow.db.models.ledger import Approval, AuditLog
+from cashflow.db.models.mail import EmailMessage, ExtractedEmailFacts
 from cashflow.db.models.search import Dispute, DisputeEvidence
 from cashflow.disputes import decisions
+from cashflow.disputes.case import attachment_counts
+from cashflow.disputes.screen import ClauseCard, clause_cards, structured_fields
 from cashflow.mail import outbound
+from cashflow.mail.extract import agent_view
 
 router = APIRouter(prefix="/api/v1", tags=["disputes"])
 Reader = Annotated[Principal, Depends(require(Permission.READ_DATA))]
@@ -93,24 +113,70 @@ class RecommendationOut(BaseModel):
     action: str
     amount: str | None
     rationale: str
-    claims: list[dict[str, Any]]
+    claims: list[ClaimOut]
     stop_reason: str
     validation_errors: list[str]
     escalation_required: bool
     needs_role: str | None
     above_every_limit: bool
+    model: str | None = None
+    tool_calls: int = 0
+
+
+class ClaimOut(BaseModel):
+    text: str
+    evidence_id: str  # the handle (E1) of one evidence card of this run
+    evidence_row_id: uuid.UUID | None = None
+
+
+class ClauseCardOut(BaseModel):
+    """A contract or policy section: a trusted tenant document, never an email."""
+
+    document_id: uuid.UUID | None
+    document_title: str
+    section_no: str
+    section_title: str | None  # None: the section is no longer in the document's tree
+    page_start: int | None
+    page_end: int | None
+    text: str  # what the agent was shown (the document's own words, capped at 2,000)
 
 
 class EvidenceOut(BaseModel):
     id: uuid.UUID
     handle: str
     kind: str
+    tool: str
     ref: str
     excerpt: str  # from our own records only (contract text, structured fields)
+    score: str | None
+    cited: bool  # a claim of the recommendation cites it
+    clause: ClauseCardOut | None  # kind = clause
+    fields: dict[str, Any] | None  # the other kinds: the tool's structured fields
+
+
+class DisputeFactsOut(BaseModel):
+    """The checked facts of the email that opened the dispute: the agent view only
+    (`EmailFactsForAgents`, no quoted text), plus the email's metadata. `valid` false:
+    the grounding check failed and the agent got none of them."""
+
+    email_id: uuid.UUID
+    received_at: dt.datetime
+    from_email: str | None
+    valid: bool
+    type: str | None
+    invoice_refs: list[str]
+    amounts: list[str]
+    claim_type: str | None
+    quantity: int | None
+    asks_for: str | None
+    promised_pay_date: dt.date | None
+    language: str | None
+    attachments: dict[str, int]  # images / pdf_documents / other: counts, never names
 
 
 class ApprovalOut(BaseModel):
     user_id: uuid.UUID
+    user_name: str | None = None
     role: str
     decision: str
     step: int
@@ -144,11 +210,23 @@ class MessageOut(BaseModel):
     edited_by: uuid.UUID | None
     sent_at: dt.datetime | None
     blocked_reason: str | None
+    created_at: dt.datetime | None = None
+    # 3.9, for the person asking: names, and what my Approve click would meet (the API is
+    # the guard: an editor can't approve their own edit; no outbound right -> 403).
+    approved_by_name: str | None = None
+    edited_by_name: str | None = None
+    edited_by_me: bool = False
+    approve_blocked_reason: str | None = None
 
 
 class DisputeDetail(DisputeOut):
     decided_action: str | None
     decided_amount: str | None
+    delivered_on: dt.date | None = None
+    invoice_open_amount: str | None = None  # today's, for the Modify form's hint
+    source_email_id: uuid.UUID | None = None
+    facts: DisputeFactsOut | None = None
+    may_decide: bool = False  # my role has the approve permission at all
     recommendation: RecommendationOut | None
     evidence: list[EvidenceOut]
     approvals: list[ApprovalOut]
@@ -273,6 +351,45 @@ async def list_disputes(
     return DisputePage(items=items, next_after=items[-1].id if len(items) == limit else None)
 
 
+async def _names(session: AsyncSession, ids: set[uuid.UUID | None]) -> dict[uuid.UUID, str]:
+    wanted = [i for i in ids if i is not None]
+    if not wanted:
+        return {}
+    rows = await session.execute(select(User.id, User.display_name).where(User.id.in_(wanted)))
+    return {r.id: r.display_name for r in rows}
+
+
+async def _message_blocked(
+    session: AsyncSession, principal: Principal, m: OutboundMessage
+) -> str | None:
+    """What the outbound engine would refuse my Approve with (only a draft is decided)."""
+    if m.status is not OutboundStatus.DRAFT:
+        return None
+    if m.edited_by == principal.user_id:
+        return "You edited this reply, so a different person must approve it."
+    if not has_permission(principal.role, Permission.APPROVE):
+        return f"Your role ({principal.role.value}) can't approve replies."
+    if await limit_for(session, principal.role, ActionType.OUTBOUND_MESSAGE) is None:
+        return f"Your role ({principal.role.value}) has no right to approve outbound email here."
+    return None
+
+
+async def _message_view(
+    session: AsyncSession,
+    principal: Principal,
+    m: OutboundMessage,
+    names: dict[uuid.UUID, str] | None = None,
+) -> MessageOut:
+    if names is None:
+        names = await _names(session, {m.approved_by, m.edited_by})
+    out = _message(m)
+    out.approved_by_name = None if m.approved_by is None else names.get(m.approved_by)
+    out.edited_by_name = None if m.edited_by is None else names.get(m.edited_by)
+    out.edited_by_me = m.edited_by == principal.user_id
+    out.approve_blocked_reason = await _message_blocked(session, principal, m)
+    return out
+
+
 def _message(m: OutboundMessage) -> MessageOut:
     return MessageOut(
         id=m.id,
@@ -287,6 +404,7 @@ def _message(m: OutboundMessage) -> MessageOut:
         edited_by=m.edited_by,
         sent_at=m.sent_at,
         blocked_reason=m.blocked_reason,
+        created_at=m.created_at,
     )
 
 
@@ -340,8 +458,27 @@ async def get_dispute(
         )
     ).all()
     step1_by_me, view = await _my_approve_state(session, principal, d, approvals)
+    evidence = sorted(evidence, key=lambda e: int(e.handle[1:]))  # E1, E2, ... E10
+    cards = await clause_cards(session, evidence)
+    cited = {str(c.get("evidence_id")) for c in (rec or {}).get("claims", [])}
+    names = await _names(
+        session,
+        {a.user_id for a in approvals}
+        | {m.approved_by for m in messages}
+        | {m.edited_by for m in messages},
+    )
+    open_amount = (
+        None
+        if d.invoice_id is None
+        else await session.scalar(select(Invoice.open_amount).where(Invoice.id == d.invoice_id))
+    )
     return DisputeDetail(
         **_row(d, name, number),
+        delivered_on=d.delivered_on,
+        invoice_open_amount=_money(open_amount),
+        source_email_id=d.source_email_id,
+        facts=await _facts(session, d.source_email_id),
+        may_decide=has_permission(principal.role, Permission.APPROVE),
         approved_step1_by_me=step1_by_me,
         approve_blocked_reason=view.blocked_reason,
         above_every_limit=view.above_every_limit,
@@ -354,20 +491,27 @@ async def get_dispute(
             action=rec["action"],
             amount=rec.get("amount"),
             rationale=rec.get("rationale", ""),
-            claims=rec.get("claims", []),
+            claims=[
+                ClaimOut(
+                    text=str(c.get("text", "")),
+                    evidence_id=str(c.get("evidence_id", "")),
+                    evidence_row_id=c.get("evidence_row_id"),
+                )
+                for c in rec.get("claims", [])
+            ],
             stop_reason=rec.get("stop_reason", ""),
             validation_errors=rec.get("validation_errors", []),
             escalation_required=bool(rec.get("escalation_required")),
             needs_role=rec.get("needs_role"),
             above_every_limit=bool(rec.get("above_every_limit")),
+            model=rec.get("model"),
+            tool_calls=int(rec.get("tool_calls") or 0),
         ),
-        evidence=[
-            EvidenceOut(id=e.id, handle=e.handle, kind=e.kind.value, ref=e.ref, excerpt=e.excerpt)
-            for e in evidence
-        ],
+        evidence=[_evidence(e, cards.get(e.id), e.handle in cited) for e in evidence],
         approvals=[
             ApprovalOut(
                 user_id=a.user_id,
+                user_name=names.get(a.user_id),
                 role=a.role.value,
                 decision=a.decision.value,
                 step=a.step,
@@ -390,7 +534,71 @@ async def get_dispute(
             number=note.number,
             mls_code=note.mls_code,
         ),
-        messages=[_message(m) for m in messages],
+        messages=[await _message_view(session, principal, m, names) for m in messages],
+    )
+
+
+def _evidence(e: DisputeEvidence, card: ClauseCard | None, cited: bool) -> EvidenceOut:
+    return EvidenceOut(
+        id=e.id,
+        handle=e.handle,
+        kind=e.kind.value,
+        tool=e.tool,
+        ref=e.ref,
+        excerpt=e.excerpt,
+        score=None if e.score is None else str(e.score),
+        cited=cited,
+        clause=None
+        if card is None
+        else ClauseCardOut(
+            document_id=card.document_id,
+            document_title=card.document_title,
+            section_no=card.section_no,
+            section_title=card.section_title,
+            page_start=card.page_start,
+            page_end=card.page_end,
+            text=card.text,
+        ),
+        fields=structured_fields(e),
+    )
+
+
+async def _facts(session: AsyncSession, email_id: uuid.UUID | None) -> DisputeFactsOut | None:
+    """The agent view of the source email's facts (the 3.3 rule: invalid facts → none of
+    them), with the email's metadata. Never `body_text` or the facts' quoted text."""
+    if email_id is None:
+        return None
+    email = (
+        await session.execute(
+            select(
+                EmailMessage.received_at, EmailMessage.from_email, EmailMessage.attachments
+            ).where(EmailMessage.id == email_id)
+        )
+    ).one_or_none()
+    if email is None:
+        return None
+    row = (
+        await session.execute(
+            select(ExtractedEmailFacts.facts, ExtractedEmailFacts.is_valid).where(
+                ExtractedEmailFacts.email_id == email_id
+            )
+        )
+    ).one_or_none()
+    view = None if row is None else agent_view(row.facts, row.is_valid)
+    return DisputeFactsOut(
+        email_id=email_id,
+        received_at=email.received_at,
+        from_email=email.from_email,
+        valid=view is not None,
+        type=None if view is None else view.type,
+        invoice_refs=[] if view is None else list(view.invoice_refs),
+        amounts=[] if view is None else [f"{a:.2f}" for a in view.amounts],
+        claim_type=None if view is None else view.claim_type,
+        quantity=None if view is None else view.quantity,
+        asks_for=None if view is None else view.asks_for,
+        promised_pay_date=None if view is None else view.promised_pay_date,
+        language=None if view is None else view.language,
+        attachments=attachment_counts(email.attachments or []),
     )
 
 
@@ -474,7 +682,7 @@ async def _get_message(session: AsyncSession, message_id: uuid.UUID) -> Outbound
 async def get_message(
     message_id: uuid.UUID, principal: Reader, session: TenantSession
 ) -> MessageOut:
-    return _message(await _get_message(session, message_id))
+    return await _message_view(session, principal, await _get_message(session, message_id))
 
 
 @router.post("/outbound-messages/{message_id}", response_model=MessageOut)
@@ -488,7 +696,7 @@ async def edit_message(
         )
     except ApprovalError as exc:
         raise ProblemError(exc.slug, exc.title, exc.status, detail=exc.detail) from None
-    return _message(m)
+    return await _message_view(session, principal, m)
 
 
 @router.post("/outbound-messages/{message_id}/approve", response_model=DisputeDecisionOut)

@@ -30,6 +30,7 @@ from cashflow.api import (
     cash,
     disputes,
     health,
+    inbox,
     sso,
     webhooks,
 )
@@ -147,6 +148,7 @@ def create_app(
     app.include_router(bank_accounts.router)
     app.include_router(settings_router)
     app.include_router(disputes.router)
+    app.include_router(inbox.router)  # 3.9: the "needs a person" inbox, the original email
     app.include_router(webhooks.router)
 
     if settings.cors_origins:

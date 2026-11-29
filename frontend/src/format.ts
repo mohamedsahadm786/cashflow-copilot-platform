@@ -36,8 +36,53 @@ const STATUS_LABELS: Record<string, string> = {
   paid: "Paid",
   credited: "Credited",
   cancelled: "Cancelled",
+  // 3.9: disputes, their credit notes and their replies.
+  investigating: "Investigating",
+  recommended: "Recommended",
+  awaiting_evidence: "Waiting for evidence",
+  resolved: "Resolved",
+  closed_no_action: "Closed, no action",
+  requested: "Requested",
+  created_in_erp: "Created in the ERP",
+  e_invoice_submitted: "E-invoice submitted",
+  accepted: "Accepted",
+  draft: "Draft",
+  sending: "Sending",
+  sent: "Sent",
+  blocked: "Blocked",
+  failed: "Failed",
+  discarded: "Discarded",
+  needs_review: "Needs review",
+  classified: "Classified",
 };
 
 export function statusLabel(s: string): string {
   return STATUS_LABELS[s] ?? s;
+}
+
+/** The dispute agent's and a person's action words (3.6 / 3.7). */
+const ACTION_LABELS: Record<string, string> = {
+  reject_claim: "Reject the claim",
+  full_credit: "Full credit",
+  partial_credit: "Partial credit",
+  request_evidence: "Ask for evidence",
+  escalate: "Escalate to a person",
+};
+
+export function actionLabel(a: string): string {
+  return ACTION_LABELS[a] ?? a;
+}
+
+/** "damaged_goods" → "Damaged goods" */
+export function words(code: string): string {
+  const s = code.replaceAll("_", " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** "2026-11-05T09:30:00+04:00" → "05/11/2026 09:30" (the reader's own time zone). */
+export function dateTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${String(d.getFullYear())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

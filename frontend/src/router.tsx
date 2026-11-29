@@ -5,12 +5,16 @@ import {
   createRoute,
   createRouter,
   redirect,
+  useParams,
   useRouter,
 } from "@tanstack/react-router";
 
 import { isSignedIn, refresh } from "./api/client";
 import { AppLayout } from "./pages/AppLayout";
 import { AuditPage } from "./pages/AuditPage";
+import { DisputeDetail } from "./pages/DisputeDetail";
+import { DisputesPage } from "./pages/DisputesPage";
+import { InboxPage } from "./pages/InboxPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { QueuePage } from "./pages/QueuePage";
@@ -76,6 +80,56 @@ const invoices = createRoute({
   component: InvoicesPage,
 });
 
+// 3.9: the disputes list, one dispute, and the "needs a person" inbox.
+function DisputesRoute() {
+  const router = useRouter();
+  return (
+    <DisputesPage
+      onOpen={(disputeId) => {
+        void router.navigate({ to: "/disputes/$disputeId", params: { disputeId } });
+      }}
+    />
+  );
+}
+function DisputeRoute() {
+  const router = useRouter();
+  const { disputeId } = useParams({ from: "/app/disputes/$disputeId" });
+  return (
+    <div className="space-y-3">
+      <button
+        className="text-sm text-slate-700 underline"
+        onClick={() => {
+          void router.navigate({ to: "/disputes" });
+        }}
+      >
+        ← All disputes
+      </button>
+      <DisputeDetail key={disputeId} disputeId={disputeId} />
+    </div>
+  );
+}
+function InboxRoute() {
+  const router = useRouter();
+  return (
+    <InboxPage
+      onOpenDispute={(disputeId) => {
+        void router.navigate({ to: "/disputes/$disputeId", params: { disputeId } });
+      }}
+    />
+  );
+}
+const disputes = createRoute({
+  getParentRoute: () => app,
+  path: "/disputes",
+  component: DisputesRoute,
+});
+const dispute = createRoute({
+  getParentRoute: () => app,
+  path: "/disputes/$disputeId",
+  component: DisputeRoute,
+});
+const inbox = createRoute({ getParentRoute: () => app, path: "/inbox", component: InboxRoute });
+
 const audit = createRoute({ getParentRoute: () => app, path: "/audit", component: AuditPage });
 // 3.7b: one Settings screen with four tabs; the 2.4d address opens it on Bank accounts.
 const settings = createRoute({
@@ -92,7 +146,18 @@ const bankAccounts = createRoute({
 export const router = createRouter({
   routeTree: root.addChildren([
     login,
-    app.addChildren([home, queue, queueLine, invoices, audit, settings, bankAccounts]),
+    app.addChildren([
+      home,
+      queue,
+      queueLine,
+      invoices,
+      disputes,
+      dispute,
+      inbox,
+      audit,
+      settings,
+      bankAccounts,
+    ]),
   ]),
   context: {},
 });

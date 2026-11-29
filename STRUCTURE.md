@@ -36,7 +36,7 @@ CRM_ERP_Application/
 │   ├── src/cashflow/
 │   │   ├── main.py              ← FastAPI app factory
 │   │   ├── config.py            ← pydantic-settings (all env vars)
-│   │   ├── api/                 ← REST routers, SSE, webhooks
+│   │   ├── api/                 ← REST routers, SSE, webhooks; 3.9: inbox.py ("needs a person": emails + open tasks; the audited original-email view)
 │   │   ├── auth/                ← JWT, refresh tokens, RBAC, approval limits, OIDC SSO; 2.7 SSO: oidc.py (our OIDC client), sso.py (who it is), sso_flow.py (the sealed login cookie), sso_admin.py (make sso-config / invite)
 │   │   ├── tenancy/             ← tenant context, RLS session setup
 │   │   ├── db/                  ← SQLAlchemy models, sessions, Alembic migrations
@@ -47,8 +47,9 @@ CRM_ERP_Application/
 │   │   ├── storage/             ← ObjectStore: S3 / RustFS via boto3 (+ an in-memory store for tests)
 │   │   ├── matching/            ← cash matching: clean.py, rules.py (R1–R6), subset_sum.py, service.py (apply, manual match), ai.py (2.4a), calibration.py + calibrations/ (2.4b maps + the auto-apply gate)
 │   │   ├── evals/               ← the eval harness (2.6): report.py (one result per suite), gate.py (rules, compare, waivers), markdown.py (the report), golden.py (JSONL golden-set format)
-│   │   ├── demo/                ← seed.py: the Rimalcrest demo tenant (`make seed-demo`)
-│   │   ├── disputes/            ← 3.4: history.py (the 25 past disputes from corpus/disputes → `disputes` rows). 3.6: case.py (the agent's input: validated fields only), tools.py (the 5 read-only tools, evidence + audit), agent.py (our own bounded tool loop + the code's checks, ADR-026), triage.py (open_dispute, recommend, store). 3.7: decisions.py (approve / modify / reject on the 1.4b engine), credit.py (the CreditNoteSaga's steps + the compensation policy), reply.py (the fixed EN/AR reply template, no model)
+│   │   ├── demo/                ← seed.py: the Rimalcrest demo tenant (`make seed-demo`); 3.9: disputes.py (`make demo-disputes` / `make demo-saga`: the production activities run by hand, from the recordings)
+│   │   ├── disputes/            ← 3.4: history.py (the 25 past disputes from corpus/disputes → `disputes` rows). 3.6: case.py (the agent's input: validated fields only), tools.py (the 5 read-only tools, evidence + audit), agent.py (our own bounded tool loop + the code's checks, ADR-026), triage.py (open_dispute, recommend, store). 3.7: decisions.py (approve / modify / reject on the 1.4b engine), credit.py (the CreditNoteSaga's steps + the compensation policy), reply.py (the fixed EN/AR reply template, no model). 3.9: screen.py (evidence cards: a clause's section title + pages from the PageIndex tree, the other kinds' structured fields)
+│   │   ├── inbox.py             ← 3.9: why an email or task waits for a person (reason codes from the audit rows) and what to do
 │   │   ├── search/              ← 3.4 hybrid search: documents.py (the text that stands for a dispute / an email), index.py (one vector per source per model, `content_sha256` cache, disputes.tsv), hybrid.py (HNSW vector + FTS + RRF k=60; results are structured fields only), backfill.py (`make embed-backfill TENANT=…`)
 │   │   ├── collections/         ← tone policy, drafting, bilingual templates
 │   │   ├── documents/           ← 3.5 PageIndex: parse.py (PDF → section tree by its numbering, pypdf, no model), summaries.py (≤ 60 words, `summarize_section`, cached by input hash), index.py (store `tenants/{t}/documents/{sha256}.pdf` + the tree), corpus.py (the demo's 13 PDFs; an MSA's customer = the Buyer on its cover), index_documents.py (`make index-documents TENANT=…`), lookup.py (`find_clause`: outline → ≤ 3 sections, checked in code)
@@ -60,10 +61,10 @@ CRM_ERP_Application/
 │   │   └── observability/       ← tracing.py (OTel setup, Langfuse tier filter, outbox inject/extract), genai.py (LLM span attributes, no text), logs.py (JSON lines), context.py (trace/tenant ContextVars)
 │   └── tests/                   ← unit, integration (testcontainers), RLS isolation tests
 │
-│   (docs/demo/ holds the Demo 1 script DEMO_M1.md and its bank file)
+│   (docs/demo/ holds the Demo 1 script DEMO_M1.md and its bank file, and the click-by-click walkthroughs WALKTHROUGH_3.7b.md, WALKTHROUGH_3.9.md)
 │   (docs/learn/exams/ holds the closed-book exams for the ✍️ core pieces; answers go in exams/attempts/)
 │
-├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind (1.9): src/api (client + generated schema.ts from openapi.json), src/pages (login, queue, line detail, reassign, invoices, audit, settings with its four tabs: limits, dual approval, email caps, bank accounts), src/test
+├── frontend/                    ← React 19 + Vite + TS + TanStack + Tailwind (1.9): src/api (client + generated schema.ts from openapi.json), src/pages (login, queue, line detail, reassign, invoices, audit, settings with its four tabs: limits, dual approval, email caps, bank accounts; 3.9: DisputesPage, DisputeDetail (facts, recommendation, citations, Approve / Modify / Reject), EvidenceCard, ReplyPanel, InboxPage ("Needs a person"), OriginalEmail (the untrusted plain-text view)), src/test
 │   └── src/ (routes/, components/, api/ generated client, hooks/)
 │
 ├── evals/                       ← golden sets + the gate (2.6): gate.py (suite registry + CLI), gates.toml (rules), waivers.toml, README.md, baselines/<suite>.json, cash/ (1.8 run.py + golden.json; 2.4a run_ai.py; 2.4b calibrate.py + synthetic_hard.json), email_classify/, email_extract/, retrieval/ (3.4: run_retrieval.py the suite against Postgres, compare_models.py + model_comparison.json the embedding-model choice, retrieval_cases.py, queries_ar.json), pageindex/ (3.5: run_pageindex.py the suite against Postgres + the chunk-search comparison, pageindex_cases.py, queries_ar.json), disputes/ (3.6: run_disputes.py the email-to-recommendation pipeline against Postgres, dispute_cases.py the corpus mapping + the generated cases), redteam/ (3.8, ADR-027: promptfooconfig.yaml + generate.py = promptfoo offline as the attack generator, fallback_attacks.py the deterministic generator, attacks_v1.json the frozen attack file, run_redteam.py the judge in code), reports/ (latest.md generated; 2.4b report); later dunning/

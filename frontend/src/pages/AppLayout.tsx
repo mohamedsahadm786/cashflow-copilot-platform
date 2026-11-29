@@ -15,6 +15,9 @@ export function useMe() {
 const NAV = [
   { to: "/queue", label: "Review queue", roles: null },
   { to: "/invoices", label: "Invoices", roles: null },
+  // 3.9: disputes for everyone; what the pipeline left for a person, for those who act on it.
+  { to: "/disputes", label: "Disputes", roles: null },
+  { to: "/inbox", label: "Needs a person", roles: ["analyst", "controller", "tenant_admin"] },
   // The API refuses the audit log to other roles; the link is hidden to match.
   { to: "/audit", label: "Audit log", roles: ["controller", "tenant_admin"] },
   // 3.7b: limits, dual approval, email caps, bank accounts (the API refuses others too).

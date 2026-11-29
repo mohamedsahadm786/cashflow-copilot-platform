@@ -576,7 +576,10 @@ async def approve(
             "maker-checker",
             "A second person must approve this",
             403,
-            detail="You made this match yourself.",
+            # 3.9: the outbound message's maker is its editor, not a matcher.
+            detail="You edited this message yourself."
+            if subject_type is ApprovalSubject.OUTBOUND_MESSAGE
+            else "You made this match yourself.",
         )
     amount = locked.amount
     step = 2 if locked.status == AWAITING else 1
