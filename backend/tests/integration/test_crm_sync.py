@@ -528,12 +528,12 @@ async def test_connect_stores_the_secret_sealed_and_disconnect_releases() -> Non
         org = FakeSalesforce.from_seed(AS_OF)
         try:
 
-            def sf() -> SalesforceConnector:
+            def sf(**currency: Any) -> SalesforceConnector:
                 client = SalesforceClient(
                     FAKE_DOMAIN, FAKE_CLIENT_ID, FAKE_CLIENT_SECRET,
                     transport=org.transport(), tokens=TokenCache(),
                 )  # fmt: skip
-                return SalesforceConnector(client)
+                return SalesforceConnector(client, **currency)
 
             cid, detail = await crm_tool.connect(
                 sm, kms, settings, tid, FAKE_DOMAIN, connector=sf()
@@ -569,7 +569,9 @@ async def test_connect_stores_the_secret_sealed_and_disconnect_releases() -> Non
 
             # A hold to release on disconnect (the fake corpus org, synced in-process).
             org.client_secret = FAKE_CLIENT_SECRET
-            await run_crm_sync(sm, tid, cid, sf())
+            # Sync like production does: the connector carries the currency facts connect
+            # stored (a bare connector knows no currency, so every deal would be a task).
+            await run_crm_sync(sm, tid, cid, sf(multi_currency=True, corporate_currency="AED"))
             assert (await evaluate_sales_holds(sm, tid, today=AS_OF)).opened == 1
             assert await crm_tool.disconnect(sm, tid) == 1
             async with tenant_transaction(sm, tid) as s:
