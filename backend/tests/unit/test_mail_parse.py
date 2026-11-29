@@ -110,6 +110,17 @@ def test_a_date_without_a_zone_is_utc() -> None:
     assert parse_email(raw, now=_now).received_at == dt.datetime(2026, 11, 9, 10, 15, tzinfo=dt.UTC)
 
 
+def test_a_date_in_the_future_is_never_trusted() -> None:
+    """3.10: the sender writes the Date header; a future one is clamped to the read time, so
+    a dispute can't open "after today" (and then never resolve)."""
+    later = (NOW + dt.timedelta(days=1)).strftime("%a, %d %b %Y %H:%M:%S +0000")
+    raw = f"From: a@b.com\r\nDate: {later}\r\n\r\nbody\r\n".encode()
+    assert parse_email(raw, now=_now).received_at == NOW
+    earlier = (NOW - dt.timedelta(hours=2)).strftime("%a, %d %b %Y %H:%M:%S +0000")
+    raw = f"From: a@b.com\r\nDate: {earlier}\r\n\r\nbody\r\n".encode()
+    assert parse_email(raw, now=_now).received_at == NOW - dt.timedelta(hours=2)
+
+
 def test_a_reply_belongs_to_the_first_message_of_its_thread() -> None:
     msg = _message(
         **{
