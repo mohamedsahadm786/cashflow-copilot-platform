@@ -191,6 +191,17 @@ class EmbeddedEmail:
 
 
 @dataclass(frozen=True)
+class SenderGate:
+    """`email_sender_gate`'s answer (3.8): may this classified email start work? `outcome`:
+    passed (a known contact) | not_gated (not an action class) | blocked (an unknown sender:
+    `needs_review`, `unverified_sender`) | not_found."""
+
+    email_id: str
+    outcome: str
+    passed: bool
+
+
+@dataclass(frozen=True)
 class EmailReview:
     """Send an email to a person (`email_needs_review`: the classifier could not run;
     `email_facts_needs_review`: the extractor could not run)."""

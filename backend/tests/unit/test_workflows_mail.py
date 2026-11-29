@@ -53,6 +53,7 @@ from cashflow.workflows.types import (
     MailSyncRef,
     MailSyncSummary,
     RenewedSubscription,
+    SenderGate,
     TenantRef,
     TriageRef,
 )
@@ -74,6 +75,7 @@ class FakeMail:
         self.renewed: list[str] = []
         self.on_list: Callable[[int], Any] | None = None  # runs inside the n-th list call
         self.too_large: set[str] = set()
+        self.unverified: set[str] = set()  # email ids whose sender is not a known contact
         self.log: list[str] = []  # fetch / classify / review, in the order they ran
 
     @activity.defn(name="mail_list_new")
@@ -117,6 +119,13 @@ class FakeMail:
         self.log.append(f"facts-review:{review.email_id}:{review.reason}")
         return True
 
+    @activity.defn(name="email_sender_gate")
+    async def email_sender_gate(self, email: EmailToClassify) -> SenderGate:
+        self.log.append(f"gate:{email.email_id}")
+        if email.email_id in self.unverified:
+            return SenderGate(email.email_id, "blocked", False)
+        return SenderGate(email.email_id, "passed", True)
+
     def all(self) -> list[Callable[..., Any]]:
         return [
             self.mail_list_new,
@@ -126,6 +135,7 @@ class FakeMail:
             self.mail_renew,
             self.email_needs_review,
             self.email_facts_needs_review,
+            self.email_sender_gate,
         ]
 
 
@@ -329,6 +339,29 @@ async def test_only_the_four_work_classes_are_extracted_after_the_classifier(
     for email_id in extracted:  # always after its own classification
         assert mail.log.index(f"extract:{email_id}") > mail.log.index(f"classify:{email_id}")
     assert not any("review:" in e for e in mail.log)
+
+
+async def test_an_action_class_from_an_unknown_sender_stops_at_the_sender_gate(
+    env: WorkflowEnvironment,
+) -> None:
+    """3.8: dispute / remittance / promise_to_pay go through the gate; an unknown sender
+    stops there (no extraction, no triage: the activity left it for a person); a known
+    sender goes on; query, spam and other never meet the gate."""
+    mail = FakeMail(messages=6, page=10)
+    classifier = FakeClassifier(mail)
+    classes = ["dispute", "remittance", "promise_to_pay", "dispute", "query", "spam"]
+    classifier.classes = {f"id-m{i:04d}": c for i, c in enumerate(classes, start=1)}
+    mail.unverified = {"id-m0001", "id-m0002", "id-m0003", "id-m0005"}
+    async with workers(env, mail, classifier):
+        await _ingest_all(env, mail)
+    gated = {e.removeprefix("gate:") for e in mail.log if e.startswith("gate:")}
+    assert gated == {"id-m0001", "id-m0002", "id-m0003", "id-m0004"}
+    extracted = {e.removeprefix("extract:") for e in mail.log if e.startswith("extract:")}
+    assert extracted == {"id-m0004", "id-m0005"}  # the known disputer; the query (not gated)
+    opened = [e for e in mail.log if e.startswith("open:")]
+    assert len(opened) == 1 and opened[0].startswith("open:id-m0004:")
+    for email_id in gated:
+        assert mail.log.index(f"gate:{email_id}") > mail.log.index(f"classify:{email_id}")
 
 
 async def test_no_class_no_extraction(env: WorkflowEnvironment) -> None:

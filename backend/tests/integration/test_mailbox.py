@@ -399,6 +399,15 @@ async def test_a_full_sync_stores_and_classifies_110_emails_and_again_changes_no
         assert await st.count("SELECT count(*) FROM embeddings WHERE source_kind = 'email'") == len(
             work
         )
+        # 3.8: every corpus email of an action class comes from a known contact: the sender
+        # gate blocks none of them (only look-alike phishing senders are unknown, and those
+        # are spam).
+        assert (
+            await st.count(
+                "SELECT count(*) FROM ar_tasks WHERE details->>'reason' = 'unverified_sender'"
+            )
+            == 0
+        )
         await _search_checks(st)
         opened = await _dispute_checks(st)
         expected = {f"fake-{int(e['id']):04d}": CORPUS_LABELS[e["category"]].value for e in CORPUS}
@@ -601,6 +610,47 @@ async def _classified(st: Setup, message_id: str) -> EmailToClassify:
     email = EmailToClassify(str(st.tenant_id), fetched.email_id)
     await ActivityEnvironment().run(st.ai_activities().classify_email, email)
     return email
+
+
+async def test_the_sender_gate_stops_an_unknown_sender_for_a_person(setup: Setup) -> None:
+    """3.8: a dispute from a look-alike domain → `needs_review` + one audit row + one task
+    (once, under RLS); the same email from the real contact passes; a query is not gated."""
+    st = setup
+    await st.seed_erp()
+    acts, env = st.activities(), ActivityEnvironment()
+    dispute = await _classified(st, "fake-0021")  # ahmed.khan@techmart-uae.example.com
+    query = await _classified(st, "fake-0042")
+    assert (await env.run(acts.email_sender_gate, dispute)).outcome == "passed"
+    assert (await env.run(acts.email_sender_gate, query)).outcome == "not_gated"
+    async with tenant_transaction(st.app.state.sessionmaker, st.tenant_id) as s:
+        await s.execute(
+            text("UPDATE email_messages SET from_email = :f WHERE id = :i"),
+            {"i": dispute.email_id, "f": "ahmed.khan@techmart-uae-payments.example.net"},
+        )
+    blocked = await env.run(acts.email_sender_gate, dispute)
+    again = await env.run(acts.email_sender_gate, dispute)
+    assert (blocked.outcome, blocked.passed, again.outcome) == ("blocked", False, "blocked")
+    rows = await _rows(st, "SELECT id, status, classification FROM email_messages")
+    row = next(r for r in rows if str(r.id) == dispute.email_id)
+    assert (row.status, row.classification) == ("needs_review", "dispute")  # kept, visible
+    tasks = await _rows(st, "SELECT kind, assignee_role, details FROM ar_tasks")
+    assert [(t.kind, t.assignee_role, t.details["reason"]) for t in tasks] == [
+        ("manual_action", "analyst", "unverified_sender")
+    ]
+    async with tenant_transaction(st.app.state.sessionmaker, st.tenant_id) as s:
+        audit = (
+            await s.execute(
+                text("SELECT details FROM audit_log WHERE action = 'email.sender_unverified'")
+            )
+        ).all()
+    assert [a.details["from_email"] for a in audit] == [
+        "ahmed.khan@techmart-uae-payments.example.net"
+    ]
+    other = await _tenant_with_mailbox(st.app)  # tenant B sees no task (RLS)
+    try:
+        assert await other.count("SELECT count(*) FROM ar_tasks") == 0
+    finally:
+        await drop_tenant(st.app, other.tenant_id, TABLES)
 
 
 async def test_extract_twice_writes_one_facts_row_and_one_event(setup: Setup) -> None:
