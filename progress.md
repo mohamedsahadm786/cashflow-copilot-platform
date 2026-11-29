@@ -218,6 +218,7 @@ Last updated: 10 Nov 2026
 ### Session 24–29 Nov 2026: wind-up
 - M3 from 3.1 to 3.7b built and merged (PRs #46–#66), each phase planned with referenced values, built by a helper agent from a written spec, reviewed, CI-green, merged, documented. Live proofs: a real Gmail email pushed → stored → classified (3.1b) and the 3.7b settings walkthrough in the user's browser, which found 3 improvements (all merged). Decisions: bge-m3 (ADR-025), no LangGraph (ADR-026), strict dual approval default on. Spend ≈ $1.24 LLM + $0 cloud (a US$50 Google card hold). Next: 3.8 red team. The full hand-off is in CHECKPOINT.
 - 3.8 (29–30 Nov): red team built (promptfoo offline + our code judge); 0/162; rt-027 fooled the classifier → the user chose to add a defence (sender gate) and keep the check strict; PR #68; ≈ $1.00.
+- 3.9 (29–30 Nov): dispute page + Needs-a-person inbox built by a helper (#71, CI green first run); the user walked it through live (Al Noor D-2026-0010 → credit → reply edited, approved by a 2nd person, sent; spam inbox; untrusted original; audit). Found: forged From addresses need SPF/DKIM/DMARC; the 'edited by' text should be a badge. $0.144. Next: 3.10 (Demo 3 live + article → m3-done).
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).

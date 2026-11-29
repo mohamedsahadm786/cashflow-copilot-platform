@@ -1752,3 +1752,29 @@ tests       unit 1,279 · integration ✅ · CI ✅
 ```
 
 **Interview line:** see INTERVIEW_PREP, "How do you red-team an LLM product, and how do you know the result is honest?"
+
+## #046 · Phase 3.9 · The dispute detail page + "Needs a person" inbox · 29–30 Nov 2026
+
+**What happened:** plan approved; built by a helper agent (~44 min); PR #71 green on the first CI run (incl. the 110-email sync it couldn't run locally). The user then did the **live click-by-click walkthrough** (`docs/demo/WALKTHROUGH_3.9.md`): every step passed.
+
+**Built:** Disputes list (8 statuses, paged); dispute detail (checked facts = the agent view, recommendation, claims with E-number citations that scroll to and highlight their evidence card: clause with document, section, pages and text; similar cases; invoice; group exposure); decision panel with the 3.7b button states (Modify hints mirror the server checks in integer cents); reply panel (editor can't approve own edit; `dir="auto"` for Arabic); "Needs a person" inbox (needs_review emails with reason + "What to do", spam, open tasks); "Original email (untrusted)" on request: plain text, no links, hidden direction/zero-width characters shown as markers, `Cache-Control: no-store`, audit `email.original_viewed` with sizes only. Migration 0020 (audit_log tenant+subject index for the inbox reasons). `make demo-disputes` / `make demo-saga` for the walkthrough.
+
+**Problems → cause → fix / findings:**
+1. **Replay alone couldn't drive the demo:** the agent recordings came from a test tenant without indexed contracts; the demo tenant's 19 calls were recorded once live (**$0.144**) and replay after. The demo tool runs the production activities in one process (no workers) — fine for a UI walkthrough; **Demo 3 must run live with real workers** (the user's rule).
+2. A 403 message said "You made this match yourself" for an edited reply → "You edited this message yourself."
+3. **Found in the walkthrough (open items):** (a) "edited by Priya Nair" is too small → make it a badge; (b) **forged From addresses** of real contacts (corpus injection emails 213, 219) pass the sender gate — the classifier caught them, but the gate must also check **SPF / DKIM / DMARC** (Gmail's `Authentication-Results`) before real customer mailboxes (M4).
+4. No corpus email produces "unverified sender" (look-alike domains are sorted as spam first): covered by tests; a live Gmail run can show it.
+
+**Proof** (live, 29 Nov 2026):
+```
+D-2026-0010  Al Noor · INV-2026-0076 · claimed AED 1,170 · recommendation: ask for evidence (no delivery date; MSA §7.3 = 3 business days)
+             evidence E1 invoice, E2 MSA §7.3 p.4 (cited), E3 SOP §6.1 (not cited), E4 group exposure · citations highlight
+decision     modify → full credit AED 1,200 refused (above the claim) → AED 1,170 approved by Priya in one step
+saga         credit note RINV/2026/00001 (fake ERP, ref D-2026-0010) · e-invoice not connected · resolved · invoice owes 22,915
+reply        drafted (EN template) → edited by Priya → her approve blocked → approved by Noura → sent (.eml in var/sent_mail)
+inbox        13 sorted as spam (bank-details fraud from a look-alike domain; 2 injections with forged real senders) + unmatched-cash tasks
+audit        drafted → edited (sizes only) → approved → sent → email.original_viewed (chars only) · chain intact 349
+tests        unit 1,303 · integration ✅ · frontend 54 (17 new) · CI ✅ first run · cost $0.144 (recording once)
+```
+
+**Interview line:** see INTERVIEW_PREP, "How do you design the human review screen for an AI agent…?"
