@@ -40,7 +40,7 @@ CRM_ERP_Application/
 │   │   ├── auth/                ← JWT, refresh tokens, RBAC, approval limits, OIDC SSO; 2.7 SSO: oidc.py (our OIDC client), sso.py (who it is), sso_flow.py (the sealed login cookie), sso_admin.py (make sso-config / invite)
 │   │   ├── tenancy/             ← tenant context, RLS session setup
 │   │   ├── db/                  ← SQLAlchemy models, sessions, Alembic migrations
-│   │   ├── connectors/          ← base interface + odoo/, sap_b1/, dynamics_bc/, salesforce/; mail/ (3.1a: base.py the MailboxConnector, fake.py the corpus mailbox; Gmail 3.1b, M365 later)
+│   │   ├── connectors/          ← base interface + odoo/, sap_b1/, dynamics_bc/, salesforce/ (4.0: client.py token + retries + API budget, connector.py SOQL → CRM DTOs, fake.py the in-process org, crm_tool.py `make crm-connect/-sync/-disconnect`, seed.py `make sf-seed`); mail/ (3.1a: base.py the MailboxConnector, fake.py the corpus mailbox; Gmail 3.1b, M365 later)
 │   │   ├── mail/                ← 3.1a: limits.py (70 MB, 100 KB, 80 fetches/min), parse.py (RFC 5322 → stored fields), push.py (the Gmail Pub/Sub push token + body checks); 3.7: outbound.py (message decisions, the guarded send: allowlist + daily caps)
 │   │   ├── einvoice/            ← PINT AE (UBL XML) parser, MLS status, mock ASP client
 │   │   ├── bankfiles/           ← MT940, camt.053, CSV parsers → normalised bank lines; ingest.py (S3 + rows + events), accounts.py (2.4c: the tenant's registered accounts)
@@ -49,12 +49,13 @@ CRM_ERP_Application/
 │   │   ├── evals/               ← the eval harness (2.6): report.py (one result per suite), gate.py (rules, compare, waivers), markdown.py (the report), golden.py (JSONL golden-set format)
 │   │   ├── demo/                ← seed.py: the Rimalcrest demo tenant (`make seed-demo`); 3.9: disputes.py (`make demo-disputes` / `make demo-saga`: the production activities run by hand, from the recordings)
 │   │   ├── disputes/            ← 3.4: history.py (the 25 past disputes from corpus/disputes → `disputes` rows). 3.6: case.py (the agent's input: validated fields only), tools.py (the 5 read-only tools, evidence + audit), agent.py (our own bounded tool loop + the code's checks, ADR-026), triage.py (open_dispute, recommend, store). 3.7: decisions.py (approve / modify / reject on the 1.4b engine), credit.py (the CreditNoteSaga's steps + the compensation policy), reply.py (the fixed EN/AR reply template, no model). 3.9: screen.py (evidence cards: a clause's section title + pages from the PageIndex tree, the other kinds' structured fields)
+│   │   ├── crm/                 ← 4.0: holds.py (the sales-hold rule, open / release, `is_on_sales_hold` for 4.1)
 │   │   ├── inbox.py             ← 3.9: why an email or task waits for a person (reason codes from the audit rows) and what to do
 │   │   ├── search/              ← 3.4 hybrid search: documents.py (the text that stands for a dispute / an email), index.py (one vector per source per model, `content_sha256` cache, disputes.tsv), hybrid.py (HNSW vector + FTS + RRF k=60; results are structured fields only), backfill.py (`make embed-backfill TENANT=…`)
 │   │   ├── collections/         ← tone policy, drafting, bilingual templates
 │   │   ├── documents/           ← 3.5 PageIndex: parse.py (PDF → section tree by its numbering, pypdf, no model), summaries.py (≤ 60 words, `summarize_section`, cached by input hash), index.py (store `tenants/{t}/documents/{sha256}.pdf` + the tree), corpus.py (the demo's 13 PDFs; an MSA's customer = the Buyer on its cover), index_documents.py (`make index-documents TENANT=…`), lookup.py (`find_clause`: outline → ≤ 3 sections, checked in code)
 │   │   ├── llm/                 ← gateway.py (ONLY entry point: complete(), 3.4 embed(), 3.6 complete_turn(): one tool-use turn, never on a quarantined call), providers/ (anthropic, openai, local_embed: sentence-transformers on CPU), tiers, metering
-│   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints; mail.py + mail_activities.py (3.1a: MailboxSync, EmailIngest, MailSubscriptionRenew), mail_sync.py (`make mail-sync`), disputes.py + dispute_activities.py (3.6: DisputeTriage; 3.7: the approval wait), credit_notes.py + credit_activities.py (3.7: CreditNoteSaga)
+│   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints; mail.py + mail_activities.py (3.1a: MailboxSync, EmailIngest, MailSubscriptionRenew), mail_sync.py (`make mail-sync`), disputes.py + dispute_activities.py (3.6: DisputeTriage; 3.7: the approval wait), credit_notes.py + credit_activities.py (3.7: CreditNoteSaga), crm.py + crm_activities.py (4.0: CrmSync, SalesHoldReview)
 │   │   ├── events/              ← outbox writer, envelope schemas, postgres poller, kafka consumers
 │   │   ├── mcp/                 ← MCP server (tools, OAuth)
 │   │   ├── audit/               ← hash-chained audit log
@@ -73,9 +74,10 @@ CRM_ERP_Application/
 ├── corpus/                      ← demo data (fixed and extended in M0; never regenerate wholesale)
 │   ├── CORPUS.json              ← "today" in the data + tenant name
 │   ├── master_data.json         ← customers + contacts: the single source of truth
+│   ├── crm/                     ← 4.0: salesforce_seed.json (the demo org: 11 accounts, 36 contacts, 15 deals; from generate_crm.py)
 │   ├── einvoices/               ← invoices/ (PINT AE XML) + mls/ (accept/reject messages)
 │   ├── eval_data/               ← agent_eval_scenarios.json, rag_eval_set.json; 3.6: dispute_scenarios.json (20 generated dispute cases)
-│   └── tools/                   ← rename_tenant, redate, fix_consistency, build_master_data (3.6: the customer group from the CRM text), generate_extras, generate_emails_extra, generate_dispute_scenarios (3.6), validate (+ tests)
+│   └── tools/                   ← rename_tenant, redate, fix_consistency, build_master_data (3.6: the customer group from the CRM text), generate_extras, generate_emails_extra, generate_dispute_scenarios (3.6), generate_crm (4.0), validate (+ tests)
 │
 ├── deploy/
 │   ├── compose/                 ← docker-compose.yml + profiles (laptop)
