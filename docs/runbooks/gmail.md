@@ -64,10 +64,29 @@ The URL changes every time you start it: steps 3 and the `.env` follow it. Stop 
 when the demo is over.
 
 **Each new session** (a new tunnel URL): put the new URL in `GMAIL_PUSH_AUDIENCE`, **edit** the
-subscription's endpoint and audience (Pub/Sub → Subscriptions → `gmail-push-to-webhook` → Edit),
+subscription's endpoint and audience (Cloud Shell, below; or Pub/Sub → Subscriptions → `gmail-push-to-webhook` → Edit),
 then start the API (it reads `.env` at start). For the live Demo 3 the whole order (demo-live →
 tunnel → gmail-connect → demo-contact → the five processes) is in `docs/demo/DEMO_M3.md`. Check: `POST https://<tunnel>/webhooks/gmail` with no
 token → **401** (404 = the two push settings are missing).
+
+### Edit the subscription from Cloud Shell (the reliable way)
+
+On 29 Nov 2026 the console's Edit form would not change the endpoint field. Cloud Shell (the
+`>_` icon at the top of console.cloud.google.com, in the project) does it in one command; set
+the URL once in a shell variable so the endpoint and the audience are identical:
+
+```bash
+U=https://<random>.trycloudflare.com/webhooks/gmail
+gcloud pubsub subscriptions modify-push-config gmail-push-to-webhook \
+  --push-endpoint="$U" \
+  --push-auth-service-account=<the service account from step 1.6> \
+  --push-auth-token-audience="$U"
+gcloud pubsub subscriptions describe gmail-push-to-webhook --format="value(pushConfig)"
+```
+
+The last line prints the push config: check the endpoint and the audience both equal `$U` and
+`.env`'s `GMAIL_PUSH_AUDIENCE`. The retry policy is not touched. After a session the
+subscription points at a dead tunnel: harmless (pushes fail and back off); edit it next time.
 
 ## 3. The push subscription (Pub/Sub → Subscriptions → Create)
 
@@ -161,3 +180,13 @@ Testing mode with named test users is fine for demos and pilots.
   (`localhost:4318 refused`): harmless; start `make obs-up` or unset `OTEL_EXPORTER_OTLP_ENDPOINT`.
 - Testing-mode authorisation and the watch both end 7 days after connecting: the reconnect task
   appears; run `make gmail-connect` again.
+
+## Lessons from the Demo 3 rehearsal (29 Nov 2026, `docs/proofs/3.10/`)
+- **Edit the subscription from Cloud Shell** (§2): the console form wouldn't change the endpoint.
+- **Gmail's own spam filter is an outside layer:** the first email from a new sender may land in
+  the connected inbox's **Spam** folder, and nothing reaches us. "Report not spam" moves it to the
+  Inbox, Google pushes, but **we don't ingest it**: MailboxSync lists only
+  `historyTypes=messageAdded`, and "not spam" is a `labelAdded` (INBOX) event. For a demo, send
+  the email again; the product fix (handle `labelAdded` INBOX) is an M4 item.
+- The sending address is visible on screen (checked facts, Needs a person): use a dedicated demo
+  account for recordings.

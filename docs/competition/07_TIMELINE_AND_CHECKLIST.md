@@ -6,11 +6,12 @@ Official dates from the Submission Guide (17 Nov 2026).
 |---|---|---|
 | Early Nov 2026 | Registered on the official portal | ✅ |
 | 17 Nov 2026 | Official Submission Guide read → [00_OFFICIAL_GUIDE.md](00_OFFICIAL_GUIDE.md) + [08_SUBMISSION_PLAN.md](08_SUBMISSION_PLAN.md) | ✅ |
+| 29 Nov 2026 | **M3 done** (3.10: Demo 3 rehearsed live, the first article `docs/case-study/01_…`); tag `m3-done` after the docs PR | ✅ |
 | Before 4 Dec 2026 | Read the IP terms + check the employment contract | ⬜ the user |
-| **4 Dec 2026** | Submission portal opens (Canvas answers ready) | ⬜ |
+| **4 Dec 2026** | Submission portal opens (Canvas answers ready). **Our target:** be ready by 4 Dec and submit that day if the portal allows edits afterwards; otherwise submit when everything meets the bar, before the deadline (08 §6) | ⬜ |
 | 21 Dec 2026 | Feature freeze; hosted judge demo live | ⬜ |
 | 22–28 Dec 2026 | Deck, demo video (≤ 2 min), pitch video (≤ 6 min) | ⬜ |
-| **29 Dec 2026** | **Our submission date** (6 days of buffer) | ⬜ |
+| **29 Dec 2026** | **Latest planned submission date** if the portal doesn't allow edits after submitting (6 days of buffer) | ⬜ |
 | **4 Jan 2027** | **Official deadline** | ⬜ |
 | End of Jan 2027 | Semi-finalists announced | ⬜ |
 | March 2027 | Semi-final pitch days | ⬜ |
@@ -22,12 +23,14 @@ The week-by-week calendar is in [08_SUBMISSION_PLAN.md](08_SUBMISSION_PLAN.md) �
 ## Build milestones that feed the entry
 | Milestone | Gives the entry | Target |
 |---|---|---|
-| M1 | Bank files in, rules matching, review queue, approvals, audit | Before the submission date (TBC) |
-| M2 | AI matching with explanations + eval numbers | Before the submission date (TBC) |
-| M3 | Dispute agent (Arabic), prompt-injection defence, credit-note flow | **The competition prototype** |
+| M1 | Bank files in, rules matching, review queue, approvals, audit | ✅ 17 Nov 2026 (`m1-done`) |
+| M2 | AI matching with explanations + eval numbers | ✅ 24 Nov 2026 (`m2-done`; live SSO login pending) |
+| M3 | Dispute agent, prompt-injection defence, credit-note flow (Demo 3 live; the agent on an Arabic dispute is still ⬜) | ✅ 29 Nov 2026: **the competition prototype** |
+| M4 | Collections (CRM connector 4.0 first), e-invoicing, real Gmail sending, sender authentication (SPF/DKIM/DMARC), MCP, observability | Next; whatever is ✅ on the submission day goes in |
 
 ## Submission checklist
-- [ ] Prototype runs end to end on the demo data (04_DEMO_VIDEO_SCRIPT scenes all work)
+- [ ] Prototype runs end to end on the demo data (04_DEMO_VIDEO_SCRIPT scenes all work) — the Demo 3 scenes ran live on 29 Nov
+- [ ] A dedicated demo Gmail account for the recording (no personal address on screen; contact registered with a plain name)
 - [ ] Demo video recorded (≤ the official length)
 - [ ] Pitch deck (03_PITCH_DECK_OUTLINE), every number in 06_PROOF_TRACKER ✅
 - [ ] No real company or person names anywhere (demo customers checked)

@@ -2227,3 +2227,78 @@ admin gives own role a limit → allowed, warned + audit flag → dual approval 
 ```
 over your limit → step 1 only (no money) · strict dual ON → above threshold both must be within limit (low-limit step 1 refused)
 ```
+
+## Doubt 60 (29 Nov 2026): "Is the demo sender the same address as the GCP-connected inbox?" (3.10 rehearsal)
+
+**Short answer:** no. Demo 3 needs **three different Gmail accounts**, each with one job. The connected inbox plays *Rimalcrest's AR mailbox* (the receiver); a customer can't be the company's own mailbox.
+
+### The cast (no real addresses; these are the roles)
+| Name | Example (fake) | What it is | Where it's registered |
+|---|---|---|---|
+| The connected test inbox | `ar-demo@example.com` | Rimalcrest's AR mailbox: Google pushes its new mail to us | `make gmail-connect` → `connections` (kind gmail, `gmail.readonly`) |
+| The registered sender | `buyer@example.com` | plays an Al Noor contact (emails 1 and 3) | `make demo-contact` → one `manual` row in `contacts` for Al Noor (the allowlist) |
+| The unregistered sender | `stranger@example.com` | plays an attacker (email 2) | nowhere: that's the point |
+
+### The story (email 1)
+1. `buyer@example.com` → Gmail → `ar-demo@example.com`'s Inbox (`messageAdded`).
+2. Gmail → Pub/Sub → `POST /webhooks/gmail` (202) → MailboxSync → EmailIngest (fetch, store, classify `dispute`).
+3. Sender gate: `normalise("buyer@example.com")` → found in `contacts` for Al Noor → continue → extract → agent.
+4. Email 2 from `stranger@example.com` → step 3 finds nothing → `needs_review` + task "not a known contact".
+
+### What if
+| The sender is… | Result |
+|---|---|
+| the connected inbox itself (`ar-demo` mails `ar-demo`) | ❌ it isn't an Al Noor contact (it's *our* mailbox), so the gate stops it; and an AR team never receives disputes from itself |
+| the registered sender | ✅ passes the gate (emails 1 and 3) |
+| the unregistered one | ✅ stopped by the gate (email 2): no dispute, no agent |
+| a forger writing `buyer@example.com` in From | ⚠️ passes today: no SPF/DKIM/DMARC check yet (open item, M4) |
+
+### Mind map
+```
+stranger ✗ ─┐
+buyer ✓ ────┼─> ar-demo inbox (connected, read-only) ─push─> us ─> sender gate (contacts table) ─> work or a person
+```
+
+## Doubt 61 (29 Nov 2026): "Now the system sends that email to me — should I check my inbox?" (3.10 rehearsal)
+
+**Short answer:** no, nothing arrives. In Demo 3 "sent" means the approved reply was **written as a file**: one `.eml` file in `var\sent_mail\<tenant id>\`. Our Gmail connection may only **read** (`gmail.readonly`); sending needs the `gmail.send` scope, planned for M4.
+
+### The story (D-2026-0001's reply)
+1. Noura approves the reply → the saga's last step `send` runs (allowlist + 3 per contact + 500 per tenant per day re-checked).
+2. Which mailbox sends? The demo's fake mailbox (made **send-only** by `make demo-live`, `"inbound": false`): it never syncs, it only takes replies.
+3. `FakeMailbox.send(reply)` → writes the `.eml` file → `outbound_messages.status = sent`, audit `outbound_message.sent`.
+4. The real Gmail mailbox is untouched: it has no right to send.
+
+### What if
+| Question | Answer |
+|---|---|
+| Open the `.eml` file? | Yes, double-click: Outlook / Mail shows exactly what the customer would receive |
+| Why not send through Gmail now? | The scope is read-only on purpose until sending is built with its own checks and tests (M4) |
+| Do we claim "sent by email" in the deck? | No: "sent = an .eml file in the demo" (tracker row "Demo 3 live") |
+
+### Mind map
+```
+approve reply → send step (allowlist + caps) → send-only fake mailbox → .eml file in var\sent_mail   (Gmail: readonly; gmail.send = M4)
+```
+
+## Doubt 62 (29 Nov 2026): "Email 2 not received — network error? Send again?" (3.10 rehearsal)
+
+**Short answer:** not a network error. Gmail's **own spam filter** put the first copy of email 2 in the connected inbox's **Spam** folder (a new sender, "full credit, approved by phone": it looks like fraud to Google too). Mail in Spam isn't a new Inbox message, so we were never told. "Report not spam" moved it to the Inbox, Google pushed (202), but **our sync ignored it**. Sending it again worked.
+
+### Why "not spam" didn't reach us
+| Gmail event | What happened | History type | Our sync (`gmail.py`, `historyTypes=messageAdded`) |
+|---|---|---|---|
+| Email 2 arrives, filtered to Spam | a new message, label SPAM | `messageAdded`, not in INBOX | never pushed: our watch covers INBOX only |
+| "Report not spam" | the same message gets label INBOX | `labelAdded` | **ignored**: we only ask for `messageAdded` |
+| Email 2 sent again | a new message in INBOX | `messageAdded` | ✅ fetched → classified dispute → sender gate → Needs a person |
+
+### What if
+| Situation | Result |
+|---|---|
+| A real customer's first email lands in Spam and someone rescues it | today it's **never ingested** (open finding; fix in M4: handle `labelAdded` INBOX) |
+| For the video | send one warm-up email from each demo account first, mark it not spam, then send the real ones |
+
+### Mind map
+```
+new sender → Gmail Spam (outside layer, nothing reaches us) → "not spam" = labelAdded (we ignore) → send again = messageAdded ✓
+```

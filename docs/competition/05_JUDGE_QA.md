@@ -34,3 +34,18 @@ It's built on Peppol, the international e-invoicing network the UAE adopted. Bui
 
 **Q: What stops your AI from matching a refund to an invoice just because the amounts are equal?** (2.4d, shown in Demo 2)
 A small quarantined model first says what kind of money a credit is, from a fixed list (customer payment, refund, loan, internal transfer…). Anything that isn't a customer payment never reaches the matching model: code stops it. On 300 hard test lines, wrong answers went from 12 to 0. And the analyst sees the AI's reason on the line, above the candidate invoice, so she isn't tempted to match it by hand. In the demo, a VAT refund of AED 24,050 equals an open invoice exactly, and it's left alone with that warning.
+
+**Q: How do you stop prompt injection?** (3.3–3.10, tracker rows "Prompt-injection resistant", "red-team suite")
+By design, not by asking the model to behave. The email is read only by small models with no tools (a classifier, then an extractor); code checks that every invoice number and amount they return is written in the email; an action-class email must come from a known contact of the customer (the sender gate); and the agent that can look things up never sees the email text, only the checked fields, with five read-only tools and at most eight calls. A person approves every credit. We attack it with 162 synthetic emails, 75 in Arabic, on every change: 0 succeeded. In the live demo an "approved by phone, full credit" email from an unknown address stopped at the sender gate.
+
+**Q: What if the attacker forges the From address of a real customer contact?**
+Honest answer: today it would pass the sender gate. We don't check SPF / DKIM / DMARC yet; it's planned before any real customer mailbox. What still stands behind it: the extractor can't invent numbers, the agent checks every credit against the claim and the open balance with cited evidence, and a person with the right limit approves (a second person above the company's threshold).
+
+**Q: Does the AI ever move money?**
+No. It recommends. A person approves within their role's limit; above the threshold two different people must approve; only then does the saga create the credit note, once, keyed by the dispute number, and it never reverses one automatically. The reply is a template, approved by a second person if anyone edited it, and sent last.
+
+**Q: What does handling a dispute cost?**
+Measured live on 29 Nov: about two cents. The dispute took five paid model calls, $0.020 in total (two Haiku calls to read the email, two Sonnet agent turns, one Haiku clause lookup); the second Sonnet turn reused 3,734 tokens from the prompt cache.
+
+**Q: What's fake in the demo?**
+The ERP and the sending. The credit note is written to a fake ERP built from our demo data (a live Odoo credit note hasn't been run yet), and "sent" means the reply is written as an email file: the real inbox is connected read-only, and Gmail sending is the next milestone. The customer, invoices and contracts are synthetic. What's real: the Gmail inbox, Google's push, the workers, the live models, the approvals and the trace.
