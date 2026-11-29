@@ -29,8 +29,8 @@ CORPUS_INVOICES = Path(__file__).resolve().parents[3] / "corpus" / "odoo_seeds" 
 @pytest.mark.parametrize(
     ("address", "masked"),
     [
-        ("sahad.demo@gmail.com", "s***@gmail.com"),
-        ("  Sahad.Demo@GMAIL.com ", "s***@gmail.com"),
+        ("sam.demo@example.com", "s***@example.com"),
+        ("  Sam.Demo@EXAMPLE.com ", "s***@example.com"),
         ("a@b.co", "a***@b.co"),
         ("not-an-address", "***"),
     ],

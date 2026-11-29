@@ -76,7 +76,7 @@ class ContactChange:
 
 
 def mask_address(address: str) -> str:
-    """`"sahad.demo@gmail.com"` → `"s***@gmail.com"`: enough to recognise, not to use."""
+    """`"sam.demo@example.com"` → `"s***@example.com"`: enough to recognise, not to use."""
     local, at, domain = normalise_address(address).partition("@")
     if not at:
         return "***"
