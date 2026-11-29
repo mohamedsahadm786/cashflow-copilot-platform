@@ -27,9 +27,9 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | **M3: disputes** (3.1–3.7b ✅ 25–29 Nov; 3.8, 3.9, 3.10 left → tag `m3-done`). M1 ✅ (`m1-done`), M2 ✅ (`m2-done`, live SSO login pending) |
-| **Current phase** | **M3.** 3.1–3.7 ✅ · **3.7b ✅** (#63 + follow-ups #64 strict dual approval, #65 button states; live walkthrough passed) · next **3.8** (promptfoo red team) |
-| **Last finished step** | 29 Nov 2026: 3.7b live walkthrough done by the user (all steps); 3 improvements found and merged (#64, #65). BUILD_LOG #044, Doubts 57–59. Dev DB at migration 0019; nothing running |
-| **Next step** | **0. RAM (one line); no restart suggestions (user).** **1. Phase 3.8: red-team suite** (promptfoo in CI: injection, exfiltration, fake-instruction emails against the classifier, extractor, dispute agent; target 0 successful attacks; new dependency → pin ≥ 14 days + advisories check). Show plan + values first. Then 3.9 (dispute detail page: evidence, citations, approve/modify/reject; uses the 3.7 API + `approve_view` fields), 3.10 (Demo 3 + first article → tag `m3-done`). **Open items:** per-person limits / CFO role; second-admin confirmation of limit changes; live Odoo `create_credit_note`; notify controllers on step-1 approvals. **AWS:** root MFA + $1 budget; close the 1st account. **Pinned:** the US$50 Google hold (~6 Dec); exams 3.3 + 3.7 ready. **When the new Azure account exists:** pinned 8 |
+| **Current phase** | **M3.** 3.1–3.7b ✅ · **3.8 ✅** (#68: red team 0/162 + sender gate) · next **3.9** (dispute detail page) |
+| **Last finished step** | 30 Nov 2026: 3.8 merged (PR #68): 162 attacks, 0 successful; rt-027 fooled the classifier → the user chose option A → sender gate added, check kept strict. ≈ $1.00. BUILD_LOG #045 |
+| **Next step** | **0. RAM (one line); no restart suggestions.** **1. Phase 3.9: the dispute detail page** (evidence, citations, approve / modify / reject; uses the 3.7 API + `approve_view` fields; the outbound-message approval; spam / `unverified_sender` emails visible to a person). UI → click-by-click walkthrough after. Show plan + values first. **2. 3.10:** Demo 3 + the first article ("Building a prompt-injection-resistant AR agent", from BUILD_LOG #039/#042/#045) → tag `m3-done`. **Red team refresh:** `make redteam-generate OUT=attacks_v2.json NODE_DIR=…` monthly or on a prompt/model change (the portable Node lives in the session scratchpad, which may be cleared: re-download Node 22.23.4 from nodejs.org, check the SHA-256). Open items: see the hand-off section. **Pinned 9–12** (Google hold ~6 Dec, Gmail reconnect ~2 Dec, AWS, product ideas) |
 | **Waiting on** | The user: pinned 1–12 (live SSO proof ~8 Dec, OpenAI credit, Docker update, contract/IP check, exams, Google hold, Gmail reconnect ~2 Dec, AWS safety steps) |
 | **Last updated** | 29 Nov 2026, session wind-up (context ~64% of 1M used). **Environment:** nothing running, 0 containers, Docker Desktop off; `main` = the wind-up PR, clean; dev DB `cashflow` at migration **0019** with the 3.7b walkthrough's leftovers (re-seed with `make demo p=Demo-Rimalcrest-2026`); models cached: bge-m3 + gte (`%USERPROFILE%\.cache\huggingface\hub`, ~4.9 GB); cloudflared 2026.10.7 installed; Google Cloud project `cashflow-copilot-demo` (free trial, $1 alarm, topic + push subscription to an expired tunnel URL, $0 idle); AWS 2nd account idle |
 
@@ -59,7 +59,7 @@
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
 | **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ✅ |
-| **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ⬜ · 3.9 ⬜ · 3.10 ⬜ |
+| **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ⬜ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
 | **M6** | 6.1 ⬜ · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
