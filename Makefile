@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -26,6 +26,7 @@ help:  ## List the available commands
 	@echo "llm-smoke  2 real model calls through the gateway (record + live, cache check; costs cents)"
 	@echo "schedules  Create/update the tenants' schedules; intake-proof = the 2.3c proof (drop a file, matched)"
 	@echo "mail-sync  Sync a tenant's mailboxes now: TENANT=rimalcrest (make up + make worker first)"
+	@echo "demo-disputes / demo-saga   3.9 demo: the mailbox's disputes from the recordings, then the saga's steps by hand"
 	@echo "embed-install   Add the local embedding model's packages (CPU torch, sentence-transformers) to backend/.venv"
 	@echo "embed-backfill  Index a tenant's past disputes + emails for search: TENANT=rimalcrest (replay unless LLM_MODE says otherwise)"
 	@echo "index-documents Store + parse + summarize a tenant's MSAs and policies (3.5): TENANT=rimalcrest (replay unless LLM_MODE says otherwise)"
@@ -77,6 +78,12 @@ demo:  ## Fresh demo data: empty the dev DB, migrate, seed Rimalcrest (make up f
 	$(MAKE) db-downgrade db-upgrade
 	$(MAKE) seed-demo p="$(p)"
 	@echo "now run 'make api' and 'make web' in two terminals; the script is docs/demo/DEMO_M1.md"
+
+demo-disputes:  ## 3.9: the fake mailbox's sync + triage with the production activities, from the recordings (after make demo; r=1 records what is missing)
+	cd backend && uv run python -m cashflow.demo.disputes triage --tenant "$(or $(TENANT),rimalcrest)" $(if $(r),--record,)
+
+demo-saga:  ## 3.9: the credit-note saga's steps for approved disputes, and the send of approved replies (after make demo-disputes + a person's approval)
+	cd backend && uv run python -m cashflow.demo.disputes saga --tenant "$(or $(TENANT),rimalcrest)"
 
 seed-demo:  ## Load the Rimalcrest demo tenant (Postgres + RustFS up; p=... sets the password)
 	cd backend && uv run python -m cashflow.demo.seed $(if $(p),--password "$(p)",)

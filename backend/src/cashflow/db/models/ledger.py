@@ -87,6 +87,8 @@ class AuditLog(TenantFk, Base):
     __tablename__ = "audit_log"
     __table_args__ = (
         Index(None, "tenant_id", "seq"),  # verify_chain walks a tenant's rows in order
+        # 3.9 (0020): "the latest audit row of these subjects" (why an email needs a person).
+        Index(None, "tenant_id", "subject_id"),
         # No fork: two rows can't both claim the same predecessor.
         UniqueConstraint("tenant_id", "prev_hash"),
         CheckConstraint(f"hash ~ {SHA256_HEX}", name="hash_format"),

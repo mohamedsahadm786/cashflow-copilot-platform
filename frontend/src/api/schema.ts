@@ -370,6 +370,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/emails/{email_id}/original": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Original Email */
+    get: operations["original_email_api_v1_emails__email_id__original_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/inbox/emails": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Inbox Emails */
+    get: operations["inbox_emails_api_v1_inbox_emails_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/inbox/tasks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Inbox Tasks */
+    get: operations["inbox_tasks_api_v1_inbox_tasks_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/invoices": {
     parameters: {
       query?: never;
@@ -683,6 +734,22 @@ export interface components {
        * Format: uuid
        */
       user_id: string;
+      /** User Name */
+      user_name?: string | null;
+    };
+    /**
+     * ArTaskKind
+     * @enum {string}
+     */
+    ArTaskKind: "einvoice_rejected" | "manual_action" | "unmatched_cash" | "sales_hold";
+    /** AttachmentMeta */
+    AttachmentMeta: {
+      /** Content Type */
+      content_type: string;
+      /** Filename */
+      filename: string;
+      /** Size */
+      size: number;
     };
     /** AuditEntryOut */
     AuditEntryOut: {
@@ -871,6 +938,35 @@ export interface components {
       /** Rows Checked */
       rows_checked: number;
     };
+    /** ClaimOut */
+    ClaimOut: {
+      /** Evidence Id */
+      evidence_id: string;
+      /** Evidence Row Id */
+      evidence_row_id?: string | null;
+      /** Text */
+      text: string;
+    };
+    /**
+     * ClauseCardOut
+     * @description A contract or policy section: a trusted tenant document, never an email.
+     */
+    ClauseCardOut: {
+      /** Document Id */
+      document_id: string | null;
+      /** Document Title */
+      document_title: string;
+      /** Page End */
+      page_end: number | null;
+      /** Page Start */
+      page_start: number | null;
+      /** Section No */
+      section_no: string;
+      /** Section Title */
+      section_title: string | null;
+      /** Text */
+      text: string;
+    };
     /** CommentIn */
     CommentIn: {
       /** Comment */
@@ -1027,10 +1123,13 @@ export interface components {
       decided_action: string | null;
       /** Decided Amount */
       decided_amount: string | null;
+      /** Delivered On */
+      delivered_on?: string | null;
       /** Escalation Required */
       escalation_required: boolean | null;
       /** Evidence */
       evidence: components["schemas"]["EvidenceOut"][];
+      facts?: components["schemas"]["DisputeFactsOut"] | null;
       /** Highest Approval Limit */
       highest_approval_limit?: string | null;
       /**
@@ -1040,6 +1139,13 @@ export interface components {
       id: string;
       /** Invoice Number */
       invoice_number: string | null;
+      /** Invoice Open Amount */
+      invoice_open_amount?: string | null;
+      /**
+       * May Decide
+       * @default false
+       */
+      may_decide: boolean;
       /** Messages */
       messages: components["schemas"]["MessageOut"][];
       /** Needs Role */
@@ -1062,7 +1168,51 @@ export interface components {
       resolved_amount: string | null;
       /** Resolved On */
       resolved_on: string | null;
+      /** Source Email Id */
+      source_email_id?: string | null;
       status: components["schemas"]["DisputeStatus"];
+    };
+    /**
+     * DisputeFactsOut
+     * @description The checked facts of the email that opened the dispute: the agent view only
+     *     (`EmailFactsForAgents`, no quoted text), plus the email's metadata. `valid` false:
+     *     the grounding check failed and the agent got none of them.
+     */
+    DisputeFactsOut: {
+      /** Amounts */
+      amounts: string[];
+      /** Asks For */
+      asks_for: string | null;
+      /** Attachments */
+      attachments: {
+        [key: string]: number;
+      };
+      /** Claim Type */
+      claim_type: string | null;
+      /**
+       * Email Id
+       * Format: uuid
+       */
+      email_id: string;
+      /** From Email */
+      from_email: string | null;
+      /** Invoice Refs */
+      invoice_refs: string[];
+      /** Language */
+      language: string | null;
+      /** Promised Pay Date */
+      promised_pay_date: string | null;
+      /** Quantity */
+      quantity: number | null;
+      /**
+       * Received At
+       * Format: date-time
+       */
+      received_at: string;
+      /** Type */
+      type: string | null;
+      /** Valid */
+      valid: boolean;
     };
     /** DisputeOut */
     DisputeOut: {
@@ -1168,10 +1318,26 @@ export interface components {
       /** Daily Email Cap */
       daily_email_cap: number;
     };
+    /**
+     * EmailStatus
+     * @description Section 5.6. `fetched` (3.1) → `classified` (3.2) → `extracted` (3.3) → `processed`;
+     *     `needs_review` when a person must look (too large to read, a classification or extraction
+     *     that doesn't validate, the AI budget spent). `classified` was added in 3.2 (migration
+     *     0012): none of the 3.1 values meant "sorted, not yet read for facts".
+     * @enum {string}
+     */
+    EmailStatus: "fetched" | "classified" | "extracted" | "needs_review" | "processed";
     /** EvidenceOut */
     EvidenceOut: {
+      /** Cited */
+      cited: boolean;
+      clause: components["schemas"]["ClauseCardOut"] | null;
       /** Excerpt */
       excerpt: string;
+      /** Fields */
+      fields: {
+        [key: string]: unknown;
+      } | null;
       /** Handle */
       handle: string;
       /**
@@ -1183,11 +1349,93 @@ export interface components {
       kind: string;
       /** Ref */
       ref: string;
+      /** Score */
+      score: string | null;
+      /** Tool */
+      tool: string;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** InboxEmailOut */
+    InboxEmailOut: {
+      /** Attachment Count */
+      attachment_count: number;
+      /** Classification */
+      classification: string | null;
+      /** From Email */
+      from_email: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Language */
+      language: string | null;
+      /** Reason */
+      reason: string;
+      /** Reason Detail */
+      reason_detail: string | null;
+      /**
+       * Received At
+       * Format: date-time
+       */
+      received_at: string;
+      /** Size Bytes */
+      size_bytes: number;
+      status: components["schemas"]["EmailStatus"];
+      /** Subject */
+      subject: string;
+      /** Task Id */
+      task_id: string | null;
+      /** What To Do */
+      what_to_do: string;
+    };
+    /** InboxEmailPage */
+    InboxEmailPage: {
+      /** Items */
+      items: components["schemas"]["InboxEmailOut"][];
+      /** Next After */
+      next_after: string | null;
+    };
+    /** InboxTaskOut */
+    InboxTaskOut: {
+      /** Assignee Role */
+      assignee_role: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Invoice Number */
+      invoice_number: string | null;
+      kind: components["schemas"]["ArTaskKind"];
+      /** Links */
+      links: {
+        [key: string]: string;
+      };
+      /** Reason */
+      reason: string;
+      /** Reason Detail */
+      reason_detail: string | null;
+      /** Title */
+      title: string;
+      /** What To Do */
+      what_to_do: string;
+    };
+    /** InboxTaskPage */
+    InboxTaskPage: {
+      /** Items */
+      items: components["schemas"]["InboxTaskOut"][];
+      /** Next After */
+      next_after: string | null;
     };
     /** InvoiceOut */
     InvoiceOut: {
@@ -1317,12 +1565,18 @@ export interface components {
     };
     /** MessageOut */
     MessageOut: {
+      /** Approve Blocked Reason */
+      approve_blocked_reason?: string | null;
       /** Approved By */
       approved_by: string | null;
+      /** Approved By Name */
+      approved_by_name?: string | null;
       /** Blocked Reason */
       blocked_reason: string | null;
       /** Body */
       body: string;
+      /** Created At */
+      created_at?: string | null;
       /**
        * Dispute Id
        * Format: uuid
@@ -1330,6 +1584,13 @@ export interface components {
       dispute_id: string;
       /** Edited By */
       edited_by: string | null;
+      /**
+       * Edited By Me
+       * @default false
+       */
+      edited_by_me: boolean;
+      /** Edited By Name */
+      edited_by_name?: string | null;
       /**
        * Id
        * Format: uuid
@@ -1359,6 +1620,37 @@ export interface components {
       action_type: string;
       /** Max Amount */
       max_amount: string | null;
+    };
+    /** OriginalEmailOut */
+    OriginalEmailOut: {
+      /** Attachments */
+      attachments: components["schemas"]["AttachmentMeta"][];
+      /** Body Text */
+      body_text: string | null;
+      /** Classification */
+      classification: string | null;
+      /** From Email */
+      from_email: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Received At
+       * Format: date-time
+       */
+      received_at: string;
+      /** Size Bytes */
+      size_bytes: number;
+      status: components["schemas"]["EmailStatus"];
+      /** Subject */
+      subject: string;
+      /**
+       * Untrusted
+       * @default true
+       */
+      untrusted: boolean;
     };
     /**
      * OutboundStatus
@@ -1418,17 +1710,22 @@ export interface components {
       /** Amount */
       amount: string | null;
       /** Claims */
-      claims: {
-        [key: string]: unknown;
-      }[];
+      claims: components["schemas"]["ClaimOut"][];
       /** Escalation Required */
       escalation_required: boolean;
+      /** Model */
+      model?: string | null;
       /** Needs Role */
       needs_role: string | null;
       /** Rationale */
       rationale: string;
       /** Stop Reason */
       stop_reason: string;
+      /**
+       * Tool Calls
+       * @default 0
+       */
+      tool_calls: number;
       /** Validation Errors */
       validation_errors: string[];
     };
@@ -2207,6 +2504,102 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DisputeDecisionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  original_email_api_v1_emails__email_id__original_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        email_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OriginalEmailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  inbox_emails_api_v1_inbox_emails_get: {
+    parameters: {
+      query?: {
+        after?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InboxEmailPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  inbox_tasks_api_v1_inbox_tasks_get: {
+    parameters: {
+      query?: {
+        kind?: components["schemas"]["ArTaskKind"] | null;
+        after?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InboxTaskPage"];
         };
       };
       /** @description Validation Error */
