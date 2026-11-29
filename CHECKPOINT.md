@@ -27,11 +27,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | **M3: disputes** (3.1–3.7b ✅ 25–29 Nov; 3.8, 3.9, 3.10 left → tag `m3-done`). M1 ✅ (`m1-done`), M2 ✅ (`m2-done`, live SSO login pending) |
-| **Current phase** | **M3.** 3.1–3.7b ✅ · **3.8 ✅** (#68: red team 0/162 + sender gate) · next **3.9** (dispute detail page) |
-| **Last finished step** | 30 Nov 2026: 3.8 merged (PR #68): 162 attacks, 0 successful; rt-027 fooled the classifier → the user chose option A → sender gate added, check kept strict. ≈ $1.00. BUILD_LOG #045 |
-| **Next step** | **0. RAM (one line); no restart suggestions.** **1. Phase 3.9: the dispute detail page** (evidence, citations, approve / modify / reject; uses the 3.7 API + `approve_view` fields; the outbound-message approval; spam / `unverified_sender` emails visible to a person). UI → click-by-click walkthrough after. Show plan + values first. **2. 3.10:** Demo 3 + the first article ("Building a prompt-injection-resistant AR agent", from BUILD_LOG #039/#042/#045) → tag `m3-done`. **Red team refresh:** `make redteam-generate OUT=attacks_v2.json NODE_DIR=…` monthly or on a prompt/model change (the portable Node lives in the session scratchpad, which may be cleared: re-download Node 22.23.4 from nodejs.org, check the SHA-256). Open items: see the hand-off section. **Pinned 9–12** (Google hold ~6 Dec, Gmail reconnect ~2 Dec, AWS, product ideas) |
+| **Current phase** | **M3.** 3.1–3.8 ✅ · **3.9 ✅** (#71: dispute page + inbox; live walkthrough passed) · next **3.10** (Demo 3 live + first article → tag `m3-done`) — the last M3 step |
+| **Last finished step** | 30 Nov 2026: 3.9 merged (PR #71) and walked through live by the user (all steps). BUILD_LOG #046. Nothing running; Docker Desktop quit by the user |
+| **Next step** | **0. RAM (one line); no restart suggestions.** **1. Phase 3.10 (last M3 step):** (a) **Demo 3, LIVE** (real Temporal workers + live LLM, not the replay demo tools): an Al Noor-style dispute email → classify → extract (grounded) → sender gate → DisputeTriage agent (live Sonnet) → recommendation with citations → approve/modify on the 3.9 screen → CreditNoteSaga → reply → approve → send; plus an injection email that goes nowhere; trace + cost shown; script `docs/demo/DEMO_M3.md`, rehearsed click by click; (b) **the first article** "Building a prompt-injection-resistant AR agent" in `docs/case-study/` (material: BUILD_LOG #039, #042, #045, #046 + INTERVIEW_PREP; every claim must be ✅ in the proof tracker; synthetic caveats kept); (c) update the competition docs (demo script, judge Q&A, timeline); (d) tag `m3-done`. Show the plan first. **Open items:** see the hand-off (incl. SPF/DKIM/DMARC for the sender gate, the "edited by" badge). **Pinned 9–12** |
 | **Waiting on** | The user: pinned 1–12 (live SSO proof ~8 Dec, OpenAI credit, Docker update, contract/IP check, exams, Google hold, Gmail reconnect ~2 Dec, AWS safety steps) |
-| **Last updated** | 30 Nov 2026, session wind-up after 3.8 (context ~68% of 1M used). **Environment:** nothing running, 0 containers, Docker Desktop off; `main` = the wind-up PR, clean; dev DB `cashflow` at migration **0019** with the 3.7b walkthrough's leftovers (re-seed with `make demo p=Demo-Rimalcrest-2026`); models cached: bge-m3 + gte (`%USERPROFILE%\.cache\huggingface\hub`, ~4.9 GB); cloudflared 2026.10.7 installed; Google Cloud project `cashflow-copilot-demo` (free trial, $1 alarm, topic + push subscription to an expired tunnel URL, $0 idle); AWS 2nd account idle |
+| **Last updated** | 30 Nov 2026, after the 3.9 walkthrough (context ~70% of 1M used). **Environment:** nothing running, 0 containers, Docker Desktop quit; `main` = the 3.9 docs PR, clean; dev DB `cashflow` at migration **0020** with the walkthrough's state (D-2026-0010 resolved and replied; re-seed with `make demo p=Demo-Rimalcrest-2026` then `make demo-disputes`); models cached: bge-m3 + gte; cloudflared 2026.10.7; Google Cloud project idle ($0); AWS 2nd account idle |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -59,7 +59,7 @@
 |---|---|
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
 | **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ✅ |
-| **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ⬜ · 3.10 ⬜ |
+| **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ✅ · 3.10 ⬜ |
 | **M4** | 4.0 ⬜ · 4.1 ⬜ · 4.2 ⬜ · 4.3 ⬜ · 4.4 ⬜ · 4.5 ⬜ · 4.6 ⬜ · 4.7 ⬜ |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
 | **M6** | 6.1 ⬜ · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
@@ -67,9 +67,9 @@
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
 
-## Session hand-off (24–30 Nov 2026): what this session did, and what the next one must know
+## Session hand-off (24–30 Nov 2026, updated after 3.9): what this session did, and what the next one must know
 
-**In one line:** learning pass started (topic 3 auth) then paused by the user; **M3 built from 3.1 to 3.8** (+ follow-ups), each phase: values with references → user OK → a helper agent built it from a written spec → reviewed here → PR → green CI → merged → docs PR. Live proofs: real Gmail push (3.1b) and the 3.7b settings walkthrough in the user's browser. 3.8: the red team (162 attacks, 0 successful) found one classifier miss → the user chose to add a defence (the sender gate) and keep the check strict.
+**In one line:** learning pass started (topic 3 auth) then paused by the user; **M3 built from 3.1 to 3.9** (+ follow-ups), each phase: values with references → user OK → a helper agent built it from a written spec → reviewed here → PR → green CI → merged → docs PR. Live proofs: real Gmail push (3.1b) and the 3.7b settings walkthrough in the user's browser. 3.8: the red team (162 attacks, 0 successful) found one classifier miss → the user chose to add a defence (the sender gate) and keep the check strict.
 
 **Merged (all squash, green CI, branch deleted):**
 | PR | What |
@@ -86,8 +86,10 @@
 | #63–#66 | 3.7b settings tab (limits, dual approval, email caps, bank accounts) + **strict dual approval (default on)** + Approve-button states (`approve_view`); migrations 0018–0019; live walkthrough; Doubts 57–59; #044 |
 | #67 | Session wind-up (this hand-off, pinned 9–12, START_HERE RAM rule) |
 | #68, #69 | 3.8 red team: promptfoo 0.125.1 offline as generator (+ own generator for 2 cloud-only types + 12 corpus emails = 162 attacks, 75 Arabic), our harness as judge (code checks + 8 canaries) in CI replay → **0 / 162**; refusals now recorded/replayed; **sender gate** (ADR-008 layer 1b: action-class emails only from known contacts, else needs_review + task) after rt-027; ADR-027; #045 |
+| #70 | Wind-up hand-off updated with 3.8 |
+| #71, #72 | 3.9 dispute detail page (facts, recommendation, clickable citations → evidence, approve/modify/reject, reply maker-checker), "Needs a person" inbox, audited plain-text "Original email (untrusted)" view; migration 0020; `make demo-disputes` / `make demo-saga`; **live walkthrough** (Al Noor D-2026-0010 → credit RINV/2026/00001 → reply sent); #046 |
 
-**Spend this session:** live LLM calls ≈ **$2.24** (3.2 $0.007 · 3.1b $0.0003 · 3.3 $0.018 · 3.5 $0.042 · 3.6 $1.16 · 3.8 ≈ $1.00 · 3.4/3.7/3.7b $0). Google Cloud $0 (US$50 card hold, pinned 9). AWS $0.
+**Spend this session:** live LLM calls ≈ **$2.38** (3.2 $0.007 · 3.1b $0.0003 · 3.3 $0.018 · 3.5 $0.042 · 3.6 $1.16 · 3.8 ≈ $1.00 · 3.9 $0.144 · 3.4/3.7/3.7b $0). Google Cloud $0 (US$50 card hold, pinned 9). AWS $0.
 
 **How we work now (the user's choices):**
 - Plan + values **with references** → user OK → build. Phases are built by a **helper agent from a written spec** (it can't push/merge); the main session reviews, pushes, runs CI, merges, writes the docs PR (BUILD_LOG, proof tracker, INTERVIEW_PREP, CHECKPOINT, progress; DOUBTS for every question).
@@ -102,10 +104,13 @@
 - `make eval` needs Postgres up and migrated (since 3.4); `make index-documents TENANT=…`, `make embed-backfill TENANT=…`, `make mail-sync TENANT=…`.
 - Live Gmail: `docs/runbooks/gmail.md` (new cloudflared URL each session → `.env` `GMAIL_PUSH_AUDIENCE` + edit the subscription). After `make demo`, the demo's fake mailbox exists next to the real one: don't run `make schedules` with live LLM before disabling it.
 - 3.7b demo: `docs/demo/WALKTHROUGH_3.7b.md` (payment AED 89,950 Al Noor; dual approval 20,000; omar → sara).
+- 3.9 demo: `docs/demo/WALKTHROUGH_3.9.md`: `make up-lite` → `make demo p=…` → `make demo-disputes` (17 disputes from the 110 emails, replayed agent runs, $0; `r=1` re-records live) → browser → `make demo-saga` after each approval (it runs the saga steps in one process, no workers). Users: priya / noura (analysts), omar / sara (controllers), admin; password `Demo-Rimalcrest-2026`.
 
 **Decisions this session (ADRs):** ADR-025 bge-m3 (gte to re-measure after ~8 Dec when transformers 5.23 is 14 days old); ADR-026 own tool loop, no LangGraph (Temporal is the state machine; 4 checkpoint-layer CVEs); ADR-027 promptfoo offline as attack generator, our harness as judge (OpenAI agreed to acquire promptfoo, Mar 2026; MIT); ADR-008 layers 1b (sender gate) and 2b (grounding check); strict dual approval default ON; **rule kept: never narrow a test after it fails — fix the defence (rt-027)**.
 
 **Open findings (pick up in the phase named):**
+- **Forged From addresses** of real contacts pass the sender gate (corpus emails 213, 219; the classifier caught them): add SPF / DKIM / DMARC checks (Gmail `Authentication-Results`) before real customer mailboxes (M4).
+- 3.9 polish: show "edited by …" as a visible badge on the reply panel.
 - `find_similar_cases` runs **FTS-only** (3.6): restore vectors (flip `SIMILAR_CASES_MODE`, re-record with ≥ 4 GB free).
 - `delivered_on` never filled (no delivery dates in the ERP seed): the agent asks for the delivery note.
 - Live Odoo `create_credit_note` not run (odoo-marked contract tests); real Gmail **send** needs `gmail.send` (M4); ASP MLS feed (4.3).
@@ -118,7 +123,7 @@
 
 **Learning pass:** paused after topic 3 (the user: "we can learn things in detail in the next phase"). Lesson `docs/learn/pass/03_auth.md`. Topics left: the 20-topic map (CHECKPOINT history / progress) minus 3, 16, 17, 19.
 
-**Next session starts with:** RAM (one line) → **3.9 the dispute detail page** (evidence, citations, approve / modify / reject on screen; uses the 3.7 API + `approve_view` fields; the outbound-message approval; spam and `unverified_sender` emails visible to a person; show plan + values first; click-by-click walkthrough after) → **3.10** Demo 3 + the first article ("Building a prompt-injection-resistant AR agent": material in BUILD_LOG #039, #042, #045 + INTERVIEW_PREP) → tag `m3-done`. Competition target submit 4 Dec (deadline 4 Jan): pinned 1.
+**Next session starts with:** RAM (one line) → **3.10, the last M3 step**: Demo 3 **live** (real workers + live LLM, script `docs/demo/DEMO_M3.md`, rehearsed click by click) + the first article (`docs/case-study/`, every claim ✅ in the proof tracker) + competition docs → tag `m3-done`. Show the plan first. Competition target submit 4 Dec (deadline 4 Jan): pinned 1.
 
 ## Open threads (things half-done or promised)
 - **Stale Temporal schedules after `make demo`** (found in the 2.5 live proof): an `ErpSync` schedule still points to a connection the re-seed deleted and fails every run. Fix with the 3.x schedules work (prune schedules whose connection is gone, or reset them in `make demo`).
