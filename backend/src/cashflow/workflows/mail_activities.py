@@ -88,7 +88,13 @@ from cashflow.ratelimit import Decision, Rule
 from cashflow.search import index as search_index
 from cashflow.security.envelope import Kms
 from cashflow.storage.objects import ObjectStore, tenant_prefix
-from cashflow.sync.connections import MAIL_KINDS, open_mailbox_connector, record_subscription
+from cashflow.sync.connections import (
+    MAIL_KINDS,
+    open_mailbox_connector,
+    receives_mail,
+    receives_mail_sql,
+    record_subscription,
+)
 from cashflow.tenancy.context import tenant_transaction
 from cashflow.workflows import policies as p
 from cashflow.workflows.types import (
@@ -326,6 +332,11 @@ class MailActivities:
         """Up to a page of message ids after the saved cursor. Commits nothing: the workflow
         saves the cursor only once a child exists for every id of the page."""
         tenant_id, connection_id = uuid.UUID(ref.tenant_id), uuid.UUID(ref.connection_id)
+        async with tenant_transaction(self._sessions, tenant_id) as s:
+            config = await s.scalar(select(Connection.config).where(Connection.id == connection_id))
+        if config is not None and not receives_mail(config):
+            # 3.10: a send-only mailbox: nothing is listed, so nothing is fetched.
+            return MailPage([], None, False)
         connector, _, cursor = await self._connector(tenant_id, connection_id)
         stored = cursor.get("history_id")
         saved = stored if isinstance(stored, str) else None
@@ -592,6 +603,7 @@ class MailActivities:
                     .where(
                         Connection.kind.in_(MAIL_KINDS),
                         Connection.status != ConnectionStatus.DISABLED,
+                        receives_mail_sql(),  # 3.10: a send-only mailbox has no watch
                     )
                     .order_by(Connection.created_at, Connection.id)
                 )

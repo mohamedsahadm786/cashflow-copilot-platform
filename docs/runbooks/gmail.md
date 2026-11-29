@@ -65,7 +65,8 @@ when the demo is over.
 
 **Each new session** (a new tunnel URL): put the new URL in `GMAIL_PUSH_AUDIENCE`, **edit** the
 subscription's endpoint and audience (Pub/Sub → Subscriptions → `gmail-push-to-webhook` → Edit),
-then start the API (it reads `.env` at start). Check: `POST https://<tunnel>/webhooks/gmail` with no
+then start the API (it reads `.env` at start). For the live Demo 3 the whole order (demo-live →
+tunnel → gmail-connect → demo-contact → the five processes) is in `docs/demo/DEMO_M3.md`. Check: `POST https://<tunnel>/webhooks/gmail` with no
 token → **401** (404 = the two push settings are missing).
 
 ## 3. The push subscription (Pub/Sub → Subscriptions → Create)
@@ -148,7 +149,13 @@ Testing mode with named test users is fine for demos and pilots.
   mailbox address: ''", and nothing changes).
 - After `make demo`, the demo's **fake** mailbox connection exists next to the real one (different
   address). `make schedules` would start syncing the fake one too (110 corpus emails, classified
-  with live calls if `LLM_MODE=live`): disconnect or disable it first when running live.
+  with live calls if `LLM_MODE=live`). **Since 3.10, `make demo-live` (= `make demo` + the prep)
+  makes it send-only** (`"inbound": false`): no schedule, no listing, never synced; it still sends
+  the approved replies (`var/sent_mail/`, the real mailbox can't send until `gmail.send`, M4).
+  After a plain `make demo`, run `make demo-live` (or disable the fake) before going live.
+- **`make demo` / `make demo-live` empty the database, the Gmail connection included:** run
+  `make gmail-connect` **after** them, every time (Google's watch on the topic survives; our
+  connection row and cursor don't). The live Demo 3 order: `docs/demo/DEMO_M3.md`.
 - Google sends one push right after every `watch` ("watch started"): it is received and starts nothing.
 - Without Jaeger running, the `.env` OTLP endpoint makes every process log export errors
   (`localhost:4318 refused`): harmless; start `make obs-up` or unset `OTEL_EXPORTER_OTLP_ENDPOINT`.

@@ -35,6 +35,23 @@ from cashflow.llm.schemas import BankReferenceFacts
 from cashflow.llm.types import CallContext, FixtureMissing, PromptRef
 from cashflow.observability import context, genai, tracing
 from cashflow.observability.logs import JsonFormatter
+from cashflow.workflows import policies as p
+from cashflow.workflows.mail import (
+    EmailIngest,
+    MailboxSync,
+    email_workflow_id,
+    mailsync_workflow_id,
+)
+from cashflow.workflows.runner import TemporalMailSyncStarter
+from cashflow.workflows.types import (
+    ClassifiedEmail,
+    EmailRef,
+    EmailToClassify,
+    FetchedEmail,
+    MailCursor,
+    MailPage,
+    MailSyncRef,
+)
 from tests.conftest import make_settings
 
 EXPORTER = InMemorySpanExporter()
@@ -236,6 +253,63 @@ async def test_the_trace_crosses_temporal_from_the_request_to_the_activity() -> 
                     _ProbeWorkflow.run, id=f"trace-{uuid.uuid4()}", task_queue="trace"
                 )
     assert seen == format(req.get_span_context().trace_id, "032x")
+
+
+# ------------------------------------------------- 3.10: from a Gmail push to the AI worker
+MAIL_SEEN: dict[str, str] = {}
+
+
+def _trace_id() -> str:
+    return format(trace.get_current_span().get_span_context().trace_id, "032x")
+
+
+@activity.defn(name="mail_list_new")
+async def _list(ref: MailSyncRef) -> MailPage:
+    MAIL_SEEN["mail_list_new"] = _trace_id()
+    return MailPage(["m-1"], "1001", False)
+
+
+@activity.defn(name="mail_save_cursor")
+async def _save(cursor: MailCursor) -> None:
+    return None
+
+
+@activity.defn(name="fetch_email")
+async def _fetch(ref: EmailRef) -> FetchedEmail:
+    MAIL_SEEN["fetch_email"] = _trace_id()
+    return FetchedEmail(str(uuid.UUID(int=7)), "stored")
+
+
+@activity.defn(name="classify_email")
+async def _classify(ref: EmailToClassify) -> ClassifiedEmail:
+    MAIL_SEEN["classify_email"] = _trace_id()  # the AI worker's activity
+    return ClassifiedEmail(ref.email_id, "classified", "other", "en")
+
+
+async def test_a_gmail_push_and_the_ai_step_it_causes_share_one_trace() -> None:
+    """The webhook's signal-with-start (`TemporalMailSyncStarter`) → `MailboxSync` → its
+    abandoned `EmailIngest` child → the `llm` queue's activity: one trace, so Jaeger shows the
+    push next to the model call it caused (3.10, Demo 3's trace)."""
+    MAIL_SEEN.clear()
+    t, c = str(uuid.UUID(int=3)), str(uuid.UUID(int=4))
+    async with await WorkflowEnvironment.start_time_skipping() as env:
+        config = env.client.config()
+        config["interceptors"] = [TracingInterceptor()]
+        traced = Client(**config)
+        async with (
+            Worker(traced, task_queue=p.WF_QUEUE, workflows=[MailboxSync, EmailIngest]),
+            Worker(traced, task_queue=p.IO_QUEUE, activities=[_list, _save, _fetch]),
+            Worker(traced, task_queue=p.LLM_QUEUE, activities=[_classify]),
+        ):
+            with trace.get_tracer("test").start_as_current_span("POST /webhooks/gmail") as req:
+                await TemporalMailSyncStarter(traced).changed(uuid.UUID(t), uuid.UUID(c), "1001")
+            await traced.get_workflow_handle(mailsync_workflow_id(t, c)).result()
+            await traced.get_workflow_handle(email_workflow_id(t, c, "m-1")).result(
+                rpc_timeout=timedelta(seconds=30)
+            )
+    expected = format(req.get_span_context().trace_id, "032x")
+    assert int(expected, 16) != 0
+    assert dict.fromkeys(("mail_list_new", "fetch_email", "classify_email"), expected) == MAIL_SEEN
 
 
 # ------------------------------------------------------------ 2.5c: found by the live proof

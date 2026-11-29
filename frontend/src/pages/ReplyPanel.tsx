@@ -119,16 +119,27 @@ export function ReplyPanel({
         <p className="font-medium text-slate-900">
           Reply to <span className="font-mono">{message.to_email}</span>
         </p>
-        <span
-          data-testid="reply-status"
-          className="rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-800"
-        >
-          {statusLabel(message.status)}
+        <span className="flex flex-wrap items-center gap-2">
+          {message.edited_by_name && (
+            // 3.10 (BUILD_LOG #046): a person changed the template's text, so a different
+            // person must approve it; the approver must see that at a glance.
+            <span
+              data-testid="reply-edited-by"
+              className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 ring-1 ring-amber-300"
+            >
+              Edited by {message.edited_by_name}
+            </span>
+          )}
+          <span
+            data-testid="reply-status"
+            className="rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-800"
+          >
+            {statusLabel(message.status)}
+          </span>
         </span>
       </div>
       <p className="text-xs text-slate-500">
         {LANGUAGES[message.language] ?? message.language} · template {message.template}
-        {message.edited_by_name ? ` · edited by ${message.edited_by_name}` : ""}
         {message.approved_by_name ? ` · approved by ${message.approved_by_name}` : ""}
         {message.sent_at ? ` · sent ${dateTime(message.sent_at)}` : ""}
       </p>

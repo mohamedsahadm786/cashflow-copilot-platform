@@ -106,7 +106,10 @@ def _received_at(msg: Message, now: Callable[[], dt.datetime]) -> dt.datetime:
         return now()
     if when.tzinfo is None:  # RFC 5322 "-0000": the time is UTC, the zone unknown
         when = when.replace(tzinfo=dt.UTC)
-    return when.astimezone(dt.UTC)
+    # The Date header is written by the sender (untrusted). A future date would make a
+    # dispute open "after today" and its resolve break `resolved_on >= opened_on` (found by
+    # the 3.10 chain test), so it is never later than the moment we read the email.
+    return min(when.astimezone(dt.UTC), now().astimezone(dt.UTC))
 
 
 class _HtmlText(HTMLParser):

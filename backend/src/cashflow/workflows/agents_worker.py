@@ -12,7 +12,9 @@ and `llm_usage` all apply. `LLM_MODE` decides replay (tests, CI), record or live
 
 3.4: the embedding model runs **in this process** (`LocalEmbedder`, CPU), loaded on the
 first email it embeds (~2.7 GB of RAM for BAAI/bge-m3), never in replay. Live or record
-mode needs the `embed` dependency group (`uv sync --group embed`).
+mode needs the `embed` dependency group (`uv sync --group embed`). `LOCAL_EMBEDDINGS=false`
+(3.10, the 8 GB laptop's live demo) keeps the model out of this process: the embedding
+steps then fail fast and the workflows go on without the vector (they are best effort).
 """
 
 from __future__ import annotations
@@ -42,6 +44,14 @@ from cashflow.workflows.policies import LLM_CONCURRENCY, LLM_QUEUE
 log = logging.getLogger(__name__)
 
 
+def embedder_for(settings: Settings) -> LocalEmbedder | None:
+    """The local embedding model, loaded lazily: none in replay (recorded vectors) and none
+    with `LOCAL_EMBEDDINGS=false` (3.10: the embedding steps then fail fast, best effort)."""
+    if settings.llm_mode is LlmMode.REPLAY or not settings.local_embeddings:
+        return None
+    return LocalEmbedder()
+
+
 async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
     engine = create_async_engine(
         settings.database_url.get_secret_value(),
@@ -53,7 +63,7 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
     tracing.instrument_engine(engine)
     redis = Redis.from_url(settings.redis_url.get_secret_value())
     providers = providers_from_settings(settings)
-    embedder = None if settings.llm_mode is LlmMode.REPLAY else LocalEmbedder()
+    embedder = embedder_for(settings)
     try:
         sessions = async_sessionmaker(engine, expire_on_commit=False)
         gateway = build_gateway(settings, sessions, redis, providers, embedder=embedder)

@@ -22,7 +22,7 @@ from cashflow.config import load_settings
 from cashflow.db.enums import ConnectionStatus
 from cashflow.db.models.integrations import Connection
 from cashflow.observability import tracing
-from cashflow.sync.connections import MAIL_KINDS
+from cashflow.sync.connections import MAIL_KINDS, receives_mail_sql
 from cashflow.tenancy.context import tenant_transaction
 from cashflow.tenancy.lookups import list_active_tenants
 from cashflow.workflows.mail import MailboxSync, mailsync_workflow_id
@@ -47,6 +47,7 @@ async def sync_tenant(slug: str) -> int:
                     select(Connection.id, Connection.display_name).where(
                         Connection.kind.in_(MAIL_KINDS),
                         Connection.status != ConnectionStatus.DISABLED,
+                        receives_mail_sql(),  # 3.10: a send-only mailbox is never synced
                     )
                 )
             ).all()

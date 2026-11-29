@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -27,6 +27,9 @@ help:  ## List the available commands
 	@echo "schedules  Create/update the tenants' schedules; intake-proof = the 2.3c proof (drop a file, matched)"
 	@echo "mail-sync  Sync a tenant's mailboxes now: TENANT=rimalcrest (make up + make worker first)"
 	@echo "demo-disputes / demo-saga   3.9 demo: the mailbox's disputes from the recordings, then the saga's steps by hand"
+	@echo "demo-live  3.10 live Demo 3 prep (make up first): make demo + fake mailbox send-only + stale schedules pruned + agent data checked, no model calls (p=password)"
+	@echo "demo-contact / demo-contact-remove   3.10: DEMO_SENDER_EMAIL (.env) as a contact: TENANT=rimalcrest CUSTOMER=alnoormedical NAME=\"...\""
+	@echo "demo-cost  3.10: every model call of one email or dispute + the total (read-only): TENANT=rimalcrest [EMAIL_ID=...|DISPUTE=D-...]"
 	@echo "embed-install   Add the local embedding model's packages (CPU torch, sentence-transformers) to backend/.venv"
 	@echo "embed-backfill  Index a tenant's past disputes + emails for search: TENANT=rimalcrest (replay unless LLM_MODE says otherwise)"
 	@echo "index-documents Store + parse + summarize a tenant's MSAs and policies (3.5): TENANT=rimalcrest (replay unless LLM_MODE says otherwise)"
@@ -78,6 +81,21 @@ demo:  ## Fresh demo data: empty the dev DB, migrate, seed Rimalcrest (make up f
 	$(MAKE) db-downgrade db-upgrade
 	$(MAKE) seed-demo p="$(p)"
 	@echo "now run 'make api' and 'make web' in two terminals; the script is docs/demo/DEMO_M1.md"
+
+# 3.10: LLM_MODE forced to replay for `make demo`'s seed and the prep (never a live call here).
+demo-live: export LLM_MODE := replay
+demo-live:  ## 3.10: the live Demo 3's tenant (make up first; p=... sets the password): docs/demo/DEMO_M3.md
+	$(MAKE) demo p="$(p)"
+	cd backend && uv run python -m cashflow.demo.live --tenant "$(or $(TENANT),rimalcrest)"
+
+demo-contact:  ## 3.10: the address in .env DEMO_SENDER_EMAIL as a contact of a customer: TENANT=… CUSTOMER=alnoormedical NAME="…"
+	cd backend && uv run python -m cashflow.demo.contact add --tenant "$(or $(TENANT),rimalcrest)" --customer "$(CUSTOMER)" --name "$(NAME)"
+
+demo-contact-remove:  ## 3.10: remove it again (or take it off the allowlist if a reply names it): TENANT=… CUSTOMER=…
+	cd backend && uv run python -m cashflow.demo.contact remove --tenant "$(or $(TENANT),rimalcrest)" --customer "$(CUSTOMER)"
+
+demo-cost:  ## 3.10: every llm_usage row of one email or dispute and the total (read-only): TENANT=… [EMAIL_ID=…|DISPUTE=D-…]
+	cd backend && uv run python -m cashflow.demo.cost --tenant "$(or $(TENANT),rimalcrest)" $(if $(EMAIL_ID),--email-id "$(EMAIL_ID)",) $(if $(DISPUTE),--dispute "$(DISPUTE)",)
 
 demo-disputes:  ## 3.9: the fake mailbox's sync + triage with the production activities, from the recordings (after make demo; r=1 records what is missing)
 	cd backend && uv run python -m cashflow.demo.disputes triage --tenant "$(or $(TENANT),rimalcrest)" $(if $(r),--record,)
