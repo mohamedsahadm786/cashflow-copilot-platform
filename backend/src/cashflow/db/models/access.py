@@ -51,6 +51,14 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
         CheckConstraint("daily_contact_email_cap BETWEEN 1 AND 10", name="contact_email_cap_range"),
         CheckConstraint("daily_llm_budget_usd >= 0", name="llm_budget_not_negative"),
         CheckConstraint("fee_tolerance >= 0", name="fee_tolerance_not_negative"),
+        # The sales-hold settings (4.0): an amount > 0 up to the settings ceiling, 1-365 days.
+        CheckConstraint(
+            "sales_hold_min_amount > 0 AND sales_hold_min_amount <= 100000000",
+            name="sales_hold_min_amount_range",
+        ),
+        CheckConstraint(
+            "sales_hold_window_days BETWEEN 1 AND 365", name="sales_hold_window_days_range"
+        ),
     )
 
     slug: Mapped[str] = mapped_column(Text)
@@ -80,6 +88,15 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
     # ordinary tenant load never fetches it.
     dual_approval_strict: Mapped[bool] = mapped_column(
         Boolean, server_default=text("true"), deferred=True
+    )
+    # Sales hold (4.0, ADR-021; approved 29 Nov 2026): an open CRM deal of at least this many
+    # AED that closes within this many days of today (UAE date) pauses dunning for the
+    # customer. Deferred like the flag above: only the hold rule and the settings tab read it.
+    sales_hold_min_amount: Mapped[Decimal] = mapped_column(
+        Numeric(18, 2), server_default=text("100000.00"), deferred=True
+    )
+    sales_hold_window_days: Mapped[int] = mapped_column(
+        Integer, server_default=text("90"), deferred=True
     )
 
 

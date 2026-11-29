@@ -53,6 +53,10 @@ NO_OUTSIDE_SECRETS: dict[str, Any] = {
     "gmail_push_service_account": None,
     "gmail_oauth_client_id": None,
     "gmail_oauth_client_secret": None,
+    "sf_client_id": None,
+    "sf_client_secret": None,
+    "sf_seed_client_id": None,
+    "sf_seed_client_secret": None,
 }
 
 

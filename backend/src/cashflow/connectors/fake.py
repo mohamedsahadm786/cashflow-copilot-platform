@@ -70,6 +70,7 @@ class FakeErpConnector:
                 preferred_language=Language(c["preferred_language"]),
                 updated_at=loaded,
                 contacts=tuple(contacts.get(c["code"], [])),
+                code=c["code"],
             )
             self.customers[dto.erp_id] = dto
         self.invoices: dict[str, InvoiceDTO] = {}

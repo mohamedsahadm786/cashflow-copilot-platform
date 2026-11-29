@@ -541,6 +541,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/sales-holds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Sales Holds */
+    get: operations["list_sales_holds_api_v1_sales_holds_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/sales-holds/{hold_id}/release": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Release Hold */
+    post: operations["release_hold_api_v1_sales_holds__hold_id__release_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/settings/dual-approval": {
     parameters: {
       query?: never;
@@ -579,6 +613,24 @@ export interface paths {
      *     transaction, `cashflow.mail.outbound`).
      */
     put: operations["put_email_caps_api_v1_settings_email_caps_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/settings/sales-hold": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Sales Hold */
+    get: operations["get_sales_hold_api_v1_settings_sales_hold_get"];
+    /** Put Sales Hold */
+    put: operations["put_sales_hold_api_v1_settings_sales_hold_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -1467,6 +1519,11 @@ export interface components {
       number: string;
       /** Open Amount */
       open_amount: string;
+      /**
+       * Sales Hold
+       * @default false
+       */
+      sales_hold: boolean;
       status: components["schemas"]["InvoiceStatus"];
       /** Total Amount */
       total_amount: string;
@@ -1729,12 +1786,88 @@ export interface components {
       /** Validation Errors */
       validation_errors: string[];
     };
+    /** ReleaseHoldBody */
+    ReleaseHoldBody: {
+      /** Comment */
+      comment: string;
+    };
     /**
      * Role
      * @description Tenant roles (platform staff roles live in `platform_users`, phase 1.4+).
      * @enum {string}
      */
     Role: "tenant_admin" | "controller" | "analyst" | "viewer";
+    /** SalesHoldList */
+    SalesHoldList: {
+      /** Items */
+      items: components["schemas"]["SalesHoldOut"][];
+    };
+    /** SalesHoldOut */
+    SalesHoldOut: {
+      /** Amount */
+      amount: string;
+      /**
+       * Close Date
+       * Format: date
+       */
+      close_date: string;
+      /** Comment */
+      comment: string | null;
+      /** Currency */
+      currency: string;
+      /**
+       * Customer Id
+       * Format: uuid
+       */
+      customer_id: string;
+      /** Customer Name */
+      customer_name: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Opened At
+       * Format: date-time
+       */
+      opened_at: string;
+      /** Opportunity Name */
+      opportunity_name: string;
+      /** Owner Name */
+      owner_name: string | null;
+      /** Release Reason */
+      release_reason: string | null;
+      /** Released At */
+      released_at: string | null;
+      /** Released By Name */
+      released_by_name: string | null;
+      status: components["schemas"]["SalesHoldStatus"];
+    };
+    /**
+     * SalesHoldSettings
+     * @description An open CRM deal of at least `min_amount` AED closing within `window_days` of today
+     *     (UAE date) puts its customer on a sales hold (`cashflow.crm.holds`).
+     */
+    SalesHoldSettings: {
+      /** Min Amount */
+      min_amount: number | string;
+      /** Window Days */
+      window_days: number;
+    };
+    /** SalesHoldSettingsOut */
+    SalesHoldSettingsOut: {
+      /** Min Amount */
+      min_amount: string;
+      /** Window Days */
+      window_days: number;
+    };
+    /**
+     * SalesHoldStatus
+     * @description A sales hold (phase 4.0, ADR-021): dunning for the customer waits while it is active.
+     * @enum {string}
+     */
+    SalesHoldStatus: "active" | "released";
     /**
      * SsoProvider
      * @description Identity providers for SSO (section 12.2, phase 2.7).
@@ -2881,6 +3014,74 @@ export interface operations {
       };
     };
   };
+  list_sales_holds_api_v1_sales_holds_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["SalesHoldStatus"] | null;
+        customer_id?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalesHoldList"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  release_hold_api_v1_sales_holds__hold_id__release_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        hold_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReleaseHoldBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalesHoldOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   get_dual_approval_api_v1_settings_dual_approval_get: {
     parameters: {
       query?: never;
@@ -2974,6 +3175,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["EmailCaps"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_sales_hold_api_v1_settings_sales_hold_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalesHoldSettingsOut"];
+        };
+      };
+    };
+  };
+  put_sales_hold_api_v1_settings_sales_hold_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SalesHoldSettings"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalesHoldSettingsOut"];
         };
       };
       /** @description Validation Error */

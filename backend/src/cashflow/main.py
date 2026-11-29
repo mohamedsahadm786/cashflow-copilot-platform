@@ -31,6 +31,7 @@ from cashflow.api import (
     disputes,
     health,
     inbox,
+    sales_holds,
     sso,
     webhooks,
 )
@@ -149,6 +150,7 @@ def create_app(
     app.include_router(settings_router)
     app.include_router(disputes.router)
     app.include_router(inbox.router)  # 3.9: the "needs a person" inbox, the original email
+    app.include_router(sales_holds.router)  # 4.0: CRM sales holds
     app.include_router(webhooks.router)
 
     if settings.cors_origins:

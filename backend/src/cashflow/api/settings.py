@@ -6,6 +6,8 @@ PUT /api/v1/settings/dual-approval   tenant_admin: replaces the tenant's rules a
                                      given, sets `strict` (3.7b follow-up, default ON)
 GET /api/v1/settings/email-caps      tenant_admin
 PUT /api/v1/settings/email-caps      tenant_admin
+GET /api/v1/settings/sales-hold      tenant_admin (4.0: the sales-hold rule's two values)
+PUT /api/v1/settings/sales-hold      tenant_admin
 
 The approval limits are in `api/approvals.py` and the bank accounts in `api/bank_accounts.py`;
 the screen puts the four side by side. Every write requires `manage_tenant` here, in the
@@ -20,6 +22,9 @@ Ranges (approved by the user, 28 Nov 2026), also held by CHECK constraints (migr
   amounts can't switch it off by accident.
 - `daily_contact_email_cap` 1-10 per address per day; `daily_email_cap` 1-5,000 per tenant
   per day. Not 0: a cap of 0 would block every email silently.
+- sales hold (4.0, approved 29 Nov 2026): `min_amount` AED > 0 and at most 100,000,000 with
+  2 decimals (default 100,000.00); `window_days` 1-365 (default 90). Applied at the next
+  evaluation (after the next CRM sync, or the daily review).
 """
 
 from __future__ import annotations
@@ -180,3 +185,57 @@ async def put_email_caps(body: EmailCaps, principal: Admin, session: TenantSessi
         details={"before": before.model_dump(), "after": body.model_dump()},
     )
     return body
+
+
+# ------------------------------------------------------------------ sales hold (4.0)
+class SalesHoldSettings(BaseModel):
+    """An open CRM deal of at least `min_amount` AED closing within `window_days` of today
+    (UAE date) puts its customer on a sales hold (`cashflow.crm.holds`)."""
+
+    min_amount: Decimal = Field(gt=0, le=MAX_SETTING_AMOUNT, max_digits=18, decimal_places=2)
+    window_days: int = Field(ge=1, le=365)
+
+
+class SalesHoldSettingsOut(BaseModel):
+    min_amount: str  # "100000.00"
+    window_days: int
+
+
+async def _hold_settings(session: AsyncSession) -> SalesHoldSettingsOut:
+    row = (
+        await session.execute(
+            select(Tenant.sales_hold_min_amount, Tenant.sales_hold_window_days).with_for_update()
+        )
+    ).one()
+    return SalesHoldSettingsOut(
+        min_amount=f"{row.sales_hold_min_amount:.2f}", window_days=row.sales_hold_window_days
+    )
+
+
+@router.get("/sales-hold", response_model=SalesHoldSettingsOut)
+async def get_sales_hold(_: Admin, session: TenantSession) -> SalesHoldSettingsOut:
+    return await _hold_settings(session)
+
+
+@router.put("/sales-hold", response_model=SalesHoldSettingsOut)
+async def put_sales_hold(
+    body: SalesHoldSettings, principal: Admin, session: TenantSession
+) -> SalesHoldSettingsOut:
+    before = await _hold_settings(session)
+    await session.execute(
+        update(Tenant)
+        .where(Tenant.id == principal.tenant_id)
+        .values(sales_hold_min_amount=body.min_amount, sales_hold_window_days=body.window_days)
+    )
+    after = await _hold_settings(session)
+    await audit.append(
+        session,
+        tenant_id=principal.tenant_id,
+        actor_type=ActorType.USER,
+        actor_id=principal.user_id,
+        action="sales_hold_settings.changed",
+        subject_type="tenant",
+        subject_id=principal.tenant_id,
+        details={"before": before.model_dump(), "after": after.model_dump()},
+    )
+    return after

@@ -43,8 +43,10 @@ from cashflow.db.enums import (
     BankLineStatus,
     Direction,
     InvoiceStatus,
+    SalesHoldStatus,
 )
 from cashflow.db.models.cash import BankLine, BankStatement, PaymentAllocation
+from cashflow.db.models.crm import SalesHold
 from cashflow.db.models.customers import ArTask, Customer, Invoice
 from cashflow.db.models.ledger import Approval
 from cashflow.matching.service import ApplyError, manual_match
@@ -78,6 +80,8 @@ class InvoiceOut(BaseModel):
     total_amount: str
     open_amount: str
     status: InvoiceStatus
+    # 4.0: the customer has an active sales hold (a large open CRM deal): reminders pause.
+    sales_hold: bool = False
 
 
 class InvoicePage(BaseModel):
@@ -94,7 +98,17 @@ async def list_invoices(
     after: Annotated[str | None, Query(max_length=64)] = None,
     limit: Limit = 50,
 ) -> InvoicePage:
-    query = select(Invoice, Customer.name).join(Customer, Customer.id == Invoice.customer_id)
+    held = (
+        select(SalesHold.id)
+        .where(
+            SalesHold.customer_id == Invoice.customer_id,
+            SalesHold.status == SalesHoldStatus.ACTIVE,
+        )
+        .exists()
+    )
+    query = select(Invoice, Customer.name, held.label("held")).join(
+        Customer, Customer.id == Invoice.customer_id
+    )
     if status is not None:
         query = query.where(Invoice.status == status)
     if customer_id is not None:
@@ -114,8 +128,9 @@ async def list_invoices(
             total_amount=_money(i.total_amount),
             open_amount=_money(i.open_amount),
             status=i.status,
+            sales_hold=bool(on_hold),
         )
-        for i, name in rows
+        for i, name, on_hold in rows
     ]
     return InvoicePage(items=items, next_after=items[-1].number if len(items) == limit else None)
 

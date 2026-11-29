@@ -109,7 +109,14 @@ def _any_distinct(table: Any, excluded: Any, columns: Sequence[str]) -> ColumnEl
 
 
 # ------------------------------------------------------------------ customers
-_CUSTOMER_COLUMNS = ("name", "name_normalised", "trn", "payment_terms_days", "preferred_language")
+_CUSTOMER_COLUMNS = (
+    "name",
+    "name_normalised",
+    "code",
+    "trn",
+    "payment_terms_days",
+    "preferred_language",
+)
 
 
 async def _upsert_customers(
@@ -122,6 +129,7 @@ async def _upsert_customers(
             erp_id=c.erp_id,
             name=c.name,
             name_normalised=normalise_name(c.name),
+            code=c.code,
             trn=c.trn,
             payment_terms_days=c.payment_terms_days,
             preferred_language=c.preferred_language.value,

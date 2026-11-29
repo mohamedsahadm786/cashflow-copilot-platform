@@ -1,8 +1,9 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, type SubmitEvent } from "react";
 
 import { api, unwrap } from "../api/client";
 import { dateTime, statusLabel, words } from "../format";
+import { useMe } from "./AppLayout";
 import { OriginalEmail } from "./OriginalEmail";
 
 const PAGE = 50;
@@ -15,7 +16,80 @@ export const REASON_LABELS: Record<string, string> = {
   too_large: "Too large to read",
   spam: "Sorted as spam",
   needs_review: "Needs review",
+  sales_hold: "Sales hold",
+  check_deal_currency: "Sales hold: check the currency",
 };
+
+/** Who may release a sales hold (the API checks it too: `release_sales_hold`). */
+const RELEASERS = new Set(["controller", "tenant_admin"]);
+
+/** 4.0: release a sales hold after confirming with the account owner. One comment, one
+ *  request; the server records who, when and why, and closes the task. */
+export function ReleaseHold({ holdId }: { holdId: string }) {
+  const me = useMe();
+  const queryClient = useQueryClient();
+  const [comment, setComment] = useState("");
+  const release = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/api/v1/sales-holds/{hold_id}/release", {
+          params: { path: { hold_id: holdId } },
+          body: { comment: comment.trim() },
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["inbox", "tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    },
+  });
+  if (me.isLoading) return null;
+  if (!RELEASERS.has(me.data?.role ?? "")) {
+    return (
+      <p className="mt-1 text-xs text-amber-800">
+        Only a controller or a tenant admin can release a sales hold.
+      </p>
+    );
+  }
+  if (release.isSuccess) {
+    return (
+      <p role="status" className="mt-1 text-sm text-green-700">
+        Released. Reminders to this customer may go on.
+      </p>
+    );
+  }
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    if (comment.trim() !== "") release.mutate();
+  };
+  return (
+    <form onSubmit={submit} className="mt-2 space-y-1">
+      <label className="flex flex-col text-xs text-amber-900">
+        Why it can be released (what the account owner said)
+        <input
+          value={comment}
+          maxLength={500}
+          onChange={(e) => {
+            release.reset();
+            setComment(e.target.value);
+          }}
+          className="rounded border border-amber-300 bg-white px-2 py-1 text-sm"
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={comment.trim() === "" || release.isPending}
+        className="rounded bg-amber-700 px-3 py-1 text-xs text-white disabled:opacity-50"
+      >
+        {release.isPending ? "Releasing…" : "Release the hold"}
+      </button>
+      {release.error && (
+        <p role="alert" className="text-xs text-red-700">
+          {release.error.message}
+        </p>
+      )}
+    </form>
+  );
+}
 
 export function reasonLabel(code: string): string {
   return REASON_LABELS[code] ?? words(code);
@@ -164,6 +238,7 @@ function Tasks({ onOpenDispute }: { onOpenDispute: (id: string) => void }) {
               <span className="font-medium">What to do: </span>
               {t.what_to_do}
             </p>
+            {t.links.sales_hold_id && <ReleaseHold holdId={t.links.sales_hold_id} />}
             {t.links.dispute_id && (
               <button
                 className="mt-1 text-xs text-slate-700 underline"
