@@ -58,7 +58,7 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, insert
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cashflow.audit import log as audit
@@ -143,7 +143,10 @@ async def _save_cursor(s: AsyncSession, connection_id: uuid.UUID, key: str, valu
     await s.execute(
         update(Connection)
         .where(Connection.id == connection_id)
-        .values(cursor=func.jsonb_set(Connection.cursor, [key], func.to_jsonb(value)))
+        # The value is bound as typed JSONB (a str cursor or a list of account ids):
+        # `to_jsonb($n)` on an untyped parameter fails in Postgres ("could not determine
+        # polymorphic type"), found by CI on the backfill list.
+        .values(cursor=func.jsonb_set(Connection.cursor, [key], literal(value, JSONB)))
     )
 
 
