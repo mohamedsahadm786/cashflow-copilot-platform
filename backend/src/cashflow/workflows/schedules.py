@@ -8,6 +8,11 @@
 | `{t}:sched:erp-sync:{c}`   | 15 min | `ErpSync` for each ERP connection `c`           |
 | `{t}:sched:mail-sync:{c}`  | 15 min | `MailboxSync` per mailbox `c` (catch-up, 3.1a)  |
 | `{t}:sched:mail-renew:{c}` | 24 h   | `MailSubscriptionRenew` per mailbox `c` (3.1a)  |
+| `{t}:sched:crm-sync:{c}`   | 15 min | `CrmSync` per Salesforce connection `c` (4.0)   |
+| `{t}:sched:crm-daily:{c}`  | 24 h   | `SalesHoldReview` per Salesforce connection (4.0) |
+
+No Salesforce connection (or only a disabled one) → no CRM schedule at all: the CRM is
+optional (ADR-021), and the core runs exactly as before without it.
 
 The mail sync is the catch-up behind the push (a lost or late Gmail push is picked up within
 15 minutes); the renewal keeps the Gmail watch alive (it lasts 7 days).
@@ -53,9 +58,10 @@ from cashflow.sync.connections import receives_mail
 from cashflow.tenancy.context import tenant_transaction
 from cashflow.tenancy.lookups import list_active_tenants
 from cashflow.workflows import policies as p
+from cashflow.workflows.crm import CrmSync, SalesHoldReview
 from cashflow.workflows.intake import BankStatementPoll, ErpSync
 from cashflow.workflows.mail import MailboxSync, MailSubscriptionRenew
-from cashflow.workflows.types import ErpSyncRef, MailRenewRef, MailSyncRef, PollRef
+from cashflow.workflows.types import CrmSyncRef, ErpSyncRef, MailRenewRef, MailSyncRef, PollRef
 
 # Only the per-tenant schedules made here: `{tenant uuid}:sched:...` (never `platform:...`).
 TENANT_SCHEDULE = re.compile(
@@ -123,6 +129,34 @@ def mail_renew_schedule(tenant_id: uuid.UUID, connection_id: uuid.UUID) -> tuple
     )
 
 
+def crm_sync_schedule(tenant_id: uuid.UUID, connection_id: uuid.UUID) -> tuple[str, Schedule]:
+    spec, policy = _timing(p.CRM_SYNC_EVERY)
+    action = ScheduleActionStartWorkflow(
+        CrmSync.run,
+        CrmSyncRef(str(tenant_id), str(connection_id)),
+        id=f"{tenant_id}:crm-sync:{connection_id}",
+        task_queue=p.WF_QUEUE,
+    )
+    return (
+        f"{tenant_id}:sched:crm-sync:{connection_id}",
+        Schedule(action=action, spec=spec, policy=policy),
+    )
+
+
+def crm_daily_schedule(tenant_id: uuid.UUID, connection_id: uuid.UUID) -> tuple[str, Schedule]:
+    spec, policy = _timing(p.CRM_DAILY_EVERY)
+    action = ScheduleActionStartWorkflow(
+        SalesHoldReview.run,
+        CrmSyncRef(str(tenant_id), str(connection_id)),
+        id=f"{tenant_id}:crm-daily:{connection_id}",
+        task_queue=p.WF_QUEUE,
+    )
+    return (
+        f"{tenant_id}:sched:crm-daily:{connection_id}",
+        Schedule(action=action, spec=spec, policy=policy),
+    )
+
+
 async def upsert_schedule(client: Client, schedule_id: str, schedule: Schedule) -> str:
     """Create it, or replace the existing one's definition. Returns "created" or "updated"."""
     try:
@@ -140,8 +174,9 @@ async def upsert_schedule(client: Client, schedule_id: str, schedule: Schedule) 
 async def wanted_schedules(
     sessionmaker: async_sessionmaker[AsyncSession],
 ) -> list[tuple[str, Schedule]]:
-    """Every active tenant's bank poll, an ERP sync per ERP connection, and a mail sync and
-    a watch renewal per mailbox (GMAIL / M365) connection; disabled connections get none."""
+    """Every active tenant's bank poll, an ERP sync per ERP connection, a mail sync and a
+    watch renewal per mailbox (GMAIL / M365) connection, and a CRM sync and a daily hold
+    review per Salesforce connection (4.0); disabled connections get none."""
     out = []
     for tenant in await list_active_tenants(sessionmaker):
         out.append(bank_poll_schedule(tenant.tenant_id, tenant.slug))
@@ -156,6 +191,9 @@ async def wanted_schedules(
         for c, kind, config in rows:
             if kind is ConnectionKind.ODOO:
                 out.append(erp_sync_schedule(tenant.tenant_id, c))
+            elif kind is ConnectionKind.SALESFORCE:
+                out.append(crm_sync_schedule(tenant.tenant_id, c))
+                out.append(crm_daily_schedule(tenant.tenant_id, c))
             elif kind in (ConnectionKind.GMAIL, ConnectionKind.M365) and receives_mail(config):
                 # A send-only mailbox (3.10, `"inbound": false`) is never synced.
                 out.append(mail_sync_schedule(tenant.tenant_id, c))

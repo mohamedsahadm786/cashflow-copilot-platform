@@ -12,12 +12,13 @@ import { BankAccountsPage } from "./BankAccountsPage";
  *  audit row on the server. The forms check the same ranges the API does, so a person sees
  *  the reason before saving; the server's answer is shown if it still refuses. */
 
-export type SettingsTab = "limits" | "dual" | "caps" | "bank";
+export type SettingsTab = "limits" | "dual" | "caps" | "hold" | "bank";
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: "limits", label: "Approval limits" },
   { id: "dual", label: "Dual approval" },
   { id: "caps", label: "Email caps" },
+  { id: "hold", label: "Sales hold" },
   { id: "bank", label: "Bank accounts" },
 ];
 
@@ -62,8 +63,8 @@ export function SettingsPage({ initialTab = "limits" }: { initialTab?: SettingsT
   if (me.data?.role !== "tenant_admin") {
     return (
       <p role="alert" className="text-sm text-slate-700">
-        Settings are for tenant admins. Ask your admin to change limits, dual approval, email caps
-        or bank accounts.
+        Settings are for tenant admins. Ask your admin to change limits, dual approval, email caps,
+        the sales hold or bank accounts.
       </p>
     );
   }
@@ -92,6 +93,7 @@ export function SettingsPage({ initialTab = "limits" }: { initialTab?: SettingsT
       {tab === "limits" && <LimitsTab />}
       {tab === "dual" && <DualTab />}
       {tab === "caps" && <CapsTab />}
+      {tab === "hold" && <HoldTab />}
       {tab === "bank" && <BankAccountsPage />}
     </section>
   );
@@ -432,6 +434,103 @@ function CapsForm({ current }: { current: Schemas["EmailCaps"] }) {
         error={save.error}
         saved={save.isSuccess}
         note="The next email is counted against them."
+      />
+    </form>
+  );
+}
+
+// ------------------------------------------------------------------ sales hold (4.0)
+/** Whole days 1-365 (the API and the database hold the same range). */
+export function windowError(text: string): string | null {
+  if (!/^\d+$/.test(text.trim())) return "A whole number of days from 1 to 365";
+  const n = Number(text);
+  return n < 1 || n > 365 ? "A whole number of days from 1 to 365" : null;
+}
+
+function HoldTab() {
+  const hold = useQuery({
+    queryKey: ["sales-hold-settings"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/settings/sales-hold")),
+  });
+  if (hold.error) return <Saved error={hold.error} saved={false} />;
+  if (!hold.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  return <HoldForm current={hold.data} />;
+}
+
+function HoldForm({ current }: { current: Schemas["SalesHoldSettingsOut"] }) {
+  const queryClient = useQueryClient();
+  const [amount, setAmount] = useState(current.min_amount);
+  const [days, setDays] = useState(String(current.window_days));
+  const amountProblem = clean(amount) === "" ? "Required" : amountError(amount);
+  const daysProblem = windowError(days);
+  const invalid = amountProblem !== null || daysProblem !== null;
+  const save = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.PUT("/api/v1/settings/sales-hold", {
+          body: { min_amount: clean(amount), window_days: Number(days) },
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["sales-hold-settings"] });
+    },
+  });
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    if (!invalid) save.mutate();
+  };
+  return (
+    <form onSubmit={submit} className="max-w-2xl space-y-3">
+      <p className="text-sm text-slate-600">
+        With a CRM connected, an open deal of at least this amount (AED) that closes within this
+        many days pauses reminders to the customer until a controller or admin releases the hold.
+        Deals in another currency get a task instead. No CRM: nothing changes.
+      </p>
+      <div>
+        <label className="flex flex-col text-sm text-slate-700">
+          Minimum deal (AED)
+          <input
+            value={amount}
+            inputMode="decimal"
+            onChange={(e) => {
+              save.reset();
+              setAmount(e.target.value);
+            }}
+            className="w-48 rounded border border-slate-300 px-2 py-1 font-mono"
+          />
+        </label>
+        {amountProblem ? (
+          <p className="text-xs text-red-700">{amountProblem}</p>
+        ) : (
+          <p className="text-xs text-slate-500">{`Deals of ${money(clean(amount))} or more`}</p>
+        )}
+      </div>
+      <div>
+        <label className="flex flex-col text-sm text-slate-700">
+          Closing within (days, 1–365)
+          <input
+            value={days}
+            inputMode="numeric"
+            onChange={(e) => {
+              save.reset();
+              setDays(e.target.value);
+            }}
+            className="w-32 rounded border border-slate-300 px-2 py-1 font-mono"
+          />
+        </label>
+        {daysProblem && <p className="text-xs text-red-700">{daysProblem}</p>}
+      </div>
+      <button
+        type="submit"
+        disabled={invalid || save.isPending}
+        className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+      >
+        {save.isPending ? "Saving…" : "Save sales hold"}
+      </button>
+      <Saved
+        error={save.error}
+        saved={save.isSuccess}
+        note="It applies at the next check (after the next CRM sync, or the daily review)."
       />
     </form>
   );

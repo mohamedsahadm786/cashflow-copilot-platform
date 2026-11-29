@@ -2437,6 +2437,11 @@
             "title": "Open Amount",
             "type": "string"
           },
+          "sales_hold": {
+            "default": false,
+            "title": "Sales Hold",
+            "type": "boolean"
+          },
           "status": {
             "$ref": "#/components/schemas/InvoiceStatus"
           },
@@ -3215,6 +3220,21 @@
         "title": "RecommendationOut",
         "type": "object"
       },
+      "ReleaseHoldBody": {
+        "properties": {
+          "comment": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Comment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "comment"
+        ],
+        "title": "ReleaseHoldBody",
+        "type": "object"
+      },
       "Role": {
         "description": "Tenant roles (platform staff roles live in `platform_users`, phase 1.4+).",
         "enum": [
@@ -3224,6 +3244,196 @@
           "viewer"
         ],
         "title": "Role",
+        "type": "string"
+      },
+      "SalesHoldList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SalesHoldOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SalesHoldList",
+        "type": "object"
+      },
+      "SalesHoldOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "close_date": {
+            "format": "date",
+            "title": "Close Date",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "opportunity_name": {
+            "title": "Opportunity Name",
+            "type": "string"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "release_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Reason"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "released_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released By Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SalesHoldStatus"
+          }
+        },
+        "required": [
+          "id",
+          "customer_id",
+          "customer_name",
+          "status",
+          "opportunity_name",
+          "amount",
+          "currency",
+          "close_date",
+          "owner_name",
+          "opened_at",
+          "released_at",
+          "release_reason",
+          "released_by_name",
+          "comment"
+        ],
+        "title": "SalesHoldOut",
+        "type": "object"
+      },
+      "SalesHoldSettings": {
+        "description": "An open CRM deal of at least `min_amount` AED closing within `window_days` of today\n(UAE date) puts its customer on a sales hold (`cashflow.crm.holds`).",
+        "properties": {
+          "min_amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100000000.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Min Amount"
+          },
+          "window_days": {
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min_amount",
+          "window_days"
+        ],
+        "title": "SalesHoldSettings",
+        "type": "object"
+      },
+      "SalesHoldSettingsOut": {
+        "properties": {
+          "min_amount": {
+            "title": "Min Amount",
+            "type": "string"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min_amount",
+          "window_days"
+        ],
+        "title": "SalesHoldSettingsOut",
+        "type": "object"
+      },
+      "SalesHoldStatus": {
+        "description": "A sales hold (phase 4.0, ADR-021): dunning for the customer waits while it is active.",
+        "enum": [
+          "active",
+          "released"
+        ],
+        "title": "SalesHoldStatus",
         "type": "string"
       },
       "SsoProvider": {
@@ -5425,6 +5635,148 @@
         "summary": "Reject Proposal"
       }
     },
+    "/api/v1/sales-holds": {
+      "get": {
+        "operationId": "list_sales_holds_api_v1_sales_holds_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SalesHoldStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "active",
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "customer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesHoldList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Sales Holds",
+        "tags": [
+          "sales-holds"
+        ]
+      }
+    },
+    "/api/v1/sales-holds/{hold_id}/release": {
+      "post": {
+        "operationId": "release_hold_api_v1_sales_holds__hold_id__release_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hold_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Hold Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseHoldBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesHoldOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Release Hold",
+        "tags": [
+          "sales-holds"
+        ]
+      }
+    },
     "/api/v1/settings/dual-approval": {
       "get": {
         "operationId": "get_dual_approval_api_v1_settings_dual_approval_get",
@@ -5562,6 +5914,76 @@
           }
         ],
         "summary": "Put Email Caps",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/sales-hold": {
+      "get": {
+        "operationId": "get_sales_hold_api_v1_settings_sales_hold_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesHoldSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Sales Hold",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "operationId": "put_sales_hold_api_v1_settings_sales_hold_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesHoldSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesHoldSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Sales Hold",
         "tags": [
           "settings"
         ]

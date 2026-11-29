@@ -24,6 +24,9 @@ class Permission(StrEnum):
     READ_LIMITS = "read_limits"
     MANAGE_TENANT = "manage_tenant"  # users, connections, limits
     READ_AUDIT = "read_audit"
+    # Release a sales hold (4.0, ADR-021): dunning may go on although a large deal is open.
+    # Controllers and tenant admins, the roles that own collections; not analysts.
+    RELEASE_SALES_HOLD = "release_sales_hold"
 
 
 ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
@@ -38,6 +41,7 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.UPLOAD_AND_MATCH,
             Permission.READ_LIMITS,
             Permission.READ_AUDIT,
+            Permission.RELEASE_SALES_HOLD,
         }
     ),
     Role.TENANT_ADMIN: frozenset(
@@ -47,6 +51,7 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.READ_LIMITS,
             Permission.MANAGE_TENANT,
             Permission.READ_AUDIT,
+            Permission.RELEASE_SALES_HOLD,
         }
     ),
 }

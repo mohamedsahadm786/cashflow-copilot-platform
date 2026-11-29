@@ -54,6 +54,7 @@ _STATUS = {
 }
 _CUSTOMER_FIELDS = [
     "name",
+    "ref",
     "vat",
     "parent_id",
     "lang",
@@ -149,6 +150,7 @@ class OdooConnector:
                 preferred_language=Language.AR if str(p["lang"]).startswith("ar") else Language.EN,
                 updated_at=_utc(p["write_date"]),
                 contacts=await self._contacts(p["child_ids"]),
+                code=_text(p.get("ref")),
             )
 
     async def _contacts(self, child_ids: Sequence[int]) -> tuple[ContactDTO, ...]:

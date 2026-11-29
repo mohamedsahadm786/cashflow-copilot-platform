@@ -346,3 +346,23 @@ class DisputeOutcome(StrEnum):
     PARTIAL_CREDIT = "partial_credit"
     INVOICE_CORRECTION = "invoice_correction"  # a corrected invoice instead of a credit note
     NO_ACTION = "no_action"  # the claim was rejected
+
+
+class SalesHoldStatus(StrEnum):
+    """A sales hold (phase 4.0, ADR-021): dunning for the customer waits while it is active."""
+
+    ACTIVE = "active"
+    RELEASED = "released"
+
+
+class SalesHoldRelease(StrEnum):
+    """Why a hold was released: a person, or the deal no longer qualifies."""
+
+    BY_PERSON = "by_person"  # a controller or tenant admin, with a comment
+    DEAL_CLOSED = "deal_closed"  # won or lost in the CRM
+    OUT_OF_WINDOW = "out_of_window"  # the close date left the window (passed, or moved out)
+    DEAL_DELETED = "deal_deleted"  # deleted in the CRM (seen on a sync or the daily check)
+    BELOW_AMOUNT = "below_amount"  # the amount fell, or the tenant raised the minimum
+    NOT_AED = "not_aed"  # the deal's currency changed away from AED
+    UNLINKED = "unlinked"  # the CRM account no longer points at this customer
+    CRM_DISCONNECTED = "crm_disconnected"  # `make crm-disconnect`

@@ -17,7 +17,7 @@ Money is `Decimal` with 2 places; times are UTC.
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Protocol
@@ -63,6 +63,8 @@ class CustomerDTO:
     preferred_language: Language
     updated_at: dt.datetime
     contacts: tuple[ContactDTO, ...] = ()
+    # The ERP's own reference for the customer (Odoo `ref`; 4.0): the CRM links by it.
+    code: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,3 +139,76 @@ class ErpConnector(Protocol):
 
     async def aclose(self) -> None:
         """Close the network client (every connector holds one; the fake holds nothing)."""
+
+
+# ------------------------------------------------------------------ the CRM (phase 4.0)
+@dataclass(frozen=True, slots=True)
+class CrmAccountDTO:
+    """A CRM account. `customer_code` is the External ID that links it to our customer
+    (Salesforce `Cashflow_Customer_Code__c`); None = not linked (the sync ignores it)."""
+
+    crm_id: str
+    name: str
+    customer_code: str | None
+    owner_name: str | None  # our salesperson for the account
+    owner_email: str | None
+    rating: str | None
+    account_type: str | None
+    updated_at: dt.datetime
+
+
+@dataclass(frozen=True, slots=True)
+class CrmContactDTO:
+    """A person on a CRM account: information only (never the email allowlist)."""
+
+    crm_id: str
+    account_crm_id: str
+    name: str
+    email: str | None  # lower-cased
+    title: str | None
+    updated_at: dt.datetime
+    deleted: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class CrmOpportunityDTO:
+    crm_id: str
+    account_crm_id: str
+    name: str
+    amount: Decimal | None
+    currency: str | None  # ISO 4217: the deal's, or the org's single currency; None = unknown
+    stage_name: str
+    close_date: dt.date | None
+    is_closed: bool
+    is_won: bool
+    updated_at: dt.datetime
+    deleted: bool = False
+
+
+class CrmConnector(Protocol):
+    """Salesforce now (4.0). Read only. Same rules as the ERP connectors: our DTOs, two
+    errors, incremental reads "at or after" `since`, oldest first."""
+
+    async def check(self) -> ConnectionCheck: ...
+
+    def fetch_accounts(self, since: dt.datetime | None) -> AsyncIterator[CrmAccountDTO]: ...
+
+    def fetch_contacts(
+        self, since: dt.datetime | None, account_ids: Sequence[str] | None = None
+    ) -> AsyncIterator[CrmContactDTO]:
+        """Changed contacts (deleted ones too, `deleted=True`), or with `account_ids` every
+        current contact of those accounts (a newly linked account's backfill)."""
+        ...
+
+    def fetch_opportunities(
+        self, since: dt.datetime | None, account_ids: Sequence[str] | None = None
+    ) -> AsyncIterator[CrmOpportunityDTO]:
+        """Changed deals (deleted ones too); no `since` = the open deals of linked accounts;
+        `account_ids` = every open deal of those accounts."""
+        ...
+
+    async def open_opportunity_ids(self) -> set[str]:
+        """Every open deal's id on a linked account (the daily check for hard deletes)."""
+        ...
+
+    async def aclose(self) -> None: ...

@@ -39,6 +39,8 @@ from cashflow.workflows.activities import BankActivities, ErpActivities, PollAct
 from cashflow.workflows.bank import BankStatementIngest, CashApplication
 from cashflow.workflows.credit_activities import CreditNoteActivities, mailbox_opener
 from cashflow.workflows.credit_notes import CreditNoteSaga
+from cashflow.workflows.crm import CrmSync, SalesHoldReview
+from cashflow.workflows.crm_activities import CrmActivities
 from cashflow.workflows.dispute_activities import DisputeActivities
 from cashflow.workflows.disputes import DisputeTriage
 from cashflow.workflows.intake import BankStatementPoll, ErpSync
@@ -87,6 +89,8 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
                 kms=kms_from_settings(settings),
                 gmail=gmail_app_from_settings(settings),
             ).all(),
+            # 4.0: the CRM sync, its daily check and the sales-hold rule.
+            *CrmActivities(sessions, kms_from_settings(settings), allow_fake=allow_fake).all(),
             *DisputeActivities(sessions).all(),  # 3.6: open/escalate; 3.7: state, reminders
             # 3.7: the credit-note saga's steps (the tenant's ERP and mailbox, per call).
             *CreditNoteActivities(
@@ -114,6 +118,8 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
                         MailSubscriptionRenew,
                         DisputeTriage,
                         CreditNoteSaga,
+                        CrmSync,
+                        SalesHoldReview,
                     ],
                 )
             )

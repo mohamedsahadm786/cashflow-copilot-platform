@@ -101,6 +101,32 @@ class TenantRef:
     tenant_id: str
 
 
+# ------------------------------------------------------------------ the CRM (4.0)
+
+
+@dataclass(frozen=True)
+class CrmSyncRef:
+    tenant_id: str
+    connection_id: str
+
+
+@dataclass(frozen=True)
+class CrmSyncSummary:
+    accounts_linked: int
+    accounts_unlinked: int
+    contacts_written: int
+    opportunities_written: int
+    throttled: bool
+
+
+@dataclass(frozen=True)
+class HoldSummary:
+    opened: int
+    released: int
+    kept: int
+    currency_tasks: int  # opened + closed
+
+
 # ------------------------------------------------------------------ the AR mailbox (3.1a)
 
 

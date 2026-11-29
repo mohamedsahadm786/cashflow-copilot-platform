@@ -106,6 +106,16 @@ class Settings(BaseSettings):
     # mailbox owner for gmail.readonly with it, and the worker refreshes access tokens with it.
     gmail_oauth_client_id: str | None = None
     gmail_oauth_client_secret: SecretStr | None = None
+    # Salesforce (4.0; docs/runbooks/salesforce.md). The sync's External Client App (client
+    # credentials flow, run as a read-only integration user): `make crm-connect` reads them
+    # here once and stores the secret sealed in the connection. Empty = no CRM.
+    sf_client_id: str | None = None
+    sf_client_secret: SecretStr | None = None
+    # The seeding app (`make sf-seed`, laptop only): web-server flow with PKCE as the org's
+    # admin; the token is used once and never stored. The secret is optional (an External
+    # Client App can be set to not require it for the web-server flow).
+    sf_seed_client_id: str | None = None
+    sf_seed_client_secret: SecretStr | None = None
     # Demo 3 (3.10): the presenter's own sending address, registered as a customer contact
     # by `make demo-contact` (read from here, never from the command line, so it never
     # enters the repo, a shell history or a log line). Empty outside the live demo.

@@ -540,6 +540,120 @@ def check_dpo(r: Report) -> None:
                 r.check(bucket[1] == want, f"preference_pairs.jsonl line {n}", f"bucket ≠ {want}")
 
 
+# --------------------------------------------------------------------------- the CRM (4.0)
+SF_OPEN_STAGES = {
+    "Prospecting",
+    "Qualification",
+    "Needs Analysis",
+    "Value Proposition",
+    "Id. Decision Makers",
+    "Perception Analysis",
+    "Proposal/Price Quote",
+    "Negotiation/Review",
+}
+SF_CLOSED_STAGES = {"Closed Won", "Closed Lost"}
+# The tenant defaults of the sales-hold rule (backend `cashflow.crm.holds`, approved
+# 29 Nov 2026): an open AED deal >= 100,000.00 closing within 90 days of today.
+HOLD_MIN_AMOUNT = Decimal("100000.00")
+HOLD_WINDOW_DAYS = 90
+# What each case must come out as under the rule.
+CRM_CASES = {
+    "hold": "hold",
+    "far": "none",
+    "small": "none",
+    "won": "none",
+    "not_aed": "currency_task",
+    "unlinked": "ignored",
+    "none": "none",
+}
+SPECIAL_CASES = ("hold", "far", "small", "won", "not_aed", "unlinked")
+
+
+def crm_outcome(opp: dict[str, Any], linked: bool, today: date) -> str:
+    """The backend rule, restated: ignored (no linked customer) | hold | currency_task | none."""
+    if not linked:
+        return "ignored"
+    close = date.fromisoformat(opp["close_date"])
+    in_window = today <= close <= today + timedelta(days=HOLD_WINDOW_DAYS)
+    if opp["stage"] in SF_CLOSED_STAGES or not in_window:
+        return "none"
+    if opp["currency"] != "AED":
+        return "currency_task"
+    return "hold" if money(opp["amount"]) >= HOLD_MIN_AMOUNT else "none"
+
+
+def check_crm(r: Report, today: date, master: dict[str, Any]) -> None:
+    """corpus/crm/salesforce_seed.json against master_data.json (generate_crm.py)."""
+    where = "crm/salesforce_seed.json"
+    seed = load_json(where)
+    field_name = seed["external_id_field"]
+    r.check(seed["as_of_date"] == today.isoformat(), where, "as_of_date differs from CORPUS.json")
+    r.check(field_name == "Cashflow_Customer_Code__c", where, "unexpected external_id_field")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from generate_crm import build  # the generator is the spec: the file must be its output
+
+    r.check(seed == build(master), where, "differs from generate_crm.py's output: regenerate it")
+
+    codes = {c["code"] for c in master["customers"]}
+    accounts = {a["key"]: a for a in seed["accounts"]}
+    r.check(len(accounts) == len(seed["accounts"]), where, "account keys repeat")
+    linked = [a[field_name] for a in seed["accounts"] if a[field_name] is not None]
+    r.check(sorted(linked) == sorted(codes), where, "not exactly one account per customer code")
+    r.check(len(linked) < len(accounts), where, "no unlinked account (the ignore case)")
+    for a in seed["accounts"]:
+        r.check(
+            a["owner"]["email"].endswith("@rimalcrest-distribution.example.com"),
+            f"{where} account {a['key']}",
+            "the owner must be one of the seller's people",
+        )
+
+    erp_people = {(p["customer_code"], p["email"].lower()) for p in master["contacts"]}
+    erp_addresses = {e for _, e in erp_people}
+    seen: set[tuple[str, str]] = set()
+    emails: list[str] = []
+    crm_only: set[str] = set()
+    for c in seed["contacts"]:
+        at = f"{where} contact {c['key']}"
+        r.check(c["account"] in accounts, at, "unknown account")
+        r.check(c["email"] == c["email"].lower() and "@" in c["email"], at, "email not lower-case")
+        emails.append(c["email"])
+        if c["in_erp"]:
+            r.check((c["account"], c["email"]) in erp_people, at, "in_erp but not in master_data")
+            seen.add((c["account"], c["email"]))
+        else:
+            # The allowlist test depends on it: a CRM-only address is nobody's ERP contact.
+            r.check(c["email"] not in erp_addresses, at, "a CRM-only contact is in master_data")
+            crm_only.add(c["account"])
+    r.check(len(emails) == len(set(emails)), where, "contact emails repeat")
+    r.check(seen == erp_people, where, "not every master_data contact is in the CRM")
+    r.check(codes <= crm_only, where, "a customer without a CRM-only contact")
+
+    outcomes: dict[str, int] = {}
+    keys = [o["key"] for o in seed["opportunities"]]
+    r.check(len(keys) == len(set(keys)), where, "opportunity keys repeat")
+    for o in seed["opportunities"]:
+        at = f"{where} opportunity {o['key']}"
+        account = accounts.get(o["account"])
+        r.check(account is not None, at, "unknown account")
+        r.check(o["stage"] in SF_OPEN_STAGES | SF_CLOSED_STAGES, at, "not a standard stage")
+        r.check(re.fullmatch(r"[A-Z]{3}", o["currency"]) is not None, at, "bad currency")
+        r.check(
+            re.fullmatch(r"\d+\.\d{2}", o["amount"]) is not None and money(o["amount"]) > 0,
+            at,
+            "amount must be > 0 with 2 decimals",
+        )
+        r.check(o["case"] in CRM_CASES, at, f"unknown case {o['case']!r}")
+        if account is None or o["case"] not in CRM_CASES:
+            continue
+        got = crm_outcome(o, account[field_name] in codes, today)
+        outcomes[got] = outcomes.get(got, 0) + 1
+        r.check(got == CRM_CASES[o["case"]], at, f"the rule gives {got}, the case says {o['case']}")
+    cases = [o["case"] for o in seed["opportunities"]]
+    for case in SPECIAL_CASES:
+        r.check(cases.count(case) == 1, where, f"needs exactly one {case!r} opportunity")
+    r.check(outcomes.get("hold") == 1, where, "the demo has exactly one sales hold")
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]  # Windows consoles
     r = Report()
@@ -559,6 +673,7 @@ def main() -> None:
     check_evals(r, today, invoices, dispute_ids)
     check_dispute_scenarios(r, today, master, invoices)
     check_dpo(r)
+    check_crm(r, today, master)
 
     for w in r.warnings:
         print(f"WARN  {w}")

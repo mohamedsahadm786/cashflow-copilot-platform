@@ -103,7 +103,16 @@ TASK_ADVICE: Mapping[str, str] = {
         "Match the payment by hand in the review queue (Unmatched tab), or ask the payer "
         "what it is for."
     ),
-    "sales_hold": "Check the customer's account before the next order is released.",
+    # 4.0: a large open CRM deal pauses reminders to the customer (cashflow.crm.holds).
+    "sales_hold": (
+        "Reminders to this customer are paused while the deal is open. Confirm with the "
+        "account owner named in the task, then release the hold if collections may go on "
+        "(controller or tenant admin). It also ends by itself when the deal closes."
+    ),
+    "check_deal_currency": (
+        "The deal is not in AED, so no automatic sales hold was set. Check the amount in "
+        "AED with the account owner, and pause reminders by hand if it is a large deal."
+    ),
 }
 CODE = re.compile(r"^[a-z][a-z0-9_]{0,99}$")
 SAGA_PREFIX = "saga_"

@@ -69,7 +69,17 @@ export function InvoicesPage() {
             {rows.map((i) => (
               <tr key={i.id} className="border-t border-slate-100">
                 <td className="px-3 py-2 font-mono">{i.number}</td>
-                <td className="px-3 py-2">{i.customer_name}</td>
+                <td className="px-3 py-2">
+                  {i.customer_name}
+                  {i.sales_hold && (
+                    <span
+                      title="A large open deal in the CRM: reminders to this customer are paused"
+                      className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900"
+                    >
+                      Sales hold
+                    </span>
+                  )}
+                </td>
                 <td className="px-3 py-2">{date(i.issue_date)}</td>
                 <td className="px-3 py-2">{date(i.due_date)}</td>
                 <td className="px-3 py-2 text-right">{money(i.total_amount, i.currency)}</td>

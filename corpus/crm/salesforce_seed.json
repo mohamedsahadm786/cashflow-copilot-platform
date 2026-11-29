@@ -1,0 +1,643 @@
+{
+  "schema": "cashflow.corpus.crm.SalesforceSeed",
+  "as_of_date": "2026-11-10",
+  "external_id_field": "Cashflow_Customer_Code__c",
+  "note": "Derived from master_data.json by corpus/tools/generate_crm.py; do not edit by hand. Dates are relative to as_of_date; tools that load it into a CRM move them by whole weeks to today first.",
+  "accounts": [
+    {
+      "key": "techmart",
+      "name": "TechMart Electronics LLC",
+      "Cashflow_Customer_Code__c": "techmart",
+      "owner": {
+        "name": "Karim Nassar",
+        "email": "karim.nassar@rimalcrest-distribution.example.com"
+      },
+      "rating": "Warm",
+      "type": "Customer - Channel"
+    },
+    {
+      "key": "gulfstars",
+      "name": "Gulf Stars Trading Co.",
+      "Cashflow_Customer_Code__c": "gulfstars",
+      "owner": {
+        "name": "Karim Nassar",
+        "email": "karim.nassar@rimalcrest-distribution.example.com"
+      },
+      "rating": "Cold",
+      "type": "Customer - Direct"
+    },
+    {
+      "key": "alrahma",
+      "name": "Al Rahma Foodstuff LLC",
+      "Cashflow_Customer_Code__c": "alrahma",
+      "owner": {
+        "name": "Meera Pillai",
+        "email": "meera.pillai@rimalcrest-distribution.example.com"
+      },
+      "rating": "Warm",
+      "type": "Customer - Direct"
+    },
+    {
+      "key": "dubaifashion",
+      "name": "Dubai Fashion Mart",
+      "Cashflow_Customer_Code__c": "dubaifashion",
+      "owner": {
+        "name": "Rania Haddad",
+        "email": "rania.haddad@rimalcrest-distribution.example.com"
+      },
+      "rating": "Hot",
+      "type": "Customer - Direct"
+    },
+    {
+      "key": "emiratesretail",
+      "name": "Emirates Retail Holdings",
+      "Cashflow_Customer_Code__c": "emiratesretail",
+      "owner": {
+        "name": "Rania Haddad",
+        "email": "rania.haddad@rimalcrest-distribution.example.com"
+      },
+      "rating": "Hot",
+      "type": "Customer - Direct"
+    },
+    {
+      "key": "sharjahindustrial",
+      "name": "Sharjah Industrial Supplies",
+      "Cashflow_Customer_Code__c": "sharjahindustrial",
+      "owner": {
+        "name": "Meera Pillai",
+        "email": "meera.pillai@rimalcrest-distribution.example.com"
+      },
+      "rating": "Warm",
+      "type": "Customer - Direct"
+    },
+    {
+      "key": "abudhabihospitality",
+      "name": "Abu Dhabi Hospitality Group",
+      "Cashflow_Customer_Code__c": "abudhabihospitality",
+      "owner": {
+        "name": "Rania Haddad",
+        "email": "rania.haddad@rimalcrest-distribution.example.com"
+      },
+      "rating": "Hot",
+      "type": "Customer - Direct"
+    },
+    {
+      "key": "alnoormedical",
+      "name": "Al Noor Medical Supplies",
+      "Cashflow_Customer_Code__c": "alnoormedical",
+      "owner": {
+        "name": "Meera Pillai",
+        "email": "meera.pillai@rimalcrest-distribution.example.com"
+      },
+      "rating": "Warm",
+      "type": "Customer - Direct"
+    },
+    {
+      "key": "oasisbuilding",
+      "name": "Oasis Building Materials",
+      "Cashflow_Customer_Code__c": "oasisbuilding",
+      "owner": {
+        "name": "Karim Nassar",
+        "email": "karim.nassar@rimalcrest-distribution.example.com"
+      },
+      "rating": "Hot",
+      "type": "Customer - Direct"
+    },
+    {
+      "key": "novalogistics",
+      "name": "Nova Logistics FZE",
+      "Cashflow_Customer_Code__c": "novalogistics",
+      "owner": {
+        "name": "Karim Nassar",
+        "email": "karim.nassar@rimalcrest-distribution.example.com"
+      },
+      "rating": "Cold",
+      "type": "Customer - Channel"
+    },
+    {
+      "key": "prospect-desertpearl",
+      "name": "Desert Pearl Events LLC",
+      "Cashflow_Customer_Code__c": null,
+      "owner": {
+        "name": "Rania Haddad",
+        "email": "rania.haddad@rimalcrest-distribution.example.com"
+      },
+      "rating": "Hot",
+      "type": "Prospect"
+    }
+  ],
+  "contacts": [
+    {
+      "key": "contact-hana.alblooshi",
+      "account": "abudhabihospitality",
+      "salutation": null,
+      "first_name": "Hana",
+      "last_name": "Al Blooshi",
+      "email": "hana.alblooshi@adhospitality.example.com",
+      "title": "AP Clerk",
+      "in_erp": true
+    },
+    {
+      "key": "contact-james.walsh",
+      "account": "abudhabihospitality",
+      "salutation": null,
+      "first_name": "James",
+      "last_name": "Walsh",
+      "email": "james.walsh@adhospitality.example.com",
+      "title": "Hotel Operations Director",
+      "in_erp": true
+    },
+    {
+      "key": "contact-noora.aldhaheri",
+      "account": "abudhabihospitality",
+      "salutation": null,
+      "first_name": "Noora",
+      "last_name": "Al Dhaheri",
+      "email": "noora.aldhaheri@adhospitality.example.com",
+      "title": "Group Procurement Head",
+      "in_erp": true
+    },
+    {
+      "key": "contact-aisha.khoury",
+      "account": "alnoormedical",
+      "salutation": null,
+      "first_name": "Aisha",
+      "last_name": "Khoury",
+      "email": "aisha.khoury@alnoormedical.example.com",
+      "title": "Operations Manager",
+      "in_erp": true
+    },
+    {
+      "key": "contact-riyad.sabbagh",
+      "account": "alnoormedical",
+      "salutation": "Dr.",
+      "first_name": "Riyad",
+      "last_name": "Sabbagh",
+      "email": "riyad.sabbagh@alnoormedical.example.com",
+      "title": "Medical Director",
+      "in_erp": true
+    },
+    {
+      "key": "contact-layla.mansour",
+      "account": "alrahma",
+      "salutation": null,
+      "first_name": "Layla",
+      "last_name": "Mansour",
+      "email": "layla.mansour@alrahma-foodstuff.example.com",
+      "title": "Accounts Payable",
+      "in_erp": true
+    },
+    {
+      "key": "contact-mohammed.alhashimi",
+      "account": "alrahma",
+      "salutation": null,
+      "first_name": "Mohammed",
+      "last_name": "Al Hashimi",
+      "email": "mohammed.alhashimi@alrahma-foodstuff.example.com",
+      "title": "Procurement Lead",
+      "in_erp": true
+    },
+    {
+      "key": "contact-fatima.alsuwaidi",
+      "account": "dubaifashion",
+      "salutation": null,
+      "first_name": "Fatima",
+      "last_name": "Al Suwaidi",
+      "email": "fatima.alsuwaidi@dubaifashionmart.example.com",
+      "title": "Senior Buyer",
+      "in_erp": true
+    },
+    {
+      "key": "contact-hassan.mubarak",
+      "account": "dubaifashion",
+      "salutation": null,
+      "first_name": "Hassan",
+      "last_name": "Mubarak",
+      "email": "hassan.mubarak@dubaifashionmart.example.com",
+      "title": "Finance Director",
+      "in_erp": true
+    },
+    {
+      "key": "contact-reem.almazroui",
+      "account": "dubaifashion",
+      "salutation": null,
+      "first_name": "Reem",
+      "last_name": "Al Mazroui",
+      "email": "reem.almazroui@dubaifashionmart.example.com",
+      "title": "Junior Buyer",
+      "in_erp": true
+    },
+    {
+      "key": "contact-khalid.almansoori",
+      "account": "emiratesretail",
+      "salutation": null,
+      "first_name": "Khalid",
+      "last_name": "Al Mansoori",
+      "email": "khalid.almansoori@emiratesretail-holdings.example.com",
+      "title": "Group CFO",
+      "in_erp": true
+    },
+    {
+      "key": "contact-omar.alshamsi",
+      "account": "emiratesretail",
+      "salutation": null,
+      "first_name": "Omar",
+      "last_name": "Al Shamsi",
+      "email": "omar.alshamsi@emiratesretail-holdings.example.com",
+      "title": "Treasury Analyst",
+      "in_erp": true
+    },
+    {
+      "key": "contact-sara.alfalasi",
+      "account": "emiratesretail",
+      "salutation": null,
+      "first_name": "Sara",
+      "last_name": "Al Falasi",
+      "email": "sara.alfalasi@emiratesretail-holdings.example.com",
+      "title": "Group Treasurer",
+      "in_erp": true
+    },
+    {
+      "key": "contact-ravi.patel",
+      "account": "gulfstars",
+      "salutation": null,
+      "first_name": "Ravi",
+      "last_name": "Patel",
+      "email": "ravi.patel@gulfstars-trading.example.com",
+      "title": "Finance Manager",
+      "in_erp": true
+    },
+    {
+      "key": "contact-sanjay.mehta",
+      "account": "gulfstars",
+      "salutation": null,
+      "first_name": "Sanjay",
+      "last_name": "Mehta",
+      "email": "sanjay.mehta@gulfstars-trading.example.com",
+      "title": "Operations Director",
+      "in_erp": true
+    },
+    {
+      "key": "contact-marco.russo",
+      "account": "novalogistics",
+      "salutation": null,
+      "first_name": "Marco",
+      "last_name": "Russo",
+      "email": "marco.russo@novalogistics-fze.example.com",
+      "title": "Commercial Director",
+      "in_erp": true
+    },
+    {
+      "key": "contact-vivek.sharma",
+      "account": "novalogistics",
+      "salutation": null,
+      "first_name": "Vivek",
+      "last_name": "Sharma",
+      "email": "vivek.sharma@novalogistics-fze.example.com",
+      "title": "Operations Manager",
+      "in_erp": true
+    },
+    {
+      "key": "contact-bilal.qureshi",
+      "account": "oasisbuilding",
+      "salutation": null,
+      "first_name": "Bilal",
+      "last_name": "Qureshi",
+      "email": "bilal.qureshi@oasisbuilding.example.com",
+      "title": "Procurement Director",
+      "in_erp": true
+    },
+    {
+      "key": "contact-faisal.alrashidi",
+      "account": "oasisbuilding",
+      "salutation": null,
+      "first_name": "Faisal",
+      "last_name": "Al Rashidi",
+      "email": "faisal.alrashidi@oasisbuilding.example.com",
+      "title": "AP Clerk",
+      "in_erp": true
+    },
+    {
+      "key": "contact-imran.hassan",
+      "account": "oasisbuilding",
+      "salutation": null,
+      "first_name": "Imran",
+      "last_name": "Hassan",
+      "email": "imran.hassan@oasisbuilding.example.com",
+      "title": "Project Finance Lead",
+      "in_erp": true
+    },
+    {
+      "key": "contact-tariq.binsaeed",
+      "account": "sharjahindustrial",
+      "salutation": null,
+      "first_name": "Tariq",
+      "last_name": "Bin Saeed",
+      "email": "tariq.binsaeed@sharjahindustrial.example.com",
+      "title": "Purchasing Manager",
+      "in_erp": true
+    },
+    {
+      "key": "contact-yusuf.sheikh",
+      "account": "sharjahindustrial",
+      "salutation": null,
+      "first_name": "Yusuf",
+      "last_name": "Sheikh",
+      "email": "yusuf.sheikh@sharjahindustrial.example.com",
+      "title": "Accounts Manager",
+      "in_erp": true
+    },
+    {
+      "key": "contact-ahmed.khan",
+      "account": "techmart",
+      "salutation": null,
+      "first_name": "Ahmed",
+      "last_name": "Khan",
+      "email": "ahmed.khan@techmart-uae.example.com",
+      "title": "Procurement Manager",
+      "in_erp": true
+    },
+    {
+      "key": "contact-priya.nair",
+      "account": "techmart",
+      "salutation": null,
+      "first_name": "Priya",
+      "last_name": "Nair",
+      "email": "priya.nair@techmart-uae.example.com",
+      "title": "Finance Officer",
+      "in_erp": true
+    },
+    {
+      "key": "contact-sameer.joshi",
+      "account": "techmart",
+      "salutation": null,
+      "first_name": "Sameer",
+      "last_name": "Joshi",
+      "email": "sameer.joshi@techmart-uae.example.com",
+      "title": "AP Clerk",
+      "in_erp": true
+    },
+    {
+      "key": "contact-crm-techmart",
+      "account": "techmart",
+      "salutation": null,
+      "first_name": "Nadia",
+      "last_name": "Farouk",
+      "email": "nadia.farouk@techmart-uae.example.com",
+      "title": "Category Manager",
+      "in_erp": false
+    },
+    {
+      "key": "contact-crm-gulfstars",
+      "account": "gulfstars",
+      "salutation": null,
+      "first_name": "Arjun",
+      "last_name": "Menon",
+      "email": "arjun.menon@gulfstars-trading.example.com",
+      "title": "Purchasing Executive",
+      "in_erp": false
+    },
+    {
+      "key": "contact-crm-alrahma",
+      "account": "alrahma",
+      "salutation": null,
+      "first_name": "Huda",
+      "last_name": "Al Ketbi",
+      "email": "huda.alketbi@alrahma-foodstuff.example.com",
+      "title": "Supply Chain Coordinator",
+      "in_erp": false
+    },
+    {
+      "key": "contact-crm-dubaifashion",
+      "account": "dubaifashion",
+      "salutation": null,
+      "first_name": "Lina",
+      "last_name": "Haddad",
+      "email": "lina.haddad@dubaifashionmart.example.com",
+      "title": "Merchandising Lead",
+      "in_erp": false
+    },
+    {
+      "key": "contact-crm-emiratesretail",
+      "account": "emiratesretail",
+      "salutation": null,
+      "first_name": "Faris",
+      "last_name": "Al Nuaimi",
+      "email": "faris.alnuaimi@emiratesretail-holdings.example.com",
+      "title": "Group Strategy Manager",
+      "in_erp": false
+    },
+    {
+      "key": "contact-crm-sharjahindustrial",
+      "account": "sharjahindustrial",
+      "salutation": null,
+      "first_name": "Rashed",
+      "last_name": "Al Qasimi",
+      "email": "rashed.alqasimi@sharjahindustrial.example.com",
+      "title": "Plant Manager",
+      "in_erp": false
+    },
+    {
+      "key": "contact-crm-abudhabihospitality",
+      "account": "abudhabihospitality",
+      "salutation": null,
+      "first_name": "Mariam",
+      "last_name": "Al Mazrouei",
+      "email": "mariam.almazrouei@adhospitality.example.com",
+      "title": "Refurbishment Project Lead",
+      "in_erp": false
+    },
+    {
+      "key": "contact-crm-alnoormedical",
+      "account": "alnoormedical",
+      "salutation": null,
+      "first_name": "Samir",
+      "last_name": "Haddad",
+      "email": "samir.haddad@alnoormedical.example.com",
+      "title": "Tender Specialist",
+      "in_erp": false
+    },
+    {
+      "key": "contact-crm-oasisbuilding",
+      "account": "oasisbuilding",
+      "salutation": null,
+      "first_name": "Omar",
+      "last_name": "Bin Hamad",
+      "email": "omar.binhamad@oasisbuilding.example.com",
+      "title": "Site Procurement Officer",
+      "in_erp": false
+    },
+    {
+      "key": "contact-crm-novalogistics",
+      "account": "novalogistics",
+      "salutation": null,
+      "first_name": "Elena",
+      "last_name": "Petrova",
+      "email": "elena.petrova@novalogistics-fze.example.com",
+      "title": "Key Account Manager",
+      "in_erp": false
+    },
+    {
+      "key": "contact-crm-desertpearl",
+      "account": "prospect-desertpearl",
+      "salutation": null,
+      "first_name": "Yara",
+      "last_name": "Saleh",
+      "email": "yara.saleh@desertpearl-events.example.com",
+      "title": "Events Director",
+      "in_erp": false
+    }
+  ],
+  "opportunities": [
+    {
+      "key": "opp-hold",
+      "account": "abudhabihospitality",
+      "name": "Grand Corniche hotel refit: bulk supply",
+      "amount": "245000.00",
+      "currency": "AED",
+      "stage": "Negotiation/Review",
+      "close_date": "2027-01-26",
+      "case": "hold"
+    },
+    {
+      "key": "opp-far",
+      "account": "oasisbuilding",
+      "name": "Al Reem towers phase 2 materials",
+      "amount": "180000.00",
+      "currency": "AED",
+      "stage": "Proposal/Price Quote",
+      "close_date": "2027-04-13",
+      "case": "far"
+    },
+    {
+      "key": "opp-small",
+      "account": "alrahma",
+      "name": "Ramadan 2027 dry goods programme",
+      "amount": "85000.00",
+      "currency": "AED",
+      "stage": "Needs Analysis",
+      "close_date": "2026-12-15",
+      "case": "small"
+    },
+    {
+      "key": "opp-won",
+      "account": "dubaifashion",
+      "name": "Spring collection display fixtures",
+      "amount": "310000.00",
+      "currency": "AED",
+      "stage": "Closed Won",
+      "close_date": "2026-10-29",
+      "case": "won"
+    },
+    {
+      "key": "opp-usd",
+      "account": "novalogistics",
+      "name": "JAFZA warehouse racking (USD contract)",
+      "amount": "60000.00",
+      "currency": "USD",
+      "stage": "Qualification",
+      "close_date": "2026-12-22",
+      "case": "not_aed"
+    },
+    {
+      "key": "opp-prospect",
+      "account": "prospect-desertpearl",
+      "name": "Expo season event supplies",
+      "amount": "400000.00",
+      "currency": "AED",
+      "stage": "Value Proposition",
+      "close_date": "2026-12-10",
+      "case": "unlinked"
+    },
+    {
+      "key": "opp-techmart-lost",
+      "account": "techmart",
+      "name": "Northern Emirates store roll-out",
+      "amount": "120000.00",
+      "currency": "AED",
+      "stage": "Closed Lost",
+      "close_date": "2026-10-11",
+      "case": "none"
+    },
+    {
+      "key": "opp-techmart-small",
+      "account": "techmart",
+      "name": "Demo units Q1",
+      "amount": "18000.00",
+      "currency": "AED",
+      "stage": "Prospecting",
+      "close_date": "2026-11-17",
+      "case": "none"
+    },
+    {
+      "key": "opp-gulfstars",
+      "account": "gulfstars",
+      "name": "Annual consumables contract",
+      "amount": "45000.00",
+      "currency": "AED",
+      "stage": "Value Proposition",
+      "close_date": "2027-01-09",
+      "case": "none"
+    },
+    {
+      "key": "opp-emirates",
+      "account": "emiratesretail",
+      "name": "Group head office fit-out extras",
+      "amount": "95000.00",
+      "currency": "AED",
+      "stage": "Proposal/Price Quote",
+      "close_date": "2026-11-30",
+      "case": "none"
+    },
+    {
+      "key": "opp-sharjah",
+      "account": "sharjahindustrial",
+      "name": "Spare parts framework 2027",
+      "amount": "60000.00",
+      "currency": "AED",
+      "stage": "Id. Decision Makers",
+      "close_date": "2027-02-18",
+      "case": "none"
+    },
+    {
+      "key": "opp-alnoor",
+      "account": "alnoormedical",
+      "name": "Clinic consumables top-up",
+      "amount": "28500.00",
+      "currency": "AED",
+      "stage": "Perception Analysis",
+      "close_date": "2026-11-24",
+      "case": "none"
+    },
+    {
+      "key": "opp-adh-small",
+      "account": "abudhabihospitality",
+      "name": "Banquet linen replacement",
+      "amount": "72000.00",
+      "currency": "AED",
+      "stage": "Qualification",
+      "close_date": "2026-12-30",
+      "case": "none"
+    },
+    {
+      "key": "opp-oasis-won",
+      "account": "oasisbuilding",
+      "name": "Showroom flooring order",
+      "amount": "40000.00",
+      "currency": "AED",
+      "stage": "Closed Won",
+      "close_date": "2026-10-01",
+      "case": "none"
+    },
+    {
+      "key": "opp-nova-aed",
+      "account": "novalogistics",
+      "name": "Fleet depot shelving",
+      "amount": "30000.00",
+      "currency": "AED",
+      "stage": "Needs Analysis",
+      "close_date": "2026-12-05",
+      "case": "none"
+    }
+  ]
+}

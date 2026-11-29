@@ -128,6 +128,9 @@ select = [
 "**/cashflow/connectors/mail/gmail_connect.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/search/backfill.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/documents/index_documents.py" = ["T201"]   # a command-line tool: printing is its output
+"**/cashflow/connectors/salesforce/connector.py" = ["S608"]   # SOQL from constants, validated ids and datetime literals only (never user text)
+"**/cashflow/connectors/salesforce/crm_tool.py" = ["T201"]   # make crm-connect / crm-sync / crm-disconnect: printing is its output
+"**/cashflow/connectors/salesforce/seed.py" = ["T201", "S608"]   # make sf-seed: printing is its output; SOQL from the seed file's values, quoted by soql_text()
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]
@@ -151,4 +154,5 @@ asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: needs Postgres/Redis running (make test-int)",
     "odoo: needs the erp profile and rimalcrest_test (make erp-up, make test-odoo)",
+    "salesforce: needs a real Salesforce org (SF_CONTRACT_* env vars; make test-salesforce)",
 ]

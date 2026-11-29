@@ -1,4 +1,4 @@
-"""Creating connections and opening them (docs/BLUEPRINT.md section 5.2): ERPs and mailboxes.
+"""Creating connections and opening them (docs/BLUEPRINT.md section 5.2): ERPs, CRMs, mailboxes.
 
 The secret goes in once, sealed (`cashflow.security.envelope`), and comes out only here, in
 memory, to build a connector. It is never logged, never returned by an API.
@@ -6,6 +6,7 @@ memory, to build a connector. It is never logged, never returned by an API.
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from collections.abc import Mapping
 from pathlib import Path
@@ -22,6 +23,13 @@ from cashflow.connectors.mail.base import MailboxConnector, Subscription
 from cashflow.connectors.mail.fake import FakeMailbox
 from cashflow.connectors.mail.gmail import GMAIL_API, GmailApp, GmailMailbox
 from cashflow.connectors.odoo import OdooConnector
+from cashflow.connectors.salesforce import API_VERSION, SalesforceClient, SalesforceConnector
+from cashflow.connectors.salesforce.fake import (
+    FAKE_CLIENT_ID,
+    FAKE_CLIENT_SECRET,
+    FAKE_DOMAIN,
+    FakeSalesforce,
+)
 from cashflow.db.enums import ConnectionKind, ConnectionStatus, MailProvider
 from cashflow.db.models.integrations import Connection, WebhookSubscription
 from cashflow.security.envelope import Kms, Sealed, context_for, open_sealed, seal
@@ -91,6 +99,53 @@ async def open_erp_connector(
             raise PermanentConnectorError("a fake ERP connection outside dev/test")
         return FakeErpConnector()
     return OdooConnector.connect(url, connection.config["database"], read_secret(kms, connection))
+
+
+async def open_crm_connector(
+    s: AsyncSession,
+    kms: Kms,
+    connection_id: uuid.UUID,
+    *,
+    allow_fake: bool = False,
+    today: dt.date | None = None,
+) -> SalesforceConnector:
+    """Build the CRM connector for a SALESFORCE connection (RLS applies, as above).
+
+    - `{"url": "fake://corpus"}`: the demo org of `corpus/crm/salesforce_seed.json` in memory
+      (`FakeSalesforce`, its dates moved to `today`), refused unless `allow_fake`;
+    - `{"domain", "client_id", "api_version", "multi_currency", "corporate_currency"}`
+      (written by `make crm-connect`): the real org, with the client secret opened by the
+      KMS here, in memory only."""
+    connection = (
+        await s.execute(select(Connection).where(Connection.id == connection_id))
+    ).scalar_one_or_none()
+    if connection is None:
+        raise PermanentConnectorError(f"no connection {connection_id}")
+    if connection.status is ConnectionStatus.DISABLED:
+        raise PermanentConnectorError(f"connection {connection_id} is disabled")
+    if connection.kind is not ConnectionKind.SALESFORCE:
+        raise PermanentConnectorError(f"connection {connection_id} is not a CRM")
+    config = connection.config
+    if str(config.get("url", "")).startswith("fake://"):
+        if not allow_fake:
+            raise PermanentConnectorError("a fake CRM connection outside dev/test")
+        org = FakeSalesforce.from_seed(today or dt.datetime.now(dt.UTC).date())
+        client = SalesforceClient(
+            FAKE_DOMAIN, FAKE_CLIENT_ID, FAKE_CLIENT_SECRET, transport=org.transport()
+        )
+        return SalesforceConnector(client, multi_currency=True, corporate_currency="AED")
+    client = SalesforceClient(
+        str(config["domain"]),
+        str(config["client_id"]),
+        read_secret(kms, connection),
+        api_version=str(config.get("api_version", API_VERSION)),
+    )
+    currency = config.get("corporate_currency")
+    return SalesforceConnector(
+        client,
+        multi_currency=bool(config.get("multi_currency", False)),
+        corporate_currency=currency if isinstance(currency, str) else None,
+    )
 
 
 MAIL_KINDS = frozenset({ConnectionKind.GMAIL, ConnectionKind.M365})

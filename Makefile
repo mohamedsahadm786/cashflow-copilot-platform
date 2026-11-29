@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -35,6 +35,11 @@ help:  ## List the available commands
 	@echo "index-documents Store + parse + summarize a tenant's MSAs and policies (3.5): TENANT=rimalcrest (replay unless LLM_MODE says otherwise)"
 	@echo "gmail-connect     Connect a real Gmail mailbox: TENANT=… MAILBOX=… TOPIC=… (docs/runbooks/gmail.md)"
 	@echo "gmail-disconnect  Stop its watch and disable it: TENANT=… [MAILBOX=…]"
+	@echo "crm-connect       Connect a Salesforce org (4.0): TENANT=… DOMAIN=<my-domain>.my.salesforce.com (or DOMAIN=fake://corpus) (docs/runbooks/salesforce.md)"
+	@echo "crm-sync          Sync a tenant's CRM + evaluate sales holds now: TENANT=…"
+	@echo "crm-disconnect    Disable the CRM, release its sales holds: TENANT=…"
+	@echo "sf-seed           Load the demo CRM into the real org: DOMAIN=… (plan only) then YES=1 (browser login as admin)"
+	@echo "test-salesforce   Contract tests against the real org (SF_CONTRACT_* env vars)"
 	@echo "events     The event bus (outbox poller + signaller); events-proof = the 2.3b proof"
 	@echo "agents     The AI worker (llm queue, at most 4 model calls at once)"
 	@echo "worker     The Temporal worker (queues wf + io); workflow-proof = the 2.3 kill-the-worker proof"
@@ -75,7 +80,7 @@ typecheck:
 	cd backend && uv run mypy
 
 test:  ## Unit + API tests (no Docker needed)
-	cd backend && uv run pytest -m "not integration and not odoo"
+	cd backend && uv run pytest -m "not integration and not odoo and not salesforce"
 
 demo:  ## Fresh demo data: empty the dev DB, migrate, seed Rimalcrest (make up first; p=... sets the password)
 	$(MAKE) db-downgrade db-upgrade
@@ -176,6 +181,24 @@ gmail-connect:  ## Connect a real Gmail mailbox (3.1b): TENANT=… MAILBOX=… T
 gmail-disconnect:  ## Stop a Gmail mailbox's watch and disable it (3.1b): TENANT=… [MAILBOX=…]
 	cd backend && uv run python -m cashflow.connectors.mail.gmail_connect disconnect --tenant "$(TENANT)" $(if $(MAILBOX),--mailbox "$(MAILBOX)",)
 
+crm-connect:  ## Connect a Salesforce org (4.0): TENANT=… DOMAIN=<my-domain>.my.salesforce.com (reads SF_CLIENT_ID/SF_CLIENT_SECRET from .env; DOMAIN=fake://corpus = the demo org, dev only)
+	cd backend && uv run python -m cashflow.connectors.salesforce.crm_tool connect --tenant "$(TENANT)" --domain "$(DOMAIN)"
+
+crm-sync:  ## Sync a tenant's CRM now and evaluate its sales holds (4.0): TENANT=… (make up-lite first; no Temporal needed)
+	cd backend && uv run python -m cashflow.connectors.salesforce.crm_tool sync --tenant "$(TENANT)"
+
+crm-disconnect:  ## Disable a tenant's Salesforce connection(s), delete the sealed secret, release its sales holds (4.0): TENANT=…
+	cd backend && uv run python -m cashflow.connectors.salesforce.crm_tool disconnect --tenant "$(TENANT)"
+
+sf-seed:  ## Load corpus/crm/salesforce_seed.json into the real org (4.0): DOMAIN=… prints the plan; YES=1 logs in as admin in the browser and writes it
+	cd backend && uv run python -m cashflow.connectors.salesforce.seed --domain "$(DOMAIN)" $(if $(YES),--yes,)
+
+test-salesforce:  ## Connector contract tests against the real Salesforce org (SF_CONTRACT_DOMAIN / _CLIENT_ID / _CLIENT_SECRET set)
+	cd backend && uv run pytest -m salesforce
+
+corpus-crm:  ## Regenerate corpus/crm/salesforce_seed.json from master_data.json (4.0)
+	uv run --no-project corpus/tools/generate_crm.py
+
 mail-sync:  ## Sync a tenant's mailboxes now (3.1a): TENANT=rimalcrest (make up + make worker first)
 	cd backend && uv run python -m cashflow.workflows.mail_sync --tenant "$(TENANT)"
 
@@ -186,7 +209,7 @@ llm-smoke:  ## Real model calls through the gateway: record a fixture, then chec
 	cd backend && uv run python -m cashflow.llm.smoke $(if $(provider),--provider $(provider),)
 
 test-int:  ## Tests against the real Compose stack (make up first)
-	cd backend && uv run pytest -m "integration and not odoo"
+	cd backend && uv run pytest -m "integration and not odoo and not salesforce"
 
 keys:  ## Create the laptop JWT signing keys in var/keys/ (once; git-ignored)
 	cd backend && uv run python -m cashflow.auth.keys

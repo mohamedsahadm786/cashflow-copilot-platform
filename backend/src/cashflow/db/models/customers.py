@@ -67,11 +67,19 @@ class Customer(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
             postgresql_using="gin",
             postgresql_ops={"name_normalised": "gin_trgm_ops"},
         ),
+        # 4.0: the CRM links its accounts by this code (Salesforce `Cashflow_Customer_Code__c`).
+        # Not unique: an ERP may repeat a reference; a code that matches two customers links
+        # neither (the CRM sync counts it as unlinked).
+        Index(None, "tenant_id", "code"),
+        CheckConstraint("code IS NULL OR length(code) BETWEEN 1 AND 64", name="code_length"),
         CheckConstraint("trn IS NULL OR trn ~ '^[0-9]{15}$'", name="trn_format"),
         CheckConstraint("payment_terms_days BETWEEN 0 AND 365", name="terms_range"),
     )
 
     erp_id: Mapped[str] = mapped_column(Text)
+    # The ERP's own reference for the customer (Odoo `ref`; the corpus `code`, e.g.
+    # "alnoormedical"), synced from 4.0. NULL when the ERP has none.
+    code: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
     name_normalised: Mapped[str] = mapped_column(Text)
     aliases: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))

@@ -53,7 +53,15 @@ router = APIRouter(prefix="/api/v1", tags=["inbox"])
 Reader = Annotated[Principal, Depends(require(Permission.READ_DATA))]
 Limit = Annotated[int, Query(ge=1, le=200)]
 # The detail keys of a task a person may follow (ids and codes only, never free text).
-TASK_LINK_KEYS = ("email_id", "dispute_id", "dispute_ref", "message_id", "connection_id")
+TASK_LINK_KEYS = (
+    "email_id",
+    "dispute_id",
+    "dispute_ref",
+    "message_id",
+    "connection_id",
+    "sales_hold_id",  # 4.0: the screen's Release button
+    "customer_id",
+)
 
 
 class AttachmentMeta(BaseModel):
@@ -92,7 +100,7 @@ class InboxTaskOut(BaseModel):
     what_to_do: str
     assignee_role: str | None
     invoice_number: str | None
-    links: dict[str, str]  # email_id / dispute_id / dispute_ref / message_id / connection_id
+    links: dict[str, str]  # email_id / dispute_id / … / sales_hold_id / customer_id
     created_at: dt.datetime
 
 

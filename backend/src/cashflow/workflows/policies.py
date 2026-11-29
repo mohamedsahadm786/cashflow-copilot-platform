@@ -58,6 +58,14 @@ CHILD_BATCH = 20
 ERP_SYNC_TIMEOUT = timedelta(minutes=15)  # = the schedule's interval
 ERP_HEARTBEAT = timedelta(seconds=60)
 
+# CrmSync (4.0): like ErpSync, one activity alive while it heartbeats (one per batch).
+CRM_SYNC_TIMEOUT = timedelta(minutes=15)  # = the schedule's interval
+CRM_HEARTBEAT = timedelta(seconds=60)
+CRM_SYNC_EVERY = timedelta(minutes=15)
+# The daily review: a deal's close date moves into or out of the window as days pass, and a
+# deal deleted past the recycle bin only shows in a full list of open deals.
+CRM_DAILY_EVERY = timedelta(hours=24)
+
 # Schedules (BLUEPRINT 9.3; agreed 19 Nov 2026).
 ERP_SYNC_EVERY = timedelta(minutes=15)
 BANK_POLL_EVERY = timedelta(minutes=10)

@@ -31,6 +31,7 @@ UNCONSTRAINED = {
     ("outbox", "event_type"): "open set; validated by the event envelope schemas (section 10)",
     ("outbox", "aggregate_type"): "open set; follows event_type",
     ("audit_log", "subject_type"): "anything can be audited; an open set by design",
+    ("customer_relationships", "account_type"): "a copy of a CRM picklist the tenant can extend",
 }
 # Event-like tables record when the thing happened instead of a separate created_at.
 CREATION_TIME = ("created_at", "occurred_at", "processed_at", "received_at")
