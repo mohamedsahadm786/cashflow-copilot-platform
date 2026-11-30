@@ -42,17 +42,28 @@ def load_key(encoded: str) -> bytes:
     return key
 
 
-def seal(key: bytes, payload: dict[str, Any], now: float | None = None) -> str:
-    body = payload | {"exp": int((now if now is not None else time.time()) + FLOW_TTL_S)}
+def seal(
+    key: bytes,
+    payload: dict[str, Any],
+    now: float | None = None,
+    *,
+    aad: bytes = _AAD,
+    ttl_s: int = FLOW_TTL_S,
+) -> str:
+    """`aad` names the use (4.4: the MCP consent request has its own), so a value sealed for
+    one use never unseals as another even with the same key."""
+    body = payload | {"exp": int((now if now is not None else time.time()) + ttl_s)}
     nonce = os.urandom(12)
-    sealed = AESGCM(key).encrypt(nonce, json.dumps(body).encode(), _AAD)
+    sealed = AESGCM(key).encrypt(nonce, json.dumps(body).encode(), aad)
     return base64.urlsafe_b64encode(nonce + sealed).decode().rstrip("=")
 
 
-def unseal(key: bytes, token: str, now: float | None = None) -> dict[str, Any]:
+def unseal(
+    key: bytes, token: str, now: float | None = None, *, aad: bytes = _AAD
+) -> dict[str, Any]:
     try:
         raw = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
-        body: dict[str, Any] = json.loads(AESGCM(key).decrypt(raw[:12], raw[12:], _AAD))
+        body: dict[str, Any] = json.loads(AESGCM(key).decrypt(raw[:12], raw[12:], aad))
     except (InvalidTag, ValueError, binascii.Error, json.JSONDecodeError):
         raise FlowError("tampered or not ours") from None
     if body.get("exp", 0) < (now if now is not None else time.time()):

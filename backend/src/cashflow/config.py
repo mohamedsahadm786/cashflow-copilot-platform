@@ -121,6 +121,26 @@ class Settings(BaseSettings):
     # enters the repo, a shell history or a log line). Empty outside the live demo.
     demo_sender_email: SecretStr | None = None
 
+    # --- MCP server (4.4, ADR-030; docs/runbooks/mcp.md). Our API is the OAuth authorization
+    # server, the `mcp` process (`make mcp`) the protected resource. `mcp_resource_url` is
+    # the MCP server's canonical URI (RFC 8707): the `aud` of every MCP access token and the
+    # `resource` a client must ask for. `mcp_auth_issuer` is the API's own origin, where
+    # `/.well-known/oauth-authorization-server` is served (RFC 8414). Both https in prod;
+    # http only on localhost (the MCP spec's loopback exception for development).
+    mcp_resource_url: str = "http://localhost:8001/mcp"
+    mcp_auth_issuer: str = "http://localhost:8000"
+    mcp_host: str = "127.0.0.1"  # the spec: a local server binds to localhost only
+    mcp_port: int = Field(default=8001, gt=0, lt=65536)
+    # Browser origins allowed to call the MCP endpoint (an `Origin` header not listed: 403;
+    # no `Origin`, as from Claude Code: allowed). Comma-separated; empty = none.
+    mcp_allowed_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # Pre-registered public OAuth clients (MCP spec: pre-registration first). Comma-separated
+    # `client_id=redirect_uri` pairs; the redirect URI is matched exactly. The default is
+    # Claude Code with a fixed callback port (`claude mcp add ... --callback-port 8721`).
+    mcp_oauth_clients: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["cashflow-claude-code=http://localhost:8721/callback"]
+    )
+
     # --- LLM gateway
     llm_mode: LlmMode = LlmMode.REPLAY
     # 3.10: the worker-agents process loads the local embedding model (bge-m3, ~2.7 GB of
@@ -146,15 +166,16 @@ class Settings(BaseSettings):
     rate_limit_export_per_minute: int = Field(default=10, gt=0)  # A4, report exports
     rate_limit_anonymous_per_minute: int = Field(default=60, gt=0)  # A5, per IP
     rate_limit_refresh_per_minute: int = Field(default=10, gt=0)  # L4, per user
+    rate_limit_mcp_per_minute: int = Field(default=60, gt=0)  # A6, per user + MCP client
 
     # --- observability and web
     otel_exporter_otlp_endpoint: str | None = None
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "mcp_allowed_origins", "mcp_oauth_clients", mode="before")
     @classmethod
     def _split_cors(cls, value: object) -> object:
-        """CORS_ORIGINS is a comma-separated list in the environment."""
+        """CORS_ORIGINS (and the two MCP lists) are comma-separated in the environment."""
         if isinstance(value, str):
             return [o.strip() for o in value.split(",") if o.strip()]
         return value
@@ -192,6 +213,20 @@ class MigratorSettings(BaseSettings):
     )
 
     database_migrator_url: SecretStr
+
+
+def mcp_https_problem(settings: Settings) -> str | None:
+    """4.4: in prod the MCP authorization server and resource must be https (the MCP spec:
+    http only on localhost). Not a start-up error for every process: the API then simply
+    doesn't offer MCP authorization, and the `mcp` process refuses to start."""
+    if settings.app_env is not AppEnv.PROD:
+        return None
+    wrong = [
+        name.upper()
+        for name in ("mcp_resource_url", "mcp_auth_issuer")
+        if not str(getattr(settings, name)).startswith("https://")
+    ]
+    return f"{', '.join(wrong)} must be https:// in prod" if wrong else None
 
 
 def load_settings() -> Settings:

@@ -52,6 +52,7 @@ from cashflow.auth.tokens import (
 )
 from cashflow.db.enums import ActorType, Role
 from cashflow.db.models.access import RefreshToken, SsoIdentity, User
+from cashflow.oauth.service import revoke_user_grants
 from cashflow.ratelimit import RateLimiter, Rule
 from cashflow.tenancy.context import tenant_transaction
 
@@ -351,7 +352,8 @@ class AuthService:
 
     # ----------------------------------------------------------------- logout
     async def logout(self, token: str | None) -> None:
-        """Revoke the whole family. Unknown or missing tokens are fine: logout is idempotent."""
+        """Revoke the whole family, and the user's MCP grants (4.4). Unknown or missing tokens
+        are fine: logout is idempotent."""
         if not token:
             return
         ref = await find_refresh_token(self._sm, hash_refresh_token(token))
@@ -364,6 +366,10 @@ class AuthService:
             await self._revoke_in(s, ref.family_id, self._clock())
             if reason == "reuse":
                 await self._audit_reuse(s, ref)
+            if reason == "logout":
+                # 4.4 (ADR-030): signing out also ends what this person allowed MCP clients
+                # (Claude Code loses access at its next request, not in 15 minutes).
+                await revoke_user_grants(s, ref.user_id, "logout", self._clock())
         if reason == "reuse":
             self._log_reuse(ref)
 

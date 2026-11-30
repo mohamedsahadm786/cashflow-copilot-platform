@@ -21,6 +21,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/.well-known/oauth-authorization-server": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Authorization Server Metadata */
+    get: operations["authorization_server_metadata__well_known_oauth_authorization_server_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/approval-limits": {
     parameters: {
       query?: never;
@@ -517,6 +534,75 @@ export interface paths {
     get: operations["me_api_v1_me_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/oauth/authorize": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Authorize */
+    get: operations["authorize_api_v1_oauth_authorize_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/oauth/consent": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Consent Details */
+    get: operations["consent_details_api_v1_oauth_consent_get"];
+    put?: never;
+    /** Consent Decide */
+    post: operations["consent_decide_api_v1_oauth_consent_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/oauth/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Revoke */
+    post: operations["revoke_api_v1_oauth_revoke_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/oauth/token": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Token */
+    post: operations["token_api_v1_oauth_token_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1310,6 +1396,52 @@ export interface components {
       /** Comment */
       comment?: string | null;
     };
+    /** ConsentDecision */
+    ConsentDecision: {
+      /** Allow */
+      allow: boolean;
+      /** Request */
+      request: string;
+    };
+    /** ConsentDetails */
+    ConsentDetails: {
+      /** Client Id */
+      client_id: string;
+      /** Client Name */
+      client_name: string;
+      /** Redirect Host */
+      redirect_host: string;
+      /** Redirect Is Local */
+      redirect_is_local: boolean;
+      /** Redirect Uri */
+      redirect_uri: string;
+      /** Resource */
+      resource: string;
+      /** Role */
+      role: string;
+      /** Scopes */
+      scopes: components["schemas"]["ConsentScope"][];
+      /** Tenant Name */
+      tenant_name: string;
+      /** User Email */
+      user_email: string;
+      /** User Name */
+      user_name: string;
+    };
+    /** ConsentRedirect */
+    ConsentRedirect: {
+      /** Redirect To */
+      redirect_to: string;
+    };
+    /** ConsentScope */
+    ConsentScope: {
+      /** Allowed For Role */
+      allowed_for_role: boolean;
+      /** Description */
+      description: string;
+      /** Name */
+      name: string;
+    };
     /** CreditNoteOut */
     CreditNoteOut: {
       /** Amount */
@@ -2006,6 +2138,60 @@ export interface components {
       /** Max Amount */
       max_amount: string | null;
     };
+    /**
+     * OAuthRevokeAck
+     * @description RFC 7009 §2.2: 200 whether or not the token was known (nothing to learn from it).
+     */
+    OAuthRevokeAck: {
+      /**
+       * Revoked
+       * @default true
+       */
+      revoked: boolean;
+    };
+    /** OAuthServerMetadata */
+    OAuthServerMetadata: {
+      /** Authorization Endpoint */
+      authorization_endpoint: string;
+      /** Authorization Response Iss Parameter Supported */
+      authorization_response_iss_parameter_supported: boolean;
+      /** Client Id Metadata Document Supported */
+      client_id_metadata_document_supported: boolean;
+      /** Code Challenge Methods Supported */
+      code_challenge_methods_supported: string[];
+      /** Grant Types Supported */
+      grant_types_supported: string[];
+      /** Issuer */
+      issuer: string;
+      /** Response Types Supported */
+      response_types_supported: string[];
+      /** Revocation Endpoint */
+      revocation_endpoint: string;
+      /** Revocation Endpoint Auth Methods Supported */
+      revocation_endpoint_auth_methods_supported: string[];
+      /** Scopes Supported */
+      scopes_supported: string[];
+      /** Token Endpoint */
+      token_endpoint: string;
+      /** Token Endpoint Auth Methods Supported */
+      token_endpoint_auth_methods_supported: string[];
+    };
+    /** OAuthTokenResponse */
+    OAuthTokenResponse: {
+      /** Access Token */
+      access_token: string;
+      /** Expires In */
+      expires_in: number;
+      /** Refresh Token */
+      refresh_token: string;
+      /** Scope */
+      scope: string;
+      /**
+       * Token Type
+       * @default Bearer
+       */
+      token_type: string;
+    };
     /** OriginalEmailOut */
     OriginalEmailOut: {
       /** Attachments */
@@ -2332,6 +2518,26 @@ export interface operations {
               [key: string]: string;
             }[];
           };
+        };
+      };
+    };
+  };
+  authorization_server_metadata__well_known_oauth_authorization_server_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OAuthServerMetadata"];
         };
       };
     };
@@ -3286,6 +3492,135 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["MeResponse"];
         };
+      };
+    };
+  };
+  authorize_api_v1_oauth_authorize_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description To the consent page; or back to the client with ?error= */
+      303: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  consent_details_api_v1_oauth_consent_get: {
+    parameters: {
+      query: {
+        request: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConsentDetails"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  consent_decide_api_v1_oauth_consent_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConsentDecision"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConsentRedirect"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  revoke_api_v1_oauth_revoke_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OAuthRevokeAck"];
+        };
+      };
+    };
+  };
+  token_api_v1_oauth_token_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OAuthTokenResponse"];
+        };
+      };
+      /** @description RFC 6749 §5.2 error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

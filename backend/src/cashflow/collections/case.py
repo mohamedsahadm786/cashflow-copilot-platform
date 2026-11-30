@@ -884,6 +884,84 @@ async def skip_step(
     return case
 
 
+# ------------------------------------------------------------------ an assistant's request (4.4)
+@dataclass(frozen=True, slots=True)
+class ReminderRequest:
+    """What `request_reminder` found. `outcome`: `requested` (the case was asked to look
+    again now; it drafts the due step and a person approves it in the app), `waiting` (a
+    draft already waits for a person), `not_due` (the next step's date is `on`), or
+    `not_possible` (`reason`: invoice_not_open, no_case, case_ended, paused:<why>,
+    call_step, no_step_left)."""
+
+    outcome: str
+    case_id: uuid.UUID | None = None
+    step: int | None = None
+    on: dt.date | None = None
+    reason: str | None = None
+    message_id: uuid.UUID | None = None
+
+
+async def request_reminder(
+    s: AsyncSession,
+    invoice: Invoice,
+    user_id: uuid.UUID,
+    client_id: str,
+    today: dt.date,
+) -> ReminderRequest:
+    """An MCP client asks for a reminder on `invoice` (4.4, the `propose_reminder` tool).
+
+    It **never drafts or sends** anything itself and never jumps the cadence: it reads the
+    case with the same rules as `evaluate` (read-only) and, only when a step is due now with
+    nothing in the way, writes `collection_case.reminder_requested` (audit, actor = the
+    person, `via: mcp`, the client id) + the outbox event `collection.reminder_requested`,
+    which the collections relay turns into a `case_changed` signal: the case's own workflow
+    then drafts, and the draft waits for a person's approval like any other."""
+    if invoice.status not in OPEN_INVOICE:
+        return ReminderRequest("not_possible", reason="invoice_not_open")
+    case = (
+        await s.execute(
+            select(CollectionCase).where(CollectionCase.invoice_id == invoice.id).with_for_update()
+        )
+    ).scalar_one_or_none()
+    if case is None:
+        return ReminderRequest("not_possible", reason="no_case")
+    if case.status in ENDED:
+        return ReminderRequest("not_possible", case_id=case.id, reason="case_ended")
+    live = await _live_draft(s, case.id)
+    if live is not None:
+        draft, message = live
+        return ReminderRequest("waiting", case_id=case.id, step=draft.step, message_id=message.id)
+    reason, until, _ = await _pause_reason(s, case, today)
+    if reason is None and case.status is CollectionStatus.PAUSED and case.paused_reason:
+        reason = case.paused_reason  # no allowlisted contact: rechecked by `evaluate`
+    if reason is not None:
+        return ReminderRequest(
+            "not_possible", case_id=case.id, on=until, reason=f"paused:{reason.value}"
+        )
+    upcoming = cad.next_step(
+        await load_cadence(s), invoice.due_date, today, case.step, uae_date(case.last_sent_at)
+    )
+    if upcoming is None:
+        return ReminderRequest("not_possible", case_id=case.id, reason="no_step_left")
+    if upcoming.step is Step.CALL:
+        return ReminderRequest(
+            "not_possible", case_id=case.id, step=int(upcoming.step), reason="call_step"
+        )
+    if upcoming.on > today:
+        return ReminderRequest("not_due", case_id=case.id, step=int(upcoming.step), on=upcoming.on)
+    await _log(
+        s,
+        case,
+        "reminder_requested",
+        event="reminder_requested",
+        actor=user_id,
+        step=int(upcoming.step),
+        via="mcp",
+        client_id=client_id,
+    )
+    return ReminderRequest("requested", case_id=case.id, step=int(upcoming.step))
+
+
 # ------------------------------------------------------------------ a promise to pay
 def date_in_email(promised: dt.date, subject: str, body_text: str | None) -> bool:
     """The grounding rule for a promised date: it must be **written in the email** (any of
