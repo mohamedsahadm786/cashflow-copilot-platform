@@ -229,6 +229,12 @@ keys:  ## Create the laptop JWT signing keys in var/keys/ (once; git-ignored)
 api: keys  ## Run the API on :8000 with auto-reload (make up first)
 	cd backend && uv run uvicorn --factory cashflow.main:create_app --port 8000 --no-access-log --reload
 
+mcp: keys  ## 4.4: the MCP server on 127.0.0.1:8001/mcp (make api too: it is the OAuth server; docs/runbooks/mcp.md)
+	cd backend && uv run python -m cashflow.mcp
+
+mcp-demo:  ## 4.4 (dev only): a viewer (vera) in the demo tenant + a second tenant othertrading, for the walkthrough's negatives (after make demo; p=... the demo password)
+	cd backend && uv run python -m cashflow.demo.mcp --password "$(p)"
+
 corpus-check:
 	uv run --no-project corpus/tools/validate.py
 	$(CORPUS_RUN) mypy --strict corpus/tools

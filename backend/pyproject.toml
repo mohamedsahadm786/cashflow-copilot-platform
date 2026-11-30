@@ -121,6 +121,7 @@ select = [
 "**/cashflow/demo/live.py" = ["T201"]   # 3.10 command-line tools: printing is their output
 "**/cashflow/demo/contact.py" = ["T201"]
 "**/cashflow/demo/cost.py" = ["T201"]
+"**/cashflow/demo/mcp.py" = ["T201"]   # 4.4 command-line tool: printing is its output
 "**/cashflow/llm/smoke.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/workflows/proof.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/events/proof.py" = ["T201"]   # a command-line tool: printing is its output
