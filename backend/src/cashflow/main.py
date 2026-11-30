@@ -30,6 +30,7 @@ from cashflow.api import (
     cash,
     collections,
     disputes,
+    einvoice_webhook,
     health,
     inbox,
     sales_holds,
@@ -154,6 +155,7 @@ def create_app(
     app.include_router(sales_holds.router)  # 4.0: CRM sales holds
     app.include_router(collections.router)  # 4.1: collection cases
     app.include_router(webhooks.router)
+    app.include_router(einvoice_webhook.router)  # 4.3: the ASP's MLS status
 
     if settings.cors_origins:
         app.add_middleware(

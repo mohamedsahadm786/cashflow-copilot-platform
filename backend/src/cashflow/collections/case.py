@@ -20,11 +20,13 @@ wakes the workflow; `evaluate` decides from the rows. Running it twice changes n
    cancelled); a draft not yet sent is withdrawn;
 3. a person's decision on the draft is recorded (rejected → the step counts as handled;
    approved → `collection.reminder_approved`);
-4. **pauses**, first that holds: a dispute on the invoice that isn't closed; the customer's
-   sales hold (`is_on_sales_hold`, 4.0); a promise to pay until its end date; no
-   allowlisted AR/finance contact when a reminder is due (one task). A draft waiting when
-   the case pauses is withdrawn (it would be stale when the pause ends). Every pause and
-   resume: audit `collection_case.paused` / `.resumed` with its reason + outbox;
+4. **pauses**, first that holds: a dispute on the invoice that isn't closed; the invoice's
+   e-invoice rejected by the ASP (4.3: its latest decided submission is RE, until a
+   resubmission is accepted); the customer's sales hold (`is_on_sales_hold`, 4.0); a
+   promise to pay until its end date; no allowlisted AR/finance contact when a reminder
+   is due (one task). A draft waiting when the case pauses is withdrawn (it would be
+   stale when the pause ends). Every pause and resume: audit `collection_case.paused` /
+   `.resumed` with its reason + outbox;
 5. a draft waiting for a person → `waiting_approval`; an approved one → send it;
 6. the next step (`cadence.next_step`): its date not reached → `active`, wait; the call
    step (+45) → `stopped`, outcome `call_customer`, one controller task, no email;
@@ -81,6 +83,7 @@ from cashflow.db.models.customers import ArTask, Contact, Customer, Invoice
 from cashflow.db.models.integrations import Connection
 from cashflow.db.models.mail import EmailMessage, ExtractedEmailFacts
 from cashflow.db.models.search import Dispute
+from cashflow.einvoice.service import collection_block
 from cashflow.events.outbox import add_event
 from cashflow.llm.gateway import LlmGateway
 from cashflow.mail import outbound
@@ -384,6 +387,13 @@ async def _pause_reason(
     dispute = await _open_dispute(s, case.invoice_id)
     if dispute is not None:
         return CollectionPause.DISPUTE, None, {"dispute_id": str(dispute.id), "ref": dispute.ref}
+    rejected = await collection_block(s, case.invoice_id)
+    if rejected is not None:
+        return (
+            CollectionPause.EINVOICE_REJECTED,
+            None,
+            {"submission_id": str(rejected.submission_id), "reason_code": rejected.reason_code},
+        )
     hold = await is_on_sales_hold(s, case.tenant_id, case.customer_id)
     if hold is not None:
         return CollectionPause.SALES_HOLD, None, {"sales_hold_id": str(hold.hold_id)}
@@ -641,6 +651,9 @@ async def _still_due(s: AsyncSession, case: CollectionCase, step: Step) -> str |
         return "not_due"
     if await _live_draft(s, case.id) is not None:
         return "unchanged"
+    # 4.3: a rejected e-invoice is not a valid tax invoice yet: no reminder about it.
+    if await collection_block(s, case.invoice_id) is not None:
+        return "not_due"
     # The sales hold is checked again right before drafting (4.0's promise to 4.1).
     if await is_on_sales_hold(s, case.tenant_id, case.customer_id) is not None:
         return "not_due"

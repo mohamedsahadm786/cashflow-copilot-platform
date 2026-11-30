@@ -53,3 +53,21 @@ async def find_mail_connection(
     if len(rows) != 1:
         return None
     return MailConnectionRef(tenant_id=rows[0].tenant_id, connection_id=rows[0].connection_id)
+
+
+async def find_asp_connection(
+    sessionmaker: async_sessionmaker[AsyncSession], connection_id: uuid.UUID
+) -> MailConnectionRef | None:
+    """The tenant of an e-invoice webhook (4.3, migration 0023): the URL names the ASP
+    connection; only an active `asp` connection of an active tenant is found. The tenant is
+    never taken from the request body."""
+    async with sessionmaker() as session, session.begin():
+        rows = (
+            await session.execute(
+                text("SELECT tenant_id, connection_id FROM einvoice_find_connection(:c)"),
+                {"c": connection_id},
+            )
+        ).all()
+    if len(rows) != 1:
+        return None
+    return MailConnectionRef(tenant_id=rows[0].tenant_id, connection_id=rows[0].connection_id)

@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -110,6 +110,12 @@ demo-saga:  ## 3.9: the credit-note saga's steps for approved disputes, and the 
 
 collections-scan:  ## 4.1: the collection cases once, no Temporal (scan, draft, send approved): TENANT=… [TODAY=YYYY-MM-DD] [NO_MODEL=1]
 	cd backend && uv run python -m cashflow.collections.run --tenant "$(or $(TENANT),rimalcrest)" $(if $(TODAY),--today $(TODAY),) $(if $(NO_MODEL),--no-model,)
+
+einvoice-submit:  ## 4.3 (dev only): our invoice as PINT AE to the mock ASP, which calls our webhook back (make api running, or IN_PROCESS=1): TENANT=… INVOICE=INV-… [OUTCOME=AP|RE] [REASON="…"] [CODE=BV|SV|FD]
+	cd backend && uv run python -m cashflow.einvoice.run submit --tenant "$(or $(TENANT),rimalcrest)" --invoice "$(INVOICE)" $(if $(OUTCOME),--outcome $(OUTCOME),) $(if $(REASON),--reason "$(REASON)",) $(if $(CODE),--code $(CODE),) $(if $(IN_PROCESS),--in-process,)
+
+einvoice-rotate:  ## 4.3 (dev only): a new webhook secret for the tenant's ASP connection; the previous one still verifies: TENANT=…
+	cd backend && uv run python -m cashflow.einvoice.run rotate --tenant "$(or $(TENANT),rimalcrest)"
 
 collections-record:  ## 4.1: record the collections eval live (AI credit; capped at $$1.50), then make eval w=1
 	cd backend && uv run python ../evals/collections/run_collections.py --mode record

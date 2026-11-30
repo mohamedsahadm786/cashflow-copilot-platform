@@ -113,6 +113,7 @@ select = [
 "**/evals/**/*.py" = ["T201"]
 "**/cashflow/demo/seed.py" = ["T201"]
 "**/cashflow/demo/disputes.py" = ["T201"]
+"**/cashflow/einvoice/run.py" = ["T201"]   # 4.3 command-line tool: printing is its output
 "**/cashflow/collections/run.py" = ["T201"]   # a command-line tool: printing is its output   # a command-line tool: printing is its output
 "**/cashflow/demo/live.py" = ["T201"]   # 3.10 command-line tools: printing is their output
 "**/cashflow/demo/contact.py" = ["T201"]

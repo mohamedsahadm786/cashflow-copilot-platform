@@ -391,6 +391,26 @@ class CollectionPause(StrEnum):
     SALES_HOLD = "sales_hold"  # `is_on_sales_hold()` (4.0)
     PROMISE_TO_PAY = "promise_to_pay"  # until the promised date + 3 days
     NO_CONTACT = "no_allowlisted_contact"  # nobody to write to: a task
+    EINVOICE_REJECTED = "einvoice_rejected"  # 4.3: the invoice's latest e-invoice status is RE
+
+
+class EInvoiceStatus(StrEnum):
+    """An e-invoice submission's status (4.3), from the ASP's MLS: AB → received, AP →
+    accepted (delivered to the buyer's side), RE → rejected. Never "paid": MLS is technical."""
+
+    SUBMITTED = "submitted"
+    RECEIVED = "received"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
+class EInvoiceVerdict(StrEnum):
+    """What one MLS did to its submission (4.3, the precedence table in `einvoice.service`)."""
+
+    APPLIED = "applied"  # moved the status forward
+    STALE = "stale"  # an AB after a final status (or a second AB): kept, not applied
+    REPEAT = "repeat"  # the same final code again
+    CONFLICT = "conflict"  # AP after RE or RE after AP: the first final status stays
 
 
 class CollectionOutcome(StrEnum):

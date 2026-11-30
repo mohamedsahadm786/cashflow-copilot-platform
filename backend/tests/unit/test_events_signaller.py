@@ -97,5 +97,8 @@ def test_routes_list_each_consumer_under_its_event_types() -> None:
         "ar.email.facts_extracted": collections,
         "collection.case_closed": collections,
         "collection.step_skipped": collections,
+        # 4.3: an e-invoice rejected (the case pauses) or accepted (it resumes).
+        "einvoice.rejected": collections,
+        "einvoice.accepted": collections,
     }
     assert all(name == name.lower() for name in CONSUMERS)
