@@ -181,8 +181,8 @@ gmail-connect:  ## Connect a real Gmail mailbox (3.1b): TENANT=… MAILBOX=… T
 gmail-disconnect:  ## Stop a Gmail mailbox's watch and disable it (3.1b): TENANT=… [MAILBOX=…]
 	cd backend && uv run python -m cashflow.connectors.mail.gmail_connect disconnect --tenant "$(TENANT)" $(if $(MAILBOX),--mailbox "$(MAILBOX)",)
 
-crm-connect:  ## Connect a Salesforce org (4.0): TENANT=… DOMAIN=<my-domain>.my.salesforce.com (reads SF_CLIENT_ID/SF_CLIENT_SECRET from .env; DOMAIN=fake://corpus = the demo org, dev only)
-	cd backend && uv run python -m cashflow.connectors.salesforce.crm_tool connect --tenant "$(TENANT)" --domain "$(DOMAIN)"
+crm-connect:  ## Connect a Salesforce org (4.0): TENANT=… DOMAIN=<my-domain>.my.salesforce.com [CURRENCY=AED for a single-currency org] (reads SF_CLIENT_ID/SF_CLIENT_SECRET from .env; DOMAIN=fake://corpus = the demo org, dev only)
+	cd backend && uv run python -m cashflow.connectors.salesforce.crm_tool connect --tenant "$(TENANT)" --domain "$(DOMAIN)" $(if $(CURRENCY),--currency "$(CURRENCY)",)
 
 crm-sync:  ## Sync a tenant's CRM now and evaluate its sales holds (4.0): TENANT=… (make up-lite first; no Temporal needed)
 	cd backend && uv run python -m cashflow.connectors.salesforce.crm_tool sync --tenant "$(TENANT)"
