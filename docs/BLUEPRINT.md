@@ -72,7 +72,7 @@
 | Process | Start command (planned) | Does | Talks to |
 |---|---|---|---|
 | `api` | `uvicorn --factory cashflow.main:create_app` (laptop: `make api`) | REST, SSE, webhooks, auth | Postgres, Redis, Temporal (start workflows only), S3 |
-| `mcp` | `python -m cashflow.mcp` | MCP server for AI assistants | `api` logic in-process (same code), Postgres |
+| `mcp` | `python -m cashflow.mcp` (laptop: `make mcp`, 127.0.0.1:8001, endpoint `/mcp`) | MCP server for AI assistants (**as built 4.4**, ADR-030: Streamable HTTP, the official SDK stateless + JSON; a gate checks Origin, the MCP token, the grant, A6; §12.5) | Postgres (RLS from the token), Redis (limits). Its OAuth authorization server is the `api` |
 | `worker-workflows` | `python -m cashflow.workflows.worker --queues wf,io` | Runs workflow code and I/O activities | Temporal, Postgres, S3, connectors |
 | `worker-agents` | `python -m cashflow.workflows.worker --queues llm` | Runs activities that call the LLM gateway | Temporal, Postgres, gateway → providers |
 | `consumer-<name>` | `python -m cashflow.events.consume --consumer <name>` | One event consumer (§10.5) | Kafka **or** Postgres poller, Postgres, Odoo, Temporal |
@@ -147,6 +147,10 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `CORS_ORIGINS` | `http://localhost:5173` | api |
 | `AS_OF_DATE` | `2026-11-10` | demo data and tests ("today" for the corpus; must equal `corpus/CORPUS.json`) |
 | `LOG_LEVEL` | `INFO` | all |
+| `MCP_RESOURCE_URL` / `MCP_AUTH_ISSUER` (4.4) | `http://localhost:8001/mcp` / `http://localhost:8000` | api, mcp: the MCP server's canonical URI (the token audience, RFC 8707) and the authorization server's issuer (RFC 8414). https in prod (else the API turns MCP authorization off and `mcp` won't start) |
+| `MCP_HOST` / `MCP_PORT` / `MCP_ALLOWED_ORIGINS` (4.4) | `127.0.0.1` / `8001` / (empty) | mcp: bind address; browser origins allowed at `/mcp` (absent Origin is fine) |
+| `MCP_OAUTH_CLIENTS` (4.4) | `cashflow-claude-code=http://localhost:8721/callback` | api: pre-registered public clients, `client_id=exact redirect URI`, comma-separated |
+| `RATE_LIMIT_MCP_PER_MINUTE` (4.4) | `60` | mcp: A6 per user + client |
 
 Rule: **no setting has a secret default.** A missing secret makes the process fail at start with a clear message.
 
@@ -189,6 +193,7 @@ Some requests arrive without a tenant: a login, an SSO callback, a Graph webhook
 | `hook_find_subscription(provider, external_id)` | e.g. Graph `subscriptionId` | `tenant_id, connection_id, client_state_hash` |
 | ~~`hook_find_asp_tenant(asp_account_id)`~~ **as built 4.3: `einvoice_find_connection(connection_id)`** (migration 0023) | the ASP connection's id, from the webhook URL | `tenant_id, connection_id` of an **active `asp`** connection of an **active** tenant; nothing else |
 | `platform_list_active_tenants()` | — | `tenant_id, slug` (for creating schedules). **Built in 1.3** |
+| `mcp_find_auth_code(code_hash)` / `mcp_find_refresh_token(token_hash)` (4.4, migration 0024) | the SHA-256 of an MCP authorization code / refresh token | `code_id` or `token_id`, `tenant_id`, only for an **active** tenant; everything else in the tenant's transaction |
 | `outbox_dispatch(limit, routes)` / `event_deliveries_claim(consumer, limit, lease_s)` | batch size + `{event type: [consumers]}` / consumer name, batch size, lease seconds | the number of events dispatched / the claimed deliveries with their event. The Postgres-mode poller and consumers read across tenants **only** through these (`FOR UPDATE SKIP LOCKED`, column grants only). Built in 2.3b (migration 0008); one statement each, so nothing stays locked between round trips |
 
 Each one is unit-tested, and the test checks it returns **only** those columns.
@@ -221,6 +226,9 @@ Columns listed are the important ones. `id`, `tenant_id`, `created_at` are on ev
 | `platform_users` | `email`, `role` (`platform_admin`/`platform_support`) | **No `tenant_id`, no tenant data.** Our staff |
 | `support_grants` | `platform_user_id`, `reason`, `granted_by` (a `tenant_admin`), `expires_at` | Staff can see a tenant's data only with an unexpired grant; every use is audited |
 | `idempotency_keys` | `user_id`, `key`, `request_hash`, `response_status`, `response_body`, `expires_at` (24 h) | `PK(tenant_id, user_id, key)` (§11.3) |
+| `mcp_grants` (4.4) | `user_id`, `client_id`, `scopes` (`mcp:read`/`mcp:propose`), `resource`, `role` (at consent), `revoked_at`, `revoked_reason` (`reuse`/`code_replay`/`logout`/`role_changed`/`user_disabled`/`client_revoked`) | One per Allow; **the refresh-token family**. Composite FK to the user (cascade). Forced RLS |
+| `mcp_auth_codes` (4.4) | `grant_id`, `code_hash`, `redirect_uri`, `code_challenge` (S256, 43 chars), `expires_at` (60 s), `used_at` | `UNIQUE(code_hash)` (global: looked up before the tenant). Single use |
+| `mcp_refresh_tokens` (4.4) | `grant_id`, `token_hash`, `expires_at` (7 days), `used_at`, `replaced_by` | `UNIQUE(token_hash)`; rotation + reuse detection as `refresh_tokens` |
 
 **Default approval limits (v1, each tenant can change them):**
 | Role | Payment allocation | Credit note | Outbound message |
@@ -872,6 +880,10 @@ on error: retry 3× with backoff → DLQ / dead
 | `POST /webhooks/m365`, `/webhooks/gmail` | provider | `clientState` / token check, `webhook_receipts`, start `EmailIngest`, answer **202** fast |
 | `POST /webhooks/einvoice/{connection_id}` (**as built 4.3**, planned as `/webhooks/asp`) | ASP | **Standard Webhooks** (`webhook-id` / `-timestamp` / `-signature`: `v1,` base64 HMAC-SHA256 over `id.timestamp.body`), constant-time, **±5 min of our clock**, 1-2 active secrets (rotation), sealed per connection; unknown connection or bad signature → **401** (audited, sizes only); body ≤ 512 KB (**413**); unusable → **400**; `einvoice_webhook_receipts` once per `webhook-id` (a repeat → **200 duplicate**); an unknown document → **404** (the ASP retries); else **200** with the verdict. The tenant comes from the URL's connection, never the body (`api/einvoice_webhook.py`) |
 | `POST /webhooks/odoo` | Odoo | Shared-secret HMAC; starts `ErpSync` early |
+| `GET /.well-known/oauth-authorization-server` | public (A5) | 4.4: RFC 8414 metadata for MCP clients (S256 only, no registration endpoint, `iss` in responses) |
+| `GET /api/v1/oauth/authorize` | public (A5) | 4.4: checks client + exact redirect URI (else 400, never redirected), PKCE S256, `resource` = the MCP URI, scopes → **303** to the web app's `/oauth/consent?request=<sealed, 10 min>`; later errors 303 back to the client with `error`, `state`, `iss` |
+| `GET /api/v1/oauth/consent?request=` · `POST /api/v1/oauth/consent {request, allow}` | any signed-in user (our API token) | 4.4: what the consent screen shows (client, redirect host + localhost flag, scopes with `allowed_for_role`, user, role, tenant); the decision → `{redirect_to}` (code or `access_denied`), audited `mcp.consent_granted` / `_denied` |
+| `POST /api/v1/oauth/token` · `POST /api/v1/oauth/revoke` | public client (A5) | 4.4: form body (≤ 8 KB, each parameter once), RFC 6749 §5.2 JSON errors, `no-store`. `authorization_code` (PKCE, redirect URI, client, resource) and `refresh_token` (rotation; reuse revokes the grant); RFC 7009 revoke always 200 |
 | `GET /healthz` | public | Process alive |
 | `GET /readyz` | public | Postgres and Redis reachable (2 s timeout each; 503 problem+json names the failing check). Temporal joins in 2.3 and Kafka in 7.x, when the API starts using them |
 
@@ -968,6 +980,15 @@ Login rate limits (Redis, §17; no tenant is known yet, so these keys have no `t
 | Release a sales hold (4.0, `release_sales_hold`) | ❌ | ❌ | ✅ | ✅ | ❌ |
 
 `platform_support` = `platform_admin` minus creating tenants. Platform users are **never** in `users` and have no tenant role.
+
+### 12.5 MCP access (as built 4.4, ADR-030)
+- **Roles:** our API is the OAuth 2.1 authorization server; the `mcp` process is the protected resource (RFC 9728 metadata at `/.well-known/oauth-protected-resource/mcp` and the root: `resource`, `authorization_servers`, `scopes_supported`).
+- **Flow:** Claude Code → `/mcp` without a token → 401 `WWW-Authenticate: Bearer resource_metadata="…", scope="mcp:read mcp:propose"` → metadata → `GET /api/v1/oauth/authorize` (pre-registered public client, exact redirect URI, PKCE S256, `resource`) → our consent page (sign in if needed; Allow/Deny audited) → code (60 s, single use; a replay revokes the grant) → `POST /oauth/token` → access token **15 min** + refresh **7 days, rotated** (a reused refresh token revokes the grant).
+- **MCP access token:** ES256 with our key, header `typ: at+jwt`, `iss` = `MCP_AUTH_ISSUER`, **`aud` = `MCP_RESOURCE_URL`**, `sub`, `tid`, `role`, `client_id`, `scope`, `gid` (the grant), `iat`, `exp`, `jti`. Our API refuses it (`aud` ≠ `cashflow-api`); the MCP server refuses API tokens (`aud`, `typ`). Never forwarded.
+- **Every MCP request:** Origin (allowlist; absent OK) → POST only (GET/DELETE 405) → token → **the grant still live** (not revoked; user active, unlocked, same role; tenant active) → A6 + A2 → body ≤ 256 KB → step-up 403 `insufficient_scope` for a propose call without `mcp:propose` (when the role could have it).
+- **Effective rights = scope ∩ role ∩ tenant:** `mcp:read` needs READ_DATA (every role), `mcp:propose` needs APPROVE (analyst and up); the tenant is the token's `tid` (RLS), never a tool argument.
+- **Revocation:** web logout revokes the user's grants; a role change or a disabled user ends a grant at refresh and at the next MCP request; the client may revoke (RFC 7009).
+- **Tools** (`mcp/tools.py`): `aging_summary`, `customer_overview`, `find_invoice`, `dispute_status`, `collection_cases` (read-only), `propose_reminder` (asks the case for its due reminder; never drafts, sends or jumps the cadence; event `collection.reminder_requested` → relay → `case_changed`). Structured output + a summary; amounts as strings with a currency; ≤ 50 per page; ambiguous names → candidates; customer strings through `security/untrusted.data_text`; no email text. Each call audited `mcp.tool_called` (sizes only) and counted.
 
 ---
 
@@ -1167,6 +1188,7 @@ Buckets: block public access, server-side encryption (KMS), versioning on backup
 | `rl:login-ip-fail:{ip}` | counter | 1 h | L2: 100 failures/hour per IP → blocked for 1 h |
 | `rl:login-acct:{sha256(slug:email)}` | counter | 24 h | L3: 100 consecutive failures → account locked (the lock itself is stored on `users`, not only in Redis) |
 | `t:{t}:rl:refresh:{user}` | hash (token bucket) | 2 min idle | L4: 10 refreshes/min per user |
+| `t:{t}:rl:mcp:{user}:{client}` | hash (token bucket) | 2 min idle | A6 (4.4): 60 MCP requests/min per user + MCP client (then A2 per tenant); 429 + `Retry-After` |
 | `t:{t}:rl:gmail:{connection}` | hash (token bucket) | 2 min idle | M1 (3.1a): 80 Gmail fetches/min per mailbox. Gmail allows 6,000 quota units/min/user (developers.google.com/workspace/gmail/api/reference/quota); `messages.get` raw = 60 units (20 in the default format; checked 25 Nov 2026), 80 × 60 = 4,800 leaves 20 % for `history.list` and `watch`. Over it → a retryable error, Temporal fetches later. Redis down → allowed (Gmail's own 429 is transient) |
 
 **How the API limits count (A1–A5, L4): a token bucket** (the method Stripe describes). Each key holds `tokens` and `updated_at`. On each request a small Lua script, run atomically inside Redis (one round trip), adds the tokens earned since `updated_at` (up to the burst size), takes one if available, and returns allowed / remaining / seconds to wait. Unlike a per-minute counter, it can't let 2× through at a minute boundary. Time comes from Redis (`TIME`), not the pods, so clock drift between pods doesn't matter. The login limits (L1–L3) are failure counters (`INCR` + `EXPIRE … NX`), because they count failures over a window, not request speed.
