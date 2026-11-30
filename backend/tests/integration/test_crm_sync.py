@@ -515,6 +515,79 @@ async def test_the_activities_on_the_fake_corpus_org() -> None:
             await drop_tenant(app, tid, TABLES)
 
 
+class _SingleCurrencyOrg(SalesforceConnector):
+    """A single-currency org as the real one answers (4.0 live): no `DefaultCurrencyIsoCode`
+    field exists, so the connector can't read the currency (INVALID_FIELD → None)."""
+
+    async def detect_currency(self) -> tuple[bool, str | None]:
+        return False, None
+
+
+class _UsdOrg(SalesforceConnector):
+    async def detect_currency(self) -> tuple[bool, str | None]:
+        return False, "USD"
+
+
+async def test_a_single_currency_org_takes_the_declared_currency() -> None:
+    async with running_app() as app:
+        tid, _ = await _tenant(app, crm_config=None)
+        sm, kms = app.state.sessionmaker, kms_from_settings(app.state.settings)
+        settings = app.state.settings.model_copy(
+            update={
+                "sf_client_id": FAKE_CLIENT_ID,
+                "sf_client_secret": SecretStr(FAKE_CLIENT_SECRET),
+            }
+        )
+        org = FakeSalesforce.from_seed(AS_OF, multi_currency=False)
+        try:
+
+            def client() -> SalesforceClient:
+                return SalesforceClient(
+                    FAKE_DOMAIN, FAKE_CLIENT_ID, FAKE_CLIENT_SECRET,
+                    transport=org.transport(), tokens=TokenCache(),
+                )  # fmt: skip
+
+            async def stored(cid: uuid.UUID) -> dict[str, Any]:
+                async with tenant_transaction(sm, tid) as s:
+                    row = (
+                        await s.execute(
+                            text("SELECT config FROM connections WHERE id = :c"), {"c": cid}
+                        )
+                    ).one()
+                    return dict(row.config)
+
+            # Not declared: unknown, with the hint (every deal would become a currency task).
+            cid, detail = await crm_tool.connect(
+                sm, kms, settings, tid, FAKE_DOMAIN, connector=_SingleCurrencyOrg(client())
+            )
+            assert "one currency (unknown)" in detail and "CURRENCY=" in detail
+            assert (await stored(cid))["corporate_currency"] is None
+
+            # Declared: stored as AED, marked as declared (not read from the org).
+            again, detail = await crm_tool.connect(
+                sm, kms, settings, tid, FAKE_DOMAIN,
+                connector=_SingleCurrencyOrg(client()), declared_currency=" aed ",
+            )  # fmt: skip
+            assert again == cid and "one currency (AED, declared)" in detail
+            config = await stored(cid)
+            assert (config["corporate_currency"], config["currency_source"]) == ("AED", "declared")
+
+            # The org's own answer wins; a declaration that contradicts it is refused.
+            with pytest.raises(crm_tool.CrmToolError, match="says its currency is USD"):
+                await crm_tool.connect(
+                    sm, kms, settings, tid, FAKE_DOMAIN,
+                    connector=_UsdOrg(client()), declared_currency="AED",
+                )  # fmt: skip
+            with pytest.raises(crm_tool.CrmToolError, match="3-letter ISO code"):
+                await crm_tool.connect(
+                    sm, kms, settings, tid, FAKE_DOMAIN,
+                    connector=_SingleCurrencyOrg(client()), declared_currency="dirham",
+                )  # fmt: skip
+            assert (await stored(cid))["corporate_currency"] == "AED"  # refusals stored nothing
+        finally:
+            await drop_tenant(app, tid, TABLES)
+
+
 async def test_connect_stores_the_secret_sealed_and_disconnect_releases() -> None:
     async with running_app() as app:
         tid, _ = await _tenant(app, crm_config=None)

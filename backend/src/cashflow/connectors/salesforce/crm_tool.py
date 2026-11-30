@@ -77,9 +77,19 @@ async def connect(
     domain: str,
     *,
     connector: SalesforceConnector | None = None,
+    declared_currency: str | None = None,
 ) -> tuple[uuid.UUID, str]:
     """Test the org, then store the connection. `connector` lets the tests pass a fake org.
-    Returns (connection id, what the test call saw)."""
+    Returns (connection id, what the test call saw).
+
+    `declared_currency` (e.g. "AED", from `make crm-connect … CURRENCY=AED`): a single-currency
+    org has no `DefaultCurrencyIsoCode` field to read (it exists only with multiple currencies,
+    found on the real org in 4.0), so the admin states the org's currency (Setup → Company
+    Information → Currency Locale). Used only when the org's own answer is missing; ignored for a
+    multi-currency org (every deal carries its code); refused if the org says otherwise."""
+    declared = (declared_currency or "").strip().upper() or None
+    if declared is not None and not (len(declared) == 3 and declared.isalpha()):
+        raise CrmToolError(f"CURRENCY must be a 3-letter ISO code like AED, not {declared!r}")
     if domain.strip() == FAKE_URL:
         if settings.app_env is AppEnv.PROD:
             raise CrmToolError("the fake CRM is for dev and test only")
@@ -101,15 +111,31 @@ async def connect(
             raise CrmToolError(f"the test call failed: {exc}") from None
         finally:
             await sf.aclose()
+        source = "org" if currency else None
+        if not multi and declared is not None:
+            if currency is not None and currency != declared:
+                raise CrmToolError(
+                    f"the org says its currency is {currency}, not {declared}: check Setup → "
+                    "Company Information → Currency Locale"
+                )
+            if currency is None:
+                currency, source = declared, "declared"
         config = {
             "domain": host,
             "client_id": settings.sf_client_id,
             "api_version": API_VERSION,
             "multi_currency": multi,
             "corporate_currency": currency,
+            "currency_source": source,
         }
         key, value = "domain", host
-        money = "multiple currencies" if multi else f"one currency ({currency or 'unknown'})"
+        shown = f"{currency}, declared" if source == "declared" else (currency or "unknown")
+        money = "multiple currencies" if multi else f"one currency ({shown})"
+        if not multi and currency is None:
+            money += (
+                ": every deal becomes a 'check the deal currency' task; connect again with"
+                " CURRENCY=<the org's Currency Locale code, e.g. AED>"
+            )
         detail = f"{check.detail}; {money}"
     async with tenant_transaction(sm, tenant_id) as s:
         existing = await _existing(s, key, value)
@@ -246,7 +272,9 @@ async def _main(args: argparse.Namespace) -> int:
             print(f"no active tenant {args.tenant!r}")
             return 1
         if args.command == "connect":
-            connection_id, detail = await connect(sm, kms, settings, tenant_id, args.domain)
+            connection_id, detail = await connect(
+                sm, kms, settings, tenant_id, args.domain, declared_currency=args.currency
+            )
             print(f"connected {connection_id}: {detail}")
             print("next: make crm-sync TENANT=… (now), make schedules (every 15 minutes)")
         elif args.command == "sync":
@@ -269,6 +297,11 @@ def main() -> int:
     c = sub.add_parser("connect", help="test the org, then store the connection")
     c.add_argument("--tenant", required=True)
     c.add_argument("--domain", required=True, help="<my-domain>.my.salesforce.com")
+    c.add_argument(
+        "--currency",
+        default=None,
+        help="the org's currency when it has only one (Setup → Company Information), e.g. AED",
+    )
     for name in ("sync", "disconnect"):
         sub.add_parser(name).add_argument("--tenant", required=True)
     return asyncio.run(_main(parser.parse_args()))
