@@ -139,6 +139,7 @@ worker → gateway.complete(task="extract", tenant="zayan", input=..., schema=Em
    - verifies the **HMAC signature**. TrustLink signs the body with a shared secret; we recompute it. A wrong signature → `401`. This proves it really came from TrustLink and wasn't changed;
    - one transaction: update `e_invoice_status` + outbox `ar.einvoice.status_changed`;
    - starts the `EInvoiceStatus` workflow → it opens an **AR task**: *"Gulf Stars invoice rejected (TRN invalid). It won't be paid until it's reissued. Ask billing to correct the TRN."*
+   - **As built in 4.3 (ADR-029; differs from this story):** the URL is `POST /webhooks/einvoice/{connection id}` and the tenant comes from that connection, never the body; the signature is **Standard Webhooks** (HMAC-SHA256 over `id.timestamp.body`, ±5 minutes of our clock, every `webhook-id` once); the rows are `einvoice_submissions` + `einvoice_status_events`; the events `einvoice.rejected` / `einvoice.accepted`; and there is **no `EInvoiceStatus` workflow**: the task, the audit and the outbox are written in the webhook's own transaction, and the invoice's collection case pauses (`einvoice_rejected`) until a resubmission is accepted. The task reads *"E-invoice rejected: <reason> — fix and resend INV-…"*. Walkthrough: `docs/demo/WALKTHROUGH_4.3.md`.
 
 **Why this matters to the business:** without us, Zayan finds out in 60 days, when Gulf Stars says "we never received a valid invoice". With us, it's on Priya's screen Monday morning. *(This is the e-invoicing "wedge" from CONCEPT.md.)*
 

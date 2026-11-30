@@ -101,7 +101,7 @@ tenants, users, roles, approval_limits, refresh_tokens, sso_identities
 connections            (per-tenant connector config, credentials as KMS envelope-encrypted, sync cursors such as last_synced_at;
                         also optional tenant-owned LLM provider keys, "bring your own key")
 customers, contacts    (from ERP/CRM)
-invoices, invoice_lines, e_invoice_status (PINT AE id, MLS accepted/rejected, reason)
+invoices, invoice_lines, einvoice_submissions + einvoice_status_events (4.3: the ASP document id, MLS AB/AP/RE, reason)
 bank_statements, bank_lines  (a received credit line IS the payment; no separate payments table)
 payment_allocations    (line → invoice(s), grouped by proposal_id; confidence, method, approved_by)
 ar_tasks               (to-dos: e-invoice rejected, unmatched cash, manual action)
@@ -222,7 +222,7 @@ Every suite reports cost per task and p50/p95 latency.
 ## 9. API surface
 - **REST** (OpenAPI 3.1): `/auth/*`, `/tenants/*`, `/connections/*`, `/invoices`, `/bank-lines`, `/allocations/{id}/approve`, `/disputes/{id}/approve`, `/messages/{id}/approve`, `/analytics/*`.
 - **SSE:** `/stream/queues` for live review queues and agent progress.
-- **Webhooks** (HMAC-verified, idempotent): `/webhooks/odoo`, `/webhooks/asp`, `/webhooks/gmail`, `/webhooks/m365`.
+- **Webhooks** (HMAC-verified, idempotent): `/webhooks/odoo`, `/webhooks/einvoice/{connection id}` (4.3: Standard Webhooks), `/webhooks/gmail`, `/webhooks/m365`.
 - **Health:** `/healthz` (liveness: checks nothing outside the process), `/readyz` (Postgres, Redis; Temporal from 2.3, Kafka when enabled).
 
 ## 10. Security
