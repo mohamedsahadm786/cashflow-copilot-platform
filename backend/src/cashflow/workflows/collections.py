@@ -118,7 +118,11 @@ class CollectionCase:
             if decision.kind == "done":
                 return decision.reason or "done"
             if decision.kind == "draft":
-                if not await self._draft(step_ref, decision.step or 0):
+                drafted = await self._draft(step_ref, decision.step or 0)
+                if drafted not in ("drafted", "unchanged"):
+                    # Failed, or nothing could be drafted (no recipient, no bank account, a
+                    # hold that came in between): look again tomorrow or on a signal, never
+                    # in a tight loop.
                     await self._sleep(p.COLLECTION_RETRY_AFTER)
                 continue
             if decision.kind == "send":
@@ -138,9 +142,9 @@ class CollectionCase:
         with contextlib.suppress(TimeoutError):
             await workflow.wait_condition(lambda: self._changed, timeout=wait)
 
-    async def _draft(self, ref: CollectionStepRef, step: int) -> bool:
+    async def _draft(self, ref: CollectionStepRef, step: int) -> str:
         try:
-            await workflow.execute_activity_method(
+            done: CollectionStepDone = await workflow.execute_activity_method(
                 CollectionAiActivities.collection_draft,
                 CollectionStepRef(ref.tenant_id, ref.invoice_id, step),
                 task_queue=p.LLM_QUEUE,
@@ -149,8 +153,8 @@ class CollectionCase:
             )
         except ActivityError:
             workflow.logger.warning("collection draft failed; trying again later")
-            return False
-        return True
+            return "error"
+        return done.outcome
 
     async def _send(self, ref: CollectionStepRef, message_id: str | None) -> str:
         try:

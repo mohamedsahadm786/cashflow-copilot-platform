@@ -457,6 +457,21 @@ async def _evaluate(s: AsyncSession, case: CollectionCase, today: dt.date) -> De
                 step=draft.step,
                 approved_by=str(message.approved_by),
             )
+        elif message.status in (OutboundStatus.SENT, OutboundStatus.BLOCKED, OutboundStatus.FAILED):
+            # The send finished but its record of the step didn't (a crash between the two):
+            # catch up here, so the case never asks to send a message that can't be sent.
+            draft.status = {
+                OutboundStatus.SENT: CollectionDraftStatus.SENT,
+                OutboundStatus.BLOCKED: CollectionDraftStatus.BLOCKED,
+            }.get(message.status, CollectionDraftStatus.FAILED)
+            case.step = max(case.step if case.step is not None else -1, draft.step)
+            if message.status is OutboundStatus.SENT:
+                case.last_sent_at = message.sent_at
+            await s.flush()
+            await _log(
+                s, case, f"reminder_{draft.status.value}", draft_id=str(draft.id), caught_up=True
+            )
+            live = None
     # 4.
     cadence = await load_cadence(s)
     reason, until, why = await _pause_reason(s, case, today)
