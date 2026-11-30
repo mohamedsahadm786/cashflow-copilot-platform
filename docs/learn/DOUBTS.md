@@ -2302,3 +2302,132 @@ approve reply → send step (allowlist + caps) → send-only fake mailbox → .e
 ```
 new sender → Gmail Spam (outside layer, nothing reaches us) → "not spam" = labelAdded (we ignore) → send again = messageAdded ✓
 ```
+
+## Doubt 63 (30 Nov 2026): "What is the sales hold? What do AED 100,000 and 90 days mean?" (phase 4.0)
+
+**Short answer:** a **sales hold** stops collections from chasing a customer while Sales is about to close a big deal with them. A firm reminder in the last weeks of a large negotiation can cost the deal. So when the CRM shows an open deal of **at least AED 100,000** closing **within 90 days** (both are tenant settings, Settings → Sales hold), the system puts that customer on hold and asks a controller to check with the account owner. The first explanation used Al Noor (INV-2026-0076, AED 24,085) and a made-up AED 350,000 deal. Below is the **real case from the live run**.
+
+### The cast (real values from the 30 Nov live run)
+| Name | Value | What it is | Where it lives |
+|---|---|---|---|
+| The customer | Abu Dhabi Hospitality Group (`abudhabihospitality`) | the customer that owes us | `customers` (from the ERP) |
+| Its invoices | INV-2026-0064 … INV-2026-0075 | what reminders would chase | `invoices` |
+| The deal | "Grand Corniche hotel refit: bulk supply", AED 245,000.00, open, closes 16 Feb 2027 | a sale Sales is working on | Salesforce Opportunity → `crm_opportunities` |
+| The threshold | AED 100,000.00 | "a big deal" | `tenants.sales_hold_min_amount` |
+| The window | 90 days from the UAE date (30 Nov 2026 → 28 Feb 2027) | "closing soon" | `tenants.sales_hold_window_days` |
+| The hold | one row, `active` | "don't chase this customer" | `sales_holds` |
+| Omar | controller | the person who releases it | `users` |
+
+### The story
+1. `make crm-sync` → the deal arrives: `AED 245,000.00 ≥ 100,000.00` ✅ and `16 Feb 2027 ≤ 28 Feb 2027` ✅ → `sales_holds` row `active` (`crm/holds.py`).
+2. In the same transaction: a `sales_hold` task "Sales hold … (confirm with <account owner>)" for controllers, audit `sales_hold.opened`, outbox `sales_hold.opened`.
+3. The screen: **Needs a person** shows the task; **Invoices** shows a "Sales hold" badge on INV-2026-0064…0075 and on nobody else's.
+4. Omar calls the account owner, types "Account owner confirmed: deal is not affected, collections may continue." (Release stays disabled until he types a reason) → `status = released`, `release_reason = by_person`, audit + outbox `sales_hold.released`.
+5. The next sync sees the same deal → **no new hold** (a person already decided; only a bigger amount would ask again).
+6. Phase 4.1 (dunning) will call `is_on_sales_hold()` before every reminder. **Today no reminders exist yet**, so the hold is raised and released, and 4.1 will honour it.
+
+### What if
+| Situation | Result |
+|---|---|
+| Deal AED 99,999.99 | no hold (below the threshold) |
+| Deal closes 1 Mar 2027 (91 days) | no hold today; it starts on the day it enters the window |
+| Deal in USD | no automatic hold; one "check the deal currency" task |
+| Deal won / lost / deleted, or its account unlinked | the hold is released automatically |
+| After Omar's release the deal grows to AED 400,000 | asked again (he approved a smaller amount) |
+| An analyst tries to release | ❌ only controllers and tenant admins (`release_sales_hold`) |
+| No CRM connected | no hold ever; the product works as before |
+
+### Mind map
+```
+CRM deal ≥ AED 100k closing ≤ 90 days → hold + task (confirm with account owner) → controller releases with a reason → audited; 4.1 checks it before reminding
+```
+Exam: `docs/learn/exams/4.0_SALES_HOLD.md`.
+
+## Doubt 64 (30 Nov 2026): "Why keep CRM contacts off the email allowlist?" (phase 4.0)
+
+**Short answer:** because many more people can write in the CRM than in the ERP. Every salesperson edits contacts in Salesforce, and one phished salesperson login is enough to add an address. The email allowlist decides two dangerous things: **whose email can start a dispute or payment action** (the sender gate, 3.8) and **who we may send to** (the outbound allowlist, 3.7). Both trust only `contacts` (ERP / master data, controlled by finance). CRM contacts are stored in `crm_contacts` for information only.
+
+### The cast (fake look-alike address)
+| Name | Value | Where it lives |
+|---|---|---|
+| The real AP contact | Hana Al Blooshi, `hana.alblooshi@adhospitality.example.com` | `contacts` (master data): **on** the allowlist |
+| A look-alike added in Salesforce | `hana.alblooshi@adhospita1ity.example.com` (a "1" for the "l") | `crm_contacts`: **not** on the allowlist |
+| Sender gate | `sender_is_known()` | reads `contacts` only |
+| Outbound check | `blocked_reason()` | reads `contacts` only |
+
+### The story
+1. A salesperson (or an attacker using their login) adds the look-alike to the Abu Dhabi Hospitality account in Salesforce.
+2. `make crm-sync` → a new row in `crm_contacts`; `contacts` is unchanged.
+3. The attacker emails "approved by phone: full credit note" from the look-alike → classified dispute → sender gate: `sender_is_known(look-alike)` → **False** → needs a person, no dispute, no agent.
+4. Someone tries to send a reply to the look-alike → `blocked_reason()` → `not_allowlisted`.
+
+### What if
+| Situation | Result |
+|---|---|
+| Hana (real) emails a claim | ✅ passes the gate (she is in `contacts`) |
+| The look-alike emails a claim | ❌ needs a person |
+| A reply is aimed at the look-alike | ❌ blocked, `not_allowlisted` |
+| Finance really adds a new AP contact | in the ERP / master data → it syncs into `contacts` → allowlisted |
+
+Tested: `test_a_crm_contact_never_reaches_the_sender_gate_or_the_send` (`backend/tests/integration/test_crm_sync.py`).
+
+### Mind map
+```
+CRM contact → crm_contacts (info only) ✗ allowlist · ERP / master contact → contacts ✓ sender gate + outbound
+```
+
+## Doubt 65 (30 Nov 2026): "Which email should I use for the integration user and for the Salesforce sign-up?" (phase 4.0)
+
+**Short answer:** any address **you own**, for both. It only receives Salesforce's own mail (sign-up confirmation, the activation link, the org-inactivity warning, the verification code to see a consumer secret). It has **nothing to do with our email allowlist** and never appears in the product.
+
+| Field | What to type | Why |
+|---|---|---|
+| Sign-up e-mail | a personal address you own (never the employer's) | Salesforce sends the confirmation and the inactivity warnings here |
+| Sign-up Company | `Rimalcrest Distribution LLC` | a personal project: never the employer's name (it was renamed once on 30 Nov) |
+| Admin **username** | e-mail-shaped, unique worldwide; needn't receive mail | it's a login name, not a mailbox |
+| Integration user **Email** | any address you own (it can be the same one) | the activation mail goes there; the user **never logs in** (API only) |
+| Integration user **username** | e.g. `cashflow.integration@<yourname>-demo.dev` | the **Run As** name in the Cashflow Sync app |
+
+### What if
+| Situation | Result |
+|---|---|
+| You never open the integration user's activation mail | fine: client credentials doesn't need its password |
+| The address is a customer's or a colleague's | ❌ they get Salesforce mail about your org; use your own |
+| The integration user's address is on our allowlist? | no: the allowlist is `contacts` (Doubt 64); from Salesforce users we keep only the account owner's name and e-mail (for "confirm with …"), never as a contact |
+
+### Mind map
+```
+sign-up email + integration user email = yours (Salesforce mail only) · usernames = login names · allowlist = ERP contacts only
+```
+
+## Doubt 66 (30 Nov 2026): "Where is the org's currency, and why did we have to declare it?" (phase 4.0)
+
+**Short answer:** on screen it's **Setup → Company Information → Currency Locale** (ours: English (UAE) - AED). But a **single-currency** org doesn't expose it through the API: the field `Organization.DefaultCurrencyIsoCode` exists **only in multi-currency orgs**. The documentation research said it exists everywhere; the real org answered `INVALID_FIELD`. So the admin states it once: `make crm-connect … CURRENCY=AED` (PR #76).
+
+### The cast
+| Name | Value | Where it lives |
+|---|---|---|
+| Currency Locale | English (UAE) - AED | Salesforce Company Information (a screen) |
+| The API field | `Organization.DefaultCurrencyIsoCode` | multi-currency orgs only |
+| The declared code | `AED` | `connections.config`: `corporate_currency = "AED"`, `currency_source = "declared"` |
+| The hold rule | compares AED only | `crm/holds.py` |
+
+### The story (30 Nov)
+1. `make crm-connect` (no CURRENCY) → `SELECT DefaultCurrencyIsoCode FROM Organization` → first `INVALID_TYPE` (the API-only user couldn't see Organization) → we added **View Setup and Configuration** → then `INVALID_FIELD` (the field doesn't exist here) → the currency read `unknown`.
+2. With `unknown`, every deal (incl. the AED 245,000 one) would be a "check the deal currency" task and never a hold.
+3. Fix: `make crm-connect … CURRENCY=AED` → stored `AED, declared` → the sync opened 1 hold.
+
+### What if
+| Situation | Result |
+|---|---|
+| `CURRENCY=AED` on a multi-currency org | ignored: every deal carries its own `CurrencyIsoCode` |
+| `CURRENCY=AED` but the org reports USD | ❌ refused: "the org says its currency is USD, not AED" |
+| `CURRENCY=AEDX` or `CURRENCY=12` | ❌ refused: must be a 3-letter ISO code |
+| No `CURRENCY` on a single-currency org | connects, says `one currency (unknown)` and how to fix it |
+
+Tested: `test_a_single_currency_org_takes_the_declared_currency` (local + CI). Lesson: verify against the real system, not only the docs.
+
+### Mind map
+```
+Company Information (screen) = AED · API field only in multi-currency orgs → declare at connect (CURRENCY=AED) → stored "declared" → holds compare AED
+```

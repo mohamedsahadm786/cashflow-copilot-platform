@@ -7,6 +7,7 @@ Official dates from the Submission Guide (17 Nov 2026).
 | Early Nov 2026 | Registered on the official portal | ✅ |
 | 17 Nov 2026 | Official Submission Guide read → [00_OFFICIAL_GUIDE.md](00_OFFICIAL_GUIDE.md) + [08_SUBMISSION_PLAN.md](08_SUBMISSION_PLAN.md) | ✅ |
 | 29 Nov 2026 | **M3 done** (3.10: Demo 3 rehearsed live, the first article `docs/case-study/01_…`); tag `m3-done` after the docs PR | ✅ |
+| 30 Nov 2026 | **4.0 done**: Salesforce CRM connector + sales hold, live on a real Developer Edition org (BUILD_LOG #048) | ✅ |
 | Before 4 Dec 2026 | Read the IP terms + check the employment contract | ⬜ the user |
 | **4 Dec 2026** | Submission portal opens (Canvas answers ready). **Our target:** be ready by 4 Dec and submit that day if the portal allows edits afterwards; otherwise submit when everything meets the bar, before the deadline (08 §6) | ⬜ |
 | 21 Dec 2026 | Feature freeze; hosted judge demo live | ⬜ |
@@ -26,7 +27,7 @@ The week-by-week calendar is in [08_SUBMISSION_PLAN.md](08_SUBMISSION_PLAN.md) �
 | M1 | Bank files in, rules matching, review queue, approvals, audit | ✅ 17 Nov 2026 (`m1-done`) |
 | M2 | AI matching with explanations + eval numbers | ✅ 24 Nov 2026 (`m2-done`; live SSO login pending) |
 | M3 | Dispute agent, prompt-injection defence, credit-note flow (Demo 3 live; the agent on an Arabic dispute is still ⬜) | ✅ 29 Nov 2026: **the competition prototype** |
-| M4 | Collections (CRM connector 4.0 first), e-invoicing, real Gmail sending, sender authentication (SPF/DKIM/DMARC), MCP, observability | Next; whatever is ✅ on the submission day goes in |
+| M4 | Collections (CRM connector 4.0 first), e-invoicing, real Gmail sending, sender authentication (SPF/DKIM/DMARC), MCP, observability | In progress: **4.0 ✅ 30 Nov 2026** (Salesforce connector + sales hold, proven live on a real Developer Edition org; tracker row "CRM-aware collections guard"); next 4.1 collections. Whatever is ✅ on the submission day goes in |
 
 ## Submission checklist
 - [ ] Prototype runs end to end on the demo data (04_DEMO_VIDEO_SCRIPT scenes all work) — the Demo 3 scenes ran live on 29 Nov
