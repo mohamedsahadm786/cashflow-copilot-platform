@@ -13,8 +13,10 @@ model), addressed to an allowlisted contact of the customer, and **nothing is se
 `draft`**: a person approves it, then `send_email` re-checks the allowlist and the daily
 caps in the transaction that moves it to `sending`. One reply per dispute per template
 (`UNIQUE (tenant, dispute, template)`: a retried draft writes nothing new);
-`provider_message_id` is unique per tenant. `dispute_id` is NOT NULL for now: collection
-cases (phase 4) relax it to "a dispute or a collection case".
+`provider_message_id` is unique per tenant. **4.1:** a message belongs to exactly one of a
+dispute (`dispute_id`, a reply) or a collection case (`collection_case_id`, a reminder);
+`required_role = 'controller'` marks a final notice, which only a controller or a tenant
+admin may approve (checked by the approvals engine, `OutboundMessageSubject`).
 """
 
 from __future__ import annotations
@@ -97,6 +99,11 @@ class OutboundMessage(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
         ForeignKeyConstraint(["tenant_id", "to_contact_id"], ["contacts.tenant_id", "contacts.id"]),
         ForeignKeyConstraint(["tenant_id", "approved_by"], ["users.tenant_id", "users.id"]),
         ForeignKeyConstraint(["tenant_id", "edited_by"], ["users.tenant_id", "users.id"]),
+        ForeignKeyConstraint(
+            ["tenant_id", "collection_case_id"],
+            ["collection_cases.tenant_id", "collection_cases.id"],
+        ),
+        Index(None, "tenant_id", "collection_case_id"),
         Index(None, "tenant_id", "credit_note_id"),
         Index(None, "tenant_id", "to_contact_id"),
         Index(None, "tenant_id", "approved_by"),
@@ -105,6 +112,11 @@ class OutboundMessage(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
         # The daily caps count today's sends per tenant and per address.
         Index(None, "tenant_id", "to_email", "send_started_at"),
         CheckConstraint("to_email = lower(to_email) AND to_email LIKE '%_@_%'", name="to_email"),
+        # 4.1: a reply to a dispute, or a reminder of a collection case: exactly one.
+        CheckConstraint("num_nonnulls(dispute_id, collection_case_id) = 1", name="one_owner"),
+        CheckConstraint(
+            "required_role IS NULL OR required_role = 'controller'", name="required_role_kind"
+        ),
         CheckConstraint("length(subject) BETWEEN 1 AND 300", name="subject_length"),
         CheckConstraint("length(body) BETWEEN 1 AND 20000", name="body_length"),
         CheckConstraint("length(template) BETWEEN 1 AND 100", name="template_length"),
@@ -125,8 +137,12 @@ class OutboundMessage(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
         ),
     )
 
-    dispute_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    dispute_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    collection_case_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     credit_note_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # 4.1: the least role that may approve it (`controller` for a final notice); NULL = any
+    # role with an `outbound_message` approval limit row.
+    required_role: Mapped[str | None] = mapped_column(Text)
     to_contact_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     to_email: Mapped[str] = mapped_column(Text)
     subject: Mapped[str] = mapped_column(Text)

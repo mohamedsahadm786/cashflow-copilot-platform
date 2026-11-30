@@ -49,6 +49,23 @@ CONSUMERS: dict[str, frozenset[str]] = {
     "signaller": frozenset(
         {"ar.payment.applied", "ar.dispute.decided", "ar.outbound_message.decided"}
     ),
+    # 4.1: wake the invoice's CollectionCase (payments, disputes, sales holds, a promise to
+    # pay, a decision on a reminder, a person's stop or skip). `cashflow.collections.relay`.
+    "collections": frozenset(
+        {
+            "ar.payment.applied",
+            "ar.dispute.opened",
+            "ar.dispute.decided",
+            "ar.dispute.resolved",
+            "ar.dispute.saga_failed",
+            "sales_hold.opened",
+            "sales_hold.released",
+            "ar.email.facts_extracted",
+            "ar.outbound_message.decided",
+            "collection.case_closed",
+            "collection.step_skipped",
+        }
+    ),
 }
 
 DISPATCH_BATCH = 100  # outbox rows per poller step (BLUEPRINT 10.3)

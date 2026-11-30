@@ -110,3 +110,11 @@ DISPUTE_HEARTBEAT = timedelta(seconds=30)
 # a person's approval (a dispute decision, a reply) remind like CashApplication's: after
 # FIRST_REMINDER, then every NEXT_REMINDER.
 EINVOICE_WAIT = timedelta(hours=48)
+
+# Collections (4.1, approved 30 Nov 2026). The scan runs daily per tenant; a case's loop
+# continues as new after this many turns (each turn = one evaluate + at most one draft, send
+# or timer: ~10 history events), so a case paused for months keeps a small history. A
+# failed draft or an unsendable send is tried again after a day (or on a signal).
+COLLECTIONS_SCAN_EVERY = timedelta(hours=24)
+COLLECTION_TURNS = 40
+COLLECTION_RETRY_AFTER = timedelta(days=1)

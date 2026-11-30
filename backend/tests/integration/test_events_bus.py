@@ -105,7 +105,10 @@ async def test_the_poller_routes_each_event_to_its_consumers_once(bus: Bus) -> N
     await bus.drain()
     deliveries = await bus.rows("SELECT consumer, event_id, status FROM event_deliveries")
     assert sorted((d.consumer, d.event_id, d.status) for d in deliveries) == sorted(
-        (c, e, "pending") for e in wanted for c in ("erp-writer", "signaller")
+        # 4.1: the `collections` consumer wants payments too (it wakes the invoice's case).
+        (c, e, "pending")
+        for e in wanted
+        for c in ("collections", "erp-writer", "signaller")
     )
     undispatched = await bus.rows("SELECT id FROM outbox WHERE dispatched_at IS NULL")
     assert undispatched == []

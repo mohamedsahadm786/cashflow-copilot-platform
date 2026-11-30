@@ -366,3 +366,51 @@ class SalesHoldRelease(StrEnum):
     NOT_AED = "not_aed"  # the deal's currency changed away from AED
     UNLINKED = "unlinked"  # the CRM account no longer points at this customer
     CRM_DISCONNECTED = "crm_disconnected"  # `make crm-disconnect`
+
+
+class CollectionStatus(StrEnum):
+    """A collection case (phase 4.1; BLUEPRINT 6 `collection_cases.status`, as built).
+
+    `active`: waiting for the next reminder's date; `paused`: a reason in `paused_reason`
+    (a dispute, a sales hold, a promise to pay, no allowlisted contact); `waiting_approval`:
+    a reminder draft waits for a person; `closed`: the invoice no longer needs collecting
+    (paid, credited, cancelled); `stopped`: automation ended (a person's stop, or the +45
+    day call task)."""
+
+    ACTIVE = "active"
+    PAUSED = "paused"
+    WAITING_APPROVAL = "waiting_approval"
+    CLOSED = "closed"
+    STOPPED = "stopped"
+
+
+class CollectionPause(StrEnum):
+    """Why a case is paused (4.1). Checked in this order; the first that holds wins."""
+
+    DISPUTE = "dispute"  # a dispute on the invoice that isn't closed
+    SALES_HOLD = "sales_hold"  # `is_on_sales_hold()` (4.0)
+    PROMISE_TO_PAY = "promise_to_pay"  # until the promised date + 3 days
+    NO_CONTACT = "no_allowlisted_contact"  # nobody to write to: a task
+
+
+class CollectionOutcome(StrEnum):
+    """How a case ended (set exactly when it is closed or stopped)."""
+
+    PAID = "paid"
+    CREDITED = "credited"
+    CANCELLED = "cancelled"
+    CALL_CUSTOMER = "call_customer"  # +45 days: automation stops, a controller calls
+    STOPPED_BY_PERSON = "stopped_by_person"
+
+
+class CollectionDraftStatus(StrEnum):
+    """One reminder draft's fate (4.1). The message itself (`outbound_messages`) carries the
+    approval and the send; this row is the case's record of the step."""
+
+    PENDING = "pending"  # waiting for a person
+    APPROVED = "approved"  # approved, not sent yet
+    SENT = "sent"
+    REJECTED = "rejected"  # a person rejected it: the step counts as handled
+    BLOCKED = "blocked"  # the send refused it (allowlist, a daily cap)
+    WITHDRAWN = "withdrawn"  # the case paused, closed or skipped before it was sent
+    FAILED = "failed"

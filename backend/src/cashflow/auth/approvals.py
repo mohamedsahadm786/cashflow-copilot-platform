@@ -152,6 +152,9 @@ class Locked:
     # The person who made the suggestion, when a human made it (a manual match, 1.9).
     # None = the system/AI made it, and one human approval is a valid check (rule 2).
     maker: uuid.UUID | None = None
+    # 4.1: only these roles may decide on it at all (a final notice: controller and up);
+    # None = any role with a limit row for the action.
+    roles: frozenset[Role] | None = None
 
 
 class Subject(Protocol):
@@ -286,7 +289,9 @@ class OutboundMessageSubject:
         if m is None:
             return None
         status = PENDING if m.status is OutboundStatus.DRAFT else m.status.value
-        return Locked(status=status, amount=None, maker=m.edited_by)
+        return Locked(
+            status=status, amount=None, maker=m.edited_by, roles=message_roles(m.required_role)
+        )
 
     async def set_status(
         self, s: AsyncSession, subject_id: uuid.UUID, status: str, final_approver: uuid.UUID | None
@@ -301,6 +306,28 @@ class OutboundMessageSubject:
         await s.execute(
             update(OutboundMessage).where(OutboundMessage.id == subject_id).values(**values)
         )
+
+
+# 4.1: `outbound_messages.required_role` → who may decide. A final notice needs a
+# controller (or the tenant admin, when the tenant gave its admin a limit row).
+FINAL_NOTICE_ROLES = frozenset({Role.CONTROLLER, Role.TENANT_ADMIN})
+
+
+def message_roles(required_role: str | None) -> frozenset[Role] | None:
+    return FINAL_NOTICE_ROLES if required_role == Role.CONTROLLER.value else None
+
+
+def role_refusal(role: Role, roles: frozenset[Role] | None) -> ApprovalError | None:
+    """403 when this role may not decide on the item at all (a final notice, 4.1). Used by
+    the engine and by the screens (the same sentence), never only by a screen."""
+    if roles is None or role in roles:
+        return None
+    return ApprovalError(
+        "final-notice-needs-controller",
+        "A final notice needs a controller's approval",
+        403,
+        detail=f"{role.value} may approve the earlier reminders, not the final notice.",
+    )
 
 
 SUBJECTS: dict[ApprovalSubject, Subject] = {
@@ -467,6 +494,9 @@ async def _prepare(
             409,
             detail=f"Its status is {locked.status}.",
         )
+    refusal = role_refusal(who.role, locked.roles)
+    if refusal is not None:
+        raise refusal
     limit = await limit_for(s, who.role, subject.action_type)
     if limit is None:
         raise ApprovalError(

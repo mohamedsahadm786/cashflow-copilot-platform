@@ -37,6 +37,7 @@ from cashflow.llm.providers.registry import providers_from_settings
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.workflows.activities import AiActivities
+from cashflow.workflows.collections_activities import CollectionAiActivities
 from cashflow.workflows.dispute_activities import DisputeAiActivities
 from cashflow.workflows.mail_activities import MailAiActivities
 from cashflow.workflows.policies import LLM_CONCURRENCY, LLM_QUEUE
@@ -81,6 +82,7 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
                 *AiActivities(sessions, gateway).all(),
                 *MailAiActivities(sessions, gateway).all(),
                 *DisputeAiActivities(sessions, gateway).all(),
+                *CollectionAiActivities(sessions, gateway).all(),  # 4.1: reminder drafts
             ],
             max_concurrent_activities=LLM_CONCURRENCY,
         ):

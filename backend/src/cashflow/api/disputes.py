@@ -51,6 +51,8 @@ from cashflow.auth.approvals import (
     ApproveView,
     approve_view,
     limit_for,
+    message_roles,
+    role_refusal,
 )
 from cashflow.auth.permissions import Permission, has_permission
 from cashflow.db.enums import (
@@ -199,7 +201,9 @@ class CreditNoteOut(BaseModel):
 
 class MessageOut(BaseModel):
     id: uuid.UUID
-    dispute_id: uuid.UUID
+    dispute_id: uuid.UUID | None  # a dispute's reply (3.7) ...
+    collection_case_id: uuid.UUID | None = None  # ... or a collection reminder (4.1)
+    required_role: str | None = None  # 4.1: "controller" for a final notice
     to_email: str
     subject: str
     body: str
@@ -366,7 +370,11 @@ async def _message_blocked(
     if m.status is not OutboundStatus.DRAFT:
         return None
     if m.edited_by == principal.user_id:
-        return "You edited this reply, so a different person must approve it."
+        what = "reply" if m.dispute_id is not None else "reminder"
+        return f"You edited this {what}, so a different person must approve it."
+    refusal = role_refusal(principal.role, message_roles(m.required_role))
+    if refusal is not None:  # 4.1: a final notice needs a controller
+        return f"{refusal.title}. {refusal.detail}"
     if not has_permission(principal.role, Permission.APPROVE):
         return f"Your role ({principal.role.value}) can't approve replies."
     if await limit_for(session, principal.role, ActionType.OUTBOUND_MESSAGE) is None:
@@ -394,6 +402,8 @@ def _message(m: OutboundMessage) -> MessageOut:
     return MessageOut(
         id=m.id,
         dispute_id=m.dispute_id,
+        collection_case_id=m.collection_case_id,
+        required_role=m.required_role,
         to_email=m.to_email,
         subject=m.subject,
         body=m.body,

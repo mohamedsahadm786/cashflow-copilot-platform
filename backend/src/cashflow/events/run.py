@@ -27,6 +27,7 @@ from contextlib import suppress
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from temporalio.client import Client
 
+from cashflow.collections.relay import CollectionsRelay
 from cashflow.config import AppEnv, EventsBackend, Settings, load_settings
 from cashflow.events.bus import CLAIM_BATCH, CONSUMERS, DISPATCH_BATCH, consume_once, dispatch_once
 from cashflow.events.erp_writer import ErpWriter, connection_opener
@@ -77,16 +78,22 @@ async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyn
             tasks.append(
                 loop("erp-writer", lambda: consume_once(sessions, writer), CLAIM_BATCH, stop)
             )
-        if "signaller" in consumers:
+        if "signaller" in consumers or "collections" in consumers:
             client = await Client.connect(
                 settings.temporal_address,
                 namespace=settings.temporal_namespace,
                 interceptors=tracing.temporal_interceptors(),
             )
-            signaller = Signaller(client)
-            tasks.append(
-                loop("signaller", lambda: consume_once(sessions, signaller), CLAIM_BATCH, stop)
-            )
+            if "signaller" in consumers:
+                signaller = Signaller(client)
+                tasks.append(
+                    loop("signaller", lambda: consume_once(sessions, signaller), CLAIM_BATCH, stop)
+                )
+            if "collections" in consumers:  # 4.1
+                relay = CollectionsRelay(client)
+                tasks.append(
+                    loop("collections", lambda: consume_once(sessions, relay), CLAIM_BATCH, stop)
+                )
         log.info("event bus started", extra={"poller": poller, "consumers": consumers})
         await asyncio.gather(*tasks)
     finally:

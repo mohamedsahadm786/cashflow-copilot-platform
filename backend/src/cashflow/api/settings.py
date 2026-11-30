@@ -8,6 +8,8 @@ GET /api/v1/settings/email-caps      tenant_admin
 PUT /api/v1/settings/email-caps      tenant_admin
 GET /api/v1/settings/sales-hold      tenant_admin (4.0: the sales-hold rule's two values)
 PUT /api/v1/settings/sales-hold      tenant_admin
+GET /api/v1/settings/dunning         controller, tenant_admin (4.1: the reminder cadence)
+PUT /api/v1/settings/dunning         tenant_admin
 
 The approval limits are in `api/approvals.py` and the bank accounts in `api/bank_accounts.py`;
 the screen puts the four side by side. Every write requires `manage_tenant` here, in the
@@ -25,6 +27,10 @@ Ranges (approved by the user, 28 Nov 2026), also held by CHECK constraints (migr
 - sales hold (4.0, approved 29 Nov 2026): `min_amount` AED > 0 and at most 100,000,000 with
   2 decimals (default 100,000.00); `window_days` 1-365 (default 90). Applied at the next
   evaluation (after the next CRM sync, or the daily review).
+- dunning (4.1, approved 30 Nov 2026): friendly 1, firm 15, final notice 30, stop and call 45
+  days after the due date by default; each 1-120, strictly increasing (422 otherwise; a
+  CHECK too); `pre_due` (3 days before the due date) default off. Read at each case's next
+  evaluation.
 """
 
 from __future__ import annotations
@@ -42,6 +48,8 @@ from cashflow.api.deps import Principal, TenantSession, require
 from cashflow.audit import log as audit
 from cashflow.auth.approvals import strict_dual_approval
 from cashflow.auth.permissions import Permission
+from cashflow.collections.cadence import DAY_MAX, DAY_MIN, Cadence
+from cashflow.collections.case import load_cadence
 from cashflow.db.enums import ActionType, ActorType
 from cashflow.db.models.access import DualApprovalRule, Tenant
 
@@ -234,6 +242,74 @@ async def put_sales_hold(
         actor_type=ActorType.USER,
         actor_id=principal.user_id,
         action="sales_hold_settings.changed",
+        subject_type="tenant",
+        subject_id=principal.tenant_id,
+        details={"before": before.model_dump(), "after": after.model_dump()},
+    )
+    return after
+
+
+# ------------------------------------------------------------------ dunning cadence (4.1)
+class DunningSettings(BaseModel):
+    """The reminder days after the due date (friendly, firm, final notice, stop and call),
+    each 1-120 and strictly increasing, and the pre-due reminder switch (3 days before the
+    due date; default off). Approved 30 Nov 2026; a database CHECK holds the same rule."""
+
+    friendly_day: int = Field(ge=DAY_MIN, le=DAY_MAX)
+    firm_day: int = Field(ge=DAY_MIN, le=DAY_MAX)
+    final_day: int = Field(ge=DAY_MIN, le=DAY_MAX)
+    stop_day: int = Field(ge=DAY_MIN, le=DAY_MAX)
+    pre_due: bool = False
+
+    @model_validator(mode="after")
+    def _increasing(self) -> DunningSettings:
+        problems = Cadence(
+            self.friendly_day, self.firm_day, self.final_day, self.stop_day, self.pre_due
+        ).problems()
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+
+async def _dunning(session: AsyncSession) -> DunningSettings:
+    c = await load_cadence(session)
+    return DunningSettings(
+        friendly_day=c.friendly_day,
+        firm_day=c.firm_day,
+        final_day=c.final_day,
+        stop_day=c.stop_day,
+        pre_due=c.pre_due,
+    )
+
+
+@router.get("/dunning", response_model=DunningSettings)
+async def get_dunning(_: LimitReader, session: TenantSession) -> DunningSettings:
+    return await _dunning(session)
+
+
+@router.put("/dunning", response_model=DunningSettings)
+async def put_dunning(
+    body: DunningSettings, principal: Admin, session: TenantSession
+) -> DunningSettings:
+    before = await _dunning(session)
+    await session.execute(
+        update(Tenant)
+        .where(Tenant.id == principal.tenant_id)
+        .values(
+            dunning_friendly_day=body.friendly_day,
+            dunning_firm_day=body.firm_day,
+            dunning_final_day=body.final_day,
+            dunning_stop_day=body.stop_day,
+            dunning_pre_due=body.pre_due,
+        )
+    )
+    after = await _dunning(session)
+    await audit.append(
+        session,
+        tenant_id=principal.tenant_id,
+        actor_type=ActorType.USER,
+        actor_id=principal.user_id,
+        action="dunning_settings.changed",
         subject_type="tenant",
         subject_id=principal.tenant_id,
         details={"before": before.model_dump(), "after": after.model_dump()},

@@ -370,3 +370,55 @@ class SagaResult:
     outcome: str
     credit_note_id: str | None = None
     message_id: str | None = None
+
+
+# ------------------------------------------------------------------ collections (4.1)
+@dataclass(frozen=True)
+class CollectionRef:
+    """One collection case: `{tenant}:collection:{invoice}`. `steps` counts the loop's
+    turns in this run (continue-as-new carries the case on with a fresh history)."""
+
+    tenant_id: str
+    invoice_id: str
+    runs: int = 0  # how many times the case continued as new (for the logs)
+
+
+@dataclass(frozen=True)
+class CollectionDecision:
+    """`collection_evaluate`'s answer: what the workflow does next (ids and words only)."""
+
+    kind: str  # done | wait | draft | await_decision | send
+    wait_days: int | None = None
+    step: int | None = None
+    message_id: str | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class CollectionStepRef:
+    tenant_id: str
+    invoice_id: str
+    step: int = 0
+    message_id: str | None = None
+
+
+@dataclass(frozen=True)
+class CollectionStepDone:
+    outcome: str
+    message_id: str | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class CaseChanged:
+    """Every signal of a CollectionCase (`payment_applied`, `dispute_changed`,
+    `sales_hold`, `promise_to_pay`, `approval`, `case_changed`): "look again". The rows say
+    what changed; `event_id` lets the workflow ignore a repeat."""
+
+    event_id: str
+
+
+@dataclass(frozen=True)
+class ScanSummary:
+    cases: int  # cases not ended (started or already running)
+    started: int  # workflows started by this scan

@@ -51,6 +51,8 @@ class Signaller:
             workflow_id = dispute_workflow_id(tenant, event.payload["dispute_id"])
             await self._signal(workflow_id, DisputeTriage.approval, DecisionChanged(eid))
         elif event.event_type == "ar.outbound_message.decided":
+            if not event.payload.get("dispute_id"):
+                return  # 4.1: a collection reminder; the `collections` consumer wakes its case
             workflow_id = credit_note_workflow_id(tenant, event.payload["dispute_id"])
             await self._signal(workflow_id, CreditNoteSaga.approval, DecisionChanged(eid))
 
