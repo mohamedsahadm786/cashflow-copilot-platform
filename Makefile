@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -93,8 +93,8 @@ demo-live:  ## 3.10: the live Demo 3's tenant (make up first; p=... sets the pas
 	$(MAKE) demo p="$(p)"
 	cd backend && uv run python -m cashflow.demo.live --tenant "$(or $(TENANT),rimalcrest)"
 
-demo-contact:  ## 3.10: the address in .env DEMO_SENDER_EMAIL as a contact of a customer: TENANT=… CUSTOMER=alnoormedical NAME="…"
-	cd backend && uv run python -m cashflow.demo.contact add --tenant "$(or $(TENANT),rimalcrest)" --customer "$(CUSTOMER)" --name "$(NAME)"
+demo-contact:  ## 3.10: the address in .env DEMO_SENDER_EMAIL as a contact of a customer: TENANT=… CUSTOMER=alnoormedical NAME="…" [ROLE=billing (4.1: the AR contact)]
+	cd backend && uv run python -m cashflow.demo.contact add --tenant "$(or $(TENANT),rimalcrest)" --customer "$(CUSTOMER)" --name "$(NAME)" $(if $(ROLE),--role $(ROLE),)
 
 demo-contact-remove:  ## 3.10: remove it again (or take it off the allowlist if a reply names it): TENANT=… CUSTOMER=…
 	cd backend && uv run python -m cashflow.demo.contact remove --tenant "$(or $(TENANT),rimalcrest)" --customer "$(CUSTOMER)"
@@ -107,6 +107,12 @@ demo-disputes:  ## 3.9: the fake mailbox's sync + triage with the production act
 
 demo-saga:  ## 3.9: the credit-note saga's steps for approved disputes, and the send of approved replies (after make demo-disputes + a person's approval)
 	cd backend && uv run python -m cashflow.demo.disputes saga --tenant "$(or $(TENANT),rimalcrest)"
+
+collections-scan:  ## 4.1: the collection cases once, no Temporal (scan, draft, send approved): TENANT=… [TODAY=YYYY-MM-DD] [NO_MODEL=1]
+	cd backend && uv run python -m cashflow.collections.run --tenant "$(or $(TENANT),rimalcrest)" $(if $(TODAY),--today $(TODAY),) $(if $(NO_MODEL),--no-model,)
+
+collections-record:  ## 4.1: record the collections eval live (AI credit; capped at $$1.50), then make eval w=1
+	cd backend && uv run python ../evals/collections/run_collections.py --mode record
 
 seed-demo:  ## Load the Rimalcrest demo tenant (Postgres + RustFS up; p=... sets the password)
 	cd backend && uv run python -m cashflow.demo.seed $(if $(p),--password "$(p)",)

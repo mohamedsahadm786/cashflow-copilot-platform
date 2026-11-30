@@ -118,8 +118,10 @@ async def add_contact(
     customer: str,
     name: str,
     address: str | None,
+    role: ContactRole = ContactRole.OTHER,
 ) -> ContactChange:
-    """Put `address` on the tenant's allowlist as a contact of `customer` (its name)."""
+    """Put `address` on the tenant's allowlist as a contact of `customer` (its name). 4.1:
+    `role` billing or ap makes it the customer's AR contact, so reminders go to it."""
     email = clean_address(address)
     person = " ".join(name.split())[:MAX_NAME]
     if not person:
@@ -141,7 +143,7 @@ async def add_contact(
         mine = rows[0] if rows else None
         if mine is not None and mine.source is not ContactSource.MANUAL:
             raise ContactError(f"{masked} is a {mine.source.value} contact: not changed here")
-        if mine is not None and mine.is_allowlisted and mine.name == person:
+        if mine is not None and mine.is_allowlisted and mine.name == person and mine.role == role:
             return ContactChange("unchanged", c.name, masked, mine.id)
         if mine is None:
             mine = Contact(
@@ -149,14 +151,14 @@ async def add_contact(
                 customer_id=c.id,
                 name=person,
                 email=email,
-                role=ContactRole.OTHER,
+                role=role,
                 source=ContactSource.MANUAL,
                 is_allowlisted=True,
             )
             s.add(mine)
             outcome = "added"
         else:
-            mine.name, mine.is_allowlisted = person, True
+            mine.name, mine.is_allowlisted, mine.role = person, True, role
             outcome = "updated"
         await s.flush()
         await audit.append(
@@ -233,7 +235,9 @@ async def remove_contact(
 
 
 # ------------------------------------------------------------------ the command
-async def main_async(step: str, slug: str, code: str, name: str) -> int:
+async def main_async(
+    step: str, slug: str, code: str, name: str, role: ContactRole = ContactRole.OTHER
+) -> int:
     settings = load_settings()
     address = settings.demo_sender_email.get_secret_value() if settings.demo_sender_email else None
     engine = create_async_engine(settings.database_url.get_secret_value())
@@ -246,7 +250,7 @@ async def main_async(step: str, slug: str, code: str, name: str) -> int:
         try:
             customer = customer_name(code)
             if step == "add":
-                done = await add_contact(sessions, tenant.tenant_id, customer, name, address)
+                done = await add_contact(sessions, tenant.tenant_id, customer, name, address, role)
             else:
                 done = await remove_contact(sessions, tenant.tenant_id, customer, address)
         except ContactError as exc:
@@ -266,11 +270,19 @@ def main() -> int:
     parser.add_argument("--tenant", default="rimalcrest")
     parser.add_argument("--customer", required=True, help="the corpus code, e.g. alnoormedical")
     parser.add_argument("--name", default="", help="the contact's display name (add)")
+    parser.add_argument(
+        "--role",
+        choices=("other", "billing", "ap"),
+        default="other",
+        help="4.1: billing or ap = the customer's AR contact (collection reminders go to it)",
+    )
     args = parser.parse_args()
     if args.step == "add" and not args.name.strip():
         print('refused: NAME is empty (make demo-contact ... NAME="First Last")')
         return 2
-    return asyncio.run(main_async(args.step, args.tenant, args.customer, args.name))
+    return asyncio.run(
+        main_async(args.step, args.tenant, args.customer, args.name, ContactRole(args.role))
+    )
 
 
 if __name__ == "__main__":
