@@ -1821,3 +1821,52 @@ article     docs/case-study/01_prompt_injection_resistant_ar_agent.md (every cla
 ```
 
 **Interview line:** see INTERVIEW_PREP, "Walk me through a live run of your AR agent, end to end" and "What did your live demo find that tests didn't?"
+
+## #048 · Phase 4.0 · Salesforce CRM connector + sales holds · 29–30 Nov 2026
+
+**What happened:** plan and values approved (ADR-021 amendment). A helper agent built it from a written spec: the Salesforce connector behind `CrmConnector`, `run_crm_sync`, the sales-hold rule (`crm/holds.py`), the hold settings, the Needs-a-person task with a Release button, the Invoices badge, `make sf-seed` (loads the demo data into a real org), the in-process fake org (`fake://corpus`), the runbook and exam 4.0 (migration 0021). PR #75 (`311f119`) merged after two CI failures (below). Then the user created a free **Salesforce Developer Edition** org (29–30 Nov) and we connected it click by click. The live run found one product bug (fixed in PR #76, `78f54f9`) and several runbook errors (fixed in this docs PR). Screenshots: `docs/proofs/4.0/`.
+
+**Decisions → why:**
+1. **External Client App + OAuth 2.0 client credentials** (not a Connected App, not JWT bearer). Connected-app creation is restricted from Spring '26 and Salesforce recommends ECAs. Client credentials gives a server-to-server token for one Run As user: no refresh token to store, nobody logs in. A second ECA (**authorization code + PKCE, no secret**) is used only by `make sf-seed`, as the admin, and its token is never stored. Least privilege: the sync app can never write.
+2. **A read-only integration user** (Salesforce Integration licence, "Minimum Access - API Only Integrations" profile, permission set `Cashflow_CRM_Read`). It can read Account, Contact and Opportunity and nothing else, and it can't log in to the UI. Live, it also needed **View Setup and Configuration** to read the `Organization` object for the currency check.
+3. **Link by an External ID field** (`Account.Cashflow_Customer_Code__c` = our customer `code` from the ERP). Names drift ("Al Noor Medical" vs "Al Noor Medical LLC"); a code doesn't. Unlinked or ambiguous accounts are counted and ignored, never guessed.
+4. **CRM contacts never join the email allowlist.** The sender gate and the outbound allowlist read `contacts` (ERP / master data) only; CRM contacts sit in `crm_contacts` for information. A salesperson, or a hacked CRM account, adding a look-alike address must not open an email path. Tests prove a CRM-only address is blocked by both.
+5. **Hold defaults are tenant settings** (`sales_hold_min_amount` AED 100,000.00, `sales_hold_window_days` 90; Settings → Sales hold). What counts as "a big deal soon" differs by company; the defaults are a starting point, and changes are audited.
+6. **A single-currency org's currency is declared at connect** (`make crm-connect … CURRENCY=AED`, stored as `currency_source=declared`; #76), because the API has no currency field in such an org (problem 3). It is ignored for multi-currency orgs (every deal carries its code) and refused if the org reports another currency or the code isn't 3 letters, so a typo can't turn every deal into "AED".
+
+**Problems → cause → fix:**
+1. **CI: all 17 new DB tests failed** ("could not determine polymorphic type"). **Cause:** the sync saved its cursor with `to_jsonb($n)` on an untyped list parameter, and Postgres can't infer the type. **Fix:** bind the value as typed JSONB (`literal(value, JSONB)`).
+2. **CI: one test turned every deal into a currency task.** **Cause:** the test synced with a bare connector that lacked the currency config `connect` stores. **Fix:** the test syncs with the stored config, like production. No assertion was weakened.
+3. **Live: the currency read "unknown".** First, the API-only user couldn't see `Organization` at all (`INVALID_TYPE`) → added **View Setup and Configuration**. Then `INVALID_FIELD` showed the real cause: **`Organization.DefaultCurrencyIsoCode` exists only in multi-currency orgs.** Fix: #76 (decision 6) + integration test `test_a_single_currency_org_takes_the_declared_currency` (run locally and in CI). **Lesson:** the helper's documentation research said the field exists; only the real org showed it doesn't. Verify against the real system.
+4. **Live: the first sync failed with `INVALID_TYPE`.** Probing each object as the integration user (`SELECT COUNT() FROM Contact` …) showed that **Contact was invisible**: its object permission hadn't been saved. Granted → the sync ran. The failed run had already stored the 10 accounts (each batch commits with its cursor), so the good run reported only contacts and deals. Runbook: save each object separately; how to probe.
+5. **Live: the Salesforce screens differ from the runbook** (which was written from the docs). "View All" is now two boxes (**View All Records** + **View All Fields**; never Modify All). "API Enabled" doesn't appear in a permission set with the Salesforce API Integration licence (the profile already grants API). The ECA create form failed with a misleading "API Name" error caused by **a trailing space in the Callback URL**. Company Information edits must be **saved** (the first rename didn't stick). The permission-set list is long (use the letter filter). Assigning from the user page (Permission Set Assignments → Edit Assignments) works. All corrected in `docs/runbooks/salesforce.md`.
+6. **Sign-up:** the employer's name was first typed as the company; it was renamed to Rimalcrest Distribution LLC (project rule: a personal project).
+
+**Proof** (live, real Developer Edition org, 29–30 Nov 2026):
+```
+org         Company Information: Rimalcrest Distribution LLC · UAE · English (UAE) · Gulf Standard Time
+            · Currency Locale English (UAE) - AED · API Requests 15,000 / 24 h
+access      integration user "Cashflow Integration" (Salesforce Integration, Minimum Access - API Only Integrations)
+            + Cashflow_CRM_Read (Accounts/Contacts/Opportunities Read + View All Records + View All Fields;
+            View Setup and Configuration) · ECAs "Cashflow Sync" (client credentials, Run As = integration user)
+            and "Cashflow Seed" (auth code + PKCE, no secret, http://localhost:8719/callback)
+seed        make sf-seed … YES=1 (admin browser login, token never stored): External ID field created + access
+            granted · Account 11 · Contact 36 · Opportunity 15 · dates moved 21 days (3 weeks)
+connect     make crm-connect … CURRENCY=AED: Salesforce v68.0, 10 linked accounts, client credentials OK
+sync 1      INVALID_TYPE (Contact not granted; the 10 accounts already committed) → granted
+sync 2      contacts 35 · opportunities 11 · sales holds opened 1
+sync 3      0 changes · hold kept
+hold        Abu Dhabi Hospitality Group · open deal AED 245,000.00 "Grand Corniche hotel refit: bulk supply"
+            · closes 16 Feb 2027 (within 90 days) · task "Sales hold … (confirm with <the org admin>)" for controllers
+            · Release disabled until a reason is typed · Invoices: "Sales hold" badge on INV-2026-0064…0075 only
+release     Omar (controller): "Account owner confirmed: deal is not affected, collections may continue."
+            → sales_holds released (release_reason by_person) · audit sales_hold.opened → sales_hold.released
+            · outbox sales_hold.opened, sales_hold.released
+sync 4      opened 0 (a person's release isn't asked again)
+CI          #75 green after 2 fixes · #76 green (new integration test)
+cost        $0 (no LLM calls; the Developer Edition org is free)
+```
+
+**Open items recorded:** the "Sales hold" badge also shows on Paid invoices (show it on open invoices only); the hold task names the org admin as the owner (a DE org has one licensed user, so the admin owns every account); `make sf-seed`'s currency warning says "unknown, not AED" for a single-currency org (it should point to `CURRENCY=AED`); the DE org must be logged into at least every 30 days (pinned); CRM copies are kept after disconnect (retention undecided, from #75). Dunning itself arrives in 4.1, which calls `is_on_sales_hold()`.
+
+**Interview line:** see INTERVIEW_PREP, "How do you integrate a CRM safely with an AR system?" and "What broke when you connected the real Salesforce org?"

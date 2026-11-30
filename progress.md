@@ -226,6 +226,12 @@ Last updated: 10 Nov 2026
 - Findings: Arabic reversed in the untrusted view, "not spam" (`labelAdded`) never ingested, skipped embeddings shown as errors, personal address on screen, contact name in the greeting, a classifier false positive. Doubts 60–62.
 - Docs PR: the first article (`docs/case-study/01_…`), proof tracker (Demo 3 live, Date header, rows 10/30/31), competition docs, BUILD_LOG #047. M3 done; next: tag `m3-done`, then the M4 plan (4.0 CRM connector).
 
+### Session 30 Nov 2026: 4.0
+- 4.0 Salesforce connector + CrmSync + sales holds built by a helper (PR #75) after two CI fixes (`to_jsonb` on an untyped parameter broke 17 DB tests; a test synced without the stored currency config).
+- The user created a free Salesforce Developer Edition org (Rimalcrest, AED, read-only integration user, two External Client Apps) and we connected it live: seed 11/36/15 → connect (v68.0, 10 linked) → sync → **1 hold** (Abu Dhabi Hospitality, AED 245,000 deal closing 16 Feb 2027) → Omar released it → not reopened. $0.
+- Live findings: `Organization.DefaultCurrencyIsoCode` exists only in multi-currency orgs (the docs research said otherwise) → fix #76 `CURRENCY=AED`; the Contacts permission wasn't saved (`INVALID_TYPE`, found by probing each object); the runbook's screens were wrong in five places (corrected). Open: badge on paid invoices, sf-seed currency warning, the admin as account owner, CRM retention after disconnect, log in every 30 days.
+- Docs PR #77: BUILD_LOG #048, runbook, ADR-021 live corrections, proof tracker row, INTERVIEW_PREP ×2, Doubts 63–66. Next: plan 4.1 CollectionCase.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
