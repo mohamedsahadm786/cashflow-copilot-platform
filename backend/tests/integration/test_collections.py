@@ -637,7 +637,16 @@ async def test_the_relay_wakes_the_invoices_case(world: World) -> None:
             s,
             Event(e3, w.tenant_id, "ar.outbound_message.decided", {"dispute_id": "x"}, 1),
         )
-    assert fake.sent == [(wf, "payment_applied", str(e1)), (wf, "sales_hold", str(e2))]
+    assert fake.sent[0] == (wf, "payment_applied", str(e1))
+    # A sales hold is the customer's: every running case of Al Noor is woken, 0076 among them.
+    running = await w.rows(
+        "SELECT invoice_id FROM collection_cases WHERE customer_id = :c", c=w.customer_id
+    )
+    holds = {x[0] for x in fake.sent if x[1] == "sales_hold"}
+    assert wf in holds
+    assert holds == {f"{w.tenant_id}:collection:{r.invoice_id}" for r in running}
+    assert all(x[2] == str(e2) for x in fake.sent[1:])
+    assert len(fake.sent) == 1 + len(running)  # nothing for the dispute's reply
 
 
 # ================================================================== settings and tenancy
