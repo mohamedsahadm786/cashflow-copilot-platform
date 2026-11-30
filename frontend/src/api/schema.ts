@@ -758,6 +758,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/webhooks/einvoice/{connection_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** E-invoice status from the ASP (Peppol MLS; Standard Webhooks signature) */
+    post: operations["einvoice_webhook_webhooks_einvoice__connection_id__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/webhooks/gmail": {
     parameters: {
       query?: never;
@@ -1651,6 +1668,23 @@ export interface components {
       stop_day: number;
     };
     /**
+     * EInvoiceStatus
+     * @description An e-invoice submission's status (4.3), from the ASP's MLS: AB → received, AP →
+     *     accepted (delivered to the buyer's side), RE → rejected. Never "paid": MLS is technical.
+     * @enum {string}
+     */
+    EInvoiceStatus: "submitted" | "received" | "accepted" | "rejected";
+    /** EInvoiceWebhookAck */
+    EInvoiceWebhookAck: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "accepted" | "duplicate";
+      /** Verdict */
+      verdict?: string | null;
+    };
+    /**
      * EmailCaps
      * @description Outbound email caps per day, in the tenant's time zone (defence layer 6, 3.7).
      */
@@ -1795,6 +1829,9 @@ export interface components {
        * Format: date
        */
       due_date: string;
+      /** Einvoice Reason */
+      einvoice_reason?: string | null;
+      einvoice_status?: components["schemas"]["EInvoiceStatus"] | null;
       /**
        * Id
        * Format: uuid
@@ -3784,6 +3821,41 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+    };
+  };
+  einvoice_webhook_webhooks_einvoice__connection_id__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        connection_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EInvoiceWebhookAck"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

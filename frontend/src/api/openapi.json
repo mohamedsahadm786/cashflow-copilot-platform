@@ -2558,6 +2558,45 @@
         "title": "DunningSettings",
         "type": "object"
       },
+      "EInvoiceStatus": {
+        "description": "An e-invoice submission's status (4.3), from the ASP's MLS: AB \u2192 received, AP \u2192\naccepted (delivered to the buyer's side), RE \u2192 rejected. Never \"paid\": MLS is technical.",
+        "enum": [
+          "submitted",
+          "received",
+          "accepted",
+          "rejected"
+        ],
+        "title": "EInvoiceStatus",
+        "type": "string"
+      },
+      "EInvoiceWebhookAck": {
+        "properties": {
+          "status": {
+            "enum": [
+              "accepted",
+              "duplicate"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "EInvoiceWebhookAck",
+        "type": "object"
+      },
       "EmailCaps": {
         "description": "Outbound email caps per day, in the tenant's time zone (defence layer 6, 3.7).",
         "properties": {
@@ -2956,6 +2995,27 @@
             "format": "date",
             "title": "Due Date",
             "type": "string"
+          },
+          "einvoice_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Einvoice Reason"
+          },
+          "einvoice_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EInvoiceStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "format": "uuid",
@@ -6980,6 +7040,59 @@
         "summary": "Readyz",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/webhooks/einvoice/{connection_id}": {
+      "post": {
+        "operationId": "einvoice_webhook_webhooks_einvoice__connection_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EInvoiceWebhookAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "E-invoice status from the ASP (Peppol MLS; Standard Webhooks signature)",
+        "tags": [
+          "webhooks"
         ]
       }
     },
