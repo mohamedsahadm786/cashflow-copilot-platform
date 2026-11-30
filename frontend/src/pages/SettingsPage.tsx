@@ -12,13 +12,14 @@ import { BankAccountsPage } from "./BankAccountsPage";
  *  audit row on the server. The forms check the same ranges the API does, so a person sees
  *  the reason before saving; the server's answer is shown if it still refuses. */
 
-export type SettingsTab = "limits" | "dual" | "caps" | "hold" | "bank";
+export type SettingsTab = "limits" | "dual" | "caps" | "hold" | "dunning" | "bank";
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: "limits", label: "Approval limits" },
   { id: "dual", label: "Dual approval" },
   { id: "caps", label: "Email caps" },
   { id: "hold", label: "Sales hold" },
+  { id: "dunning", label: "Reminders" },
   { id: "bank", label: "Bank accounts" },
 ];
 
@@ -94,6 +95,7 @@ export function SettingsPage({ initialTab = "limits" }: { initialTab?: SettingsT
       {tab === "dual" && <DualTab />}
       {tab === "caps" && <CapsTab />}
       {tab === "hold" && <HoldTab />}
+      {tab === "dunning" && <DunningTab />}
       {tab === "bank" && <BankAccountsPage />}
     </section>
   );
@@ -531,6 +533,118 @@ function HoldForm({ current }: { current: Schemas["SalesHoldSettingsOut"] }) {
         error={save.error}
         saved={save.isSuccess}
         note="It applies at the next check (after the next CRM sync, or the daily review)."
+      />
+    </form>
+  );
+}
+
+// ------------------------------------------------------------------ reminder cadence (4.1)
+const DUNNING_FIELDS = [
+  ["friendly_day", "Friendly reminder (step 1)"],
+  ["firm_day", "Firm reminder (step 2)"],
+  ["final_day", "Final notice (step 3, a controller approves)"],
+  ["stop_day", "Stop reminders and call the customer"],
+] as const;
+type DunningDays = Record<(typeof DUNNING_FIELDS)[number][0], string>;
+
+/** Whole days 1-120 after the due date, strictly increasing (the API and the database hold
+ *  the same rule). One message for the whole form, null when it is valid. */
+export function dunningError(days: DunningDays): string | null {
+  const values = DUNNING_FIELDS.map(([k]) => days[k].trim());
+  if (values.some((v) => !/^\d+$/.test(v) || Number(v) < 1 || Number(v) > 120)) {
+    return "Each day must be a whole number from 1 to 120";
+  }
+  const n = values.map(Number);
+  return n.every((v, i) => i === 0 || v > (n[i - 1] ?? 0))
+    ? null
+    : "The days must be strictly increasing: friendly < firm < final notice < stop";
+}
+
+function DunningTab() {
+  const current = useQuery({
+    queryKey: ["dunning-settings"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/settings/dunning")),
+  });
+  if (current.error) return <Saved error={current.error} saved={false} />;
+  if (!current.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  return <DunningForm current={current.data} />;
+}
+
+function DunningForm({ current }: { current: Schemas["DunningSettings"] }) {
+  const queryClient = useQueryClient();
+  const [days, setDays] = useState<DunningDays>({
+    friendly_day: String(current.friendly_day),
+    firm_day: String(current.firm_day),
+    final_day: String(current.final_day),
+    stop_day: String(current.stop_day),
+  });
+  const [preDue, setPreDue] = useState(current.pre_due);
+  const problem = dunningError(days);
+  const save = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.PUT("/api/v1/settings/dunning", {
+          body: {
+            friendly_day: Number(days.friendly_day),
+            firm_day: Number(days.firm_day),
+            final_day: Number(days.final_day),
+            stop_day: Number(days.stop_day),
+            pre_due: preDue,
+          },
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["dunning-settings"] });
+    },
+  });
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    if (problem === null) save.mutate();
+  };
+  return (
+    <form onSubmit={submit} className="max-w-2xl space-y-3">
+      <p className="text-sm text-slate-600">
+        Days after the invoice&apos;s due date (UAE dates). Every reminder is drafted for a person
+        to approve; at most one reminder per invoice every 7 days.
+      </p>
+      {DUNNING_FIELDS.map(([k, label]) => (
+        <label key={k} className="flex items-center justify-between gap-3 text-sm text-slate-700">
+          {label}
+          <input
+            aria-label={label}
+            value={days[k]}
+            inputMode="numeric"
+            onChange={(e) => {
+              save.reset();
+              setDays({ ...days, [k]: e.target.value });
+            }}
+            className="w-20 rounded border border-slate-300 px-2 py-1 font-mono"
+          />
+        </label>
+      ))}
+      <label className="flex items-center gap-2 text-sm text-slate-700">
+        <input
+          type="checkbox"
+          checked={preDue}
+          onChange={(e) => {
+            save.reset();
+            setPreDue(e.target.checked);
+          }}
+        />
+        Also a friendly reminder 3 days before the due date
+      </label>
+      {problem && <p className="text-xs text-red-700">{problem}</p>}
+      <button
+        type="submit"
+        disabled={problem !== null || save.isPending}
+        className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+      >
+        {save.isPending ? "Saving…" : "Save reminders"}
+      </button>
+      <Saved
+        error={save.error}
+        saved={save.isSuccess}
+        note="Each case uses it at its next check."
       />
     </form>
   );

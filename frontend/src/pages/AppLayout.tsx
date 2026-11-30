@@ -17,6 +17,8 @@ const NAV = [
   { to: "/invoices", label: "Invoices", roles: null },
   // 3.9: disputes for everyone; what the pipeline left for a person, for those who act on it.
   { to: "/disputes", label: "Disputes", roles: null },
+  // 4.1: collection cases (dunning).
+  { to: "/collections", label: "Collections", roles: null },
   { to: "/inbox", label: "Needs a person", roles: ["analyst", "controller", "tenant_admin"] },
   // The API refuses the audit log to other roles; the link is hidden to match.
   { to: "/audit", label: "Audit log", roles: ["controller", "tenant_admin"] },

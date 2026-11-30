@@ -41,18 +41,25 @@ export function ReplyPanel({
   message,
   disputeId,
   mayDecide,
+  refreshKey,
+  noun = "reply",
 }: {
   message: Message;
-  disputeId: string;
+  disputeId?: string;
   mayDecide: boolean;
+  /** 4.1: the query to refresh after a decision (a collection case's detail). */
+  refreshKey?: readonly unknown[];
+  /** 4.1: "reminder" on a collection case; "reply" on a dispute. */
+  noun?: string;
 }) {
+  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [subject, setSubject] = useState(message.subject);
   const [body, setBody] = useState(message.body);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["dispute", disputeId] });
+    void queryClient.invalidateQueries({ queryKey: refreshKey ?? ["dispute", disputeId] });
   };
 
   const decide = useMutation({
@@ -76,8 +83,8 @@ export function ReplyPanel({
         ok: true,
         text:
           d.outcome === "approved"
-            ? "Reply approved. It is sent next, after the allowlist and the daily caps are checked again."
-            : "Reply rejected: it will not be sent.",
+            ? `${Noun} approved. It is sent next, after the allowlist and the daily caps are checked again.`
+            : `${Noun} rejected: it will not be sent.`,
       });
       refresh();
     },
@@ -98,7 +105,7 @@ export function ReplyPanel({
       setEditing(false);
       setNote({
         ok: true,
-        text: "Saved. You edited this reply, so a different person must approve it.",
+        text: `Saved. You edited this ${noun}, so a different person must approve it.`,
       });
       refresh();
     },
@@ -114,10 +121,10 @@ export function ReplyPanel({
   const empty = subject.trim() === "" || body.trim() === "";
 
   return (
-    <section aria-label="Reply" className="space-y-3 rounded-lg bg-slate-50 p-4 text-sm">
+    <section aria-label={Noun} className="space-y-3 rounded-lg bg-slate-50 p-4 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-medium text-slate-900">
-          Reply to <span className="font-mono">{message.to_email}</span>
+          {Noun} to <span className="font-mono">{message.to_email}</span>
         </p>
         <span className="flex flex-wrap items-center gap-2">
           {message.edited_by_name && (
@@ -155,7 +162,7 @@ export function ReplyPanel({
           <label className="block text-xs text-slate-600">
             Subject
             <input
-              aria-label="Reply subject"
+              aria-label={`${Noun} subject`}
               dir="auto"
               className="mt-1 block w-full rounded border border-slate-300 px-2 py-1 text-sm"
               value={subject}
@@ -167,7 +174,7 @@ export function ReplyPanel({
           <label className="block text-xs text-slate-600">
             Body
             <textarea
-              aria-label="Reply body"
+              aria-label={`${Noun} body`}
               dir="auto"
               rows={10}
               className="mt-1 block w-full rounded border border-slate-300 px-2 py-1 text-sm"
@@ -183,7 +190,7 @@ export function ReplyPanel({
             </p>
           )}
           <p className="text-xs text-slate-500">
-            Saving makes you this reply&apos;s editor: a different person must approve it.
+            Saving makes you this {noun}&apos;s editor: a different person must approve it.
           </p>
           <div className="flex gap-2">
             <button
@@ -230,7 +237,9 @@ export function ReplyPanel({
               }}
               className="rounded bg-emerald-700 px-3 py-1.5 font-medium text-white disabled:opacity-50"
             >
-              {decide.isPending && decide.variables === "approve" ? "Approving…" : "Approve reply"}
+              {decide.isPending && decide.variables === "approve"
+                ? "Approving…"
+                : `Approve ${noun}`}
             </button>
             <button
               disabled={busy}
@@ -251,7 +260,7 @@ export function ReplyPanel({
               }}
               className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-50"
             >
-              {decide.isPending && decide.variables === "reject" ? "Rejecting…" : "Reject reply"}
+              {decide.isPending && decide.variables === "reject" ? "Rejecting…" : `Reject ${noun}`}
             </button>
           </div>
           {blocked && (
