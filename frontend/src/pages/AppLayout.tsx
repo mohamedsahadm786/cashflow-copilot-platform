@@ -13,6 +13,8 @@ export function useMe() {
 }
 
 const NAV = [
+  // 4.6: the AR dashboard (every role may read it; controllers and admins land on it).
+  { to: "/dashboard", label: "Dashboard", roles: null },
   { to: "/queue", label: "Review queue", roles: null },
   { to: "/invoices", label: "Invoices", roles: null },
   // 3.9: disputes for everyone; what the pipeline left for a person, for those who act on it.

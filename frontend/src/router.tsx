@@ -9,11 +9,12 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 
-import { isSignedIn, refresh } from "./api/client";
+import { api, isSignedIn, refresh, unwrap } from "./api/client";
 import { AppLayout } from "./pages/AppLayout";
 import { AuditPage } from "./pages/AuditPage";
 import { CollectionDetail, CollectionsPage } from "./pages/CollectionsPage";
 import { ConsentPage } from "./pages/ConsentPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { DisputeDetail } from "./pages/DisputeDetail";
 import { DisputesPage } from "./pages/DisputesPage";
 import { InboxPage } from "./pages/InboxPage";
@@ -40,10 +41,27 @@ function LoginRoute() {
     <LoginPage
       ssoError={sso_error}
       onSignedIn={() => {
-        void router.navigate({ to: "/queue" });
+        void router.navigate({ to: "/" });
       }}
     />
   );
+}
+
+/** 4.6: the first page after login. Controllers and tenant admins land on the dashboard;
+ *  analysts and viewers keep the review queue (their work list). */
+export const DASHBOARD_FIRST: readonly string[] = ["controller", "tenant_admin"];
+
+export async function landingPage(): Promise<"/dashboard" | "/queue"> {
+  try {
+    const me = await queryClient.query({
+      queryKey: ["me"],
+      queryFn: async () => unwrap(await api.GET("/api/v1/me")),
+      staleTime: 5 * 60_000,
+    });
+    return DASHBOARD_FIRST.includes(me.role) ? "/dashboard" : "/queue";
+  } catch {
+    return "/queue";
+  }
 }
 
 const root = createRootRoute({ component: Outlet });
@@ -78,10 +96,35 @@ const app = createRoute({
 const home = createRoute({
   getParentRoute: () => app,
   path: "/",
-  beforeLoad: () => {
+  beforeLoad: async () => {
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's redirect API
-    throw redirect({ to: "/queue" });
+    throw redirect({ to: await landingPage() });
   },
+});
+
+// 4.6: the AR dashboard; `?as_of=YYYY-MM-DD` shows it for an earlier day (the demo's date).
+function DashboardRoute() {
+  const router = useRouter();
+  const { as_of } = dashboard.useSearch();
+  return (
+    <DashboardPage
+      asOf={as_of}
+      onNavigate={(to) => {
+        void router.navigate({ href: to });
+      }}
+    />
+  );
+}
+const dashboard = createRoute({
+  getParentRoute: () => app,
+  path: "/dashboard",
+  component: DashboardRoute,
+  validateSearch: (search: Record<string, unknown>): { as_of?: string } => ({
+    as_of:
+      typeof search.as_of === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.as_of)
+        ? search.as_of
+        : undefined,
+  }),
 });
 const queue = createRoute({ getParentRoute: () => app, path: "/queue", component: QueuePage });
 const queueLine = createRoute({
@@ -89,10 +132,31 @@ const queueLine = createRoute({
   path: "/queue/$lineId",
   component: QueuePage,
 });
+// 4.6: the dashboard's links open the list filtered (`?status=open`, `?customer_id=…`).
+function InvoicesRoute() {
+  const { status, customer_id } = invoices.useSearch();
+  return (
+    <InvoicesPage
+      key={`${status ?? ""}:${customer_id ?? ""}`}
+      initialStatus={status}
+      customerId={customer_id}
+    />
+  );
+}
+const INVOICE_STATUSES = ["open", "partially_paid", "paid"] as const;
 const invoices = createRoute({
   getParentRoute: () => app,
   path: "/invoices",
-  component: InvoicesPage,
+  component: InvoicesRoute,
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { status?: (typeof INVOICE_STATUSES)[number]; customer_id?: string } => ({
+    status: INVOICE_STATUSES.find((x) => x === search.status),
+    customer_id:
+      typeof search.customer_id === "string" && /^[0-9a-f-]{36}$/i.test(search.customer_id)
+        ? search.customer_id
+        : undefined,
+  }),
 });
 
 // 3.9: the disputes list, one dispute, and the "needs a person" inbox.
@@ -203,6 +267,7 @@ export const router = createRouter({
     consent,
     app.addChildren([
       home,
+      dashboard,
       queue,
       queueLine,
       invoices,

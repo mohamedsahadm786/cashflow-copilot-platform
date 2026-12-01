@@ -49,10 +49,13 @@ export function EInvoiceBadge({ invoice }: { invoice: Invoice }) {
   );
 }
 
-export function InvoicesPage() {
-  const [status, setStatus] = useState<Status | "all">("all");
+export function InvoicesPage({
+  initialStatus,
+  customerId,
+}: { initialStatus?: Status; customerId?: string } = {}) {
+  const [status, setStatus] = useState<Status | "all">(initialStatus ?? "all");
   const invoices = useInfiniteQuery({
-    queryKey: ["invoices", status],
+    queryKey: ["invoices", status, customerId ?? null],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) =>
       unwrap(
@@ -61,6 +64,7 @@ export function InvoicesPage() {
             query: {
               limit: 50,
               ...(status === "all" ? {} : { status }),
+              ...(customerId ? { customer_id: customerId } : {}),
               ...(pageParam ? { after: pageParam } : {}),
             },
           },
@@ -74,6 +78,14 @@ export function InvoicesPage() {
     <section aria-label="Invoices" className="space-y-3">
       <div className="flex items-center gap-3">
         <h1 className="text-lg font-semibold text-slate-900">Invoices</h1>
+        {customerId && (
+          <span data-testid="customer-filter" className="text-sm text-slate-600">
+            One customer (from the dashboard) ·{" "}
+            <a className="underline" href="/invoices">
+              all customers
+            </a>
+          </span>
+        )}
         <select
           aria-label="Status"
           className="rounded border border-slate-300 px-2 py-1 text-sm"
