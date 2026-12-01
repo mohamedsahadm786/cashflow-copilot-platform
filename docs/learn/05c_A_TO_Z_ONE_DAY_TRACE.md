@@ -353,8 +353,8 @@ Inside **api pod #2**, in order:
 ### Scene 12: 09:00: Rashid (CFO) checks the dashboard
 
 1. Rashid opens the app on his iPad → SSO → JWT with `role: viewer`.
-2. **The dashboard:** DSO, total overdue, aging buckets, "cash collected today: AED 1.2M", trend lines.
-   - **Where the numbers come from:** in milestone 1, simple SQL views on Postgres (fine at our scale). From milestone 7: the **analytics consumer** writes every event into **Iceberg** tables on S3; **dbt** models compute DSO and aging every hour; the API queries them with **DuckDB**. Heavy reporting queries then never slow down Priya's screens.
+2. **The dashboard:** DSO, total and overdue AR, aging buckets, top 10 overdue customers, the auto-apply rate with its counts, what waits for a person. (As built in 4.6: no "cash collected today" or trend lines yet; a viewer may read it, but lands on the review queue; controllers land on the dashboard.)
+   - **Where the numbers come from:** as built in 4.6, one API call (`GET /api/v1/dashboard`) runs 8 aggregate SQL queries on Postgres in Rashid's tenant (fine at our scale; no views were needed), and each number arrives with its definition and its as-of date. From milestone 7: the **analytics consumer** writes every event into **Iceberg** tables on S3; **dbt** models compute DSO and aging every hour; the API queries them with **DuckDB**. Heavy reporting queries then never slow down Priya's screens.
 3. He has **no Approve buttons**. More importantly, if he (or a curious IT person) sent `POST /approve` by hand, the **API returns `403`**. *The UI hiding a button is a convenience; the API refusing is the security.*
 4. **Rashid asks his own AI assistant** (Claude or ChatGPT, connected to our **MCP server**): *"How much is overdue more than 60 days, and who are the top 3?"*
    - His assistant calls our MCP tool `get_aging_summary` with an **OAuth token** issued to Rashid (audience-bound: only valid for our MCP server).
