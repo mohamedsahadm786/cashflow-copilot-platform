@@ -1605,6 +1605,686 @@
         "title": "CreditNoteStatus",
         "type": "string"
       },
+      "DashAging": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/DashBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "other_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Currencies",
+            "type": "array"
+          },
+          "top_overdue": {
+            "items": {
+              "$ref": "#/components/schemas/DashCustomerAging"
+            },
+            "title": "Top Overdue",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          },
+          "total_count": {
+            "title": "Total Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "definition",
+          "as_of",
+          "currency",
+          "buckets",
+          "total",
+          "total_count",
+          "top_overdue",
+          "other_currencies"
+        ],
+        "title": "DashAging",
+        "type": "object"
+      },
+      "DashAr": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "open_count": {
+            "title": "Open Count",
+            "type": "integer"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "string"
+          },
+          "overdue_count": {
+            "title": "Overdue Count",
+            "type": "integer"
+          },
+          "total_open": {
+            "title": "Total Open",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition",
+          "as_of",
+          "currency",
+          "total_open",
+          "open_count",
+          "overdue",
+          "overdue_count"
+        ],
+        "title": "DashAr",
+        "type": "object"
+      },
+      "DashBucket": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "amount",
+          "count"
+        ],
+        "title": "DashBucket",
+        "type": "object"
+      },
+      "DashCaseCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "paused_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Reason"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "step_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Name"
+          }
+        },
+        "required": [
+          "status",
+          "step",
+          "step_name",
+          "paused_reason",
+          "count"
+        ],
+        "title": "DashCaseCount",
+        "type": "object"
+      },
+      "DashCash": {
+        "properties": {
+          "approved_suggestion": {
+            "$ref": "#/components/schemas/DashCount"
+          },
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "auto_applied_other": {
+            "$ref": "#/components/schemas/DashCount"
+          },
+          "auto_applied_r1": {
+            "$ref": "#/components/schemas/DashCount"
+          },
+          "auto_apply_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Apply Rate"
+          },
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "excluded_not_customer": {
+            "title": "Excluded Not Customer",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "matched_by_hand": {
+            "$ref": "#/components/schemas/DashCount"
+          },
+          "not_yet_matched": {
+            "$ref": "#/components/schemas/DashCount"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unmatched": {
+            "$ref": "#/components/schemas/DashCount"
+          },
+          "waiting_review": {
+            "$ref": "#/components/schemas/DashCount"
+          },
+          "window_from": {
+            "format": "date",
+            "title": "Window From",
+            "type": "string"
+          },
+          "window_to": {
+            "format": "date",
+            "title": "Window To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition",
+          "label",
+          "as_of",
+          "window_from",
+          "window_to",
+          "total",
+          "auto_applied_r1",
+          "auto_applied_other",
+          "approved_suggestion",
+          "matched_by_hand",
+          "waiting_review",
+          "unmatched",
+          "not_yet_matched",
+          "excluded_not_customer",
+          "auto_apply_rate",
+          "reason"
+        ],
+        "title": "DashCash",
+        "type": "object"
+      },
+      "DashCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct"
+          }
+        },
+        "required": [
+          "count",
+          "pct"
+        ],
+        "title": "DashCount",
+        "type": "object"
+      },
+      "DashCustomerAging": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "over_90": {
+            "title": "Over 90",
+            "type": "string"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "string"
+          },
+          "overdue_count": {
+            "title": "Overdue Count",
+            "type": "integer"
+          },
+          "total_open": {
+            "title": "Total Open",
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_id",
+          "code",
+          "name",
+          "overdue",
+          "overdue_count",
+          "over_90",
+          "total_open"
+        ],
+        "title": "DashCustomerAging",
+        "type": "object"
+      },
+      "DashDso": {
+        "properties": {
+          "ar_open": {
+            "title": "Ar Open",
+            "type": "string"
+          },
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "invoiced": {
+            "title": "Invoiced",
+            "type": "string"
+          },
+          "invoiced_count": {
+            "title": "Invoiced Count",
+            "type": "integer"
+          },
+          "period_days": {
+            "title": "Period Days",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "window_from": {
+            "format": "date",
+            "title": "Window From",
+            "type": "string"
+          },
+          "window_to": {
+            "format": "date",
+            "title": "Window To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition",
+          "source",
+          "as_of",
+          "currency",
+          "days",
+          "reason",
+          "ar_open",
+          "invoiced",
+          "invoiced_count",
+          "period_days",
+          "window_from",
+          "window_to"
+        ],
+        "title": "DashDso",
+        "type": "object"
+      },
+      "DashEinvoice": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "by_status": {
+            "items": {
+              "$ref": "#/components/schemas/DashStatusCount"
+            },
+            "title": "By Status",
+            "type": "array"
+          },
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "window_from": {
+            "format": "date",
+            "title": "Window From",
+            "type": "string"
+          },
+          "window_to": {
+            "format": "date",
+            "title": "Window To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition",
+          "as_of",
+          "window_from",
+          "window_to",
+          "by_status",
+          "total"
+        ],
+        "title": "DashEinvoice",
+        "type": "object"
+      },
+      "DashQueueItem": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "oldest_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Hours"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "count",
+          "oldest_hours"
+        ],
+        "title": "DashQueueItem",
+        "type": "object"
+      },
+      "DashQueues": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "collections": {
+            "items": {
+              "$ref": "#/components/schemas/DashCaseCount"
+            },
+            "title": "Collections",
+            "type": "array"
+          },
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "disputes": {
+            "items": {
+              "$ref": "#/components/schemas/DashStatusCount"
+            },
+            "title": "Disputes",
+            "type": "array"
+          },
+          "einvoice": {
+            "$ref": "#/components/schemas/DashEinvoice"
+          },
+          "now": {
+            "format": "date-time",
+            "title": "Now",
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/DashTaskCount"
+            },
+            "title": "Tasks",
+            "type": "array"
+          },
+          "tasks_total": {
+            "title": "Tasks Total",
+            "type": "integer"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/DashQueueItem"
+            },
+            "title": "Waiting",
+            "type": "array"
+          }
+        },
+        "required": [
+          "definition",
+          "as_of",
+          "now",
+          "waiting",
+          "tasks",
+          "tasks_total",
+          "disputes",
+          "collections",
+          "einvoice"
+        ],
+        "title": "DashQueues",
+        "type": "object"
+      },
+      "DashStatusCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "count"
+        ],
+        "title": "DashStatusCount",
+        "type": "object"
+      },
+      "DashTaskCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "oldest_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Hours"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "reason",
+          "count",
+          "oldest_hours"
+        ],
+        "title": "DashTaskCount",
+        "type": "object"
+      },
+      "DashboardOut": {
+        "properties": {
+          "aging": {
+            "$ref": "#/components/schemas/DashAging"
+          },
+          "ar": {
+            "$ref": "#/components/schemas/DashAr"
+          },
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "cash": {
+            "$ref": "#/components/schemas/DashCash"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "dso": {
+            "$ref": "#/components/schemas/DashDso"
+          },
+          "queues": {
+            "$ref": "#/components/schemas/DashQueues"
+          }
+        },
+        "required": [
+          "as_of",
+          "currency",
+          "ar",
+          "dso",
+          "aging",
+          "cash",
+          "queues"
+        ],
+        "title": "DashboardOut",
+        "type": "object"
+      },
       "DecidedAction": {
         "description": "What a person decided on a dispute (3.7): the agent's action words, minus `escalate`\n(escalating is the agent asking a person; the person must pick one of these).",
         "enum": [
@@ -5807,6 +6487,61 @@
         "summary": "Stop Collection",
         "tags": [
           "collections"
+        ]
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "operationId": "dashboard_api_v1_dashboard_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dashboard",
+        "tags": [
+          "dashboard"
         ]
       }
     },

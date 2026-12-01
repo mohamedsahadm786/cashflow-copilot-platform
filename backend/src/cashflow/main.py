@@ -29,6 +29,7 @@ from cashflow.api import (
     bank_accounts,
     cash,
     collections,
+    dashboard,
     disputes,
     einvoice_webhook,
     health,
@@ -176,6 +177,7 @@ def create_app(
     app.include_router(inbox.router)  # 3.9: the "needs a person" inbox, the original email
     app.include_router(sales_holds.router)  # 4.0: CRM sales holds
     app.include_router(collections.router)  # 4.1: collection cases
+    app.include_router(dashboard.router)  # 4.6: the AR dashboard
     app.include_router(webhooks.router)
     app.include_router(einvoice_webhook.router)  # 4.3: the ASP's MLS status
     # 4.4: the OAuth authorization server for MCP clients (ADR-030).
