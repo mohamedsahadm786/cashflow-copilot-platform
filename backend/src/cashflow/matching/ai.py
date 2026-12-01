@@ -196,7 +196,11 @@ async def suggest(
         checked = code_only_facts(facts)
     if checked.payment_kind in NOT_A_CUSTOMER_PAYMENT:
         kind = checked.payment_kind.replace("_", " ")
-        return NoMatch(f"AI: not a customer payment ({kind}); a person decides", tuple(cands))
+        return NoMatch(
+            f"AI: not a customer payment ({kind}); a person decides",
+            tuple(cands),
+            payment_kind=checked.payment_kind,
+        )
     verdict = await gateway.complete(
         task=MATCH_TASK,
         tenant_id=tenant_id,

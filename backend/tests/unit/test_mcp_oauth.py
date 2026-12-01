@@ -20,6 +20,7 @@ from cashflow.config import Settings, mcp_https_problem
 from cashflow.db.enums import Role
 from cashflow.mcp import queries as q
 from cashflow.mcp.app import create_mcp_app
+from cashflow.metrics import aging
 from cashflow.oauth import pkce
 from cashflow.oauth import scopes as sc
 from cashflow.oauth.clients import ClientConfigError, parse_clients
@@ -402,7 +403,7 @@ def test_limit_bounds() -> None:
     [(-5, 0), (0, 0), (1, 1), (30, 1), (31, 2), (60, 2), (61, 3), (90, 3), (91, 4)],
 )
 def test_aging_bucket_edges(days: int, bucket: int) -> None:
-    assert q._bucket(days) == bucket
+    assert aging.bucket(days) == bucket
 
 
 def test_like_patterns_escape_wildcards() -> None:

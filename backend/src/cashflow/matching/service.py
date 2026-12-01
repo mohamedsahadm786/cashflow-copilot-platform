@@ -348,7 +348,9 @@ async def _close_unmatched_task(s: AsyncSession, line_id: uuid.UUID) -> None:
     await s.flush()
 
 
-async def _note_on_unmatched_task(s: AsyncSession, line_id: uuid.UUID, reason: str) -> None:
+async def _note_on_unmatched_task(
+    s: AsyncSession, line_id: uuid.UUID, reason: str, payment_kind: str | None = None
+) -> None:
     """The AI's "no" goes where the reviewer looks, not only into the audit log (found in
     the 2.8 rehearsal: a VAT refund whose amount equals an invoice still listed that invoice
     as a candidate, with nothing saying the AI had found it was a refund)."""
@@ -359,8 +361,16 @@ async def _note_on_unmatched_task(s: AsyncSession, line_id: uuid.UUID, reason: s
             ArTask.status == ArTaskStatus.OPEN,
             ArTask.details["bank_line_id"].astext == str(line_id),
         )
-        .values(details=ArTask.details.op("||")(func.jsonb_build_object("ai_reason", reason)))
+        .values(details=ArTask.details.op("||")(_ai_note(reason, payment_kind)))
     )
+
+
+def _ai_note(reason: str, payment_kind: str | None) -> Any:
+    """The keys the AI's "no" adds to the task: its sentence, and (4.6) the payment kind
+    when the credit is not a customer's payment (a code from a fixed list, never free text)."""
+    if payment_kind is None:
+        return func.jsonb_build_object("ai_reason", reason)
+    return func.jsonb_build_object("ai_reason", reason, "payment_kind", payment_kind)
 
 
 async def _locked_line(s: AsyncSession, line_id: uuid.UUID) -> BankLine | None:
@@ -519,9 +529,19 @@ async def ai_match_line(
                 action="bank_line.ai_no_match",
                 subject_type="bank_line",
                 subject_id=locked.id,
-                details={"reason": decision.reason[:400], "prompt": str(ai.MATCH_PROMPT)},
+                details={
+                    "reason": decision.reason[:400],
+                    "prompt": str(ai.MATCH_PROMPT),
+                    **(
+                        {}
+                        if decision.payment_kind is None
+                        else {"payment_kind": decision.payment_kind}
+                    ),
+                },
             )
-            await _note_on_unmatched_task(s, locked.id, decision.reason[:400])
+            await _note_on_unmatched_task(
+                s, locked.id, decision.reason[:400], decision.payment_kind
+            )
             return LineOutcome(locked.id, locked.status, reason=decision.reason)
         await _close_unmatched_task(s, locked.id)
         auto = calibration.auto_apply_allowed(decision, tenant.auto_apply_threshold)
