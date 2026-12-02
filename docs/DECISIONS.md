@@ -78,6 +78,7 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
   - The load test (phase 7.5) measures the point at which the Postgres poller falls behind.
 - **Alternatives:** A Postgres queue (pgmq) only, Redis Streams, or Redpanda. Managed MSK / Event Hubs cost too much for demos.
 - **Removal trigger:** If the measured fan-out needs stay at 2 or fewer consumers, run Postgres-only in shared SaaS and keep Kafka for BYOC tenants that ask for it.
+- **ADR-006 review (M5, phase 5.1, 2 Dec 2026):** the decision holds. Every `add_event` site (22) writes into the caller's transaction; the writer has no session of its own and never commits. The review (`docs/events/OUTBOX_REVIEW.md`: change → event → same transaction → test) found **one gap**: the approval engine's "above every limit" outcome moved the subject to `needs_manual_action` with no event → fixed with `ar.approval.needs_manual_action` in the same transaction. Two events had no test (`ar.outbound_message.drafted`, `ar.dispute.saga_failed`) → assertions added. Kept honest by `tests/unit/test_outbox_review.py` (a new event type without a review row fails CI) and an atomicity test (change + event roll back together). Fan-out today: 3 consumers (`erp-writer`, `signaller`, `collections`), so the removal trigger above is **not** met. Kafka mode arrives in 5.2 as an optional profile (ADR-033).
 
 ## ADR-007: LLM gateway with residency tiers
 - **Status:** Accepted

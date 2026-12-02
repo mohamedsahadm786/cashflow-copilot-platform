@@ -315,6 +315,18 @@ async def test_above_every_limit_becomes_a_manual_task(shop: Shop) -> None:
     assert await shop.rows("SELECT 1 FROM approvals WHERE subject_id = :p", p=p) == []
     (trail,) = await shop.rows("SELECT action FROM audit_log WHERE subject_id = :p", p=p)
     assert trail["action"] == "payment_proposal.needs_manual_action"
+    # 5.1 (outbox review): the move out of the queue is announced, in the same transaction.
+    (event,) = await shop.rows(
+        "SELECT tenant_id, event_type, partition_key, schema_version, payload FROM outbox"
+        " WHERE aggregate_id = :p",
+        p=p,
+    )
+    assert event["event_type"] == "ar.approval.needs_manual_action"
+    assert event["tenant_id"] == shop.tenant_id and event["schema_version"] == 1
+    assert event["partition_key"] == f"{shop.tenant_id}:{p}"
+    assert event["payload"]["task_id"] == r.json()["task_id"]
+    assert event["payload"]["amount"] == "400000.00"
+    assert event["payload"]["raised_by"] == str(shop.users["priya"])
     # It has left the queue: nobody can approve it any more.
     async with client(shop.app) as c:
         _problem(await _decide(c, shop, "omar", p), 409, "not-reviewable")

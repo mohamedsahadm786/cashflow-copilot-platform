@@ -756,6 +756,25 @@ async def _manual_action_task(
     )
     s.add(task)
     await s.flush()
+    # 5.1 (outbox review): the subject leaves the approval queue for good here, so the change
+    # is announced like every other outcome of the engine (ADR-006), in the same transaction.
+    # No approval row exists for it, hence its own event type rather than `ar.approval.recorded`.
+    await add_event(
+        s,
+        tenant_id=who.tenant_id,
+        event_type="ar.approval.needs_manual_action",
+        aggregate_type=subject.subject_type.value,
+        aggregate_id=subject_id,
+        payload={
+            "subject_type": subject.subject_type.value,
+            "subject_id": str(subject_id),
+            "task_id": str(task.id),
+            "amount": task.details["amount"],
+            "invoice_ids": task.details["invoice_ids"],
+            "raised_by": str(who.user_id),
+            "role": who.role.value,
+        },
+    )
     await audit.append(
         s,
         tenant_id=who.tenant_id,

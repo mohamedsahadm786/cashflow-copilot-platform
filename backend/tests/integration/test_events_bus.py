@@ -198,3 +198,48 @@ async def test_the_app_role_sees_no_deliveries_without_a_tenant(bus: Bus) -> Non
     async with bus.sessions() as s, s.begin():
         assert (await s.execute(text("SELECT count(*) FROM event_deliveries"))).scalar_one() == 0
         assert (await s.execute(text("SELECT count(*) FROM outbox"))).scalar_one() == 0
+
+
+# ------------------------------------------------------------------ 5.1: the outbox review
+class _Boom(Exception):
+    pass
+
+
+async def test_the_event_commits_and_rolls_back_with_its_change(bus: Bus) -> None:
+    """ADR-006: `add_event` writes into the caller's transaction, so a change and its event
+    are one unit. A failure after both were written leaves neither; a commit keeps both,
+    with the envelope's columns filled (BLUEPRINT 10.1: tenant, event id, type, version)."""
+    aggregate = uuid.uuid4()
+
+    async def change_and_announce(name: str, fail: bool) -> uuid.UUID:
+        async with tenant_transaction(bus.sessions, bus.tenant_id) as s:
+            await s.execute(text("UPDATE tenants SET name = :n"), {"n": name})
+            event_id = await add_event(
+                s,
+                tenant_id=bus.tenant_id,
+                event_type="ar.invoice.synced",
+                aggregate_type="invoice",
+                aggregate_id=aggregate,
+                payload={"change": name},
+            )
+            if fail:
+                raise _Boom
+        return event_id
+
+    with pytest.raises(_Boom):
+        await change_and_announce("rolled back", fail=True)
+    assert await bus.rows("SELECT 1 FROM tenants WHERE name = 'rolled back'") == []
+    assert await bus.rows("SELECT 1 FROM outbox WHERE aggregate_id = :a", a=aggregate) == []
+
+    event_id = await change_and_announce("committed", fail=False)
+    assert len(await bus.rows("SELECT 1 FROM tenants WHERE name = 'committed'")) == 1
+    [row] = await bus.rows(
+        "SELECT id, tenant_id, event_type, aggregate_type, partition_key, schema_version,"
+        " occurred_at, dispatched_at, payload FROM outbox WHERE aggregate_id = :a",
+        a=aggregate,
+    )
+    assert (row.id, row.tenant_id, row.event_type) == (event_id, bus.tenant_id, "ar.invoice.synced")
+    assert (row.aggregate_type, row.schema_version) == ("invoice", 1)
+    assert row.partition_key == f"{bus.tenant_id}:{aggregate}"
+    assert row.occurred_at is not None and row.dispatched_at is None
+    assert row.payload["change"] == "committed"
