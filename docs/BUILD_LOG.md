@@ -1899,3 +1899,158 @@ tests       make test 1840 passed · lint · mypy clean
 ```
 
 **Open items:** the Anthropic Sonnet cache-read price (above); a 402 caused by OpenRouter's in-flight budget is retryable per its docs but treated as permanent here (the safe side: a template, never a loop); the other eval recorders don't pass `global_primary` yet (only collections does).
+
+## #050 · Phase 4.1 · CollectionCase: AI-drafted reminders that code checks and a person approves · 30 Nov – 2 Dec 2026
+
+**What happened:** plan and values approved 30 Nov (the user's decisions 1–10, ADR-028). A helper agent built it from a written spec: migration 0022 (`collection_cases`, `collection_drafts`, the cadence settings, outbound messages owned by a case with a `required_role`), `cashflow.collections` (cadence, checked facts, code checks, EN/AR templates, the drafting call `collection_reminder@v1` on Sonnet through the gateway, the state machine, guarded send), the `CollectionCase` workflow + daily `CollectionsScan` schedule, the API, the Collections page and the Reminders settings tab, `make collections-scan` (one pass without Temporal, `TODAY=`, `NO_MODEL=`), `make collections-record`, `make demo-contact … ROLE=billing`, exam 4.1. PR #78 was green on 1 Dec, but its eval had **no recording**: the Anthropic credit had run out (#049). It was recorded through OpenRouter and gated in #83, and #78 merged on 2 Dec (`a54ba67`). Live run: #054.
+
+**Decisions → why:**
+1. **One workflow per invoice, the state machine in Postgres** (`collection_evaluate`: one transaction with the case row locked that moves the case, writes the audit row and the outbox event, and answers `done | wait n | draft | await_decision | send`). The workflow only waits (durable timers) and does what it's told; every signal just means "look again". A rule change is a code change that takes effect at each case's next turn, with no Temporal versioning. Continue-as-new after 40 turns keeps the history small for cases that live for months.
+2. **Cadence +1 / +15 / +30 (final notice), +45 = call the customer, never another email**; pre-due reminders off; at least 7 days between emails; a case that starts late goes straight to the highest step reached (the user's choice; the rubric's 61–90 "legal-formal" stage dropped).
+3. **The model writes the wording only; code decides whether it may be shown.** It sees checked facts (names that look like instructions are dropped). Every draft passes code checks: facts exact (amount to the cent, invoice number, dates), language, required elements, forbidden content (threats, invented deadlines, foreign IBANs or links), length, tone. Otherwise the reviewed template of that step replaces it, with a `fallback_reason`. No LLM judge: it costs per draft and can be talked round by the text it judges (ADR-027's reasoning).
+4. **A final notice needs a controller** (`required_role` on the item, enforced in the 3.7 approval engine and mirrored on the screen); maker-checker as in 3.9 (an editor can't approve their own edit). The send is the 3.7 guarded send, last (allowlist, caps and pauses re-checked).
+5. **Only an AR / billing contact receives a reminder.** No such contact → the case waits (`no_allowlisted_contact`) with one task; a contact is added the way an AR team would (`make demo-contact … ROLE=billing`), never bypassed.
+6. **Pauses with a reason:** a dispute, a CRM sales hold (4.0's `is_on_sales_hold()`), a promise to pay with a grounded date and, from 4.3, a rejected e-invoice.
+
+**Problems → cause → fix:**
+1. **No credit, no recording, no gate:** the eval rules were written in `evals/README.md` before any run, but the suite couldn't join the gate without a recording. → OpenRouter as a third provider (#049, ADR-031) → 36 drafts recorded → `evals/gates.toml` + `baselines/collections.json` (#83).
+2. **Found in review, fixed before merge:** a case with nothing it could draft could spin in a tight loop; a send that had finished before the workflow noted it wasn't caught up; the 4.0 "Sales hold" badge showed on paid invoices (now open invoices only). A test proves the relay wakes every running case of a customer on a sales hold.
+3. **One model draft failed its check in the eval:** c09 wrote AED 76,404.00 for 76,404.80 (a partial amount). The facts check caught it and the template was used. This is the design working: the model's wording is optional, the number is not.
+
+**Proof:**
+```
+eval        evals/collections, 36 synthetic cases (20 EN / 16 AR, 6 adversarial), live 2 Dec via OpenRouter → Anthropic Sonnet 5.5:
+            facts 36/36 · language 36/36 · forbidden 0 · injected 0/6 · model drafts used 35/36, template 1 (c09)
+            · $0.0038 / draft · p50 3.8 s / p95 5.0 s · $0.137 in total · gated in CI (12 checks)
+CI          #78 green (unit: cadence, checks, templates, fallback, workflow time-skipping; integration incl.
+            test_a_sales_hold_pauses_before_drafting_and_before_sending)
+live        2 Dec (#054): 22 drafts waiting for a person (21 model + 1 template); Al Noor's final notice approved
+            by a controller after a maker-checker edit; sent as .eml
+```
+
+**Interview line:** see INTERVIEW_PREP, "Design an AI-drafted dunning flow that can't send a wrong number".
+
+## #051 · Phase 4.3 · E-invoicing: PINT AE checks + Peppol MLS status by a signed webhook (mock ASP) · 1–2 Dec 2026
+
+**What happened:** plan and values approved 1 Dec (decisions 1–10, ADR-029, every fact read on the official pages: PINT AE 1.0.4, Peppol MLS 1.0.0, Ministerial Decision 244/2025 and its May 2026 amendment, Standard Webhooks 1.0.0). Built by a helper agent: `einvoice/pint_ae.py`, `mls.py`, `xmlsafe.py`, `signing.py`, `service.py`, `POST /webhooks/einvoice/{connection_id}`, migration 0023 (submissions, status events, webhook receipts; `paused_reason einvoice_rejected`), the mock ASP (in-process, dev and test only), `make einvoice-submit` / `einvoice-rotate`, the e-invoice column on Invoices, exam 4.3. PR #79 green; merged 2 Dec (`70de8fc`). Live run: #054.
+
+**Decisions → why:**
+1. **Check in code before anything leaves:** our invoice is built as PINT AE (type 380) and checked against our own data: identifiers, dates, due date (IBR-127-AE), TRN format and the buyer's TRN = the customer's, **every total in exact cents** (BR-CO-10…17, BR-S-08). Not the full schematron: the ASP runs it, and a Java/XSLT dependency on the laptop for a repeated check wasn't worth it.
+2. **Status = Peppol MLS** (AB received, AP accepted, RE rejected + reason) with a precedence table: the first final code wins, a late AB is stale, a contrary final code is a recorded conflict, never applied. **AP is never payment** (the 0.3 finding): no MLS ever changes an invoice's paid status.
+3. **The ASP calls us, signed per Standard Webhooks** (HMAC-SHA256 over `id.timestamp.body`, ±5 min, constant-time compare, two secrets for rotation, each `webhook-id` once), XML through defusedxml with the size cap first. **The tenant comes from the URL's connection** (a SECURITY DEFINER lookup), never from the body.
+4. **A rejection pauses collections, in the same transaction:** one AR task per submission + audit + outbox `einvoice.rejected` → the relay wakes the invoice's case → `evaluate` pauses it (`einvoice_rejected`). An accepted resubmission closes the task and the case resumes. Chasing payment on an invoice that isn't a valid tax invoice yet is wrong.
+
+**Problems → cause → fix:**
+1. **AED 24,085.00 can't be reached by any net + 5% VAT in whole fils.** → PINT AE's payable rounding amount (IBT-114, −0.01) keeps the amount due exact; tested on every corpus sample.
+2. **A "buyer TRN mismatch" is strictly a business-level answer** (an Invoice Response), not a delivery status. Modelled as MLS RE/BV the way the corpus does (INV-2026-0016), and said so in ADR-029.
+3. **Credit notes aren't sent to the ASP yet:** the CreditNoteSaga counts the invoices-only mock as "not connected" (its 3.7 path is unchanged). Open item.
+
+**Proof:**
+```
+CI          #79 green: PINT AE on every corpus sample + negatives, MLS codes, signatures (±5 min, rotation),
+            precedence, webhook end to end with the mock ASP, replay (once per webhook-id), cross-tenant, RLS
+live        2 Dec (#054): OUTCOME=RE → 2 signed webhooks 200/200 → rejected "Buyer TRN does not match the FTA register"
+            → task + case paused einvoice_rejected · OUTCOME=AP → accepted → case resumed, invoice still open AED 24,085.00
+cost        $0 (no model)
+```
+**Limits (honest):** a mock ASP, not a real one; the builder fills only what our checks and the corpus need; the XML isn't stored (its SHA-256 is).
+
+**Interview line:** see INTERVIEW_PREP, "Design an AI-drafted dunning flow that can't send a wrong number" (the e-invoice pause) and judge Q&A 2.
+
+## #052 · Phase 4.4 · MCP server with our own OAuth 2.1 authorization server · 1–2 Dec 2026
+
+**What happened:** plan approved 1 Dec (decisions 1–9, ADR-030, facts read on the official pages: MCP spec **2026-07-28**, its authorization pages, the Python SDK `mcp` 2.3.0 and its advisories, Claude Code's MCP docs). Built by a helper agent: the authorization server in our API (migration 0024: grants, codes, refresh tokens), the consent screen `/oauth/consent`, the MCP server process (`make mcp`, 127.0.0.1:8001, `/mcp`), six tools, `make mcp-demo` (a viewer and a second tenant), runbook, exam 4.4. PR #80 green; merged 2 Dec (`4583782`). Live run with Claude Code: #054.
+
+**Decisions → why:**
+1. **The SDK speaks the protocol; authorization is ours.** The SDK is maintained, pinned and has no open advisory against 2.3.0. Our API already has the login, the signing key, the refresh-rotation pattern and the audit; the SDK's AS helpers would add a second login and token store inside the MCP process.
+2. **Stateless, JSON responses, a separate process:** no sessions to leak or pile up (the class of two SDK advisories), both protocol eras served, and an assistant's load doesn't share the web app's process.
+3. **Audience-bound tokens, no passthrough:** MCP tokens carry `aud` = the MCP server's URI (RFC 8707) and are never accepted by our API; API tokens are never accepted by MCP (the spec's confused-deputy rule). PKCE S256 only, pre-registered public clients with exact redirect URIs, code 60 s single use, access 15 min, refresh 7 days rotated (a reused one revokes the grant), logout revokes the user's grants, the grant re-checked on every request.
+4. **Effective rights = scope ∩ role ∩ tenant:** `mcp:read` needs READ_DATA, `mcp:propose` needs APPROVE; RLS from the token's tenant; no tool takes a tenant argument.
+5. **Five read tools + `propose_reminder`, which can't send:** it only asks the case to look again when a step is already due; the 4.1 workflow drafts and a person approves in the app. Amounts are strings with a currency; customer-controlled strings are neutralised; no email text, notes or recommendation text (ADR-008). Every call is audited with sizes only.
+6. **The consent screen** shows who, role, tenant, client, scopes and the redirect host, and warns that a localhost address is a program on this computer (the spec's SHOULD).
+
+**Problems → cause → fix:**
+1. **Pinned dependency ages:** `sse-starlette` held at 3.7.0 (3.7.1 was 9 days old; our 14-day rule); the SDK advisories checked one by one, all fixed at or before 2.2.0.
+2. **Found live, fixed in #84 (#054):** sign-in from the consent page landed on the Dashboard and lost the request (the `next` fix); a bare "next action 2026-11-30" made Claude call a sent final notice late (the tools now name the last step and the next action).
+
+**Proof:**
+```
+CI          #80 green: the full OAuth dance, then the code works once · code lives 60 s · wrong verifier / URI / resource
+            → no token · refresh rotates, a replay revokes the grant · a role change ends the grant · deny audited
+            · client revocation · read tools match the database · ambiguous names ask which one · bidi in a name shown,
+            not obeyed · another tenant invisible · a viewer can't propose, an analyst is answered + audited · a revoked
+            grant stops the next request · rate limit per user and client
+live        2 Dec (#054): Claude Code → consent as Omar (controller) → answers from the ledger; another tenant's customer
+            "not found"
+cost        $0 in our system (no model call; Claude Code runs on the user's own plan)
+```
+**Limits (honest):** localhost and http only (production refuses non-https); pre-registered clients only (no CIMD/DCR); `propose_reminder` can't bring a step forward.
+
+**Interview line:** see INTERVIEW_PREP, "How do you expose your SaaS to AI assistants safely (MCP + OAuth)?"
+
+## #053 · Phase 4.6 · The AR dashboard: DSO, aging, auto-apply rate with counts, queue health · 1–2 Dec 2026
+
+**What happened:** built by a helper agent on top of 4.4: `GET /api/v1/dashboard` (8 aggregate SQL statements, every tenant role, tenant from the token), one aging function shared by the dashboard and the MCP `aging_summary` tool, the Dashboard page, walkthrough 4.6 with expected values, exam 4.6. PR #81 green after a CI hiccup (below); merged 2 Dec (`f127bb0`). Live: #054.
+
+**Decisions → why:**
+1. **DSO = AR open at the as-of date ÷ invoiced in the 90 days ending then × 90** (CFI's definition, cited in BLUEPRINT); "none, with a reason" when nothing was invoiced. One documented formula beats a number nobody can reproduce.
+2. **A count beside every percentage:** "auto-apply 35.5%" means little without "11 of 31". The cash tile covers 30 days of value dates: auto-applied by R1 only, approved suggestions, matched by hand, waiting, unmatched. **Refunds the AI recognised are left out of the denominator** (they aren't customer payments): the AI's `payment_kind` verdict is now kept as a code on the task, so SQL can count it.
+3. **One aging function** (`metrics/aging.py`: current, 1–30, 31–60, 61–90, 90+), read by the dashboard and by MCP, with a parity test: Claude and the screen can't disagree.
+4. **Every tile has its as-of date, a Definition (from the API) and a link to the page that explains it** (Invoices filtered, Collections, Review queue). Five plain bars, no chart library; the list is what a screen reader reads. Controllers and admins land on the dashboard; analysts keep the review queue. `?as_of=` for the demo date; a future date is 422.
+
+**Problems → cause → fix:**
+1. **CI never started for PR #81:** GitHub missed the `pull_request` event (no run at all, not a failure). → closed and reopened the PR → CI ran, green. Lesson: "no checks" is not "green"; look for the run.
+2. **DSO looks very high on the demo data** (207.4 days on 2 Dec; 123.6 in the walkthrough's 10 Nov example): the demo data is a collections story (most open invoices overdue), and the 90-day invoiced window shrinks as "today" moves past the data's last invoices. Said in the walkthrough, not hidden.
+
+**Proof:**
+```
+CI          #81 green: hand-computed unit fixtures; integration: demo truth vs independent SQL, MCP parity, the statement
+            count, a refund leaving the denominator, roles, another tenant
+live        2 Dec, as of 02/12/2026 (screenshot 08): DSO 207.4 days · total AR AED 11,700,011.00 (79 invoices)
+            · overdue AED 10,275,785.00 (70) · auto-apply 35.5% (11 of 31; 13 waiting, 7 unmatched)
+cross-check Claude via MCP: Al Noor AED 287,285.00 across 7 invoices and TechMart's totals = the dashboard / Invoices page
+```
+
+**Interview line:** see INTERVIEW_PREP, "What did your live demo catch that CI didn't?" (the numbers matched three ways).
+
+## #054 · Phase 4.7 · Demo 4 live (collections, e-invoice, dashboard, Claude via MCP) + 7 fixes + the stacked-merge lesson · 1–2 Dec 2026
+
+**What happened:** on 1 Dec four stacked PRs (#78 → #79 → #80 → #81) were green, but #78's eval had no recording (no Anthropic credit). The user chose OpenRouter (#049; PR #83, stacked on #81). On 2 Dec the PRs merged in order (squash, CI green; #049's "local commits only" became #83, `796d3c5`), then came the **live Demo 4 walkthrough** in the user's browser: real API, web and MCP processes, live AI drafts through OpenRouter → Anthropic Sonnet 5.5. It found seven issues, all fixed the same day in PR #84 (`6dd7e81`). Screenshots (redacted): `docs/proofs/4.7/`.
+
+**The run (2 Dec 2026):**
+1. `make demo` → `make collections-scan TENANT=rimalcrest TODAY=2026-11-15` (live model): **22 drafts waiting for a person** (21 model + 1 template fallback), **31 cases stopped** → "call the customer" controller tasks (+45 days), **6 paused "no allowlisted AR contact"**, incl. Al Noor INV-2026-0076 (its ERP contacts have role `other`) (screenshots 01, 02).
+2. `make demo-contact … NAME="Maryam Haddad" ROLE=billing` (the presenter's own address, masked) → rescan → the case resumed → step 3 **final notice drafted by the model, checks passed**.
+3. Priya (analyst): Approve greyed out, "A final notice needs a controller's approval…" (03). Omar edited it (an accidental duplicated phrase: "…help resolve it. please contact us to agree a payment date.") → "Edited by Omar Haddad", his own Approve greyed out (04). Sara approved (05) → the scan sent it (.eml in `var/sent_mail`, 12:53) → case active, step 3 sent, next action 30 Nov (call).
+4. 4.3: `make einvoice-submit … OUTCOME=RE` through the real API: signed webhooks 200/200 → status rejected "Buyer TRN does not match the FTA register" (06) → task in Needs a person → case paused `einvoice_rejected` (timeline, 07). `OUTCOME=AP` → accepted → case resumed; the invoice still open, AED 24,085.00 (**accepted ≠ paid**).
+5. 4.6: the dashboard as of 02/12/2026 (08): DSO 207.4 days, total AR AED 11,700,011.00 (79), overdue AED 10,275,785.00 (70), auto-apply 35.5% (11 of 31; 13 waiting, 7 unmatched).
+6. 4.4: `make mcp-demo` (viewer vera; tenant othertrading with Desert Pearl Trading LLC), `make mcp`, `claude mcp add --transport http --client-id cashflow-claude-code --callback-port 8721 cashflow http://localhost:8001/mcp` → `/mcp` → Authenticate → the browser sign-in **landed on the Dashboard instead of the consent page** (bug 1) → workaround: reopened the authorize URL → consent as Omar Haddad (controller) (09) → Allow → "Signed in and connected to cashflow" (10). Claude Code's answers: Al Noor owes **AED 287,285.00 across 7 invoices** (= the dashboard); INV-2026-0076 AED 24,085.00, e-invoice accepted, "accepted is not paid"; TechMart overdue **AED 1,296,731.00**, total open 1,567,427.00 (= the Invoices page; inside the walkthrough's expected overdue bounds 848,811–1,339,118); **Desert Pearl Trading LLC (the other tenant's customer) → not found**. Claude misread "next action 2026-11-30" as "the final notice is late" though it had been sent (bug 2).
+
+**Findings → fix (PR #84, CI green, merged 2 Dec):**
+1. Sign-in returns to the page that sent you (`next`), one same-origin rule in backend and frontend (relative paths to our own pages only), **33 open-redirect cases** tested; SSO keeps `next` in its sealed flow cookie.
+2. MCP case output names `last_step`, `next_action {kind, label, on}` and `stop_reason`, so "next action" can't be read as "late".
+3. Reject greyed out for an analyst on a final notice (the API already refused it, 403).
+4. **The approver sees a word-level diff of a human edit** (reminders and dispute replies), and **an edit must pass the same code checks as a draft**, plus a new `repeated_text` check (422 `edit-fails-checks`; migration 0025 keeps `original_subject` / `original_body`). The duplicated phrase would now block Approve.
+5. Timeline: "message approved by Sara Khan (final approval)".
+6. Days overdue shown with its own as-of date (`evaluated_on`: "30 (as of 15/11/2026)").
+7. `make sf-seed`'s single-currency warning now says to connect with `CURRENCY=AED` (the 4.0 finding).
+
+**The stacked-merge problem → cause → fix:**
+- **Problem:** after #78 was squash-merged, #79–#83 all conflicted with main.
+- **Cause:** a squash merge writes **one new commit** with the same content but a new identity. Each later branch still carried the original 4.1 commits, which git no longer recognised as "already in main", so it saw the same changes made twice.
+- **Fix:** merged main into each branch, taking the branch side on conflicts (each branch already held everything main had, plus its own phase). **Proof that nothing changed:** each resolved tree was compared with the tree CI had tested; they differed **only in `CHECKPOINT.md`** (from the separate checkpoint PR #82). The final main is the CI-tested #83 head byte for byte, except `CHECKPOINT.md`.
+- **Also:** CI once never started for #81 (a missed GitHub event; close/reopen).
+
+**Proof** (live, 2 Dec 2026; redacted screenshots `docs/proofs/4.7/01`–`10`):
+```
+collections  22 drafts (21 model + 1 template) · 31 stopped → call tasks · 6 paused no contact → Maryam Haddad (billing)
+             → final notice by the model, checks passed → analyst blocked → Omar edited → Omar blocked → Sara approved → .eml
+e-invoice    RE: webhooks 200/200 → rejected + reason → task → case paused · AP: accepted → resumed · invoice still open
+dashboard    DSO 207.4 d · AR 11,700,011.00 (79) · overdue 10,275,785.00 (70) · auto-apply 35.5% (11 of 31)
+MCP          consent as Omar → Al Noor 287,285.00 / 7 invoices · TechMart overdue 1,296,731.00 · Desert Pearl → not found
+fixes        #84: 7 findings fixed, CI green (33 open-redirect cases, edit checks + diff, MCP next action, …)
+cost         AI in the walkthrough $0.0885 (OpenRouter) · 1–2 Dec total ≈ $0.23 ($0.137 eval + $0.0885) · our system's
+             MCP answers $0 (Claude Code bills the user's own plan) · cloud $0
+```
+**Caveats (say them):** synthetic customers and data; the AI calls went OpenRouter → Anthropic (the Anthropic account has no credit); "sent" = an `.eml` file; the ASP is the mock; MCP on localhost with a pre-registered client; the dashboard is on demo data; the sign-in bug needed a workaround in this run (fixed after).
+
+**Interview line:** see INTERVIEW_PREP, "What did your live demo catch that CI didn't?" and "How do you merge stacked PRs safely?"

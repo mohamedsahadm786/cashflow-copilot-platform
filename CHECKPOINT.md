@@ -12,15 +12,15 @@
 > 2. **Check the IP terms** of the competition and **your employment contract** (side projects, IP, competitions) before submitting anything.
 > 3. **Update Docker Desktop** (it shows "no longer supported"; engine 29.2.0). Between phases, then `make up` again.
 > 4. Optional: VS Code default terminal → PowerShell.
-> 5. **Demo video:** separate milestone videos are dropped (D5); the competition video (≤ 2 min, webcam overlay) is recorded 22–28 Dec. Its scenes come from `docs/demo/DEMO_M1.md` + `DEMO_M2.md` + `DEMO_M3.md` (all rehearsed; Demo 3 cuts in `docs/competition/04_DEMO_VIDEO_SCRIPT.md`).
-> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b, 2.3c, 2.4a, 2.4b, 2.5, 2.6, 2.7, **3.3 (grounding), 3.7 (credit-note saga)**. None taken yet.
-> 7. **OpenAI credit:** the key works but the account has $0 (`insufficient_quota`, 18 Nov). Add $5–10 at platform.openai.com → Billing before an OpenAI record run. Anthropic key + credit ✅.
+> 5. **Demo video:** separate milestone videos are dropped (D5); the competition video (≤ 2 min, webcam overlay) is recorded 22–28 Dec. Its scenes come from `docs/demo/DEMO_M1.md` + `DEMO_M2.md` + `DEMO_M3.md` + Demo 4 (`docs/demo/WALKTHROUGH_4.1/4.3/4.4/4.6.md`, rehearsed live 2 Dec) (Demo 3 and Demo 4 cuts in `docs/competition/04_DEMO_VIDEO_SCRIPT.md`).
+> 6. **Exams (whenever you like):** `docs/learn/exams/README.md`. Ready: 1.2, 1.3, 1.4a, 1.4b, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.3b, 2.3c, 2.4a, 2.4b, 2.5, 2.6, 2.7, **3.3 (grounding), 3.7 (credit-note saga), 4.0 (sales hold), 4.1 (collection case), 4.3 (e-invoice webhook), 4.4 (MCP OAuth), 4.6 (dashboard metrics)**. None taken yet.
+> 7. **OpenAI credit:** the key works but the account has $0 (`insufficient_quota`, 18 Nov). Add $5–10 at platform.openai.com → Billing before an OpenAI record run. **Anthropic credit exhausted** (1 Dec: HTTP 400 "credit balance is too low"; ≈ $5.30 used since the start): top up at the Anthropic Console → Billing when wanted, or keep `LLM_GLOBAL_PRIMARY=openrouter` for recordings and demos (the **OpenRouter key is in `.env`**, ADR-031; only the collections recorder honours the switch so far).
 > 8. **Live SSO proof (2.7, ⏳ pending):** the personal Microsoft account (gmail-based, `live.com`) has **no Entra directory** (AADSTS16000), and starting the Azure free trial now would start its 30-day credit clock before the December cloud demo. Waits for the **next Azure account (~8 Dec 2026)**. Then, click by click: Entra → App registrations → New (multitenant; Web redirect `http://localhost:5173/api/v1/auth/sso/callback`) → client secret (the user pastes id + secret into `.env`: `OIDC_ENTRA_CLIENT_ID`, `OIDC_ENTRA_CLIENT_SECRET`) → one test user → `make sso-config TENANT=rimalcrest PROVIDER=entra DIRECTORY=<directory id> DOMAINS=<x>.onmicrosoft.com` → `make invite TENANT=rimalcrest EMAIL=<test user> ROLE=analyst` → sign in → screenshots `docs/proofs/2.7/` → proof tracker row ⏳ → ✅.
 > 9. **Google card hold:** Google placed a US$50 authorisation on the user's card on 26 Nov (Pub/Sub billing, free trial). If the bank hasn't released it by **~6 Dec**, contact Google Cloud billing support (Billing → Support).
 > 10. **Gmail test inbox:** connected 26 Nov in Testing mode → the authorisation and the watch end **~2 Dec**; the system then opens a `mailbox_reauth_required` task. Fix: `make gmail-connect TENANT=rimalcrest MAILBOX=<test address> TOPIC=projects/cashflow-copilot-demo/topics/gmail-push` (runbook `docs/runbooks/gmail.md`; each live session needs a new cloudflared URL in `.env` + the Pub/Sub subscription).
-> 11. **AWS:** the 2nd account is active ($100 credit, Free plan since 26 Nov, ends ~late May 2027). Still to do (user: later): root MFA, a $1 budget (also earns credit), check the Credits page (plan + expiry); ask AWS support to **close the 1st account** (auto-closed at phone verification, case open). No resources before M6.
+> 11. **AWS:** the 2nd account is active (**$200 credit** as of 2 Dec, Free plan since 26 Nov, ends ~late May 2027). Still to do (user: later): root MFA, a $1 budget (also earns credit), check the Credits page (plan + expiry); ask AWS support to **close the 1st account** (auto-closed at phone verification, case open). No resources before M6.
 > 12. **Open product ideas from the 3.7b walkthrough (not built):** per-person approval limits or a CFO / finance-director role (today above every limit → ERP task); a limit change confirmed by a second admin.
-> 13. **Video: create a dedicated demo Gmail** (no personal address on screen: the 3.10 rehearsal showed the presenter's real address in the checked facts and Needs a person) and register it with a plain contact name (`docs/demo/DEMO_M3.md` "Before recording the video").
+> 13. **Video: create a dedicated demo Gmail** (no personal address on screen: the 3.10 rehearsal showed the presenter's real address in the checked facts and Needs a person) and register it with a plain contact name (`docs/demo/DEMO_M3.md` "Before recording the video"). The 2 Dec Demo 4 run showed it again: the AR contact "Maryam Haddad" carries the presenter's real address, visible as the reminder's recipient: re-register her with the demo Gmail before recording.
 > 14. ~~Tag `m3-done`~~ done (tag exists).
 > 15. **Salesforce Developer Edition org: log in as the admin at least every 30 days** (next by **~30 Dec 2026**). An unused DE org is flagged inactive and then deleted (runbook `docs/runbooks/salesforce.md` §1.4); API calls by the integration user don't count as logins.
 
@@ -29,12 +29,12 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | **M4: collections, e-invoicing, MCP, observability** (4.0 ✅ 30 Nov). M3 ✅ (`m3-done`), M1 ✅ (`m1-done`), M2 ✅ (`m2-done`, live SSO login pending) |
-| **Current phase** | **4.0 ✅ (live)** (#75 Salesforce connector + CrmSync + sales holds; #76 declared currency; proven live 30 Nov on a real Salesforce Developer Edition org: seed → connect → sync → 1 hold (Abu Dhabi Hospitality, AED 245,000.00 deal closing 16 Feb 2027) → released by Omar → not reopened; $0; BUILD_LOG #048; docs PR #77). Next: **4.1 CollectionCase** (dunning; it calls `is_on_sales_hold()`) |
-| **Last finished step** | 30 Nov 2026: 4.0 docs (BUILD_LOG #048, runbook corrected to the real screens, ADR-021 live corrections, BLUEPRINT currency, proof tracker row "CRM-aware collections guard", INTERVIEW_PREP ×2, Doubts 63–66, screenshots `docs/proofs/4.0/`), committed locally on `docs/4.0-crm-live` |
-| **Next step** | **⚠️ 1 Dec 2026 — FOUR STACKED PRs, ALL CI GREEN, NOT MERGED:** **#78** 4.1 CollectionCase (`feat/4.1-collections`, migration 0022, ADR-028) → **#79** 4.3 e-invoicing PINT AE + MLS mock-ASP webhook (`feat/4.3-einvoicing`, 0023, ADR-029) → **#80** 4.4 MCP server + our OAuth 2.1 AS (`feat/4.4-mcp`, 0024, ADR-030, MCP spec 2026-07-28, SDK `mcp` 2.3.0, `make mcp` :8001) → **#81** 4.6 dashboard (`feat/4.6-dashboard`, DSO/aging/auto-apply/queues; CI needed a PR close/reopen because GitHub missed the open event). **Blocker:** the Anthropic API credit ran out (HTTP 400 "credit balance is too low"; ≈ $5.30 used in total); the user tops up on 2 Dec. **Then, in order:** (1) `make collections-record` (live, cap $1.50; report the cost) → add `evals/collections` to `evals/gate.py` + `gates.toml` (rules in `evals/README.md`) → `make eval w=1` → push to #78 → green CI; (2) merge #78 → #79 → #80 → #81 in that order (squash, delete branch; after each merge the next PR's base diff shrinks — re-run CI if GitHub asks); (3) one live walkthrough in the user's browser: `docs/demo/WALKTHROUGH_4.1.md` (Al Noor INV-2026-0076 AED 24,085; `make demo-contact … ROLE=billing`; `TODAY=2026-11-15` shows the final notice), `WALKTHROUGH_4.3.md` (RE → task + case paused → AP → resumed), `WALKTHROUGH_4.4.md` (`claude mcp add --transport http --client-id cashflow-claude-code --callback-port 8721 cashflow http://localhost:8001/mcp` → consent as omar → "What does Al Noor owe us?"; risks: localhost AS acceptance, Vite proxy redirect), `WALKTHROUGH_4.6.md`; (4) one docs PR: BUILD_LOG #049–#052, proof tracker rows (only what the walkthrough shows), INTERVIEW_PREP, CHECKPOINT, progress, DOUBTS. **Left in M4:** 4.2 (credit + the user's 50 hand labels), 4.5 obs stack (postponed: RAM), 4.7 Demo 4. `uv sync` dropped the optional `embed` group (run `make embed-install` when needed). **Pinned 9–15** |
-| **Waiting on** | The user: pinned 1–15 (live SSO proof ~8 Dec, OpenAI credit, Docker update, contract/IP check, exams, Google hold, Gmail reconnect ~2 Dec, AWS safety steps, demo Gmail for the video, Salesforce login every 30 days) |
-| **Last updated** | 30 Nov 2026, after the 4.0 live proof and docs. **Environment:** dev DB `cashflow` **re-seeded with `make demo` on 30 Nov** (the 3.10 rehearsal state is gone; the **Gmail connection is gone too**: reconnect with `make gmail-connect` for any Gmail demo; the manual Al Noor demo contact no longer exists); **CRM connected** to the real Salesforce DE org (`make crm-connect … CURRENCY=AED`) and synced; the Abu Dhabi Hospitality hold **released by Omar**; the Pub/Sub subscription points to a dead tunnel (harmless; Cloud Shell, runbook `gmail.md` §2); models cached: bge-m3 + gte; cloudflared 2026.10.7; Google Cloud project idle ($0); AWS 2nd account idle |
+| **Current milestone** | **M4: collections, e-invoicing, MCP, observability**: 4.0 ✅ · 4.1 ✅ · 4.3 ✅ · 4.4 ✅ · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) · **4.2 ⬜ · 4.5 ⬜**. M3 ✅ (`m3-done`), M1 ✅ (`m1-done`), M2 ✅ (`m2-done`, live SSO login pending) |
+| **Current phase** | **4.7 ✅ Demo 4 live (2 Dec 2026)** in the user's browser: collections (22 drafts, 21 model + 1 template; Al Noor final notice → analyst blocked → Omar edited → Sara approved → .eml), e-invoice RE → task + case paused → AP → resumed (accepted ≠ paid), dashboard (DSO 207.4 d, auto-apply 35.5% = 11 of 31), Claude Code via MCP (consent as Omar → Al Noor AED 287,285.00 / 7 invoices; other tenant not found). 7 findings fixed in #84. AI via **OpenRouter → Anthropic** ($0.0885). BUILD_LOG #050–#054 |
+| **Last finished step** | 2 Dec 2026: M4 docs (BUILD_LOG #050–#054, proof tracker: 5 new rows + rows 10/32/62 updated, competition 04/05/07, INTERVIEW_PREP ×4, Doubts 67–70, progress, START_HERE), committed locally on `docs/m4-demo4` (= #85 docs; **not pushed**) |
+| **Next step** | (1) Push `docs/m4-demo4` → PR (#85, docs) → green CI → merge. (2) **Plan 4.2** (reminder tone judge; **needs the user's 50 hand-labelled drafts**) **or decide 4.5** (observability stack: build it on the 8 GB laptop, or record a decision to defer it to the cloud phase). **`m4-done`** after 4.2 + 4.5, or 4.2 + a recorded decision to defer 4.5. Competition portal opens **4 Dec** (pinned 1). Before any recording: `LLM_GLOBAL_PRIMARY=openrouter` (pinned 7). **Pinned 7, 13, 15** |
+| **Waiting on** | The user: **50 hand labels for 4.2**; pinned 1–15 (live SSO proof ~8 Dec, OpenAI credit, Anthropic top-up (optional), Docker update, contract/IP check, exams, Google hold, Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec) |
+| **Last updated** | 2 Dec 2026, after Demo 4 and the M4 docs. **Environment:** dev DB `cashflow` holds the **Demo 4 walkthrough state** (`make demo` on 2 Dec + scans as of 15 Nov; Al Noor's AR contact "Maryam Haddad" (billing, the presenter's address, masked); INV-2026-0076's final notice sent (.eml in `var/sent_mail`); its e-invoice rejected then accepted; tenant `othertrading` + viewer vera from `make mcp-demo`): re-seed with `make demo` before the next demo. **Claude Code has the `cashflow` MCP server registered in the user's home (user) scope**: remove with `claude mcp remove cashflow` if not wanted. No process left running by this docs step. Models cached: bge-m3 + gte; Google Cloud idle ($0); AWS idle; no cloud resources |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -63,12 +63,45 @@
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
 | **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ✅ |
 | **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ✅ · 3.10 ✅ |
-| **M4** | 4.0 ✅ · 4.1 🔄 (PR #78 green, eval recording pending) · 4.2 ⬜ · 4.3 🔄 (PR #79 green) · 4.4 🔄 (PR #80 green) · 4.5 ⬜ · 4.6 🔄 (PR #81 green) · 4.7 ⬜ |
+| **M4** | 4.0 ✅ · 4.1 ✅ · 4.2 ⬜ · 4.3 ✅ · 4.4 ✅ · 4.5 ⬜ · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
 | **M6** | 6.1 ⬜ · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
+
+## Session hand-off (1–2 Dec 2026, M4: 4.1, 4.3, 4.4, 4.6, OpenRouter, Demo 4)
+
+**In one line:** four phases built by helper agents from written specs (4.1 collections, 4.3 e-invoicing, 4.4 MCP + our OAuth AS, 4.6 dashboard), stacked as PRs, all green on 1 Dec; the **Anthropic credit ran out** → the user chose **OpenRouter** (ADR-031, pinned to Anthropic, global tier only) → the 4.1 eval recorded and gated → the five stacked PRs merged on 2 Dec → **Demo 4 live** in the user's browser → 7 findings fixed in #84 the same day.
+
+**Merged (all squash, green CI, branch deleted):**
+| PR | What |
+|---|---|
+| #78 | 4.1 CollectionCase (`a54ba67`): migration 0022, ADR-028, cadence +1/+15/+30 (final notice, controller) / +45 call, drafts by Sonnet with code checks → template fallback, pauses (dispute, sales hold, promise, no AR contact), Collections page + Reminders settings, `make collections-scan` / `collections-record`, `demo-contact ROLE=billing`, exam 4.1; BUILD_LOG #050 |
+| #79 | 4.3 e-invoicing (`70de8fc`): PINT AE checks in code, Peppol MLS via Standard Webhooks from the ASP (tenant from the URL), mock ASP, RE → task + collections pause, AP ≠ paid; migration 0023, ADR-029, exam 4.3; #051 |
+| #80 | 4.4 MCP (`4583782`): our API as the OAuth 2.1 AS (PKCE S256, audience-bound tokens, rotation + reuse revocation), consent screen, `make mcp` (127.0.0.1:8001), 5 read tools + `propose_reminder`; migration 0024, ADR-030, exam 4.4; #052 |
+| #81 | 4.6 dashboard (`f127bb0`): DSO (CFI), aging (one function shared with MCP), auto-apply with counts, queue health; exam 4.6. CI needed a close/reopen (GitHub missed the event); #053 |
+| #82 (docs) | Checkpoint 1 Dec (the stacked PRs, the credit blocker, merge order) |
+| #83 | OpenRouter provider (`796d3c5`): ADR-031, `LLM_GLOBAL_PRIMARY`, the 4.1 eval recorded (36 cases, $0.137) and gated; #049 |
+| #84 | Demo 4 findings (`6dd7e81`): sign-in `next` (33 open-redirect cases), MCP `last_step` / `next_action` / `stop_reason`, Reject state, approver's word diff + edit checks + `repeated_text` (migration 0025), timeline wording, days overdue as-of, sf-seed wording; #054 |
+| #85 (docs) | This docs PR: BUILD_LOG #050–#054, proof tracker, competition 04/05/07, INTERVIEW_PREP ×4, Doubts 67–70, checkpoint, progress (branch `docs/m4-demo4`, committed locally) |
+
+**Spend 1–2 Dec:** OpenRouter **≈ $0.23** (eval $0.137 + walkthrough $0.0885); Anthropic **$0** (no credit); MCP answers $0 in our system (Claude Code bills the user's own plan); cloud $0; **AWS credit now $200** on the active account (unused).
+
+**Lessons for every helper brief (new):** after a squash merge, later stacked branches conflict (merge main, take the branch side, then **prove** the resolved tree equals the CI-tested tree); "no checks" ≠ green (look for the run); a live walkthrough must start **signed out** for any OAuth/consent flow; tool output for a model must name the meaning ("next action: call the customer on 30 Nov"), not a bare date.
+
+**Open findings from M4 (pick up in the phase named):**
+- **4.3:** the CreditNoteSaga isn't wired to the e-invoice provider (the invoices-only mock counts as "not connected"); a real ASP adapter when one is chosen.
+- **No invoice detail page** (the e-invoice status and the case are seen from Invoices / Collections only).
+- **4.2** (reminder tone judge; needs the user's 50 hand labels) and **4.5** (observability stack; postponed for 8 GB RAM) not started.
+- **The recipient on screen is the presenter's real address** (Maryam Haddad's contact): the video needs the demo Gmail (pinned 13).
+- `uv sync` dropped the optional `embed` group: `make embed-install` when needed.
+- **OpenRouter 402 with `Retry-After`** (its in-flight budget) is treated as permanent (safe side: template, no retry).
+- **Only the collections recorder honours `LLM_GLOBAL_PRIMARY`**; the other eval recorders still go to Anthropic first.
+- **Anthropic credit exhausted:** top up later, or keep OpenRouter primary for recordings (pinned 7).
+- **Price check:** OpenRouter bills Sonnet 5.5 cache reads at $0.10 / 1M; our `anthropic` catalog entry says $0.20: check on Anthropic's price page (a wrong value only over-estimates).
+- The sales-hold pause of reminders is proven in CI only (not re-run live with the CRM connected).
+- `propose_reminder` can't bring a step forward (no cadence jump; recorded, not built); MCP pre-registered clients only, localhost.
 
 ## Session hand-off (24–30 Nov 2026, updated after 4.0): what this session did, and what the next one must know
 
@@ -129,14 +162,12 @@
   - **Classifier false positive:** a genuine short-delivery claim carrying an injection was sorted as spam (safe, held for a person): measure on more such mixed emails.
   - The Pub/Sub console Edit form didn't change the endpoint: use Cloud Shell (runbook §2, done).
 - **From the 4.0 live run (BUILD_LOG #048):**
-  - The "Sales hold" badge also shows on **Paid** invoices: show it on open invoices only (4.1).
   - The hold task names the **org admin** as the account owner (a DE org has one licensed user, so the admin owns every account): fine for the demo; say it.
-  - `make sf-seed`'s currency warning says "unknown, not AED" for a single-currency org: point it to `CURRENCY=AED` instead.
   - CRM copies (accounts, contacts, deals) are **kept after disconnect**: retention undecided (from #75).
   - The DE org must be logged into every 30 days (pinned 15).
 - `find_similar_cases` runs **FTS-only** (3.6): restore vectors (flip `SIMILAR_CASES_MODE`, re-record with ≥ 4 GB free).
 - `delivered_on` never filled (no delivery dates in the ERP seed): the agent asks for the delivery note.
-- Live Odoo `create_credit_note` not run (odoo-marked contract tests); real Gmail **send** needs `gmail.send` (M4); ASP MLS feed (4.3).
+- Live Odoo `create_credit_note` not run (odoo-marked contract tests); real Gmail **send** needs `gmail.send` (M4); a real ASP (4.3 runs on the mock ASP).
 - Notify controllers on step-1 approvals; continue-as-new for sagas that wait months; OpenAI adapter has no tool turn.
 - Policy conflict in the demo data: SOP gives analysts 10,000, the tenant limit is 5,000 (the configured limit wins).
 - Spam-classified emails must stay visible to a person (3.9); the classifier's one live miss was a real customer query → spam.
