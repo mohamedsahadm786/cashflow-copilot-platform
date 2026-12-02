@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type Schemas } from "../api/client";
-import { CollectionDetail, CollectionsPage } from "../pages/CollectionsPage";
+import { CollectionDetail, CollectionsPage, timelineText } from "../pages/CollectionsPage";
 import { dunningError } from "../pages/SettingsPage";
 import { fakeApi } from "./fakeApi";
 
@@ -32,6 +32,8 @@ const row: Schemas["CollectionCaseOut"] = {
   currency: "AED",
   due_date: "2026-10-16",
   days_overdue: 30,
+  as_of: "2026-11-15",
+  days_overdue_as_of: 30,
   step: null,
   step_name: null,
   status: "waiting_approval",
@@ -158,6 +160,112 @@ describe("collections", () => {
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({
       comment: "Paid by cheque, clearing",
     });
+  });
+
+  it("greys out Reject too when the API would refuse it (Demo 4 finding 3)", async () => {
+    const reason =
+      "A final notice needs a controller's approval. analyst may approve the earlier reminders, not the final notice.";
+    const d = detail(reason, null);
+    const [first] = d.drafts;
+    if (!first) throw new Error("fixture");
+    first.message.reject_blocked_reason = reason;
+    fakeApi({ [`GET /api/v1/collections/${CASE}`]: { body: d } });
+    wrap(<CollectionDetail caseId={CASE} />);
+    const reject = await screen.findByRole("button", { name: "Reject reminder" });
+    expect(reject).toBeDisabled();
+    expect(reject).toHaveAttribute("title", reason);
+    // The same sentence is shown once, not twice.
+    expect(screen.getAllByText(reason)).toHaveLength(1);
+  });
+
+  it("an analyst's earlier reminder keeps Reject enabled", async () => {
+    fakeApi({ [`GET /api/v1/collections/${CASE}`]: { body: detail(null, null) } });
+    wrap(<CollectionDetail caseId={CASE} />);
+    expect(await screen.findByRole("button", { name: "Reject reminder" })).toBeEnabled();
+  });
+
+  it("shows the approver what the editor changed and why it can't be approved (Demo 4 finding 4)", async () => {
+    const original =
+      "Dear Maryam,\n\nIf anything is unclear, please contact us to help resolve it.";
+    const edited =
+      "Dear Maryam,\n\nIf anything is unclear, please contact us to help resolve it. please contact us to help resolve it.";
+    const d = detail("The edited text fails the code checks: a sentence is repeated.", "Omar");
+    const [first] = d.drafts;
+    if (!first) throw new Error("fixture");
+    first.message = {
+      ...first.message,
+      body: edited,
+      edited_by: "55555555-0000-4000-8000-000000000000",
+      original_subject: first.message.subject,
+      original_body: original,
+      edit_issues: [
+        {
+          code: "repeated_text",
+          detail: "please contact us to help resolve it.",
+          text: "a sentence is repeated: “please contact us to help resolve it.”",
+        },
+      ],
+    };
+    fakeApi({ [`GET /api/v1/collections/${CASE}`]: { body: d } });
+    wrap(<CollectionDetail caseId={CASE} />);
+    const diff = await screen.findByTestId("edit-diff");
+    expect(diff).toHaveTextContent("What Omar changed");
+    const added = screen
+      .getAllByTestId("diff-added")
+      .map((e) => e.textContent)
+      .join("");
+    expect(added).toBe(" please contact us to help resolve it.");
+    expect(screen.queryAllByTestId("diff-removed")).toHaveLength(0);
+    expect(screen.getByRole("alert")).toHaveTextContent("a sentence is repeated");
+    expect(screen.getByRole("button", { name: "Approve reminder" })).toBeDisabled();
+  });
+
+  it("shows an edit's text as text, never as markup", async () => {
+    const d = detail(null, "Omar");
+    const [first] = d.drafts;
+    if (!first) throw new Error("fixture");
+    first.message = {
+      ...first.message,
+      body: `${first.message.body} <img src=x onerror=alert(1)>`,
+      original_subject: first.message.subject,
+      original_body: first.message.body,
+    };
+    fakeApi({ [`GET /api/v1/collections/${CASE}`]: { body: d } });
+    const { container } = wrap(<CollectionDetail caseId={CASE} />);
+    await screen.findByTestId("edit-diff");
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByTestId("diff-added")).toHaveTextContent("<img src=x onerror=alert(1)>");
+  });
+
+  it("names the approval step apart from the reminder step (Demo 4 finding 5)", () => {
+    expect(
+      timelineText(
+        "outbound_message.approved",
+        { step: 1, is_final: true, needs_role: null, comment: null },
+        "Sara Khan",
+      ),
+    ).toBe("message approved by Sara Khan (final approval)");
+    expect(
+      timelineText("outbound_message.approved_step1", { step: 1, is_final: false }, "Omar"),
+    ).toBe("message approved by Omar (step 1 of 2)");
+    expect(timelineText("collection_case.reminder_approved", { step: 3 }, null)).toBe(
+      "reminder approved (reminder step 3: final notice)",
+    );
+    expect(timelineText("outbound_message.rejected", { step: 1, is_final: true }, "Sara")).toBe(
+      "message rejected by Sara",
+    );
+  });
+
+  it("shows days overdue with the case's own as-of date (Demo 4 finding 6)", async () => {
+    fakeApi({
+      "GET /api/v1/collections": {
+        body: {
+          items: [{ ...row, days_overdue: 47, as_of: "2026-11-15", days_overdue_as_of: 30 }],
+        },
+      },
+    });
+    wrap(<CollectionsPage onOpen={vi.fn()} />);
+    expect(await screen.findByTestId("days-overdue")).toHaveTextContent("30 (as of 15/11/2026)");
   });
 
   it("checks the reminder days like the API", () => {

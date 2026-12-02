@@ -1227,6 +1227,11 @@ export interface components {
     };
     /** CollectionCaseDetail */
     CollectionCaseDetail: {
+      /**
+       * As Of
+       * Format: date
+       */
+      as_of: string;
       /** Currency */
       currency: string;
       /**
@@ -1238,6 +1243,8 @@ export interface components {
       customer_name: string;
       /** Days Overdue */
       days_overdue: number;
+      /** Days Overdue As Of */
+      days_overdue_as_of: number;
       /** Drafts */
       drafts: components["schemas"]["CollectionDraftOut"][];
       /**
@@ -1290,6 +1297,11 @@ export interface components {
     };
     /** CollectionCaseOut */
     CollectionCaseOut: {
+      /**
+       * As Of
+       * Format: date
+       */
+      as_of: string;
       /** Currency */
       currency: string;
       /**
@@ -1301,6 +1313,8 @@ export interface components {
       customer_name: string;
       /** Days Overdue */
       days_overdue: number;
+      /** Days Overdue As Of */
+      days_overdue_as_of: number;
       /**
        * Due Date
        * Format: date
@@ -2093,6 +2107,15 @@ export interface components {
       /** Verdict */
       verdict?: string | null;
     };
+    /** EditIssueOut */
+    EditIssueOut: {
+      /** Code */
+      code: string;
+      /** Detail */
+      detail: string;
+      /** Text */
+      text: string;
+    };
     /**
      * EmailCaps
      * @description Outbound email caps per day, in the tenant's time zone (defence layer 6, 3.7).
@@ -2374,6 +2397,8 @@ export interface components {
       created_at?: string | null;
       /** Dispute Id */
       dispute_id: string | null;
+      /** Edit Issues */
+      edit_issues?: components["schemas"]["EditIssueOut"][];
       /** Edited By */
       edited_by: string | null;
       /**
@@ -2390,6 +2415,12 @@ export interface components {
       id: string;
       /** Language */
       language: string;
+      /** Original Body */
+      original_body?: string | null;
+      /** Original Subject */
+      original_subject?: string | null;
+      /** Reject Blocked Reason */
+      reject_blocked_reason?: string | null;
       /** Required Role */
       required_role?: string | null;
       /** Sent At */

@@ -89,7 +89,9 @@ export function CollectionsPage({ onOpen }: { onOpen: (caseId: string) => void }
               <td className="py-1.5">{c.customer_name}</td>
               <td className="font-mono">{c.invoice_number}</td>
               <td className="text-right">{money(c.open_amount, c.currency)}</td>
-              <td className="text-right">{c.days_overdue}</td>
+              <td className="text-right" data-testid="days-overdue">
+                {overdueAsOf(c)}
+              </td>
               <td>{c.step_name ? (STEP_LABELS[c.step_name] ?? c.step_name) : "—"}</td>
               <td data-testid="case-status">{caseStatus(c)}</td>
               <td>{c.next_action_on ? date(c.next_action_on) : "—"}</td>
@@ -108,17 +110,54 @@ export function CollectionsPage({ onOpen }: { onOpen: (caseId: string) => void }
   );
 }
 
-function timelineText(action: string, details: Record<string, unknown>): string {
+const STEP_BY_NUMBER = ["pre-due", "friendly", "firm", "final notice", "call"];
+
+/** Days overdue with the case's own "as of" (Demo 4 finding 6): `make collections-scan
+ *  TODAY=…` evaluates a case as of another day than the real today. */
+export function overdueAsOf(c: CaseRow): string {
+  return `${String(c.days_overdue_as_of)} (as of ${date(c.as_of)})`;
+}
+
+/**
+ * One timeline line. Demo 4 finding 5: an approval row's `step` is the **approval** step
+ * (maker-checker), not the reminder's: "message approved by Sara Khan (final approval)" or
+ * "(step 1 of 2)"; a case row's `step` is the reminder: "reminder step 3: final notice".
+ */
+export function timelineText(
+  action: string,
+  details: Record<string, unknown>,
+  actorName: string | null = null,
+): string {
+  const comment =
+    typeof details.comment === "string" && details.comment ? ` “${details.comment}”` : "";
+  const decision = /^outbound_message\.(approved|rejected)(?:_step(\d))?$/.exec(action);
+  if (decision && typeof details.is_final === "boolean") {
+    const verb = decision[1] ?? "decided";
+    const step = typeof details.step === "number" ? details.step : 1;
+    const by = actorName ? ` by ${actorName}` : "";
+    let stage = "";
+    if (verb === "approved") {
+      stage = details.is_final
+        ? step > 1
+          ? ` (final approval, step ${String(step)} of ${String(step)})`
+          : " (final approval)"
+        : ` (step ${String(step)} of ${String(step + 1)})`;
+    }
+    return `message ${verb}${by}${stage}${comment}`;
+  }
   const what = action.replace("collection_case.", "").replace("outbound_message.", "message ");
   const bits: string[] = [];
   for (const key of ["reason", "step", "source", "fallback_reason", "outcome", "why", "until"]) {
     const v = details[key];
-    if (typeof v === "string" || typeof v === "number") {
+    if (key === "step" && typeof v === "number") {
+      const name = STEP_BY_NUMBER[v];
+      bits.push(`reminder step ${String(v)}${name ? `: ${name}` : ""}`);
+    } else if (typeof v === "string" || typeof v === "number") {
       if (v !== "") bits.push(`${key.replace("_", " ")}: ${String(v)}`);
     }
   }
-  if (typeof details.comment === "string" && details.comment) bits.push(`“${details.comment}”`);
-  return `${what.replaceAll("_", " ")}${bits.length ? ` (${bits.join(", ")})` : ""}`;
+  const who = actorName ? ` · ${actorName}` : "";
+  return `${what.replaceAll("_", " ")}${bits.length ? ` (${bits.join(", ")})` : ""}${comment}${who}`;
 }
 
 /** One case: its facts, the reminder drafts with their decision panel, a person's stop and
@@ -196,7 +235,9 @@ export function CollectionDetail({ caseId }: { caseId: string }) {
         <dt className="text-slate-500">Due date</dt>
         <dd>{date(c.due_date)}</dd>
         <dt className="text-slate-500">Days overdue</dt>
-        <dd>{c.days_overdue}</dd>
+        <dd data-testid="days-overdue" title={`${String(c.days_overdue)} as of today`}>
+          {overdueAsOf(c)}
+        </dd>
         <dt className="text-slate-500">Last step</dt>
         <dd>{c.step_name ? (STEP_LABELS[c.step_name] ?? c.step_name) : "—"}</dd>
         <dt className="text-slate-500">Next action</dt>
@@ -287,9 +328,8 @@ export function CollectionDetail({ caseId }: { caseId: string }) {
           {c.timeline.map((t, i) => (
             <li key={i} className="flex gap-3">
               <span className="w-36 shrink-0 text-slate-500">{dateTime(t.at)}</span>
-              <span>
-                {timelineText(t.action, t.details)}
-                {t.actor_name ? ` · ${t.actor_name}` : ""}
+              <span data-testid="timeline-text">
+                {timelineText(t.action, t.details, t.actor_name ?? null)}
               </span>
             </li>
           ))}

@@ -355,6 +355,93 @@ async def test_an_editor_cannot_approve_their_own_edit(world: World) -> None:
         assert r.status_code == 200, r.text
 
 
+async def test_an_edit_that_breaks_a_check_cant_be_approved_and_the_diff_is_shown(
+    world: World,
+) -> None:
+    """Demo 4 finding 4: the walkthrough's accidental edit doubled a sentence; another edit
+    changes the amount. The approver sees the text as drafted next to the edit, the issues,
+    and the API refuses the approval until a clean edit."""
+    w = world
+    await w.add_billing_contact()
+    await _open(w)
+    await w.evaluate()
+    await w.draft()
+    msg = await w.one("SELECT id, collection_case_id FROM outbound_messages")
+    doubled = good_body().replace(
+        "please tell us.", "please tell us. If there is a problem with the invoice, please tell us."
+    )
+    async with client(w.app) as c:
+
+        async def edit(body: str) -> None:
+            r = await c.post(
+                f"/api/v1/outbound-messages/{msg.id}",
+                headers=w.auth("omar"),
+                json={"subject": "Final notice: INV-2026-0076", "body": body},
+            )
+            assert r.status_code == 200, r.text
+
+        await edit(doubled)
+        detail = (
+            await c.get(f"/api/v1/collections/{msg.collection_case_id}", headers=w.auth("sara"))
+        ).json()
+        m = detail["drafts"][0]["message"]
+        assert (m["original_body"], m["body"]) == (good_body(), doubled)
+        assert [i["code"] for i in m["edit_issues"]] == ["repeated_text"]
+        assert m["approve_blocked_reason"].startswith("The edited text fails the code checks")
+        r = await c.post(f"/api/v1/outbound-messages/{msg.id}/approve", headers=w.auth("sara"))
+        assert r.status_code == 422, r.text
+        assert r.json()["type"] == "https://cashflow.ae/errors/edit-fails-checks"
+
+        await edit(good_body().replace("AED 24,085.00", "AED 20,000.00"))
+        m = (await c.get(f"/api/v1/outbound-messages/{msg.id}", headers=w.auth("sara"))).json()
+        codes = {i["code"] for i in m["edit_issues"]}
+        assert {"amount_not_in_facts", "missing_amount"} <= codes
+        assert m["original_body"] == good_body()  # the first edit's "before" is kept
+
+        await edit(good_body() + "\nThank you.")  # a clean edit
+        m = (await c.get(f"/api/v1/outbound-messages/{msg.id}", headers=w.auth("sara"))).json()
+        assert (m["edit_issues"], m["approve_blocked_reason"]) == ([], None)
+        r = await c.post(f"/api/v1/outbound-messages/{msg.id}/approve", headers=w.auth("sara"))
+        assert r.status_code == 200, r.text
+
+
+async def test_an_analyst_sees_reject_refused_on_a_final_notice(world: World) -> None:
+    """Demo 4 finding 3: the API refuses an analyst's Reject on a final notice (403); the
+    screen gets the same sentence to grey the button out."""
+    w = world
+    await w.add_billing_contact()
+    await _open(w)
+    await w.evaluate()
+    await w.draft()
+    msg = await w.one("SELECT id, collection_case_id FROM outbound_messages")
+    async with client(w.app) as c:
+        mine = (
+            await c.get(f"/api/v1/collections/{msg.collection_case_id}", headers=w.auth("priya"))
+        ).json()["drafts"][0]["message"]
+        theirs = (
+            await c.get(f"/api/v1/collections/{msg.collection_case_id}", headers=w.auth("omar"))
+        ).json()["drafts"][0]["message"]
+        refused = await c.post(
+            f"/api/v1/outbound-messages/{msg.id}/reject", headers=w.auth("priya")
+        )
+    assert mine["reject_blocked_reason"].startswith("A final notice needs a controller")
+    assert theirs["reject_blocked_reason"] is None
+    assert refused.status_code == 403
+    assert refused.json()["type"] == "https://cashflow.ae/errors/final-notice-needs-controller"
+
+
+async def test_the_case_page_says_as_of_which_day_it_was_evaluated(world: World) -> None:
+    """Demo 4 finding 6: `make collections-scan TODAY=2026-11-15` vs the real today."""
+    w = world
+    await w.add_billing_contact()
+    await _open(w)
+    await w.evaluate(TODAY)
+    case_id = (await w.case()).id
+    async with client(w.app) as c:
+        detail = (await c.get(f"/api/v1/collections/{case_id}", headers=w.auth("priya"))).json()
+    assert (detail["as_of"], detail["days_overdue_as_of"]) == (TODAY.isoformat(), 30)
+
+
 async def test_a_draft_that_fails_a_check_is_replaced_by_the_template(world: World) -> None:
     w = world
     await w.add_billing_contact()

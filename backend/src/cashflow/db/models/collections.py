@@ -10,6 +10,8 @@ workflow (`{tenant}:collection:{invoice}`) moves it; every move is audited with 
   `CollectionOutcome`. Paused ⇔ a reason; closed or stopped ⇔ an outcome.
 - `next_action_on`: the UAE date the case looks again (the next step's date, or the end of
   a promise to pay); NULL while paused without an end, waiting for a person, or finished.
+- `evaluated_on`: the UAE date the case was last evaluated (the scan's "today"); the case
+  page shows its days overdue as of that date (Demo 4 finding 6).
 - `promised_until` / `promise_email_id`: a promise to pay from an allowlisted contact of
   this customer: the **last day of its pause** (the promised date + 3 days when the date is
   written in the email; 7 days from the email otherwise).
@@ -105,6 +107,8 @@ class CollectionCase(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     promise_email_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     stopped_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     ended_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # Demo 4 finding 6 (0025): the UAE date of the last evaluation (the scan's "today").
+    evaluated_on: Mapped[dt.date | None] = mapped_column(Date)
 
 
 class CollectionDraft(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):

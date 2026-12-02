@@ -21,6 +21,13 @@ with their `evidence_id`, the invoice's open amount today (the Modify form's hin
 message what my Approve click would meet (`approve_blocked_reason`: I edited it, or my role
 has no outbound-message right). The screen only reflects these; the endpoints stay the guard.
 
+**Demo 4 (2 Dec 2026)**: a message also says what my **Reject** would meet
+(`reject_blocked_reason`: an analyst can't decide a final notice, 4.1), and an edited draft
+carries the text as drafted (`original_subject` / `original_body`, for the approver's
+before/after diff) and what the edit broke (`edit_issues`: the same code checks as a draft,
+`cashflow.collections.edit_checks`); approving it is refused (422 `edit-fails-checks`) until
+they pass.
+
 Decisions need an `Idempotency-Key` (as `/proposals/{id}/approve`): a retried click gets the
 stored answer. The rules are enforced here and in `cashflow.disputes.decisions` /
 `cashflow.mail.outbound`, never only in the UI. Evidence excerpts are our own records only
@@ -55,6 +62,8 @@ from cashflow.auth.approvals import (
     role_refusal,
 )
 from cashflow.auth.permissions import Permission, has_permission
+from cashflow.collections.checks import Issue
+from cashflow.collections.edit_checks import edit_issues, issues_text
 from cashflow.db.enums import (
     ActionType,
     ApprovalSubject,
@@ -199,6 +208,12 @@ class CreditNoteOut(BaseModel):
     mls_code: str | None
 
 
+class EditIssueOut(BaseModel):
+    code: str  # e.g. repeated_text, amount_not_in_facts, forbidden_legal
+    detail: str  # what was found (the editor's own words, plain text)
+    text: str  # what it means, in plain words
+
+
 class MessageOut(BaseModel):
     id: uuid.UUID
     dispute_id: uuid.UUID | None  # a dispute's reply (3.7) ...
@@ -221,6 +236,13 @@ class MessageOut(BaseModel):
     edited_by_name: str | None = None
     edited_by_me: bool = False
     approve_blocked_reason: str | None = None
+    # Demo 4: what my Reject click would meet (an analyst on a final notice: 403).
+    reject_blocked_reason: str | None = None
+    # Demo 4 finding 4: an edited draft's text as drafted (the approver's diff) and what the
+    # edit broke (the same code checks as a draft; approving waits until it's empty).
+    original_subject: str | None = None
+    original_body: str | None = None
+    edit_issues: list[EditIssueOut] = Field(default_factory=list)
 
 
 class DisputeDetail(DisputeOut):
@@ -364,7 +386,7 @@ async def _names(session: AsyncSession, ids: set[uuid.UUID | None]) -> dict[uuid
 
 
 async def _message_blocked(
-    session: AsyncSession, principal: Principal, m: OutboundMessage
+    session: AsyncSession, principal: Principal, m: OutboundMessage, issues: list[Issue]
 ) -> str | None:
     """What the outbound engine would refuse my Approve with (only a draft is decided)."""
     if m.status is not OutboundStatus.DRAFT:
@@ -372,14 +394,37 @@ async def _message_blocked(
     if m.edited_by == principal.user_id:
         what = "reply" if m.dispute_id is not None else "reminder"
         return f"You edited this {what}, so a different person must approve it."
+    refusal = await _decide_refusal(session, principal, m, "approve")
+    if refusal is not None:
+        return refusal
+    if issues:  # Demo 4 finding 4: `outbound.approve_message` refuses the same
+        return f"The edited text fails the code checks: {issues_text(issues)}."
+    return None
+
+
+async def _decide_refusal(
+    session: AsyncSession, principal: Principal, m: OutboundMessage, verb: str
+) -> str | None:
+    """The engine's refusals shared by Approve and Reject (`approvals._prepare`): a final
+    notice needs a controller (4.1), and the role needs an outbound-message right."""
     refusal = role_refusal(principal.role, message_roles(m.required_role))
-    if refusal is not None:  # 4.1: a final notice needs a controller
+    if refusal is not None:
         return f"{refusal.title}. {refusal.detail}"
     if not has_permission(principal.role, Permission.APPROVE):
-        return f"Your role ({principal.role.value}) can't approve replies."
+        return f"Your role ({principal.role.value}) can't {verb} replies."
     if await limit_for(session, principal.role, ActionType.OUTBOUND_MESSAGE) is None:
-        return f"Your role ({principal.role.value}) has no right to approve outbound email here."
+        return f"Your role ({principal.role.value}) has no right to {verb} outbound email here."
     return None
+
+
+async def _message_reject_blocked(
+    session: AsyncSession, principal: Principal, m: OutboundMessage
+) -> str | None:
+    """What the engine would refuse my Reject with (Demo 4 finding 3). No maker check: the
+    editor may withdraw their own edit (`approvals.reject`)."""
+    if m.status is not OutboundStatus.DRAFT:
+        return None
+    return await _decide_refusal(session, principal, m, "reject")
 
 
 async def _message_view(
@@ -394,7 +439,12 @@ async def _message_view(
     out.approved_by_name = None if m.approved_by is None else names.get(m.approved_by)
     out.edited_by_name = None if m.edited_by is None else names.get(m.edited_by)
     out.edited_by_me = m.edited_by == principal.user_id
-    out.approve_blocked_reason = await _message_blocked(session, principal, m)
+    issues = await edit_issues(session, m) if m.status is OutboundStatus.DRAFT else []
+    out.edit_issues = [
+        EditIssueOut(code=i.code, detail=i.detail, text=issues_text([i])) for i in issues
+    ]
+    out.approve_blocked_reason = await _message_blocked(session, principal, m, issues)
+    out.reject_blocked_reason = await _message_reject_blocked(session, principal, m)
     return out
 
 
@@ -415,6 +465,8 @@ def _message(m: OutboundMessage) -> MessageOut:
         sent_at=m.sent_at,
         blocked_reason=m.blocked_reason,
         created_at=m.created_at,
+        original_subject=m.original_subject,
+        original_body=m.original_body,
     )
 
 

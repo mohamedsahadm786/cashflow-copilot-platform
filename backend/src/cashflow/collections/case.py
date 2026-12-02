@@ -427,6 +427,7 @@ async def _evaluate(s: AsyncSession, case: CollectionCase, today: dt.date) -> De
     # 1.
     if case.status in ENDED:
         return Decision("done", reason=case.outcome.value if case.outcome else None)
+    case.evaluated_on = today  # the case page's "as of" (Demo 4 finding 6)
     invoice = await s.get(Invoice, case.invoice_id)
     if invoice is None:  # pragma: no cover - a composite FK keeps it
         raise LookupError(f"invoice {case.invoice_id} not found")

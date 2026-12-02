@@ -351,3 +351,154 @@ def check_draft(subject: str, body: str, language: str, rules: Rules) -> list[Is
     elif f.step is Step.FINAL_NOTICE and not TONE_FINAL_MARK.search(raw):
         issues.append(Issue("tone_final_missing", "a final notice must say it is final"))
     return issues
+
+
+# ------------------------------------------------------------------ a person's edit
+# Demo 4 finding 4 (2 Dec 2026): a person's edit of a draft passes the same checks before
+# anyone may approve it. In the walkthrough an accidental edit doubled a sentence and the
+# second approver didn't notice; nothing checked the edited text at all.
+MAX_REPLY_SUBJECT = 300  # outbound_messages' own limits
+REPEAT_WORDS = 6  # a run of 6 words twice is a paste gone wrong; "Thank you. Thank you." isn't
+_WORD = re.compile(r"\w+", re.UNICODE)
+
+
+def _shingles(words: list[str]) -> list[tuple[str, ...]]:
+    return [tuple(words[i : i + REPEAT_WORDS]) for i in range(len(words) - REPEAT_WORDS + 1)]
+
+
+def repeated_text(original: str, edited: str) -> list[Issue]:
+    """A run of words the edit repeats more often than the drafted text did (the walkthrough:
+    "…please contact us to help resolve it. please contact us to help resolve it."). Words
+    are compared lower-case without punctuation; one issue per repeated stretch."""
+    before = _shingles([w.lower() for w in _WORD.findall(original)])
+    words = [w.lower() for w in _WORD.findall(edited)]
+    after = _shingles(words)
+    counts_before: dict[tuple[str, ...], int] = {}
+    for sh in before:
+        counts_before[sh] = counts_before.get(sh, 0) + 1
+    counts_after: dict[tuple[str, ...], int] = {}
+    for sh in after:
+        counts_after[sh] = counts_after.get(sh, 0) + 1
+    flagged = [counts_after[sh] > max(1, counts_before.get(sh, 0)) for sh in after]
+    issues: list[Issue] = []
+    seen: set[str] = set()
+    i = 0
+    while i < len(after):
+        if not flagged[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(after) and flagged[j + 1]:
+            j += 1
+        phrase = " ".join(words[i : j + REPEAT_WORDS])
+        if phrase not in seen and not any(phrase in s for s in seen):
+            seen.add(phrase)
+            issues.append(Issue("repeated_text", phrase[:60]))
+        i = j + 1
+    return issues
+
+
+@dataclass(frozen=True, slots=True)
+class ReplyRules:
+    """For a dispute's reply (a reviewed template, no reminder facts): the facts are the ones
+    the drafted text already holds, plus the tenant's own IBANs and domains."""
+
+    ibans: Collection[str]
+    year: int  # for a date written without one ("16 October"): the draft's year
+    domains: Collection[str] = field(default_factory=tuple)
+
+
+def _reply_issues(
+    subject: str, body: str, original: tuple[str, str], rules: ReplyRules
+) -> list[Issue]:
+    """Check 1 (facts exact: every invoice number, date and number is one the drafted text
+    holds), 4 (forbidden wording, foreign links, addresses and IBANs) and 5 (length: at most
+    twice the draft or 1,200 characters, whichever is more)."""
+    issues: list[Issue] = []
+    o_subject, o_body = original
+    if len(body) > max(MAX_BODY, 2 * len(o_body)) or len(subject) > MAX_REPLY_SUBJECT:
+        issues.append(Issue("too_long", f"body {len(body)} chars, subject {len(subject)}"))
+    o_text = normalise(f"{o_subject}\n{o_body}")
+    o_text = _IBAN.sub(" ", o_text)
+    allowed_refs = {r.upper() for r in _INVOICE_EXACT.findall(o_text)}
+    o_text = _INVOICE_ANY.sub(" ", _INVOICE_EXACT.sub(" ", o_text))
+    year = rules.year
+    o_dates, o_text = dates_in(o_text, year)
+    allowed_numbers = set(amounts_in(o_text))
+
+    text = normalise(f"{subject}\n{body}")
+    for code, pattern in FORBIDDEN.items():
+        hit = pattern.search(text)
+        if hit:
+            issues.append(Issue(code, hit.group(0)[:60]))
+    allowed_ibans = {re.sub(r"\s+", "", i).upper() for i in rules.ibans}
+    for m in _IBAN.finditer(text):
+        compact = m.group(1).replace(" ", "")
+        if not any(compact.startswith(i) for i in allowed_ibans):
+            issues.append(Issue("iban_not_tenant", compact[:34]))
+    text = _IBAN.sub(" ", text)
+    for m in _EMAIL.finditer(text):
+        if not _domain_ok(m.group(1), rules.domains):
+            issues.append(Issue("forbidden_email_address", m.group(0)[:80]))
+    text = _EMAIL.sub(" ", text)
+    for m in _URL.finditer(text):
+        if not _domain_ok(m.group(1), rules.domains):
+            issues.append(Issue("forbidden_link", m.group(0)[:80]))
+    text = _URL.sub(" ", text)
+    for m in _BARE_DOMAIN.finditer(text):
+        if not _domain_ok(m.group(1), rules.domains):
+            issues.append(Issue("forbidden_link", m.group(0)[:80]))
+    text = _BARE_DOMAIN.sub(" ", text)
+    for r in _INVOICE_EXACT.findall(text):
+        if r.upper() not in allowed_refs:
+            issues.append(Issue("invoice_not_in_facts", r.upper()))
+    text = _INVOICE_EXACT.sub(" ", text)
+    for m in _INVOICE_ANY.finditer(text):
+        issues.append(Issue("invoice_not_in_facts", m.group(0)[:30]))
+    text = _INVOICE_ANY.sub(" ", text)
+    dates, text = dates_in(text, year)
+    for d in dates:
+        if d is None or d not in o_dates:
+            issues.append(
+                Issue("date_not_in_facts", "invalid date" if d is None else d.isoformat())
+            )
+    for n in amounts_in(text):
+        if n not in allowed_numbers:
+            code = (
+                "amount_not_in_facts"
+                if n >= 100 or n != n.to_integral_value()
+                else "number_not_in_facts"
+            )
+            issues.append(Issue(code, str(n)))
+    return issues
+
+
+def check_edit(
+    original: tuple[str, str],
+    edited: tuple[str, str],
+    *,
+    reminder: tuple[str, Rules] | None = None,
+    reply: ReplyRules | None = None,
+) -> list[Issue]:
+    """The issues a person's edit **introduced**: the same checks run on the drafted text and
+    on the edited one, and only what is new counts (the drafted text already passed them, or
+    is the reviewed template; a fact that drifted since, like one more day overdue, is not
+    the editor's doing). Plus `repeated_text`. `reminder` = (language, the reminder's rules)
+    for a collection reminder: the full 4.1 checker; `reply` for a dispute's reply."""
+    if reminder is not None:
+        language, rules = reminder
+
+        def run(subject: str, body: str) -> list[Issue]:
+            return check_draft(subject, body, language, rules)
+
+    elif reply is not None:
+        reply_rules = reply
+
+        def run(subject: str, body: str) -> list[Issue]:
+            return _reply_issues(subject, body, original, reply_rules)
+
+    else:  # pragma: no cover - the caller always passes one
+        raise ValueError("check_edit needs reminder or reply rules")
+    before = {(i.code, i.detail) for i in run(*original)}
+    issues = [i for i in run(*edited) if (i.code, i.detail) not in before]
+    return issues + repeated_text(original[1], edited[1])

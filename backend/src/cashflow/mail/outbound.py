@@ -134,6 +134,26 @@ async def _announce(s: AsyncSession, who: Approver, message_id: uuid.UUID, resul
 async def approve_message(
     s: AsyncSession, who: Approver, message_id: uuid.UUID, comment: str | None = None
 ) -> Result:
+    """Demo 4 finding 4: an edited draft is approved only when the edit passes the same code
+    checks as the draft (`cashflow.collections.edit_checks`). The editor themself meets the
+    engine's maker-checker refusal first."""
+    m = await s.get(OutboundMessage, message_id, with_for_update=True, populate_existing=True)
+    if (
+        m is not None
+        and m.status is OutboundStatus.DRAFT
+        and m.edited_by is not None
+        and m.edited_by != who.user_id
+    ):
+        from cashflow.collections.edit_checks import edit_issues, issues_text
+
+        issues = await edit_issues(s, m)
+        if issues:
+            raise ApprovalError(
+                "edit-fails-checks",
+                "The edited text fails the code checks",
+                422,
+                detail=f"{issues_text(issues)}. Edit it again, or reject it.",
+            )
     result = await approvals.approve(s, who, ApprovalSubject.OUTBOUND_MESSAGE, message_id, comment)
     await _announce(s, who, message_id, result)
     return result
@@ -164,6 +184,8 @@ async def edit_message(
             "not-editable", "Only a draft can be edited", 409, f"Its status is {m.status.value}."
         )
     before = {"subject": m.subject, "body_chars": len(m.body)}
+    if m.original_body is None:  # the first edit keeps the drafted text (Demo 4 #4)
+        m.original_subject, m.original_body = m.subject, m.body
     m.subject, m.body, m.edited_by = subject, body, who.user_id
     await s.flush()
     await audit.append(
