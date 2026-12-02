@@ -33,7 +33,7 @@ from cashflow.config import Settings, load_settings
 from cashflow.db.enums import ActorType
 from cashflow.events.bus import CONSUMERS
 from cashflow.events.kafka_consumers import DLQ_HEADER, Raw, dlq_topic, header_map, tenant_of
-from cashflow.events.kafka_run import producer_config, to_raw
+from cashflow.events.kafka_run import connection, producer_config, to_raw
 from cashflow.tenancy.context import tenant_transaction
 
 READ_TIMEOUT_S = 10.0
@@ -59,8 +59,8 @@ class DeadLetter:
 
 def _reader(settings: Settings) -> Consumer:
     return Consumer(
-        {
-            "bootstrap.servers": settings.kafka_bootstrap_servers,
+        connection(settings)
+        | {
             "group.id": "cashflow.tools.dlq",
             "enable.auto.commit": False,
             "enable.auto.offset.store": False,

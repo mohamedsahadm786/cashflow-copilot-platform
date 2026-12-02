@@ -19,9 +19,8 @@ its password is `${env:CASHFLOW_DEBEZIUM_PASSWORD}`, resolved inside the Connect
 so no secret travels through this script or the REST API. `check_connector` is what the unit
 tests and `register` hold it to: the router's fields must be real outbox columns.
 
-The tools that read Kafka run in a throwaway `apache/kafka` container on the Compose network
-(no Kafka client installed on the laptop, no extra Python dependency); the consumers of 5.3
-choose their client with their own ADR.
+The tools that read Kafka run in a throwaway `apache/kafka` container on the Compose network;
+the 5.3 consumers and the DLQ tools use confluent-kafka (ADR-034).
 """
 
 from __future__ import annotations
@@ -292,7 +291,8 @@ def main() -> None:
         if settings.events_backend is not EventsBackend.KAFKA:
             print(
                 "note: EVENTS_BACKEND is 'postgres' in .env: Debezium publishes to Kafka, the"
-                " poller keeps serving the Postgres consumers (5.2: no Kafka consumer yet)"
+                " poller keeps serving the consumers. For Kafka delivery set EVENTS_BACKEND=kafka"
+                " and run make kafka-consumers (5.3)"
             )
         register(settings)
     elif args.command == "status":

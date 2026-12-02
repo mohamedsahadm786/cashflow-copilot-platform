@@ -86,6 +86,19 @@ Next `make debezium-register` creates a new slot (from "now": `snapshot.mode = n
 outbox rows written while there was no slot are **not** published to Kafka; they are still in
 the table).
 
+**But Connect still remembers the old position** (in `_connect_offsets`, in the kafkadata
+volume). Found on 2 Dec (5.3): after the slot was dropped, `make debezium-register` failed with
+"The connector is trying to read change stream starting at … but this is no longer available on
+the server". Reset only the connector's stored offsets (Kafka Connect's offsets API, KIP-875),
+keeping the topics:
+
+```powershell
+curl.exe -s -X PUT http://localhost:8083/connectors/cashflow-outbox/stop
+curl.exe -s -X DELETE http://localhost:8083/connectors/cashflow-outbox/offsets
+curl.exe -s -X PUT http://localhost:8083/connectors/cashflow-outbox/resume
+make debezium-register        # RUNNING, a new slot from now
+```
+
 ## 5. Reset (slot lost, or start Kafka mode from scratch)
 
 ```powershell

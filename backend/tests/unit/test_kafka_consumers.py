@@ -44,7 +44,12 @@ from cashflow.events.kafka_consumers import (
     is_transient,
     parse,
 )
-from cashflow.events.kafka_run import WrongBackend, consumer_config, require_kafka_backend
+from cashflow.events.kafka_run import (
+    WrongBackend,
+    consumer_config,
+    producer_config,
+    require_kafka_backend,
+)
 from tests.conftest import make_settings
 
 TENANT = uuid.UUID("00000000-0000-4000-8000-0000000000aa")
@@ -467,6 +472,14 @@ def test_offsets_are_ours_and_the_prefetch_is_small() -> None:
     assert conf["auto.offset.reset"] == "earliest"
     assert conf["queued.max.messages.kbytes"] <= 1024
     assert conf["max.poll.interval.ms"] > sum(BACKOFF_S) * 1000
+
+
+def test_our_producers_hash_keys_like_debezium_and_wait_for_all_replicas() -> None:
+    conf = producer_config(make_settings())
+    # Java's default partitioner (murmur2): a replayed key lands where Debezium put it.
+    assert conf["partitioner"] == "murmur2_random"
+    assert conf["acks"] == "all" and conf["enable.idempotence"] is True
+    assert consumer_config(make_settings(), "x")["broker.address.family"] == "v4"  # localhost
 
 
 def test_the_kafka_consumers_refuse_the_postgres_backend() -> None:

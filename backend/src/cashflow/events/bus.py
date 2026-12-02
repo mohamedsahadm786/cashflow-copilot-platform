@@ -5,8 +5,9 @@
 
 **Who gets what:** `CONSUMERS` names each consumer and the event types it wants. The poller
 writes one `event_deliveries` row per (consumer, event); an event nobody wants is just marked
-dispatched. In Kafka mode (cloud) topics and consumer groups do the same, and the handlers
-are the same code.
+dispatched. In Kafka mode (5.3, `kafka_consumers.py`) topics and consumer groups do the same,
+and the handlers are the same code: both transports call `process` below (inbox + handler in
+one tenant transaction).
 
 **A delivery's life** (values approved 19 Nov 2026):
 1. claimed by its consumer: `attempts + 1`, leased for 60 s (`next_attempt_at = now + 60 s`);

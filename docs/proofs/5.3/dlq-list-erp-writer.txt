@@ -1,0 +1,12 @@
+cd backend && uv run python -m cashflow.events.dlq list erp-writer
+cashflow.dlq.erp-writer: 6 message(s)
+@0  from cashflow.invoice[2]@6  key=b373d38d-a8b1-45bf-9104-e169a71c3123:01a2376b-396a-74a9-864c-368bf558c497
+   event ? id=? tenant=b373d38d-a8b1-45bf-9104-e169a71c3123
+   Poison (bad_json): bad_json: Expecting property name enclosed in double quotes: line 1 column 38 (char 37)
+   attempts 1, first 2026-12-02T15:43:00.109+00:00, last 2026-12-02T15:43:00.109+00:00
+@1  from cashflow.invoice[2]@7  key=b373d38d-a8b1-45bf-9104-e169a71c3123:01a2376b-396a-74a9-864c-368bf558c497
+   event ar.payment.applied id=? tenant=(none)
+   Poison (missing_tenant): missing_tenant: no valid tenant_id header
+   attempts 1, first 2026-12-02T15:43:00.144+00:00, last 2026-12-02T15:43:00.144+00:00
+@2  from cashflow.invoice[1]@13  key=b373d38d-a8b1-45bf-9104-e169a71c3123:01a2376b-396a-74a9-864c-368bf558c497
+   event ar.payment.applied id=01a2376d-b17e-7e61-add1-8e76b0690c21 tenant=b373d38d-a8b1-45bf-9104-e169a71c3123

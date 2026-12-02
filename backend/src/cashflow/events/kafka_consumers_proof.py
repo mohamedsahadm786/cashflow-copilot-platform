@@ -55,8 +55,8 @@ from cashflow.connectors.fake import FakeErpConnector
 from cashflow.db.enums import ActorType, ApprovalSubject, InvoiceStatus, Role
 from cashflow.events import dlq, kafka
 from cashflow.events.kafka_consumers import CRASH_EXIT, Raw, dlq_key, group_id
-from cashflow.events.kafka_proof import Proof, connector_running, docker, setup
-from cashflow.events.kafka_run import to_raw
+from cashflow.events.kafka_proof import Proof, connector_running, setup
+from cashflow.events.kafka_run import connection, producer_config, to_raw
 from cashflow.matching.service import apply_proposal
 from cashflow.tenancy.context import tenant_transaction
 
@@ -148,16 +148,24 @@ class Consumers:
             return None
 
     def memory_mb(self) -> float | None:
+        """Working set of the consumer process. In a uv venv on Windows `python.exe` is a small
+        launcher that starts the real interpreter as its child: count both."""
         if self.proc is None or self.proc.poll() is not None or os.name != "nt":
             return None
+        pid = self.proc.pid
+        script = (
+            f"$k = Get-CimInstance Win32_Process -Filter 'ParentProcessId={pid}';"
+            f"$s = (Get-Process -Id {pid}).WorkingSet64;"
+            "foreach ($c in $k) { $s += $c.WorkingSetSize }; $s"
+        )
         out = subprocess.run(  # noqa: S603
-            ["tasklist", "/FI", f"PID eq {self.proc.pid}", "/FO", "CSV", "/NH"],  # noqa: S607
+            ["powershell", "-NoProfile", "-Command", script],  # noqa: S607
             capture_output=True,
             text=True,
             check=False,
-        ).stdout
+        ).stdout.strip()
         try:
-            return int(out.split('","')[4].replace("K", "").replace(",", "").strip(' "\n')) / 1024
+            return int(out.splitlines()[-1]) / 1024 / 1024
         except (IndexError, ValueError):
             return None
 
@@ -308,8 +316,8 @@ async def until(what: Callable[[], Any], timeout: float = WAIT_S) -> float:
 def find(settings: Settings, topic: str, event_id: uuid.UUID) -> Raw | None:
     """The message carrying `event_id` (header `id`), read from the beginning, no group."""
     reader = Consumer(
-        {
-            "bootstrap.servers": settings.kafka_bootstrap_servers,
+        connection(settings)
+        | {
             "group.id": "cashflow.tools.proof",
             "enable.auto.commit": False,
         }
@@ -340,9 +348,7 @@ def find(settings: Settings, topic: str, event_id: uuid.UUID) -> Raw | None:
 
 def committed(settings: Settings, consumer: str, partition: int) -> int:
     """The group's committed offset on `TOPIC`[partition] (-1001 = none), without joining."""
-    c = Consumer(
-        {"bootstrap.servers": settings.kafka_bootstrap_servers, "group.id": group_id(consumer)}
-    )
+    c = Consumer(connection(settings) | {"group.id": group_id(consumer)})
     try:
         [tp] = c.committed([TopicPartition(TOPIC, partition)], timeout=10)
         return int(tp.offset)
@@ -353,7 +359,7 @@ def committed(settings: Settings, consumer: str, partition: int) -> int:
 def publish(
     settings: Settings, key: bytes | None, value: bytes | None, headers: list[tuple[str, bytes]]
 ) -> tuple[int, int]:
-    producer = Producer({"bootstrap.servers": settings.kafka_bootstrap_servers, "acks": "all"})
+    producer = Producer(producer_config(settings))
     at: dict[str, tuple[int, int]] = {}
 
     def delivered(err: Any, msg: Any) -> None:
@@ -380,6 +386,26 @@ def temporal_running() -> bool:
         check=False,
     )
     return out.stdout.strip() == "true"
+
+
+def compose(*args: str) -> None:
+    """`docker compose` on the core profile (Temporal may never have been created)."""
+    subprocess.run(  # noqa: S603  (fixed program, our arguments)
+        [  # noqa: S607
+            "docker",
+            "compose",
+            "--env-file",
+            ".env",
+            "-f",
+            "deploy/compose/docker-compose.yml",
+            "--profile",
+            "core",
+            *args,
+        ],
+        cwd=BACKEND.parent,
+        capture_output=True,
+        check=True,
+    )
 
 
 def docker_stats() -> str:
@@ -414,6 +440,10 @@ async def step1(c: Consumers, f: Facts, p: Proof, invoice: uuid.UUID, settings: 
     print(
         f"   the identical message published again: {TOPIC}[{at[0]}]@{at[1]}"
         f" (first copy @{message.offset})"
+    )
+    check(
+        at[0] == message.partition,
+        f"same key, same partition as Debezium's copy ({at[0]}): our producers hash like Java",
     )
     await until(lambda: len(_dupes(c, event)) == len(CONSUMERS))
     check(
@@ -622,6 +652,11 @@ async def step5(c: Consumers, f: Facts, p: Proof, invoice: uuid.UUID, settings: 
     print("   make dlq-replay CONSUMER=erp-writer OFFSET=" + str(letter.offset))
     for line in done.stdout.strip().splitlines():
         print(f"      {line}")
+    replayed_to = f"replayed to {TOPIC}[{_orig(letter).partition}]"
+    check(
+        replayed_to in done.stdout,
+        f"replayed to the original partition ({_orig(letter).partition}): the item's order holds",
+    )
     took = await until(lambda: f.registered(event))
     replays = await f.one(
         "SELECT count(*) FROM audit_log WHERE action = 'events.dlq_replayed' AND subject_id = :e",
@@ -652,8 +687,7 @@ async def main() -> None:
     started_temporal = not temporal_running()
     if started_temporal:
         print("0. starting Temporal for the signaller and collections consumers")
-        docker("start", TEMPORAL)
-        time.sleep(5)
+        compose("up", "-d", "--wait", "temporal")
     engine = create_async_engine(settings.database_url.get_secret_value())
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     started = time.monotonic()
@@ -675,7 +709,7 @@ async def main() -> None:
         consumers.stop()
         await engine.dispose()
         if started_temporal:
-            docker("stop", TEMPORAL)
+            compose("stop", "temporal")
             print("   Temporal stopped again (the proof started it)")
 
     print("\ntimings:")

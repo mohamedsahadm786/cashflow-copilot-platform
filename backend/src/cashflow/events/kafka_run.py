@@ -73,10 +73,19 @@ def require_kafka_backend(settings: Settings) -> None:
         )
 
 
+def connection(settings: Settings) -> dict[str, Any]:
+    """Where the brokers are. On Windows `localhost` resolves to ::1 first and the Compose
+    broker listens on IPv4 only: librdkafka then spends 2 s per try on ::1 (the 5.3 proof's
+    first run timed out on it), so a localhost address is pinned to IPv4."""
+    conf: dict[str, Any] = {"bootstrap.servers": settings.kafka_bootstrap_servers}
+    if "localhost" in settings.kafka_bootstrap_servers:
+        conf["broker.address.family"] = "v4"
+    return conf
+
+
 def consumer_config(settings: Settings, consumer: str) -> dict[str, Any]:
     """librdkafka settings (https://github.com/confluentinc/librdkafka/blob/v2.16.0/CONFIGURATION.md)."""
-    return {
-        "bootstrap.servers": settings.kafka_bootstrap_servers,
+    return connection(settings) | {
         "group.id": group_id(consumer),
         "client.id": f"cashflow-{consumer}-{os.getpid()}",
         # Offsets are ours: committed by hand, after the Postgres commit, never in the background.
@@ -97,11 +106,14 @@ def consumer_config(settings: Settings, consumer: str) -> dict[str, Any]:
 
 
 def producer_config(settings: Settings) -> dict[str, Any]:
-    return {
-        "bootstrap.servers": settings.kafka_bootstrap_servers,
+    return connection(settings) | {
         "client.id": f"cashflow-dlq-{os.getpid()}",
         "acks": "all",
         "enable.idempotence": True,  # a retried send is written once, in order
+        # Debezium (Java) hashes keys with murmur2; librdkafka's default is CRC32. A replay must
+        # land on the partition the original went to (found by the 5.3 proof: same key, other
+        # partition), so every producer of ours uses the Java-compatible partitioner.
+        "partitioner": "murmur2_random",
         "linger.ms": 0,
     }
 
@@ -213,7 +225,7 @@ def ensure_topics(settings: Settings, topics: list[str], dlqs: list[str]) -> lis
     """Create the missing topics (the broker has `auto.create.topics.enable=false`). Source
     topics as Debezium would make them; a DLQ gets 1 partition, so an offset names one
     message. Production: topics are infrastructure (IaC); this is a no-op there."""
-    admin = AdminClient({"bootstrap.servers": settings.kafka_bootstrap_servers})
+    admin = AdminClient(connection(settings))
     existing = set(admin.list_topics(timeout=15).topics)
     rf = settings.kafka_replication_factor
     new = [

@@ -380,7 +380,7 @@ This is your side (the engineer), happening while Zayan works.
 |---|---|---|
 | API errors and p95 latency | Prometheus → Grafana | p95 > 300 ms, or the error budget is burning fast |
 | Consumer lag (e.g. ERP writer) | Kafka exporter → Grafana | Lag growing for 10+ minutes (Odoo slow or down?) |
-| DLQ (dead-letter queue) | Kafka topic `*.dlq` | **Not empty**: a poison message needs a human |
+| DLQ (dead-letter queue) | Kafka topics `cashflow.dlq.<consumer>` (as built 5.3; each message also opens a task) | **Not empty**: a poison message needs a human |
 | Workflow failures | Temporal UI / metrics | Any failed `CashApplication` |
 | AI cost per tenant, cache hits, provider errors | Langfuse + `llm_usage` | Zayan's daily AI spend above budget |
 | Circuit breaker open | Gateway metrics | Open > 5 minutes |
