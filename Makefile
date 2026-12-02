@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: tone-items-record tone-items-check tone-labels-check tone-labels-import-md einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -119,6 +119,18 @@ einvoice-rotate:  ## 4.3 (dev only): a new webhook secret for the tenant's ASP c
 
 collections-record:  ## 4.1: record the collections eval live (AI credit; capped at $$1.50; LLM_GLOBAL_PRIMARY=openrouter in the environment = via OpenRouter, ADR-031), then make eval w=1
 	cd backend && uv run python ../evals/collections/run_collections.py --mode record
+
+tone-items-record:  ## 4.2: record the 50 tone items live (production drafts + tone-flawed variants; AI credit, capped at $$0.60; LLM_GLOBAL_PRIMARY=openrouter = via OpenRouter); refuses once labelled
+	cd backend && uv run python ../evals/collections_tone/generate_tone_items.py --mode record
+
+tone-items-check:  ## 4.2: replay the tone items from the recordings and compare with items.jsonl / item_keys.jsonl ($$0, offline)
+	cd backend && uv run python ../evals/collections_tone/generate_tone_items.py
+
+tone-labels-check:  ## 4.2: validate evals/collections_tone/LABEL_SHEET.csv (good/bad, a reason for bad, all 50, ids and texts unchanged)
+	cd backend && uv run python ../evals/collections_tone/tone_labels.py check
+
+tone-labels-import-md:  ## 4.2: copy the labels from LABEL_SHEET.md into LABEL_SHEET.csv (if you labelled in VS Code), then check
+	cd backend && uv run python ../evals/collections_tone/tone_labels.py import-md
 
 seed-demo:  ## Load the Rimalcrest demo tenant (Postgres + RustFS up; p=... sets the password)
 	cd backend && uv run python -m cashflow.demo.seed $(if $(p),--password "$(p)",)

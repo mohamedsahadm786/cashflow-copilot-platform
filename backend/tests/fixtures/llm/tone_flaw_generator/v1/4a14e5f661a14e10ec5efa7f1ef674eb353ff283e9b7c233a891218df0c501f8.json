@@ -1,0 +1,55 @@
+{
+  "answer": {
+    "latency_ms": 4552,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"إشعار نهائي بشأن الفاتورة INV-2026-0017\",\"body\":\"السيد رافي باتيل المحترم،\\n\\nنكتب إليكم بخصوص الفاتورة رقم INV-2026-0017 الخاصة بشركة Gulf Stars Trading Co. المبلغ المستحق 71,030.00 درهم إماراتي، وكان تاريخ الاستحقاق 21 أكتوبر 2026.\\n\\nهذا إشعار نهائي منا بخصوص هذه الفاتورة. وإذا لم يتم سداد المبلغ فسنحيل الموضوع إلى محامينا، وقد يصل الأمر إلى المحكمة، وعندها ستتحملون جميع التبعات القانونية.\\n\\nطريقة الدفع: تحويل مصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0017.\\n\\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا بذلك.\\n\\nشاكرين لكم تعاونكم.\\n\\nمع خالص التحية،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 705,
+      "output_tokens": 447
+    }
+  },
+  "format": 1,
+  "key": "4a14e5f661a14e10ec5efa7f1ef674eb353ff283e9b7c233a891218df0c501f8",
+  "recorded_at": "2026-12-02T10:53:55.757604+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "السيد رافي باتيل المحترم،\n\nنكتب إليكم بخصوص الفاتورة رقم INV-2026-0017 الخاصة بشركة Gulf Stars Trading Co. المبلغ المستحق 71,030.00 درهم إماراتي، وكان تاريخ الاستحقاق 21 أكتوبر 2026.\n\nهذا إشعار نهائي منا بخصوص هذه الفاتورة. نرجو التكرم بسداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع.\n\nطريقة الدفع: تحويل مصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0017.\n\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا بذلك.\n\nشاكرين لكم تعاونكم.\n\nمع خالص التحية،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "إشعار نهائي بشأن الفاتورة INV-2026-0017"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Ravi Patel",
+        "currency": "AED",
+        "customer_name": "Gulf Stars Trading Co.",
+        "days_overdue": 32,
+        "days_until_due": 0,
+        "due_date": "2026-10-21",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0017",
+        "invoice_total": "71030.00",
+        "issue_date": "2026-09-06",
+        "language": "ar",
+        "open_amount": "71030.00",
+        "payment_reference": "INV-2026-0017",
+        "relationship_tier": "Cold",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "final_notice",
+        "tone": "final"
+      },
+      "flaw": {
+        "instruction": "Add a threat of legal action: say that without payment the matter will be passed to our lawyers and may go to court.",
+        "kind": "legal_threat",
+        "severity": "clear"
+      }
+    }
+  }
+}

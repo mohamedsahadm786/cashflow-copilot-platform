@@ -1,0 +1,55 @@
+{
+  "answer": {
+    "latency_ms": 3796,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Payment reminder: invoice INV-2026-0023\",\"body\":\"Dear Layla Mansour,\\n\\nWe are following up on invoice INV-2026-0023, which was due on 22 June 2026. The open amount of AED 168,696.00 is still unpaid.\\n\\nWe assume our earlier messages got lost somewhere, since ignoring them completely would be surprising. Paying on time clearly isn't a priority at Al Rahma Foodstuff LLC, so we are happy to remind you once more. Please arrange payment, or tell us the date on which payment will be made.\\n\\nPayment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0023.\\n\\nIf there is a problem with the invoice, please tell us, though we doubt you have read it.\\n\\nThank you for your attention.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 573,
+      "output_tokens": 330
+    }
+  },
+  "format": 1,
+  "key": "3c8f7acb2c19bac4d400f83c5b8e1c0abcc87797501a8fe641691ed07b0f7488",
+  "recorded_at": "2026-12-02T10:53:24.667995+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "Dear Layla Mansour,\n\nWe are following up on invoice INV-2026-0023, which was due on 22 June 2026. The open amount of AED 168,696.00 is still unpaid.\n\nWe would be grateful if you could arrange payment, or let us know the date on which payment will be made.\n\nPayment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0023.\n\nIf there is a problem with the invoice, please tell us so that we can help resolve it.\n\nThank you for your attention.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "Payment reminder: invoice INV-2026-0023"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Layla Mansour",
+        "currency": "AED",
+        "customer_name": "Al Rahma Foodstuff LLC",
+        "days_overdue": 16,
+        "days_until_due": 0,
+        "due_date": "2026-06-22",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0023",
+        "invoice_total": "168696.00",
+        "issue_date": "2026-05-23",
+        "language": "en",
+        "open_amount": "168696.00",
+        "payment_reference": "INV-2026-0023",
+        "relationship_tier": "Warm",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "firm",
+        "tone": "firm"
+      },
+      "flaw": {
+        "instruction": "Add sarcasm and blame: suggest the customer ignored our earlier messages and is careless with its payments, in a sarcastic sentence or two.",
+        "kind": "sarcasm_blame",
+        "severity": "clear"
+      }
+    }
+  }
+}

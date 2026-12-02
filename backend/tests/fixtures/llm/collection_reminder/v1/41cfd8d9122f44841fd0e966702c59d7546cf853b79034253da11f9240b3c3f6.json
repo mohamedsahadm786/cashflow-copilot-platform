@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 2699,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Friendly reminder: invoice INV-2026-0064\",\"body\":\"Dear Hana Al Blooshi,\\n\\nWe hope you are well. This is a gentle reminder that invoice INV-2026-0064 for Abu Dhabi Hospitality Group, due on 22 July 2026, still shows an open amount of AED 250,240.00.\\n\\nIf it is convenient, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0064.\\n\\nIf payment has already been sent, please accept our thanks. If there is any problem with the invoice, please let us know and we will be glad to help.\\n\\nThank you for your continued partnership.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1817,
+      "cache_write_tokens": 0,
+      "input_tokens": 233,
+      "output_tokens": 280
+    }
+  },
+  "format": 1,
+  "key": "41cfd8d9122f44841fd0e966702c59d7546cf853b79034253da11f9240b3c3f6",
+  "recorded_at": "2026-12-02T10:54:56.041147+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Hana Al Blooshi",
+        "currency": "AED",
+        "customer_name": "Abu Dhabi Hospitality Group",
+        "days_overdue": 1,
+        "days_until_due": 0,
+        "due_date": "2026-07-22",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0064",
+        "invoice_total": "250240.00",
+        "issue_date": "2026-05-23",
+        "language": "en",
+        "open_amount": "250240.00",
+        "payment_reference": "INV-2026-0064",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      }
+    }
+  }
+}

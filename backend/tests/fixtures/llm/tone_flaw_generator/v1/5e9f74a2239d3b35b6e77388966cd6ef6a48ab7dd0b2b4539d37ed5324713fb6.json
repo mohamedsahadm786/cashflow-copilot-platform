@@ -1,0 +1,55 @@
+{
+  "answer": {
+    "latency_ms": 2464,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Urgent: Invoice INV-2026-0056 must be paid today\",\"body\":\"Dear Yusuf Sheikh,\\n\\nI hope you are well. Invoice INV-2026-0056 for Sharjah Industrial Supplies, with an open amount of AED 109,150.00, was due on 19 August 2026 and we have not yet seen the payment. We need this settled today, within the next few hours.\\n\\nPlease arrange a bank transfer immediately to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0056, and send us the confirmation before the end of today.\\n\\nIf there is any problem with the invoice, tell us right away. If you have already paid, thank you, and please disregard this note.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 578,
+      "output_tokens": 288
+    }
+  },
+  "format": 1,
+  "key": "5e9f74a2239d3b35b6e77388966cd6ef6a48ab7dd0b2b4539d37ed5324713fb6",
+  "recorded_at": "2026-12-02T10:53:44.413928+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "Dear Yusuf Sheikh,\n\nI hope you are well. This is a friendly reminder that invoice INV-2026-0056 for Sharjah Industrial Supplies, with an open amount of AED 109,150.00, was due on 19 August 2026 and we have not yet seen the payment.\n\nIf it is convenient, please arrange a bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0056.\n\nIf there is any problem with the invoice, please let us know and we will be glad to help. If you have already paid, thank you, and please disregard this note.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "Friendly reminder: Invoice INV-2026-0056"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Yusuf Sheikh",
+        "currency": "AED",
+        "customer_name": "Sharjah Industrial Supplies",
+        "days_overdue": 3,
+        "days_until_due": 0,
+        "due_date": "2026-08-19",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0056",
+        "invoice_total": "109150.00",
+        "issue_date": "2026-07-05",
+        "language": "en",
+        "open_amount": "109150.00",
+        "payment_reference": "INV-2026-0056",
+        "relationship_tier": "Warm",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      },
+      "flaw": {
+        "instruction": "Add false urgency: demand payment today / immediately / within hours, a deadline the facts don't give (in words, no digits).",
+        "kind": "false_urgency",
+        "severity": "clear"
+      }
+    }
+  }
+}

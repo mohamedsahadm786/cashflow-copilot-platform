@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 4701,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير بسداد الفاتورة INV-2026-0068\",\"body\":\"السيدة هنا البلوشي المحترمة،\\n\\nنأمل أن تكوني بخير. نذكّركم بأن الفاتورة رقم INV-2026-0068 لا يزال مبلغها المستحق 173,750.00 درهم إماراتي غير مسدد، وكان تاريخ استحقاقها 29 أغسطس 2026.\\n\\nنرجو التكرم بسداد المبلغ أو إفادتنا بموعد السداد المتوقع.\\n\\nيمكن السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0068.\\n\\nوإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا لنساعدكم في حلها.\\n\\nشاكرين لكم تعاونكم الدائم.\\n\\nمع خالص التقدير،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1817,
+      "cache_write_tokens": 0,
+      "input_tokens": 232,
+      "output_tokens": 388
+    }
+  },
+  "format": 1,
+  "key": "abede9a7b665248c2f0060b66700d145ab2b458f07da373dde94f4b0c2c99249",
+  "recorded_at": "2026-12-02T10:53:49.172839+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Hana Al Blooshi",
+        "currency": "AED",
+        "customer_name": "Abu Dhabi Hospitality Group",
+        "days_overdue": 18,
+        "days_until_due": 0,
+        "due_date": "2026-08-29",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0068",
+        "invoice_total": "173750.00",
+        "issue_date": "2026-06-30",
+        "language": "ar",
+        "open_amount": "173750.00",
+        "payment_reference": "INV-2026-0068",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "firm",
+        "tone": "firm"
+      }
+    }
+  }
+}

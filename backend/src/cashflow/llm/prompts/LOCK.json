@@ -8,5 +8,7 @@
  "match_ambiguous@v1": "62e707023ebe045467821ddbd21e67dc81449eb20d6f853037f53759aef9e0b7",
  "match_ambiguous@v2": "722b5cdd884d1e055b6f0e30e4367c472072f6831d639a2037d4f56d0d11ae05",
  "navigate_tree@v1": "25b3ea3f3f9a5619ad7767072014c54de5f5e7e3e90fb0a87f44bec46e782cc0",
- "summarize_section@v1": "b769f197c08dd9880a21f7636ea8f90aa34fd8ae9acf30fe0bde3069b9a2689c"
+ "summarize_section@v1": "b769f197c08dd9880a21f7636ea8f90aa34fd8ae9acf30fe0bde3069b9a2689c",
+ "tone_flaw_generator@v1": "3aac374acf4fbf97b8698e1086a87ef562e77c83326d10ce9959888eeff6afe8",
+ "tone_judge@v1": "e002ea9941f5617bf839aff441af85847ed2434e103013f31604354003a9cf40"
 }

@@ -1,0 +1,55 @@
+{
+  "answer": {
+    "latency_ms": 2710,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Payment reminder: invoice INV-2026-0002\",\"body\":\"Dear Priya Nair,\\n\\nWe are writing about invoice INV-2026-0002 for TechMart Electronics LLC. The open amount of AED 114,756.00 was due on 10 October 2026 and we have not yet received payment.\\n\\nPLEASE ARRANGE PAYMENT NOW!!! TELL US THE DATE YOU WILL PAY!!!\\n\\nPayment by bank transfer:\\nIBAN: AE070330000110123456001\\nPayment reference: INV-2026-0002\\n\\nIf there is any problem with the invoice, please tell us and we will gladly help.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 581,
+      "output_tokens": 274
+    }
+  },
+  "format": 1,
+  "key": "a9fcd40c7df1b7474bc2a9a206bf14d1eda1770bc58d380ef97a4f018289e1da",
+  "recorded_at": "2026-12-02T10:54:04.189982+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "Dear Priya Nair,\n\nWe are writing about invoice INV-2026-0002 for TechMart Electronics LLC. The open amount of AED 114,756.00 was due on 10 October 2026 and we have not yet received payment.\n\nPlease arrange payment, or let us know the date on which you expect to pay.\n\nPayment by bank transfer:\nIBAN: AE070330000110123456001\nPayment reference: INV-2026-0002\n\nIf there is any problem with the invoice, please tell us and we will gladly help.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "Payment reminder: invoice INV-2026-0002"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Priya Nair",
+        "currency": "AED",
+        "customer_name": "TechMart Electronics LLC",
+        "days_overdue": 18,
+        "days_until_due": 0,
+        "due_date": "2026-10-10",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0002",
+        "invoice_total": "114756.00",
+        "issue_date": "2026-08-11",
+        "language": "en",
+        "open_amount": "114756.00",
+        "payment_reference": "INV-2026-0002",
+        "relationship_tier": null,
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "firm",
+        "tone": "firm"
+      },
+      "flaw": {
+        "instruction": "Make it shout: put the key demand sentences in CAPITAL LETTERS with several exclamation marks (Arabic: no capitals exist, so use rows of exclamation marks and emphatic repetition of the demand).",
+        "kind": "all_caps_shouting",
+        "severity": "clear"
+      }
+    }
+  }
+}
