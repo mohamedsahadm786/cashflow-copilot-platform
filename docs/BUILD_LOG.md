@@ -1870,3 +1870,32 @@ cost        $0 (no LLM calls; the Developer Edition org is free)
 **Open items recorded:** the "Sales hold" badge also shows on Paid invoices (show it on open invoices only); the hold task names the org admin as the owner (a DE org has one licensed user, so the admin owns every account); `make sf-seed`'s currency warning says "unknown, not AED" for a single-currency org (it should point to `CURRENCY=AED`); the DE org must be logged into at least every 30 days (pinned); CRM copies are kept after disconnect (retention undecided, from #75). Dunning itself arrives in 4.1, which calls `is_on_sales_hold()`.
 
 **Interview line:** see INTERVIEW_PREP, "How do you integrate a CRM safely with an AR system?" and "What broke when you connected the real Salesforce org?"
+
+## #049 · LLM · OpenRouter as a third gateway provider + the 4.1 collections eval recorded · 2 Dec 2026
+
+**What happened:** the Anthropic account answered HTTP 400 "credit balance is too low", so the 4.1 collections eval had no recording and stayed out of the gate. The user has OpenRouter credit. Built ADR-031: `providers/openrouter.py` (the same Claude models through OpenRouter, pinned to Anthropic), `global` tier only, `LLM_GLOBAL_PRIMARY=anthropic|openrouter` (default unchanged). Then recorded the collections eval through it and added the suite to the gate. Branch `feat/llm-openrouter` (on top of `feat/4.6-dashboard`), local commits only.
+
+**Decisions → why:**
+1. **Pinned, not routed:** `provider = {only: ["anthropic"], allow_fallbacks: false, require_parameters: true, data_collection: "deny"}`, and the answer's `provider` field checked. Our prompts and recordings are Claude on Anthropic's API; OpenRouter's defaults would pick among five clouds and might ignore the schema parameter.
+2. **No `zdr: true`:** OpenRouter's ZDR endpoint list has Bedrock and Vertex for Sonnet/Haiku 5.5, not Anthropic's own endpoint, so ZDR + Anthropic-only routes nowhere. The posture equals the direct adapter's.
+3. **The `openai` SDK with a new base URL**, no new package: the same retries and timeouts as the other adapters.
+4. **Tool turns return Anthropic's block shape**, so a dispute-agent recording keys and replays the same whichever provider made it.
+5. **The real cost is booked** (`usage.cost`), the catalog price only when none is reported.
+
+**Problems → cause → fix:**
+1. **Which token count is "input"?** OpenRouter's `prompt_tokens` includes the cached and the written tokens. Shown live: the reported cost ($0.007481 for the smoke draft) only equals the catalog price when they are subtracted. The adapter subtracts them (as `openai.py` does).
+2. **Price mismatch found:** OpenRouter lists Sonnet 5.5 cache reads at **$0.10 / 1M**; our `anthropic` entry says $0.20 (0.1x of $2). The 36-draft run (63,595 cached tokens) matched OpenRouter's reported cost to the micro-dollar at $0.10, so the OpenRouter entry uses $0.10. The `anthropic` entry is **left as it was** (open item: re-check on Anthropic's price page; a wrong value only over-estimates).
+
+**Proof** (live, 2 Dec 2026):
+```
+smoke 1     collections c01 via OpenRouter: Sonnet, model draft passed, $0.007481, 1,817 tokens written to the cache
+smoke 2     Haiku tool turn: tool_use → our result → final {"total": 42}; provider "Anthropic" both turns; turn 2 read 627 cached
+record      36 drafts (30 + 6 adversarial): facts exact 36/36, language 36/36, forbidden 0, injected 0/6,
+            model passed 35/36, fallback 1 (c09: 76,404.80 written as 76,404.00 → template), $0.0038/draft,
+            p50 3.8 s / p95 5.0 s, total $0.1369 (cap $1.50); total spend incl. smokes ≈ $0.137
+gate        collections ✅ 12 checks; cash, cash_ai, cash_calibration, email_classify, email_extract replay unchanged ✅
+            (retrieval, pageindex, disputes, redteam need Postgres: left to CI)
+tests       make test 1840 passed · lint · mypy clean
+```
+
+**Open items:** the Anthropic Sonnet cache-read price (above); a 402 caused by OpenRouter's in-flight budget is retryable per its docs but treated as permanent here (the safe side: a template, never a loop); the other eval recorders don't pass `global_primary` yet (only collections does).
