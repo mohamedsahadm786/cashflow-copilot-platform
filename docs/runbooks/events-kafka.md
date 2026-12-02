@@ -1,6 +1,6 @@
-# Runbook: the `events` profile (Kafka + Debezium, phase 5.2)
+# Runbook: the `events` profile (Kafka + Debezium 5.2, consumers + DLQ 5.3)
 
-ADR-033. Kafka mode is **optional**: `core` and every demo run on `EVENTS_BACKEND=postgres`
+ADR-033, ADR-034. Kafka mode is **optional**: `core` and every demo run on `EVENTS_BACKEND=postgres`
 (the outbox poller). This profile proves the production road: outbox row → WAL → Debezium →
 Kafka topic.
 
@@ -13,6 +13,8 @@ Kafka topic.
 | Slot / publication | `cashflow_outbox` / `cashflow_outbox` (outbox **inserts only**, migration 0026) |
 | DB role | `cashflow_debezium`: LOGIN REPLICATION, SELECT on `outbox` only; password `CASHFLOW_DEBEZIUM_PASSWORD` in `.env` |
 | Topics | `cashflow.<aggregate_type>` (e.g. `cashflow.invoice`, `cashflow.dispute`), 3 partitions, RF 1; Connect's `_connect_configs`, `_connect_offsets`, `_connect_status`; `__debezium-heartbeat.cashflow` |
+| Consumers (5.3) | groups `cashflow.erp-writer`, `cashflow.signaller`, `cashflow.collections`; one process (`make kafka-consumers`), client `confluent-kafka==2.16.2` |
+| DLQ topics (5.3) | `cashflow.dlq.<consumer>`, 1 partition each, created by the consumers at start |
 
 ## 1. Start
 
@@ -27,8 +29,8 @@ make debezium-register  # creates/updates the connector (idempotent), waits for 
   "Postgres is not on wal_level=logical", run `make down` and `make events-up` again.
 - Memory measured on 2 Dec 2026 (`docker stats`): Kafka ≈ 355 MB, Connect ≈ 300 MB, Postgres ≈ 55 MB.
   WSL is set to 2 GB (`C:\Users\moham\.wslconfig`): enough for this profile alone.
-- `EVENTS_BACKEND` in `.env`: leave `postgres` while no Kafka consumer exists (5.3). With
-  `kafka`, `make events` refuses to start (Debezium owns the outbox: no event is delivered twice).
+- `EVENTS_BACKEND` in `.env`: `postgres` (default) = `make events` delivers; `kafka` = `make kafka-consumers`
+  delivers (section 7). Each refuses the other's setting, so no event takes both roads.
 
 ## 2. Look
 
@@ -84,6 +86,19 @@ Next `make debezium-register` creates a new slot (from "now": `snapshot.mode = n
 outbox rows written while there was no slot are **not** published to Kafka; they are still in
 the table).
 
+**But Connect still remembers the old position** (in `_connect_offsets`, in the kafkadata
+volume). Found on 2 Dec (5.3): after the slot was dropped, `make debezium-register` failed with
+"The connector is trying to read change stream starting at … but this is no longer available on
+the server". Reset only the connector's stored offsets (Kafka Connect's offsets API, KIP-875),
+keeping the topics:
+
+```powershell
+curl.exe -s -X PUT http://localhost:8083/connectors/cashflow-outbox/stop
+curl.exe -s -X DELETE http://localhost:8083/connectors/cashflow-outbox/offsets
+curl.exe -s -X PUT http://localhost:8083/connectors/cashflow-outbox/resume
+make debezium-register        # RUNNING, a new slot from now
+```
+
 ## 5. Reset (slot lost, or start Kafka mode from scratch)
 
 ```powershell
@@ -115,3 +130,56 @@ one-off producer) is a 5.5 drill item.
   ```
   Consumers use the same `inbox` (same consumer names), so an event that reached a consumer
   through both roads is still handled once.
+
+## 7. Run the consumers (5.3)
+
+```powershell
+make events-up; make debezium-register
+docker start cashflow-temporal-1      # the signaller and collections consumers signal Temporal
+# .env: EVENTS_BACKEND=kafka (and stop `make events` if it runs)
+make kafka-consumers                  # all three groups, one process (~120 MB)
+make kafka-consumers CONSUMER=erp-writer   # one group (production: one Deployment each)
+```
+
+- At start it creates missing topics (source topics 3 partitions, DLQs 1) and logs
+  `kafka consumer started` (group, topics, DLQ) then `partitions assigned`.
+- Every message logs `kafka message handled` with `outcome` = `done` | `duplicate` (inbox skip)
+  | `skipped` (a type this consumer doesn't want) | `dlq`.
+- **Stop:** Ctrl+C (or Ctrl+Break / SIGTERM) once = finish the message in hand, commit, leave the
+  group. Twice = exit now (the redelivery + the inbox cover it).
+- **Lag:** `docker run --rm --network cashflow_default apache/kafka:4.3.2 /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:19092 --describe --group cashflow.erp-writer`
+  (`LAG` = messages not yet committed). In production: alert on lag growing for 5 minutes.
+
+## 8. Read and replay a DLQ
+
+```powershell
+make dlq-list CONSUMER=erp-writer                 # offset, origin, event, tenant, error, attempts
+make dlq-replay CONSUMER=erp-writer OFFSET=3      # after the cause is fixed
+```
+
+- A message lands there when it is **poison** (no tenant header, unreadable JSON, unknown event
+  type or schema version) or when the handler **failed permanently** or **6 times** (waits 1, 2, 4,
+  8, 16 s). Each also opens one `manual_action` task in its tenant (title "An event could not be
+  processed: …", `details.dlq_key = topic:partition:offset`).
+- **Before replaying, fix the cause:** deploy the code fix (an unknown event type = this consumer is
+  older than the producer), bring the ERP back, or correct the data. A poison message that is still
+  poison only comes back to the DLQ.
+- Replay re-publishes the original key, value and headers to the original topic (same partition).
+  Every group on that topic sees it again; each one's inbox skips it if it already did the work.
+  It is **out of order** for its item: check the item's later events first. Audited as
+  `events.dlq_replayed` (actor `platform`). A message without a valid tenant can't be replayed.
+- Close the task by hand once the replay is processed.
+
+## 9. Crash recovery
+
+- **Consumer killed** (OOM, `kill -9`, laptop sleep): nothing to do. Restart it. The group gives
+  its partitions to a member after `session.timeout.ms` (45 s); messages after the last committed
+  offset are redelivered; those whose Postgres commit happened are skipped by the inbox
+  (`outcome=duplicate`), the others are processed.
+- **Kafka down:** the consumers log `kafka consumer error` and keep polling; they continue when it is
+  back. A DLQ write that fails is retried, and the partition waits (nothing is lost).
+- **Postgres or the ERP down for long:** each message is retried for ~31 s, then dead-lettered with a
+  task. After the outage: `make dlq-list`, then replay them in offset order.
+- **Reset a group** (re-read history; the inbox keeps effects once):
+  `docker run --rm --network cashflow_default apache/kafka:4.3.2 /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:19092 --group cashflow.erp-writer --topic cashflow.invoice --reset-offsets --to-earliest --execute`
+  (the consumers must be stopped).

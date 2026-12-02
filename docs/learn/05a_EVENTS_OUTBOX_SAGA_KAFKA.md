@@ -274,8 +274,9 @@ async with db.transaction():                                   # BEGIN (our Post
 The full crash-by-crash walkthrough is in `DOUBTS.md`, doubt 14.
 
 ### When a message keeps failing: retries and the DLQ
-- Retry 3 times, waiting longer each time (**backoff**).
-- Still failing (a "**poison message**", e.g. broken data)? Move it to a **dead-letter queue** topic (`ar.payment.applied.dlq`), alert a human, and **keep processing the others**. One bad message must not block every payment behind it.
+- Retry, waiting longer each time (**backoff**). As built in 5.3 (Kafka mode): waits of 1, 2, 4, 8 and 16 s (each one 50 to 100 % of its step, "jitter"), so at most ~31 s; the Postgres mode retries after 2 s and 10 s, then marks the delivery `dead`.
+- A message that can never work (a "**poison message**": unreadable JSON, no tenant, an event type this code doesn't know) skips the retries. Poison, or still failing after the retries: move it to the consumer's **dead-letter queue** topic (as built: `cashflow.dlq.erp-writer`, one per consumer), open one task for a person, commit the offset and **keep processing the others**. One bad message must not block every payment behind it. After a fix, a person replays it (`make dlq-replay`); the inbox still keeps the effect once.
+- The order of the two commits matters: Postgres first (inbox row + work), then the Kafka offset. A crash between them = Kafka redelivers = the inbox row is there = skipped. That is "exactly-once effects" on top of at-least-once delivery.
 
 ---
 

@@ -5,8 +5,9 @@
 
 **Who gets what:** `CONSUMERS` names each consumer and the event types it wants. The poller
 writes one `event_deliveries` row per (consumer, event); an event nobody wants is just marked
-dispatched. In Kafka mode (cloud) topics and consumer groups do the same, and the handlers
-are the same code.
+dispatched. In Kafka mode (5.3, `kafka_consumers.py`) topics and consumer groups do the same,
+and the handlers are the same code: both transports call `process` below (inbox + handler in
+one tenant transaction).
 
 **A delivery's life** (values approved 19 Nov 2026):
 1. claimed by its consumer: `attempts + 1`, leased for 60 s (`next_attempt_at = now + 60 s`);
@@ -26,6 +27,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, Protocol
@@ -144,9 +146,22 @@ def _this(consumer: str, event_id: uuid.UUID) -> Any:
     return (EventDelivery.consumer == consumer) & (EventDelivery.event_id == event_id)
 
 
-async def _handle(
-    sessionmaker: async_sessionmaker[AsyncSession], handler: Handler, event: Event
-) -> None:
+# Runs inside the event's tenant transaction, after the handler (or the skip), before commit.
+BeforeCommit = Callable[[AsyncSession, bool], Awaitable[None]]
+
+
+async def process(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    handler: Handler,
+    event: Event,
+    before_commit: BeforeCommit | None = None,
+) -> bool:
+    """The one road for both backends (5.3): in **one tenant transaction**, insert the inbox
+    row `(consumer, event_id)`; if it was already there this is a redelivery, so the work is
+    skipped; otherwise run the handler. `before_commit(session, fresh)` adds the transport's own
+    bookkeeping to the same transaction (Postgres mode: the delivery is `done`). Returns
+    whether the work ran (False: a duplicate). Raises whatever the handler raises: the
+    transaction rolls back, the inbox row with it, so a retry runs the work again."""
     carrier = event.payload.get(TRACE_KEY)
     attributes = {
         "cashflow.tenant_id": str(event.tenant_id),
@@ -165,11 +180,22 @@ async def _handle(
             )
             if fresh is not None:  # None: already handled once (a redelivery): skip the work
                 await handler.handle(s, event)
-            await s.execute(
-                update(EventDelivery)
-                .where(_this(handler.name, event.event_id))
-                .values(status=DeliveryStatus.DONE, done_at=func.now(), last_error=None)
-            )
+            if before_commit is not None:
+                await before_commit(s, fresh is not None)
+    return fresh is not None
+
+
+async def _handle(
+    sessionmaker: async_sessionmaker[AsyncSession], handler: Handler, event: Event
+) -> None:
+    async def delivered(s: AsyncSession, _fresh: bool) -> None:
+        await s.execute(
+            update(EventDelivery)
+            .where(_this(handler.name, event.event_id))
+            .values(status=DeliveryStatus.DONE, done_at=func.now(), last_error=None)
+        )
+
+    await process(sessionmaker, handler, event, delivered)
 
 
 async def _failed(

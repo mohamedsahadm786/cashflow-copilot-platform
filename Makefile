@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: events-up events-down debezium-register kafka-topics kafka-tail events-kafka-proof eval-tone eval-tone-record tone-spotcheck-check tone-spotcheck-import-md tone-spotcheck-score tone-items-record tone-items-check tone-labels-check tone-labels-import-md einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: kafka-consumers dlq-list dlq-replay events-consumers-proof events-up events-down debezium-register kafka-topics kafka-tail events-kafka-proof eval-tone eval-tone-record tone-spotcheck-check tone-spotcheck-import-md tone-spotcheck-score tone-items-record tone-items-check tone-labels-check tone-labels-import-md einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -42,6 +42,7 @@ help:  ## List the available commands
 	@echo "test-salesforce   Contract tests against the real org (SF_CONTRACT_* env vars)"
 	@echo "events     The event bus (outbox poller + signaller); events-proof = the 2.3b proof"
 	@echo "events-up  5.2: Postgres + Kafka + Debezium (stops temporal, s3, redis); events-down; debezium-register; kafka-topics; kafka-tail TOPIC=…; events-kafka-proof"
+	@echo "kafka-consumers  5.3: the Kafka-mode consumers (EVENTS_BACKEND=kafka); [CONSUMER=…]; dlq-list CONSUMER=…; dlq-replay CONSUMER=… OFFSET=…; events-consumers-proof"
 	@echo "agents     The AI worker (llm queue, at most 4 model calls at once)"
 	@echo "worker     The Temporal worker (queues wf + io); workflow-proof = the 2.3 kill-the-worker proof"
 	@echo "eval       The eval gate (2.6): replay every suite vs evals/baselines (w=1 rewrites them)"
@@ -356,6 +357,20 @@ kafka-tail:  ## 5.2: print a topic's messages from the beginning: TOPIC=cashflow
 
 events-kafka-proof:  ## 5.2 proof: a real change -> its events on Kafka exactly once; Connect stopped + restarted loses and doubles nothing; the slot's WAL stays bounded
 	cd backend && uv run python -m cashflow.events.kafka_proof
+
+kafka-consumers:  ## 5.3: the Kafka-mode consumers, one process (EVENTS_BACKEND=kafka in .env); CONSUMER=erp-writer runs one
+	cd backend && uv run python -m cashflow.events.kafka_run $(if $(CONSUMER),--consumer $(CONSUMER),)
+
+dlq-list:  ## 5.3: the messages in a consumer's dead-letter topic: CONSUMER=erp-writer
+	@test -n "$(CONSUMER)" || (echo 'usage: make dlq-list CONSUMER=erp-writer' && exit 1)
+	cd backend && uv run python -m cashflow.events.dlq list $(CONSUMER)
+
+dlq-replay:  ## 5.3: re-publish one DLQ message to its original topic after a fix (audited): CONSUMER=erp-writer OFFSET=0
+	@test -n "$(CONSUMER)" -a -n "$(OFFSET)" || (echo 'usage: make dlq-replay CONSUMER=erp-writer OFFSET=0' && exit 1)
+	cd backend && uv run python -m cashflow.events.dlq replay $(CONSUMER) $(OFFSET)
+
+events-consumers-proof:  ## 5.3 proof: duplicate delivery, poison message, crash before/after the Postgres commit, transient retry (events-up + debezium-register first; it starts temporal and the consumers itself)
+	cd backend && uv run python -m cashflow.events.kafka_consumers_proof
 
 # ------------------------------------------------------------------ erp profile (Odoo 19)
 # RAM: stop Temporal and RustFS first; Postgres + Redis + Odoo fit in 8 GB.

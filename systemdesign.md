@@ -137,7 +137,7 @@ llm_usage              (tenant, task, provider, tier, tokens, cost)
 
 - **Consumer rules:**
   - Insert into `inbox(consumer, event_id)` **in the same transaction** as the action; commit only after the action succeeds. A duplicate key means skip. External writes (Odoo) also carry `ref = event_id` as an idempotency key (lesson 05a §6, doubt 14).
-  - Retry 3× with backoff, then send to `<topic>.dlq`.
+  - Kafka mode (5.3, ADR-034): commit the offset only after the Postgres commit; transient errors retried in place (1, 2, 4, 8, 16 s, jittered), then `cashflow.dlq.<consumer>`; poison messages go there at once, with one task for a person; `make dlq-replay` after a fix. Postgres mode: 3 tries (2 s, 10 s), then `dead`.
   - Ordering is per partition, keyed by `tenant_id:invoice_id`.
 - **Failure modes are documented in `docs/runbooks/`:** broker down, consumer lag, poison message, duplicate delivery, connector restart.
 

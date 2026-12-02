@@ -1,0 +1,15 @@
+
+GROUP                TOPIC            PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+cashflow.collections cashflow.invoice 0          8               8               0               -               -               -
+cashflow.collections cashflow.invoice 1          24              24              0               -               -               -
+cashflow.collections cashflow.invoice 2          9               9               0               -               -               -
+
+GROUP               TOPIC            PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+cashflow.erp-writer cashflow.invoice 0          8               8               0               -               -               -
+cashflow.erp-writer cashflow.invoice 1          24              24              0               -               -               -
+cashflow.erp-writer cashflow.invoice 2          9               9               0               -               -               -
+
+GROUP              TOPIC            PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+cashflow.signaller cashflow.invoice 0          8               8               0               -               -               -
+cashflow.signaller cashflow.invoice 1          24              24              0               -               -               -
+cashflow.signaller cashflow.invoice 2          9               9               0               -               -               -

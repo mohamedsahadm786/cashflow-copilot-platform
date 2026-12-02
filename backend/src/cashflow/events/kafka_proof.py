@@ -80,15 +80,15 @@ class Proof:
     statement_id: uuid.UUID
 
 
-async def setup(sessions: async_sessionmaker[AsyncSession]) -> Proof:
+async def setup(sessions: async_sessionmaker[AsyncSession], slug: str = SLUG) -> Proof:
     """The proof tenant: one controller, the default limits, a customer, a statement."""
-    found = [t for t in await list_active_tenants(sessions) if t.slug == SLUG]
+    found = [t for t in await list_active_tenants(sessions) if t.slug == slug]
     tid = found[0].tenant_id if found else uuid.uuid4()
     async with tenant_transaction(sessions, tid) as s:
         if not found:
             await s.execute(
                 text("INSERT INTO tenants (id, slug, name) VALUES (:i, :s, 'Kafka proof')"),
-                {"i": tid, "s": SLUG},
+                {"i": tid, "s": slug},
             )
             await s.execute(
                 text(
@@ -120,7 +120,7 @@ async def setup(sessions: async_sessionmaker[AsyncSession]) -> Proof:
         customer = await s.scalar(text("SELECT id FROM customers WHERE erp_id = 'KP1'"))
         statement = await s.scalar(text("SELECT id FROM bank_statements LIMIT 1"))
     if not (controller and customer and statement):
-        sys.exit(f"the {SLUG} tenant is incomplete: delete it or fix it by hand")
+        sys.exit(f"the {slug} tenant is incomplete: delete it or fix it by hand")
     return Proof(sessions, tid, controller, customer, statement)
 
 

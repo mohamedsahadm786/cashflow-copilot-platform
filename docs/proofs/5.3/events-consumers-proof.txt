@@ -1,0 +1,69 @@
+cd backend && uv run python -m cashflow.events.kafka_consumers_proof
+0. starting Temporal for the signaller and collections consumers
+0. proof tenant kafka-consumers-proof (b373d38d-a8b1-45bf-9104-e169a71c3123); connector cashflow-outbox RUNNING; logs <local temp dir>
+   consumers up and assigned in 2.5 s
+1. duplicate delivery
+   change 01a2376f-8183-7f02-89ac-b264d8eb0c4a: handled 0.5 s after the commit was made (commit -> inbox 273 ms, through Debezium + Kafka)
+   PASS  each consumer handled it once (one inbox row each)
+   PASS  the ERP writer registered the payment once
+   the identical message published again: cashflow.invoice[1]@15 (first copy @14)
+   PASS  same key, same partition as Debezium's copy (1): our producers hash like Java
+   PASS  all three consumers got the copy and skipped it (outcome=duplicate)
+   PASS  still one inbox row per consumer and ONE ERP registration
+   docker stats --no-stream (everything running):
+      cashflow-temporal-1	51.48MiB / 512MiB	0.43%
+      cashflow-connect-1	292.2MiB / 640MiB	0.98%
+      cashflow-kafka-1	387.5MiB / 512MiB	1.93%
+      cashflow-postgres-1	112MiB / 512MiB	5.30%
+   the consumers' Python process (3 groups): 146 MB working set
+2. poison messages
+   published: unreadable JSON @16, no tenant @17 on cashflow.invoice[1]; then a real change 01a2376f-9310-7239-a1f5-f4f696e03044
+   PASS  the change after them on the same partition was processed (0.5 s): not blocked
+   PASS  unreadable JSON -> cashflow.dlq.erp-writer, original bytes + dlq.* headers
+   PASS  no tenant header -> cashflow.dlq.erp-writer (missing_tenant)
+   make dlq-list CONSUMER=erp-writer shows:
+      @3  from cashflow.invoice[1]@16  key=b373d38d-a8b1-45bf-9104-e169a71c3123:01a2376b-396a-74a9-864c-368bf558c497
+         event ? id=? tenant=b373d38d-a8b1-45bf-9104-e169a71c3123
+         Poison (bad_json): bad_json: Expecting property name enclosed in double quotes: line 1 column 38 (char 37)
+         attempts 1, first 2026-12-02T15:46:28.215+00:00, last 2026-12-02T15:46:28.215+00:00
+   PASS  ONE task for the tenant's bad message (dead-lettered by all 3 consumers: ['collections', 'erp-writer', 'signaller'])
+   PASS  no task for the tenant-less one (no tenant to give it to: the DLQ + error log)
+3a. crash after the Postgres commit, before the offset commit
+   PASS  the process died at the injected point (exit 70)
+   PASS  the Postgres commit happened (inbox row + ERP registration)
+   PASS  the Kafka offset did not move past it (committed 19, message @19)
+   PASS  restarted -> redelivered -> skipped by the inbox -> still ONE registration (10.0 s after the restart)
+3b. crash inside the transaction, before the Postgres commit
+   PASS  the process died at the injected point (exit 70)
+   PASS  nothing was written (the transaction rolled back with the process)
+   PASS  restarted -> redelivered -> processed ONCE (0.0 s)
+4. transient errors: the ERP down for 2 calls
+   retries: [(1, 'injected: the ERP is unavailable (1/2)'), (2, 'injected: the ERP is unavailable (2/2)')], waits [0.71, 1.2] s
+   PASS  processed on attempt 3 after 2 waits (1 s and 2 s steps, jittered)
+   PASS  one ERP registration, nothing in the DLQ
+5. retries exhausted -> DLQ -> fixed -> replay
+   PASS  after 6 attempts (~38 s) -> cashflow.dlq.erp-writer @5
+   PASS  not registered (the ERP never answered)
+   PASS  one task tells a person
+   make dlq-replay CONSUMER=erp-writer OFFSET=5
+      @5  from cashflow.invoice[1]@22  key=b373d38d-a8b1-45bf-9104-e169a71c3123:01a2376b-396a-74a9-864c-368bf558c497
+         event ar.payment.applied id=01a23771-06ce-7bcb-a35d-503cf3d6d3e0 tenant=b373d38d-a8b1-45bf-9104-e169a71c3123
+         TransientConnectorError (handler): injected: the ERP is unavailable (6/6)
+         attempts 6, first 2026-12-02T15:48:04.262+00:00, last 2026-12-02T15:48:27.032+00:00
+      replayed to cashflow.invoice[1]@23
+      audited: events.dlq_replayed
+   PASS  replayed to the original partition (1): the item's order holds
+   PASS  replayed -> processed once (0.0 s), audited events.dlq_replayed
+   PASS  the other two consumers had it already: the replay was a duplicate for them
+   Temporal stopped again (the proof started it)
+
+timings:
+   1 duplicate delivery                      3.5 s
+   2 poison messages                         1.7 s
+   3a crash after the Postgres commit       36.2 s
+   3b crash before the Postgres commit      26.6 s
+   4 transient retry                        17.1 s
+   5 DLQ + replay                           62.2 s
+
+25/25 checks passed in 163 s
+PROOF OK

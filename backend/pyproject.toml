@@ -13,6 +13,7 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "asyncpg>=0.32.0",
     "boto3==1.43.123",  # 16 days old when pinned; skip releases < 14 days (supply chain)
+    "confluent-kafka==2.16.2",
     "defusedxml>=0.7.1",
     "fastapi>=0.162.4",
     "httpx2>=2.16.0",
@@ -125,6 +126,8 @@ select = [
 "**/cashflow/llm/smoke.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/events/kafka.py" = ["T201"]   # 5.2 command-line tool (register, topics, tail): printing is its output
 "**/cashflow/events/kafka_proof.py" = ["T201", "E501"]   # 5.2 proof script: printing is its output
+"**/cashflow/events/dlq.py" = ["T201", "E501"]   # 5.3 make dlq-list / dlq-replay: printing is their output
+"**/cashflow/events/kafka_consumers_proof.py" = ["T201", "E501"]   # 5.3 proof script: printing is its output
 "**/cashflow/workflows/proof.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/events/proof.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/workflows/schedules.py" = ["T201"]   # a command-line tool: printing is its output
