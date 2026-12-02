@@ -41,7 +41,7 @@ import os
 import random
 import sys
 import uuid
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
@@ -392,6 +392,15 @@ def crash(where: str) -> None:
 
 
 # ------------------------------------------------------------------ the loop
+async def stopped_during(stop: asyncio.Event, seconds: float) -> bool:
+    """Wait `seconds`, or less if a stop comes; True = stopped."""
+    try:
+        await asyncio.wait_for(stop.wait(), seconds)
+    except TimeoutError:
+        return False
+    return True
+
+
 Outcome = str  # "done" | "duplicate" | "skipped" | "dlq" | "stopped"
 
 
@@ -411,11 +420,13 @@ class ConsumerLoop:
         clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
         rand: Callable[[], float] = random.random,
         on_crash: Callable[[str], None] = crash,
+        pause: Callable[[asyncio.Event, float], Awaitable[bool]] | None = None,
     ) -> None:
         self.handler, self.wanted, self.sessions = handler, wanted, sessions
         self.source, self.sink, self.stop = source, sink, stop
         self.faults = faults or Faults()
         self.clock, self.rand, self.on_crash = clock, rand, on_crash
+        self.pause = pause or stopped_during
         self.book = OffsetBook()
         self.name = handler.name
 
@@ -487,11 +498,7 @@ class ConsumerLoop:
         return crash_inside
 
     async def _stopped_during(self, seconds: float) -> bool:
-        try:
-            await asyncio.wait_for(self.stop.wait(), seconds)
-        except TimeoutError:
-            return False
-        return True
+        return await self.pause(self.stop, seconds)
 
     async def _commit(self, raw: Raw, outcome: Outcome, where: dict[str, Any]) -> Outcome:
         """The offset after the message, synchronously. A refused commit (a rebalance took the
