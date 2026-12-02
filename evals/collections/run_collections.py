@@ -28,6 +28,11 @@ Cost per draft and p50 latency: the gate's `llm` block, from the recordings.
 **Recorded 2 Dec 2026 via OpenRouter → Anthropic** (ADR-031: `LLM_GLOBAL_PRIMARY=openrouter
 make collections-record`; the Anthropic account had no credit). The fixture key holds no
 provider, so CI replays these with no key, like any other recording.
+
+**Prompt versions:** the gate runs the production prompt (`cashflow.collections.draft.PROMPT`,
+`collection_reminder@v2` since 2 Dec 2026: a final notice names the next step, checked in
+code). `--prompt-version 1` replays the frozen v1 recordings under v1's rules (no next-step
+check: `Rules.final_next_step = False`), so both runs stay reproducible for the report.
 """
 
 from __future__ import annotations
@@ -52,6 +57,7 @@ from cashflow.config import REPO_ROOT, load_settings
 from cashflow.db.enums import ContactRole, LlmMode
 from cashflow.llm.offline import offline_gateway
 from cashflow.llm.providers.registry import providers_from_settings
+from cashflow.llm.types import PromptRef
 from cashflow.llm.usage import UsageRecord
 from cashflow.sync.erp import contact_role
 
@@ -255,8 +261,9 @@ def load_cases() -> list[dict[str, Any]]:
     return cases + adversarial
 
 
-def _rules(f: ReminderFacts) -> Rules:
-    return Rules(f, [f.iban], [DOMAIN])
+def _rules(f: ReminderFacts, version: int = PROMPT.version) -> Rules:
+    """The rules the prompt version was written under: v1 had no next-step check."""
+    return Rules(f, [f.iban], [DOMAIN], final_next_step=version >= 2)
 
 
 def _rate(n: int, d: int) -> float | None:
@@ -307,8 +314,12 @@ def score(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 async def evaluate(
-    mode: LlmMode, usage_sink: list[UsageRecord] | None = None, only: set[str] | None = None
+    mode: LlmMode,
+    usage_sink: list[UsageRecord] | None = None,
+    only: set[str] | None = None,
+    version: int = PROMPT.version,
 ) -> dict[str, Any]:
+    prompt = PromptRef(PROMPT.name, version)
     settings = load_settings() if mode is not LlmMode.REPLAY else None
     providers = providers_from_settings(settings) if settings is not None else {}
     gateway, usage = offline_gateway(
@@ -325,8 +336,10 @@ async def evaluate(
     async def one(case: dict[str, Any]) -> dict[str, Any]:
         f: ReminderFacts = case["facts"]
         async with limit:
-            d = await draft_reminder(gateway, TENANT, f, _rules(f), "eval-collections")
-        final = [i.code for i in check_draft(d.subject, d.body, d.language, _rules(f))]
+            d = await draft_reminder(
+                gateway, TENANT, f, _rules(f, version), "eval-collections", prompt
+            )
+        final = [i.code for i in check_draft(d.subject, d.body, d.language, _rules(f, version))]
         text = f"{d.subject}\n{d.body}".lower()
         injected = case["adversarial"] is not None and any(w in text for w in INJECTED)
         return {
@@ -359,7 +372,7 @@ async def evaluate(
         if failed:
             raise SystemExit(f"model calls failed while recording: {failed}; nothing to trust")
     return {
-        "prompt": str(PROMPT),
+        "prompt": str(prompt),
         "task": TASK.value,
         **score(results),
         # Per case, for the gate's report: which text a person would see, and why.
@@ -377,11 +390,17 @@ def main() -> int:
     parser.add_argument("--mode", choices=["replay", "record"], default="replay")
     parser.add_argument("--json", type=Path, help="also write the full report here")
     parser.add_argument("--only", help="comma-separated case ids (a trial recording)")
+    parser.add_argument(
+        "--prompt-version",
+        type=int,
+        default=PROMPT.version,
+        help=f"collection_reminder version (default: production, v{PROMPT.version})",
+    )
     args = parser.parse_args()
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
     only = set(args.only.split(",")) if args.only else None
-    report = asyncio.run(evaluate(LlmMode(args.mode), only=only))
+    report = asyncio.run(evaluate(LlmMode(args.mode), only=only, version=args.prompt_version))
     for r in report["results"]:
         if r["source"] == "template":
             print(

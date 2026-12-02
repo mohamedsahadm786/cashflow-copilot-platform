@@ -1,6 +1,6 @@
 """The reviewed reminder templates, English and Arabic, one per step (phase 4.1; no model).
 
-    subject, body = render(facts)        # collection_template@v1
+    subject, body = render(facts)        # collection_template@v2
 
 Used when the model's draft fails a code check (`cashflow.collections.checks`) or the model
 can't answer: the case still gets a correct reminder, and the case records why
@@ -8,7 +8,8 @@ can't answer: the case still gets a correct reminder, and the case records why
 template through the same checks the model's drafts must pass, for every step and language.
 
 The wording follows the approved tones: friendly (pre-due and step 1), firm (step 2),
-final (step 3: says it is the final notice, and still no threats, no legal language, no
+final (step 3: says it is the final notice and names the next step, a member of our team
+will contact them; still no threats, no legal language, no
 charges, no discounts). Amounts are written `AED 24,085.00` in English and
 `24,085.00 درهم إماراتي` in Arabic (Western digits, as the 3.7 reply); dates `16 October
 2026` / `16 أكتوبر 2026`.
@@ -23,7 +24,9 @@ from cashflow.collections.cadence import Step
 from cashflow.collections.checks import MONTHS_AR, MONTHS_EN
 from cashflow.collections.facts import ReminderFacts
 
-TEMPLATE = "collection_template@v1"
+# v2 (phase 4.2's finding, with `collection_reminder@v2`): the final notice names the next
+# step (a member of our team will contact them). v1 was the same text without that sentence.
+TEMPLATE = "collection_template@v2"
 
 
 def en_date(d: dt.date) -> str:
@@ -77,8 +80,9 @@ def _en(f: ReminderFacts) -> tuple[str, str]:
         text = (
             f"This is our final notice for invoice {f.invoice_number}. It was due on {due},"
             f" and {amount} is still outstanding. {pay} Please settle it, or contact us"
-            " today so we can agree a payment date. If there is a problem with the invoice,"
-            " please tell us."
+            " today so we can agree a payment date. If we don't hear from you, a member of"
+            " our team will contact you to discuss it. If there is a problem with the"
+            " invoice, please tell us."
         )
     return subject, f"{hello}\n\n{text}\n\n{sign}"
 
@@ -120,7 +124,8 @@ def _ar(f: ReminderFacts) -> tuple[str, str]:
         text = (
             f"هذا إشعار نهائي بخصوص الفاتورة رقم {f.invoice_number} التي استحقت بتاريخ {due}،"
             f" ولا يزال مبلغ {amount} مستحقاً. {pay} نرجو السداد أو التواصل معنا اليوم للاتفاق"
-            " على موعد السداد. وإذا كانت هناك مشكلة في الفاتورة، فيرجى إعلامنا."
+            " على موعد السداد. وإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة"
+            " الأمر. وإذا كانت هناك مشكلة في الفاتورة، فيرجى إعلامنا."
         )
     return subject, f"{hello}\n\n{text}\n\n{sign}"
 

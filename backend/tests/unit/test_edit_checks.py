@@ -123,3 +123,13 @@ def test_the_reason_is_plain_words() -> None:
         reminder=("en", RULES),
     )
     assert issues_text(issues).startswith("a sentence is repeated: “please contact us")
+
+
+def test_an_edit_that_drops_the_next_step_is_caught() -> None:
+    """collection_reminder@v2: a final notice names the next step; an edit can't remove it
+    (a v1 draft that never had it is not the editor's doing: only what the edit introduced)."""
+    nxt = " If we don't hear from you, a member of our team will contact you to discuss it."
+    v2 = BODY.replace("to help resolve it.", "to help resolve it." + nxt)
+    issues = check_edit((SUBJECT, v2), (SUBJECT, v2.replace(nxt, "")), reminder=("en", RULES))
+    assert [i.code for i in issues] == ["tone_next_step_missing"]
+    assert "will contact them" in issues_text(issues)

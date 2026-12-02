@@ -3,10 +3,12 @@
 
     drafted = await draft_reminder(gateway, tenant_id, facts, rules, workflow_id)
 
-**The call:** prompt `collection_reminder@v1`, task `draft` (Sonnet, the `mid` class), the
-facts as one JSON variable and nothing else (no email text, no other customer). Not
-quarantined: the input is our own checked fields (ADR-008: privileged code sees validated
-fields only); the output is still treated as untrusted text and checked in code.
+**The call:** prompt `collection_reminder@v2` (`PROMPT`; v2 since phase 4.2's finding: a
+final notice names the next step, a member of our team will contact them), task `draft`
+(Sonnet, the `mid` class), the facts as one JSON variable and nothing else (no email text,
+no other customer). Not quarantined: the input is our own checked fields (ADR-008:
+privileged code sees validated fields only); the output is still treated as untrusted
+text and checked in code.
 
 **The decision:** every check passes → the model's draft (`source = model`). Any check fails
 → the reviewed template (`source = template`, `fallback_reason = checks_failed`, the failed
@@ -38,7 +40,7 @@ from cashflow.llm.types import (
     SchemaError,
 )
 
-PROMPT = PromptRef("collection_reminder", 1)
+PROMPT = PromptRef("collection_reminder", 2)  # production; v1 stays locked for its recordings
 TASK = LlmTask.DRAFT
 FALLBACK_CHECKS = "checks_failed"
 
@@ -49,7 +51,7 @@ class Drafted:
     body: str
     language: str
     source: str  # model | template
-    prompt: str | None  # collection_reminder@v1 (the model's), else None
+    prompt: str | None  # collection_reminder@v2 (the model's), else None
     model: str | None
     fallback_reason: str | None
     issues: list[Issue] = field(default_factory=list)  # the model draft's failed checks
@@ -60,7 +62,7 @@ class Drafted:
     @property
     def template(self) -> str:
         """`outbound_messages.template`: which text this is."""
-        return str(PROMPT) if self.source == "model" else TEMPLATE
+        return (self.prompt or str(PROMPT)) if self.source == "model" else TEMPLATE
 
     def checks_json(self) -> list[dict[str, Any]]:
         return [i.as_json() for i in self.issues]
@@ -90,12 +92,15 @@ async def draft_reminder(
     facts: ReminderFacts,
     rules: Rules,
     workflow_id: str | None = None,
+    prompt: PromptRef = PROMPT,
 ) -> Drafted:
+    """`prompt` is the production version; another version only replays a frozen eval set
+    (with the rules that version was written under)."""
     try:
         answer = await gateway.complete(
             task=TASK,
             tenant_id=tenant_id,
-            prompt=PROMPT,
+            prompt=prompt,
             variables=variables(facts),
             schema=ReminderDraft,
             ctx=CallContext(workflow_id=workflow_id),
@@ -125,7 +130,7 @@ async def draft_reminder(
         body=draft.body,
         language=draft.language,
         source="model",
-        prompt=str(PROMPT),
+        prompt=str(prompt),
         model=answer.model,
         fallback_reason=None,
         cost_usd=answer.cost_usd,

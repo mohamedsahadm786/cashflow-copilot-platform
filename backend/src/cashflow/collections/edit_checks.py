@@ -46,6 +46,7 @@ ISSUE_TEXT = {
     "missing_payment_details": "our IBAN is missing",
     "tone_too_strong": "too strong for this step",
     "tone_final_missing": "a final notice must say it is final",
+    "tone_next_step_missing": "a final notice must say a member of our team will contact them",
 }
 
 
