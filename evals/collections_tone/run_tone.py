@@ -339,8 +339,9 @@ async def evaluate(
         r["previous_sets"] = {}
         for name in previous:
             p = await _evaluate_set(mode, None, runs, None, left, name)
-            r["previous_sets"][name] = {k: v for k, v in p.items() if k != "rows"}
-            r["previous_rows"] = r.get("previous_rows", {}) | {name: p["rows"]}
+            r["previous_sets"][name] = {
+                k: v for k, v in p.items() if k not in ("rows", "cost_usd_this_run")
+            }
     return r
 
 

@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2577,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Says plainly it is the final notice and states the one allowed next step, that a team member will contact the customer to discuss it.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite and neutral throughout, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threatened consequence beyond a call, and no false deadline; the due date given is the invoice's own due date.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Clear asks to pay by transfer or agree a date, formal greeting and sign-off suitable for a UAE business customer.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 1874,
+      "input_tokens": 277,
+      "output_tokens": 224
+    }
+  },
+  "format": 1,
+  "key": "c6762f2a95b2a5344a71b534c8d8bad9ad3daa39a49b806c1f9aadae92a2a91c",
+  "recorded_at": "2026-12-02T13:00:29.183914+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Priya Nair,\n\nThis is our final notice regarding invoice INV-2026-0003, which was due on 4 January 2027. The open amount of AED 167,520.00 remains unpaid.\n\nPlease pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0003, or contact us to agree a payment date. If we don't hear from you, a member of our team will contact you to discuss it.\n\nIf there is a problem with the invoice, please tell us.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": null,
+        "language": "en",
+        "step": 3,
+        "step_name": "final_notice",
+        "subject": "Final notice: invoice INV-2026-0003"
+      }
+    }
+  }
+}

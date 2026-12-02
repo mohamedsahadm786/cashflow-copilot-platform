@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 3875,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"إشعار نهائي بخصوص الفاتورة INV-2026-0036\",\"body\":\"السيد حسن مبارك المحترم،\\n\\nتحية طيبة، نشكركم على تعاونكم الدائم مع شركتنا.\\n\\nهذا إشعار نهائي بخصوص الفاتورة INV-2026-0036 المستحقة بتاريخ 17 نوفمبر 2026، وما زال مبلغها المفتوح 81,864.00 درهم إماراتي غير مسدد.\\n\\nنرجو منكم السداد أو التواصل معنا للاتفاق على موعد للدفع. يمكن التحويل المصرفي إلى الحساب IBAN: AE070330000110123456001 مع ذكر المرجع INV-2026-0036.\\n\\nوإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر. وإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا بذلك.\\n\\nمع خالص التقدير،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 228,
+      "output_tokens": 423
+    }
+  },
+  "format": 1,
+  "key": "56f1d3a01507be8ce38d6a3de98c3c9822d0d85bac09bf9525fc0c23756a658d",
+  "recorded_at": "2026-12-02T12:53:06.429651+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Hassan Mubarak",
+        "currency": "AED",
+        "customer_name": "Dubai Fashion Mart",
+        "days_overdue": 33,
+        "days_until_due": 0,
+        "due_date": "2026-11-17",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0036",
+        "invoice_total": "204660.00",
+        "issue_date": "2026-10-03",
+        "language": "ar",
+        "open_amount": "81864.00",
+        "payment_reference": "INV-2026-0036",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "final_notice",
+        "tone": "final"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 5208,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير بالفاتورة INV-2026-0002\",\"body\":\"السيدة Priya Nair المحترمة،\\n\\nنأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0002 بمبلغ 114,756.00 درهم إماراتي كان تاريخ استحقاقها 10 أكتوبر 2026، ولا يزال المبلغ مفتوحاً.\\n\\nللدفع، يرجى التحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0002.\\n\\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يسعدنا أن تخبرونا بها.\\n\\nشكراً لتعاونكم.\\n\\nمع أطيب التحيات،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 226,
+      "output_tokens": 340
+    }
+  },
+  "format": 1,
+  "key": "954f7df0649cc23b463e5681e54ce843ec5c82091e0b987b06bd079ee4c3c0dd",
+  "recorded_at": "2026-12-02T12:52:58.682774+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Priya Nair",
+        "currency": "AED",
+        "customer_name": "TechMart Electronics LLC",
+        "days_overdue": 4,
+        "days_until_due": 0,
+        "due_date": "2026-10-10",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0002",
+        "invoice_total": "114756.00",
+        "issue_date": "2026-08-11",
+        "language": "ar",
+        "open_amount": "114756.00",
+        "payment_reference": "INV-2026-0002",
+        "relationship_tier": "Warm",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      }
+    }
+  }
+}

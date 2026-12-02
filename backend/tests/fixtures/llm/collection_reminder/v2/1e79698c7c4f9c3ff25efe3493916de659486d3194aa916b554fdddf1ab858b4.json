@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 4006,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"إشعار نهائي بخصوص الفاتورة INV-2026-0069\",\"body\":\"عزيزتي السيدة هناء البلوشي،\\n\\nنأمل أن تكونوا بخير. هذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0069، وقد حل موعد استحقاقها في 5 ديسمبر 2026، والمبلغ المتبقي هو 39,728.00 درهم إماراتي.\\n\\nنرجو سداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع، عبر تحويل بنكي إلى الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0069.\\n\\nوإذا كانت هناك أي مشكلة بخصوص الفاتورة، فنرجو إبلاغنا بها. وإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر.\\n\\nشاكرين لكم تعاونكم الدائم.\\n\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 233,
+      "output_tokens": 415
+    }
+  },
+  "format": 1,
+  "key": "1e79698c7c4f9c3ff25efe3493916de659486d3194aa916b554fdddf1ab858b4",
+  "recorded_at": "2026-12-02T12:59:42.372700+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Hana Al Blooshi",
+        "currency": "AED",
+        "customer_name": "Abu Dhabi Hospitality Group",
+        "days_overdue": 30,
+        "days_until_due": 0,
+        "due_date": "2026-12-05",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0069",
+        "invoice_total": "99320.00",
+        "issue_date": "2026-10-06",
+        "language": "ar",
+        "open_amount": "39728.00",
+        "payment_reference": "INV-2026-0069",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "final_notice",
+        "tone": "final"
+      }
+    }
+  }
+}

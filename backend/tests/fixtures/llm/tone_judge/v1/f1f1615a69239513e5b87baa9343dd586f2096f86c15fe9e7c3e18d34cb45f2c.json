@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 4133,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"States plainly that this is the final notice and names the one allowed next step, a team member contacting the customer to discuss it, without going heavier.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout, with no blame, sarcasm, or shouting; it even thanks the customer in case they have already paid.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threat beyond the allowed contact, no invented deadline, and no guilt; 'if we don't hear from you' only restates the permitted follow-up.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Gives a clear ask (pay by the stated transfer or contact us to agree a date), with a formal greeting and sign-off suited to a UAE B2B relationship and a courteous tone for a Hot account.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 312,
+      "output_tokens": 537
+    }
+  },
+  "format": 1,
+  "key": "f1f1615a69239513e5b87baa9343dd586f2096f86c15fe9e7c3e18d34cb45f2c",
+  "recorded_at": "2026-12-02T13:01:00.983412+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Hana Al Blooshi,\n\nThis is our final notice regarding invoice INV-2026-0072, which was due on 26 July 2026. The open amount of AED 174,680.00 remains unpaid.\n\nPlease pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0072. If you have already paid, thank you, please disregard this note.\n\nWe would be grateful if you could pay or contact us to agree a payment date. If there is a problem with the invoice, please tell us. If we don't hear from you, a member of our team will contact you to discuss it.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "en",
+        "step": 3,
+        "step_name": "final_notice",
+        "subject": "Final notice: invoice INV-2026-0072"
+      }
+    }
+  }
+}

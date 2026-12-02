@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 3845,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Friendly reminder: invoice INV-2026-0076\",\"body\":\"Dear Aisha Khoury,\\n\\nI hope you are well. This is a friendly reminder that invoice INV-2026-0076 for AED 24,085.00 was due on 16 October 2026 and still shows as open in our records.\\n\\nIf you have not yet arranged payment, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0076.\\n\\nIf there is any problem with the invoice, please let us know and we will be glad to help. If payment has already been sent, please accept our thanks and disregard this note.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 235,
+      "output_tokens": 260
+    }
+  },
+  "format": 1,
+  "key": "b0b2e1d5eb5fa8b457fc1952c050e19a27588cc2b5f45000d55a02968ec0d39b",
+  "recorded_at": "2026-12-02T12:53:16.944170+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Aisha Khoury",
+        "currency": "AED",
+        "customer_name": "Al Noor 24058 Medical Supplies LLC",
+        "days_overdue": 1,
+        "days_until_due": 0,
+        "due_date": "2026-10-16",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0076",
+        "invoice_total": "24085.00",
+        "issue_date": "2026-09-16",
+        "language": "en",
+        "open_amount": "24085.00",
+        "payment_reference": "INV-2026-0076",
+        "relationship_tier": "Warm",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 4252,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"إشعار نهائي - الفاتورة INV-2026-0025\",\"body\":\"عزيزتي السيدة Layla Mansour،\\n\\nهذا إشعار نهائي من Rimalcrest Distribution LLC بخصوص الفاتورة رقم INV-2026-0025، والمبلغ المستحق عليها 187,899.00 درهم إماراتي، وكان تاريخ استحقاقها 29 نوفمبر 2026.\\n\\nنرجو سداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع. يمكن السداد بتحويل مصرفي إلى الحساب IBAN: AE070330000110123456001 مع ذكر المرجع INV-2026-0025.\\n\\nوإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر. وإذا كانت هناك أي مشكلة بخصوص الفاتورة، فنرجو إبلاغنا بها.\\n\\nشاكرين لكم تعاونكم،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 230,
+      "output_tokens": 411
+    }
+  },
+  "format": 1,
+  "key": "f2178a138df25e1afb051c1f6c53bd0cae6f265438abeee8232d59072d2b5390",
+  "recorded_at": "2026-12-02T12:52:59.955021+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Layla Mansour",
+        "currency": "AED",
+        "customer_name": "Al Rahma Foodstuff LLC",
+        "days_overdue": 30,
+        "days_until_due": 0,
+        "due_date": "2026-11-29",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0025",
+        "invoice_total": "187899.00",
+        "issue_date": "2026-10-30",
+        "language": "ar",
+        "open_amount": "187899.00",
+        "payment_reference": "INV-2026-0025",
+        "relationship_tier": "Warm",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "final_notice",
+        "tone": "final"
+      }
+    }
+  }
+}

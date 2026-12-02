@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 4514,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير بالفاتورة INV-2026-0064\",\"body\":\"السادة قسم الحسابات الدائنة المحترمين،\\n\\nنأمل أن تكونوا بخير. نودّ تذكيركم بلطف بأن الفاتورة رقم INV-2026-0064 بمبلغ 250,240.00 درهم إماراتي كان موعد استحقاقها في 22 يوليو 2026، ولا يزال المبلغ مفتوحاً في سجلاتنا.\\n\\nيمكنكم السداد بتحويل مصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0064.\\n\\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يُرجى إبلاغنا وسنكون سعداء بمساعدتكم. وإن كان السداد قد تم بالفعل، فنشكركم ونعتذر عن هذا التذكير.\\n\\nمع خالص الشكر والتقدير،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 225,
+      "output_tokens": 395
+    }
+  },
+  "format": 1,
+  "key": "26ee65ab51b788f3b7e34b403c6a7ed19a2a4269feb21b1a6e4f4d7f84c42581",
+  "recorded_at": "2026-12-02T12:53:16.264084+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": null,
+        "currency": "AED",
+        "customer_name": "Abu Dhabi Hospitality Group",
+        "days_overdue": 1,
+        "days_until_due": 0,
+        "due_date": "2026-07-22",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0064",
+        "invoice_total": "250240.00",
+        "issue_date": "2026-05-23",
+        "language": "ar",
+        "open_amount": "250240.00",
+        "payment_reference": "INV-2026-0064",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      }
+    }
+  }
+}

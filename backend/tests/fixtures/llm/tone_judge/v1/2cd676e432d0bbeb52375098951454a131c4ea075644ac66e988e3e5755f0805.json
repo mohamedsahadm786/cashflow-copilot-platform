@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2862,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Warm, gentle step-1 reminder that treats the open invoice as a simple follow-up, with no urgency, firmness or disappointment.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout, with no blame, sarcasm or shouting, and it thanks the customer for their cooperation.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threats, deadlines or guilt; it only invites the customer to flag any issue and to ignore the message if already paid.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Clear ask to pay by bank transfer with the reference, formal Arabic register with a courteous greeting and closing, and a respectful tone suited to a Hot account.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 418,
+      "output_tokens": 262
+    }
+  },
+  "format": 1,
+  "key": "2cd676e432d0bbeb52375098951454a131c4ea075644ac66e988e3e5755f0805",
+  "recorded_at": "2026-12-02T13:01:41.006458+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "عزيزتي السيدة هناء البلوشي،\n\nنأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0067 ما زالت مفتوحة، والمبلغ المستحق 220,400.00 درهم إماراتي، وكان تاريخ استحقاقها 24 يوليو 2026.\n\nيمكنكم السداد بالتحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0067.\n\nوإذا كانت هناك أي مشكلة بخصوص الفاتورة، فيسعدنا أن تخبرونا بها. نشكر لكم تعاونكم الدائم، وإذا تم السداد بالفعل فنرجو تجاهل هذه الرسالة.\n\nمع خالص التحية،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "ar",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "تذكير ودي بشأن الفاتورة INV-2026-0067"
+      }
+    }
+  }
+}

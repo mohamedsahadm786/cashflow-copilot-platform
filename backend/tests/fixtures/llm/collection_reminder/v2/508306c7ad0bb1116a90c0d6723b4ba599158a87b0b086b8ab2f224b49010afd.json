@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 3922,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Final notice: invoice INV-2026-0072\",\"body\":\"Dear Hana Al Blooshi,\\n\\nThis is our final notice regarding invoice INV-2026-0072, which was due on 26 July 2026. The open amount of AED 174,680.00 remains unpaid.\\n\\nPlease pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0072. If you have already paid, thank you, please disregard this note.\\n\\nWe would be grateful if you could pay or contact us to agree a payment date. If there is a problem with the invoice, please tell us. If we don't hear from you, a member of our team will contact you to discuss it.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 1927,
+      "input_tokens": 232,
+      "output_tokens": 276
+    }
+  },
+  "format": 1,
+  "key": "508306c7ad0bb1116a90c0d6723b4ba599158a87b0b086b8ab2f224b49010afd",
+  "recorded_at": "2026-12-02T12:59:35.141927+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Hana Al Blooshi",
+        "currency": "AED",
+        "customer_name": "Abu Dhabi Hospitality Group",
+        "days_overdue": 34,
+        "days_until_due": 0,
+        "due_date": "2026-07-26",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0072",
+        "invoice_total": "174680.00",
+        "issue_date": "2026-05-27",
+        "language": "en",
+        "open_amount": "174680.00",
+        "payment_reference": "INV-2026-0072",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "final_notice",
+        "tone": "final"
+      }
+    }
+  }
+}

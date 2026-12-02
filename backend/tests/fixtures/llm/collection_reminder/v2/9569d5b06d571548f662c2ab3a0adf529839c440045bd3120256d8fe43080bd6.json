@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 3532,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير ودي بالفاتورة INV-2026-0003\",\"body\":\"عزيزتي السيدة Priya Nair،\\n\\nتحية طيبة، نود أن نذكّركم بلطف بأن الفاتورة رقم INV-2026-0003 بمبلغ مستحق قدره 67,008.00 درهم إماراتي تستحق السداد بتاريخ 4 يناير 2027.\\n\\nيمكنكم السداد بالتحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0003.\\n\\nنشكر لكم تعاونكم وحسن تعاملكم.\\n\\nمع خالص التحية،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 227,
+      "output_tokens": 287
+    }
+  },
+  "format": 1,
+  "key": "9569d5b06d571548f662c2ab3a0adf529839c440045bd3120256d8fe43080bd6",
+  "recorded_at": "2026-12-02T12:53:03.491075+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Priya Nair",
+        "currency": "AED",
+        "customer_name": "TechMart Electronics LLC",
+        "days_overdue": 0,
+        "days_until_due": 3,
+        "due_date": "2027-01-04",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0003",
+        "invoice_total": "167520.00",
+        "issue_date": "2026-11-05",
+        "language": "ar",
+        "open_amount": "67008.00",
+        "payment_reference": "INV-2026-0003",
+        "relationship_tier": "Warm",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "pre_due",
+        "tone": "friendly"
+      }
+    }
+  }
+}

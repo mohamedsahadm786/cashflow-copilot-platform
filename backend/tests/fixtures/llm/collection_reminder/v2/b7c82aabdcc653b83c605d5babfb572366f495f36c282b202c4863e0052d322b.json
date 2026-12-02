@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 3908,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير بالفاتورة INV-2026-0027\",\"body\":\"السيدة ليلى منصور المحترمة،\\n\\nتحية طيبة،\\n\\nنود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0027 بمبلغ مستحق قدره 16,304.00 درهم إماراتي كان تاريخ استحقاقها 9 نوفمبر 2026، ولا يزال المبلغ مفتوحًا لدينا.\\n\\nيمكنكم السداد بتحويل مصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0027.\\n\\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا وسنكون سعداء بمساعدتكم.\\n\\nشاكرين لكم تعاونكم الكريم.\\n\\nمع خالص التحية،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 229,
+      "output_tokens": 367
+    }
+  },
+  "format": 1,
+  "key": "b7c82aabdcc653b83c605d5babfb572366f495f36c282b202c4863e0052d322b",
+  "recorded_at": "2026-12-02T12:53:11.838072+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Layla Mansour",
+        "currency": "AED",
+        "customer_name": "Al Rahma Foodstuff LLC",
+        "days_overdue": 5,
+        "days_until_due": 0,
+        "due_date": "2026-11-09",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0027",
+        "invoice_total": "40760.00",
+        "issue_date": "2026-10-10",
+        "language": "ar",
+        "open_amount": "16304.00",
+        "payment_reference": "INV-2026-0027",
+        "relationship_tier": null,
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      }
+    }
+  }
+}

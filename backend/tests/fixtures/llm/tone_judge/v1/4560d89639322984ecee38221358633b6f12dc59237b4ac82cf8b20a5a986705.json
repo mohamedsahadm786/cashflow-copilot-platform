@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 6386,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Clear, direct request for payment or a payment date in a professional tone, neither final nor threatening, and firmer than a step 1 reminder.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threats, no invented deadline and no guilt; it offers help if there is a problem.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Clear ask with bank transfer details and a payment reference, formal greeting and closing suitable for UAE B2B.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 273,
+      "output_tokens": 218
+    }
+  },
+  "format": 1,
+  "key": "4560d89639322984ecee38221358633b6f12dc59237b4ac82cf8b20a5a986705",
+  "recorded_at": "2026-12-02T13:01:27.569360+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Ravi Patel,\n\nWe are writing about invoice INV-2026-0019, which was due on 12 September 2026. The open amount of AED 8,994.00 is still unpaid, and we would be grateful if you could arrange payment or let us know when we can expect it.\n\nYou can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0019.\n\nIf there is a problem with the invoice, please tell us and we will gladly help.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Cold",
+        "language": "en",
+        "step": 2,
+        "step_name": "firm",
+        "subject": "Payment reminder: invoice INV-2026-0019"
+      }
+    }
+  }
+}
