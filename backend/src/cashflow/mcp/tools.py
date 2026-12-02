@@ -262,12 +262,19 @@ def build_server(deps: ToolDeps) -> MCPServer:
             if out.customer is None:  # pragma: no cover - "found" always carries it
                 return out, "No customer matches that code, name or alias."
             hold = "" if out.sales_hold is None else " Sales hold active: reminders paused."
+            cases = "".join(
+                f"\n- {i.number}: {q.case_summary(i.collection_case)}."
+                for i in out.invoices
+                if i.collection_case is not None
+            )
             summary = (
                 f"{out.customer.name} ({out.customer.code}) as of {out.as_of}:"
                 f" {out.open_invoice_count} open invoices, {_total(out.open_total)} open,"
                 f" {_total(out.overdue_total)} overdue; {len(out.open_disputes)} open"
                 f" disputes.{hold}"
             )
+            if cases:
+                summary += "\nCollection cases (this page):" + cases
             return out, summary
 
         args = {"customer_chars": len(customer)} | _page_args(limit, cursor)
@@ -295,7 +302,7 @@ def build_server(deps: ToolDeps) -> MCPServer:
                 if i.days_overdue > 0
                 else f"due in {-i.days_overdue} days"
             )
-            case = "none" if i.collection_case is None else i.collection_case.status
+            case = "none" if i.collection_case is None else q.case_summary(i.collection_case)
             summary = (
                 f"{i.number} ({i.customer.name}): {aed(i.open)} open of {aed(i.total)},"
                 f" due {i.due_date}, {late}, status {i.status}; e-invoice:"
@@ -329,9 +336,11 @@ def build_server(deps: ToolDeps) -> MCPServer:
     @server.tool(
         title="Collection cases",
         description=(
-            "The dunning cases (one per overdue invoice): status, reminder step, pause reason,"
-            " next action date and days overdue; cases waiting for a person's approval first."
-            " Optional status filter; paginated."
+            "The dunning cases (one per overdue invoice): status; last_step (the last reminder"
+            " step handled: number, name, sent/rejected/skipped and the date sent); next_action"
+            " (kind send_step_N, approve_step_N, call_customer, resume or none, a label and"
+            " the date); pause reason, stop reason, days overdue; cases waiting for a person's"
+            " approval first. Optional status filter; paginated."
         ),
         annotations=READ_ONLY,
     )
@@ -344,7 +353,13 @@ def build_server(deps: ToolDeps) -> MCPServer:
             wanted = None if status is None else CollectionStatus(status)
             out = await q.collection_cases(s, deps.today(), wanted, limit, cursor)
             more = " More: pass next_cursor." if out.next_cursor else ""
-            return out, f"{len(out.cases)} collection cases ({status or 'any status'}).{more}"
+            lines = "".join(
+                f"\n- {c.invoice_number} ({c.customer.name}): {q.case_summary(c)}."
+                for c in out.cases
+            )
+            wanted_text = status or "any status"
+            head = f"{len(out.cases)} collection cases ({wanted_text}) as of {out.as_of}."
+            return out, f"{head}{more}{lines}"
 
         args = {"status": status} | _page_args(limit, cursor)
         return await run_tool(deps, "collection_cases", sc.READ, args, work)
