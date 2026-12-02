@@ -258,7 +258,7 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
     - agent quality
     - cost per tenant
     - queue and consumer lag
-- **Dropped:** Jaeger (Tempo keeps it all in one Grafana stack). *Amended by ADR-024 (2.5): Jaeger stays as the laptop-only trace viewer until the collector + Tempo land; Langfuse is split by residency tier.*
+- **Dropped:** Jaeger (Tempo keeps it all in one Grafana stack). *Amended by ADR-024 (2.5): Jaeger stays as the laptop-only trace viewer until the collector + Tempo land; Langfuse is split by residency tier. Amended by ADR-032 (2 Dec 2026): the Collector + Prometheus / Loki / Tempo / Grafana stack lands in the cloud cluster (6.6b), not on the laptop.*
 
 ## ADR-021: CRM connector (Salesforce) as a planned integration, not a requirement
 - **Status:** Accepted (3 Nov 2026; phase 4.0). Replaces "CRM optional" in earlier docs.
@@ -344,7 +344,7 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
   - Every span to Langfuse: breaks residency for UAE tenants and buries the LLM calls in DB spans.
   - Prompt text on spans (Langfuse's usual setup): puts invoices, payers and amounts into a third-party store.
 - **Removal triggers:**
-  - **Jaeger:** removed from Compose when the OTel Collector + Tempo + Grafana run (M4); nothing in the code changes (same OTLP endpoint).
+  - **Jaeger:** removed from Compose when the OTel Collector + Tempo + Grafana run (planned M4; moved to the cloud cluster, 6.6b, by ADR-032: Jaeger stays the laptop viewer); nothing in the code changes (same OTLP endpoint).
   - **Langfuse Cloud:** replaced by a self-hosted Langfuse when **the first `uae_*` tenant goes live**, when a customer contract forbids a third-party processor for metadata, or when the free plan's limits are hit. The filter then points at the self-hosted URL (`LANGFUSE_HOST`).
 
 ## ADR-025: The embedding model is BAAI/bge-m3, run locally on CPU through the gateway
@@ -505,3 +505,26 @@ Status values: `Accepted`, `Proposed`, `Superseded`.
 - **Alternatives:** wait for Anthropic credit (blocks 4.1 and the demo); Amazon Bedrock directly (another account, IAM and a new SDK for the same models); OpenRouter with `zdr: true` (forces Bedrock or Vertex: another upstream than the one our recordings and prompts were made on); OpenRouter unpinned (its own route choice, silent fallbacks to other clouds, possibly an endpoint that ignores the schema); OpenAI as the primary (other models: every recording and eval would change).
 - **Consequences:** a second paid path to the same models, switched with one setting; a fallback that helps with **account** problems (credit, key, rate limit), not with an Anthropic outage (the upstream is the same). One more company sees the prompts (OpenRouter, US), allowed only because `global` tenants already accept US processing. Cost: the same token prices plus the 5.5% credit fee. **Measured (2 Dec 2026):** the 4.1 eval's 36 Sonnet drafts for $0.1369, the reported cost equal to the catalog price to the micro-dollar; caching worked (1,817 tokens written once, 63,595 read); a Haiku tool turn and its final answer worked live; upstream `Anthropic` on every call.
 - **Removal / re-evaluation trigger:** Anthropic credit restored and no second path wanted (set the primary back; keep or remove the adapter); OpenRouter changes its routing, data or ZDR terms (re-verify; a ZDR Anthropic endpoint would let us add `zdr: true`); the 5.5% fee matters at volume (go direct). A `uae_*` tier never gets it.
+
+## ADR-032: The 4.5 observability stack (OTel Collector → Prometheus, Loki, Tempo, Grafana) moves from M4 to the cloud milestone (6.6b)
+- **Status:** Accepted (2 Dec 2026; the user chose option A). Amends ADR-020 (when the stack arrives) and ADR-024 (Jaeger stays the laptop viewer longer). BUILD_PLAN 4.5 → **6.6b**.
+- **Context:**
+  - **The laptop has 8 GB.** The rule is `core` + at most one other profile (systemdesign §13); the planned `core + obs` stack (Collector, Prometheus, Loki, Tempo, Grafana) was estimated at ~3 GB on top of `core`, the same order as `core + events` (M5). On 2 Dec the laptop again reaped processes under low memory (one heavy thing at a time is already the working rule: BUILD_LOG #019, the "one process at a time" note). A five-container stack next to Postgres, Temporal, the API, the workers and the browser would make every later local session fragile.
+  - **What we already have** (and keeps working):
+    - **Traces:** every process exports OTLP to one endpoint (ADR-024): Jaeger 2.23.0 on the laptop (`make obs-up`, ~150 MB); the full chain HTTP → DB → workflow → activity → LLM was proven in 2.5 (85 spans, `docs/proofs/2.5/`).
+    - **LLM spans:** Langfuse Cloud EU gets the `chat` spans of `global`-tier tenants only, with our cost and no prompt text.
+    - **Cost per tenant:** `llm_usage` (one row per gateway call: tenant, prompt version, tokens, `cost_usd`, latency, status) and the per-tenant Redis spend counter; `make demo-cost` reads it.
+    - **Business metrics:** the 4.6 dashboard (DSO, aging, auto-apply rate with counts, queue health), the same numbers the MCP tools return.
+    - **Quality:** the eval gate (2.6) on every PR.
+  - **What is deferred:** the OTel Collector; Prometheus metrics and PromQL; Loki for logs; Tempo for traces; Grafana dashboards for **SLOs** (availability and latency with error budgets), agents (calls, repairs, fallbacks, refusals), **cost per tenant in Grafana** and queue / consumer lag; alerting.
+  - **Why the cloud cluster is the right place:** the stack is meant for a running system, not for a laptop we start and stop. M6 builds the Helm chart (6.2), GitOps (6.3) and the EKS deploy (6.6); the same Helm-installed stack (Collector + kube-prometheus-stack, Loki, Tempo, Grafana) then watches real pods, and the code doesn't change (the OTLP endpoint is a setting: ADR-024). The competition's hosted demo (08_SUBMISSION_PLAN §3) is in the cloud too.
+- **Decision:**
+  - **4.5 is moved to M6 as phase 6.6b**, right after 6.6 (deploy to EKS via ArgoCD): the stack installed by Helm/ArgoCD into the demo cluster; the OTLP endpoint switches from Jaeger to the Collector; dashboards for SLOs (API availability and p95 latency, workflow and outbox lag), agents (model calls, repairs, template fallbacks, refusals by prompt version) and cost per tenant (from `llm_usage` and GenAI spans); one alert; screenshots during the session, then `terraform destroy` (cloud only for demo sessions).
+  - **M4 closes without 4.5.** Nothing is removed: Jaeger (`make obs-up`) stays the laptop trace viewer, Langfuse stays for global-tier LLM spans, `llm_usage` + `make demo-cost` stay the cost source, the 4.6 dashboard stays the business view.
+  - No claim of SLO dashboards, PromQL or Grafana is made in the deck, video or interviews until 6.6b's proof exists (proof tracker).
+- **Alternatives:**
+  - **Build the full stack on the laptop now (option B):** ~3 GB more on an 8 GB machine that already reaps processes; it would run alone (no `core` workload to watch), so the dashboards would show nearly nothing.
+  - **A slim local version (Prometheus + Grafana only, ~0.5–0.7 GB):** possible, but a second, different setup to maintain before the real one; kept as the fallback below.
+  - **A managed service (Grafana Cloud free tier):** sends metrics and logs to a third party outside the tenant's tier; the same residency problem ADR-024 solved for Langfuse.
+- **Consequences:** M4 is done without an SLO story; "how do you know it's healthy?" is answered today with traces, `llm_usage`, the eval gate and the 4.6 dashboard, and honestly says the SLO dashboards come with the cluster. One more phase in M6, which is already the longest milestone.
+- **Removal / revisit trigger:** (1) a machine with ≥ 16 GB RAM, or a cloud session that runs before M6: build 6.6b there earlier; (2) **M6 slips past the competition deadline (4 Jan 2027)** or the cloud sessions are dropped: build the slim local version (Prometheus + Grafana, `obs` profile, one heavy thing at a time) so the SLO story exists somewhere; (3) a design partner asks for SLOs: move it ahead of the rest of M6.

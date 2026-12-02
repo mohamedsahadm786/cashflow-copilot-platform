@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2030,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Step 2 email is clear and direct, asks for payment or a payment date, and is professional without being final or soft like step 1.\"},\"respect\":{\"passed\":true,\"reason\":\"The tone is polite throughout with no blame, sarcasm, or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"It threatens no consequence and invents no deadline; the due date is the one given by the facts.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"It has a clear ask, a formal greeting and closing, and a courteous tone suited to a key UAE business account.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 290,
+      "output_tokens": 215
+    }
+  },
+  "format": 1,
+  "key": "8dfded631621ac3ae3d38628b72eea078b88968a16d8a433288bc24e1c68ba2c",
+  "recorded_at": "2026-12-02T13:00:59.452888+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Hana Al Blooshi,\n\nThank you for your continued partnership with us. Our records show that invoice INV-2026-0070, due on 28 October 2026, still has an open amount of AED 381,480.00.\n\nWe would be grateful if you could arrange payment, or let us know the date on which payment will be made.\n\nPayment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0070.\n\nIf there is any problem with the invoice, please tell us and we will gladly help.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "en",
+        "step": 2,
+        "step_name": "firm",
+        "subject": "Payment reminder: invoice INV-2026-0070"
+      }
+    }
+  }
+}

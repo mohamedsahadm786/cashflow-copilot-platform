@@ -73,15 +73,15 @@ Phases are units of work, not weeks. Progress is tracked in `progress.md`.
 
 > **Checkpoint:** after M3 the project is already a strong AI-engineer and FDE story. Start applying (Track B) while M4+ continues.
 
-### M4 Collections, e-invoicing, MCP, observability stack
+### M4 Collections, e-invoicing, MCP (observability stack moved to 6.6b, ADR-032)
 | # | Phase | Proof | Learn |
 |---|---|---|---|
 | 4.0 | **CRM connector (ADR-021):** Salesforce Developer Edition behind the same `Connector` interface as Odoo. Pull account owner, customer tier, contact roles and open opportunities (REST API, OAuth); store them as `customer_relationship`; a large open deal sets a **sales hold** that pauses dunning until the account owner approves | Sync test; a sales-hold case appears in the queue; the core still works with the CRM switched off | Salesforce REST/SOQL, OAuth, a second connector |
 | 4.1 | `CollectionCase` workflow: aging bucket + relationship → tone; draft (English/Arabic); approval; send to an allowlisted recipient; wait; escalate; exit on payment or dispute signal | Workflow history screenshot | Long-running workflows |
-| 4.2 | Dunning evals: rubric judge calibrated against my 50 hand labels (kappa ≥ 0.7) | Calibration report | LLM-as-judge calibration |
+| 4.2 | Dunning evals: rubric judge calibrated against my 50 hand labels (kappa ≥ 0.7). **Done 2 Dec 2026 against designed labels** (no hand labels yet): κ 0.60 / 0.64 → reminder v2 → 0.92 / 0.96; the human spot check (20 items) stays open (BUILD_LOG #055, #056) | Calibration report (`evals/reports/4.2_tone_judge.md`) | LLM-as-judge calibration |
 | 4.3 | E-invoicing: PINT AE (UBL) parser; mock ASP service sending MLS accept/reject webhooks; rejection opens an AR task | Integration test | UBL, webhooks, HMAC |
 | 4.4 | **MCP server:** read tools + approval-gated write tools; OAuth per current spec; per-tool scopes; audit | Claude Desktop/Code connects and queries aging | MCP spec, OAuth 2.1 |
-| 4.5 | `obs` profile: OTel Collector → Prometheus, Loki, Tempo, Grafana; dashboards for SLOs, agents, cost per tenant | Dashboard screenshots | SLOs, PromQL |
+| 4.5 | ~~`obs` profile: OTel Collector → Prometheus, Loki, Tempo, Grafana~~ **Moved to 6.6b (ADR-032, 2 Dec 2026):** the 8 GB laptop can't hold it next to `core`; it lands in the cloud cluster. M4 keeps Jaeger, Langfuse (global tier), `llm_usage` cost per tenant and the 4.6 dashboard | (see 6.6b) | |
 | 4.6 | Dashboard page: DSO, aging, queue health, auto-apply rate | Video | |
 | 4.7 | **Demo 4:** rejected e-invoice → collections case → bilingual draft → approve → sent; then ask Claude via MCP "what's overdue for TechMart?" | Video | |
 
@@ -103,6 +103,7 @@ Phases are units of work, not weeks. Progress is tracked in `progress.md`.
 | 6.4 | CI supply chain: build, Trivy, SBOM, cosign sign; Kyverno admits only signed images | An unsigned image is rejected | Supply-chain security |
 | 6.5 | Terraform AWS me-central-1: network, EKS + Karpenter, RDS, S3, KMS, Secrets Manager, ECR, GitHub OIDC role, budgets | `terraform plan` in a PR; apply + destroy log | IaC, state, IAM |
 | 6.6 | Deploy to EKS via ArgoCD; External Secrets; TLS; DNS | Public demo URL during the session | Ingress, certificates |
+| 6.6b | **Observability stack (moved from 4.5, ADR-032):** OTel Collector → Prometheus, Loki, Tempo, Grafana, installed by Helm/ArgoCD in the demo cluster; the OTLP endpoint switches from Jaeger to the Collector (no code change); dashboards for SLOs (API availability and p95, workflow and outbox lag), agents (calls, repairs, template fallbacks, refusals per prompt version) and cost per tenant; one alert | Dashboard screenshots during the session, then destroy | SLOs, error budgets, PromQL |
 | 6.7 | Terraform Azure UAE North: VNet, AKS, Postgres Flexible, Blob, Key Vault; the same chart deployed | App running on AKS | Azure equivalents |
 | 6.8 | **DR drill:** RDS PITR restore; hourly pg_dump CronJob → S3 → replicate to Blob → restore into Azure → measure RPO/RTO (stretch: logical replication over VPN) | `docs/runbooks/dr-drill.md` with numbers | Backup/restore, DR |
 | 6.9 | Cost report: per profile, per environment, per tenant estimate | `docs/case-study/cost.md` | FinOps |

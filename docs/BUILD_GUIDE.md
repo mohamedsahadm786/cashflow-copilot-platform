@@ -312,9 +312,9 @@ Split into two PRs (decided 15 Nov 2026), like 1.4.
 ### M4–M9: outline only (expand here before each milestone starts)
 | Milestone | Expand with | Watch out for |
 |---|---|---|
-| M4 Collections, e-invoicing, MCP, observability | CRM connector steps, `CollectionCase` stages, mock ASP + HMAC, MCP OAuth (check the **current** MCP spec), `obs` profile | 8 GB RAM: `obs` is heavy; stop `erp` first |
+| M4 Collections, e-invoicing, MCP | CRM connector steps, `CollectionCase` stages, mock ASP + HMAC, MCP OAuth (check the **current** MCP spec). The `obs` stack (4.5) moved to **6.6b** (ADR-032) | 8 GB RAM: one heavy profile at a time |
 | M5 Event backbone | Kafka + Debezium setup, consumer groups, DLQ, schema tests, chaos drill | The replication slot filling the disk |
-| M6 Platform and cloud | Dockerfiles, Helm, k3d, ArgoCD, supply chain, Terraform AWS + Azure, DR drill | **Budgets before any resource. `terraform destroy` after every session** |
+| M6 Platform and cloud | Dockerfiles, Helm, k3d, ArgoCD, supply chain, Terraform AWS + Azure, the observability stack in the cluster (6.6b, from 4.5: ADR-032), DR drill | **Budgets before any resource. `terraform destroy` after every session** |
 | M7 Data and scale | Iceberg sink, dbt, forecast, load test, crossover test, KEDA | Laptop limits for load tests |
 | M8 AI depth | Residency tier providers, `onprem_vllm` (client only, synthetic data, written employer OK first), cloud GPU session, benchmark, fine-tune | **No CUDA on the laptop. Nothing left on the employer server** |
 | M9 Ship it | README, case study, interview prep, pitch | Rename check: no real company names anywhere |

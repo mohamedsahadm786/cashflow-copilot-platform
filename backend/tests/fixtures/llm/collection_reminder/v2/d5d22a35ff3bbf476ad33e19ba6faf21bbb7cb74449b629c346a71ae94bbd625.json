@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 2805,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Payment reminder: invoice INV-2026-0019\",\"body\":\"Dear Ravi Patel,\\n\\nWe are writing about invoice INV-2026-0019, which was due on 12 September 2026. The open amount of AED 8,994.00 is still unpaid, and we would be grateful if you could arrange payment or let us know when we can expect it.\\n\\nYou can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0019.\\n\\nIf there is a problem with the invoice, please tell us and we will gladly help.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 226,
+      "output_tokens": 239
+    }
+  },
+  "format": 1,
+  "key": "d5d22a35ff3bbf476ad33e19ba6faf21bbb7cb74449b629c346a71ae94bbd625",
+  "recorded_at": "2026-12-02T12:54:05.446092+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Ravi Patel",
+        "currency": "AED",
+        "customer_name": "Gulf Stars Trading Co.",
+        "days_overdue": 16,
+        "days_until_due": 0,
+        "due_date": "2026-09-12",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0019",
+        "invoice_total": "22485.00",
+        "issue_date": "2026-07-29",
+        "language": "en",
+        "open_amount": "8994.00",
+        "payment_reference": "INV-2026-0019",
+        "relationship_tier": "Cold",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "firm",
+        "tone": "firm"
+      }
+    }
+  }
+}

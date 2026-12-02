@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 3906,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"إشعار نهائي بخصوص الفاتورة INV-2026-0085\",\"body\":\"السيد فيصل الراشدي المحترم،\\n\\nتحية طيبة،\\n\\nهذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0085، وقد كان تاريخ استحقاقها 27 ديسمبر 2026، ولا يزال المبلغ المستحق 22,080.00 درهم إماراتي.\\n\\nنرجو التكرم بالسداد أو التواصل معنا للاتفاق على موعد للدفع. وإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر.\\n\\nالسداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0085.\\n\\nوإذا كانت هناك أي مشكلة بخصوص الفاتورة، فيرجى إبلاغنا بذلك.\\n\\nمع خالص التقدير،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 228,
+      "output_tokens": 414
+    }
+  },
+  "format": 1,
+  "key": "4ab2d9fa2fe716250a5ecb8cb97ebc02d09f5f4fa544394350fb3ecb636b48ad",
+  "recorded_at": "2026-12-02T12:54:09.981057+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Faisal Al Rashidi",
+        "currency": "AED",
+        "customer_name": "Oasis Building Materials",
+        "days_overdue": 31,
+        "days_until_due": 0,
+        "due_date": "2026-12-27",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0085",
+        "invoice_total": "55200.00",
+        "issue_date": "2026-10-28",
+        "language": "ar",
+        "open_amount": "22080.00",
+        "payment_reference": "INV-2026-0085",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "final_notice",
+        "tone": "final"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 3672,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"It says plainly that this is the final notice, names the one allowed next step (a team member will contact them to discuss), and stays courteous without going beyond policy.\"},\"respect\":{\"passed\":true,\"reason\":\"The wording is polite and formal throughout, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"It mentions no forbidden consequence, no invented deadline and no guilt; the follow-up call is the only allowed next step.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"The ask is clear (pay by bank transfer or contact us to agree a date), the Arabic register is formal with a courteous greeting and closing, and the Hot account is treated respectfully.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 451,
+      "output_tokens": 263
+    }
+  },
+  "format": 1,
+  "key": "791a044a4b2b837876b2fb01f479f75fa3532e191646864531c01c0425fb6454",
+  "recorded_at": "2026-12-02T13:01:43.166780+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "عزيزتي السيدة هناء البلوشي،\n\nنأمل أن تكونوا بخير. هذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0069، وقد حل موعد استحقاقها في 5 ديسمبر 2026، والمبلغ المتبقي هو 39,728.00 درهم إماراتي.\n\nنرجو سداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع، عبر تحويل بنكي إلى الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0069.\n\nوإذا كانت هناك أي مشكلة بخصوص الفاتورة، فنرجو إبلاغنا بها. وإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر.\n\nشاكرين لكم تعاونكم الدائم.\n\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "ar",
+        "step": 3,
+        "step_name": "final_notice",
+        "subject": "إشعار نهائي بخصوص الفاتورة INV-2026-0069"
+      }
+    }
+  }
+}

@@ -23,7 +23,9 @@ draft with any issue is replaced by the reviewed template for its step and langu
    email addresses outside the tenant's own domain; any IBAN not the tenant's.
 5. **Length** (`too_long`): the body at most 1,200 characters, the subject at most 150.
 6. **Tone per step** (`tone_*`): a friendly reminder says nothing urgent or final; only the
-   final notice may say "final", and it must.
+   final notice may say "final", and it must. Since `collection_reminder@v2` (phase 4.2's
+   finding) a final notice must also **name the next step**: a member of our team will
+   contact the customer (`tone_next_step_missing`; ADR-028's +45-day call).
 
 These are deliberately strict: a false alarm costs nothing (the template is correct and
 reviewed), a missed one could put a wrong amount or a threat in a customer's inbox.
@@ -179,15 +181,46 @@ TONE_NOT_FIRM = re.compile(
 )
 # "أخير" (last) only as its own word: it is also inside "تأخير" (a delay).
 TONE_FINAL_MARK = re.compile(r"\bfinal\b|نهائي|(?:^|[\s(«\"])(?:ال)?أخير", re.I)
+# Step 3 must name the next step (phase 4.2 finding, `collection_reminder@v2`): a person from
+# our side will contact the customer (ADR-028: after the final notice, a person calls). The
+# subject is *us* ("we", "our team", "a member of our team", "someone from our team", "a
+# colleague") and the verb is in the future ("will contact / call / reach out / be in
+# touch"). The customer's own "contact us" never counts: it names no next step of ours.
+_EN_WHO = (
+    r"(?:we|our\s+(?:\w+\s+){0,3}(?:team|colleagues?|department|representative)|"
+    r"(?:a\s+|one\s+|someone\s+)?(?:member|one|someone|colleague|representative|person)"
+    r"\s+(?:of|from|in)\s+(?:our|the)\s+(?:\w+\s+){0,3}(?:team|department)|"
+    r"someone|a\s+colleague|a\s+person|one\s+of\s+us)"
+)
+_EN_ACT = (
+    r"(?:contact|call|phone|telephone|ring|reach\s+out|get\s+in\s+touch|be\s+in\s+touch|"
+    r"be\s+in\s+contact|follow\s+up|speak|talk)"
+)
+# Arabic: the future prefix "سـ" on our verb (we / he will contact or call), optionally after
+# "و" / "ف": سنتواصل، سيتواصل، سيتصل، فسيقوم أحد أعضاء فريقنا بالتواصل. The customer's
+# "تواصلوا معنا" / "التواصل معنا" has no future prefix and never matches.
+TONE_NEXT_STEP = re.compile(
+    rf"\b{_EN_WHO}\s+(?:will|shall|\u2019ll|'ll)\s+(?:\w+\s+){{0,2}}{_EN_ACT}\b"
+    rf"|\bwe(?:\u2019|')ll\s+(?:\w+\s+){{0,2}}{_EN_ACT}\b"
+    r"|(?<![؀-ۿ])[فو]?س[ينت](?:تواصل|تصل|قوم(?:\s+\S+){0,6}?\s+ب(?:ال)?(?:تواصل|اتصال))"
+    r"|(?<![؀-ۿ])[فو]?سيتم\s+(?:ال)?(?:تواصل|اتصال)",
+    re.I,
+)
 
 
 @dataclass(frozen=True, slots=True)
 class Rules:
-    """What the checks compare against: the facts, the tenant's IBANs, its own domains."""
+    """What the checks compare against: the facts, the tenant's IBANs, its own domains.
+
+    `final_next_step`: a final notice must name the next step (a person from our team will
+    contact the customer). On by default; `False` only to replay text written under
+    `collection_reminder@v1`'s rules (the frozen 4.1 / 4.2 v1 recordings), never in
+    production."""
 
     facts: ReminderFacts
     ibans: Collection[str]
     domains: Collection[str] = field(default_factory=tuple)
+    final_next_step: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -348,8 +381,16 @@ def check_draft(subject: str, body: str, language: str, rules: Rules) -> list[Is
         hit = TONE_NOT_FIRM.search(raw)
         if hit:
             issues.append(Issue("tone_too_strong", hit.group(0)[:40]))
-    elif f.step is Step.FINAL_NOTICE and not TONE_FINAL_MARK.search(raw):
-        issues.append(Issue("tone_final_missing", "a final notice must say it is final"))
+    elif f.step is Step.FINAL_NOTICE:
+        if not TONE_FINAL_MARK.search(raw):
+            issues.append(Issue("tone_final_missing", "a final notice must say it is final"))
+        if rules.final_next_step and not TONE_NEXT_STEP.search(raw):
+            issues.append(
+                Issue(
+                    "tone_next_step_missing",
+                    "a final notice must say a member of our team will contact them",
+                )
+            )
     return issues
 
 

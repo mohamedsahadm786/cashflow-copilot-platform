@@ -179,6 +179,46 @@ async def test_the_replay_regenerates_the_committed_items() -> None:
     assert cost == 0
 
 
+async def test_the_frozen_v1_set_still_replays_and_only_production_items_changed() -> None:
+    """collection_reminder@v2 (2 Dec 2026): the 25 production items were re-drafted with the
+    production prompt; the 25 flawed items (written on a v1 draft) and every id stay as
+    they were, and the first set is kept, replayable, for the v1 numbers."""
+    t, g = _tone(), _generator()
+    items, keys, cost = await g.generate(LlmMode.REPLAY, reminder_version=1)
+    assert t.items_jsonl(items) == t.ITEMS_V1.read_text(encoding="utf-8")
+    assert t.keys_jsonl(keys) == t.KEYS_V1.read_text(encoding="utf-8")
+    assert cost == 0
+    old = {it["id"]: it for it in t.read_items(t.ITEMS_V1)}
+    new = {it["id"]: it for it in _items()}
+    assert old.keys() == new.keys()
+    old_keys = {k["id"]: k for k in t.read_keys(t.KEYS_V1)}
+    for k in _keys():
+        o = old_keys[k["id"]]
+        assert (k["case"], k["origin"], k["flaw"]) == (o["case"], o["origin"], o["flaw"])
+        assert o["reminder_prompt"] == "collection_reminder@v1"
+        if k["origin"] == "flawed":
+            assert new[k["id"]] == old[k["id"]]  # byte for byte: their recordings are reused
+            assert k["reminder_prompt"] == "collection_reminder@v1"
+        else:
+            assert new[k["id"]]["facts"] == old[k["id"]]["facts"]  # same case, new draft
+            assert k["reminder_prompt"] == "collection_reminder@v2"
+
+
+def test_every_production_final_notice_names_the_next_step() -> None:
+    """The point of v2: each production final notice in the current set passes the step-3
+    check (a member of our team will contact them), in English and Arabic."""
+    t = _tone()
+    from cashflow.collections.checks import check_draft
+
+    production = {k["id"] for k in _keys() if k["origin"] == "production"}
+    finals = [it for it in _items() if it["id"] in production and it["step_name"] == "final_notice"]
+    assert {it["language"] for it in finals} == {"en", "ar"}
+    for it in finals:
+        f = t.facts_from_json(it["facts"])
+        codes = {i.code for i in check_draft(it["subject"], it["body"], it["language"], t.rules(f))}
+        assert "tone_next_step_missing" not in codes, it["id"]
+
+
 # ---------------------------------------------------------------- make tone-labels-check
 
 

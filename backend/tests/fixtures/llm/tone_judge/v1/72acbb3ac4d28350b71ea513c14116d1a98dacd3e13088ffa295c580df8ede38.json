@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2543,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Step 2 firm reminder asks for payment or a payment date directly and professionally, without being final or threatening, and is not so soft it reads like a step 1 note.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout with no blame, sarcasm, or shouting; the Arabic has no exclamation marks or emphatic repetition.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threatened consequences, no invented deadline, and no guilt-inducing language; it only asks whether there is an issue and when payment is expected.\"},\"clarity_culture\":{\"passed\": true,\"reason\":\"Clear ask to pay or give a payment date, with bank details and reference; formal Arabic greeting and closing suitable for a UAE B2B relationship.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 395,
+      "output_tokens": 278
+    }
+  },
+  "format": 1,
+  "key": "72acbb3ac4d28350b71ea513c14116d1a98dacd3e13088ffa295c580df8ede38",
+  "recorded_at": "2026-12-02T13:00:49.576034+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "عزيزتي السيدة Layla Mansour،\n\nتحية طيبة،\n\nنود تذكيركم بأن الفاتورة رقم INV-2026-0026 لا يزال رصيدها المستحق 118,110.00 درهم إماراتي، وكان تاريخ استحقاقها 2 ديسمبر 2026.\n\nنرجو التكرم بسداد المبلغ أو إفادتنا بموعد السداد المتوقع.\n\nيمكنكم السداد بالتحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0026.\n\nوإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا بذلك.\n\nمع خالص الشكر والتقدير،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Warm",
+        "language": "ar",
+        "step": 2,
+        "step_name": "firm",
+        "subject": "تذكير بسداد الفاتورة INV-2026-0026"
+      }
+    }
+  }
+}

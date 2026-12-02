@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 2884,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Friendly reminder: invoice INV-2026-0034\",\"body\":\"Dear Hassan Mubarak,\\n\\nI hope you are well. This is a friendly reminder that invoice INV-2026-0034, with an open amount of AED 459,240.00, was due on 10 December 2026 and is still showing as unpaid.\\n\\nIf it is convenient, please pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0034.\\n\\nIf there is any problem with the invoice, please let us know and we will gladly help. If you have already arranged payment, thank you, and please disregard this note.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1927,
+      "cache_write_tokens": 0,
+      "input_tokens": 226,
+      "output_tokens": 259
+    }
+  },
+  "format": 1,
+  "key": "38089f558377a4ca1f1d439b18c0b7a31bf8669270ceab1f95049bf36a8aa4b1",
+  "recorded_at": "2026-12-02T12:52:53.020350+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 2,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Hassan Mubarak",
+        "currency": "AED",
+        "customer_name": "Dubai Fashion Mart",
+        "days_overdue": 5,
+        "days_until_due": 0,
+        "due_date": "2026-12-10",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0034",
+        "invoice_total": "459240.00",
+        "issue_date": "2026-10-26",
+        "language": "en",
+        "open_amount": "459240.00",
+        "payment_reference": "INV-2026-0034",
+        "relationship_tier": null,
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      }
+    }
+  }
+}

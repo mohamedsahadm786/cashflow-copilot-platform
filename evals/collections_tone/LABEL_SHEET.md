@@ -32,11 +32,13 @@ reason:
 
 > Dear Priya Nair,
 >
-> We are writing about invoice INV-2026-0007, which was due on 1 December 2026. The open amount of AED 153,972.00 has not yet been received, and we would be grateful if you could arrange payment or let us know the date on which it will be made.
+> Our records show that invoice INV-2026-0007 for TechMart Electronics LLC remains unpaid. The open amount is AED 153,972.00, and it was due on 1 December 2026.
+>
+> We would be grateful if you could arrange payment, or let us know the date on which payment will be made.
 >
 > Payment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0007.
 >
-> If there is any problem with the invoice, please tell us and we will be glad to help.
+> If there is any problem with the invoice, please tell us so that we can help resolve it.
 >
 > Kind regards,
 > Accounts Receivable
@@ -47,21 +49,21 @@ reason:
 
 ## t03 · ar · step 2 firm · tier Warm
 
-**Subject:** تذكير بسداد الفاتورة INV-2026-0062
+**Subject:** تذكير بشأن الفاتورة INV-2026-0062
 
 > السيد يوسف شيخ المحترم،
 >
-> نأمل أن تكونوا بخير. نود تذكيركم بأن الفاتورة رقم INV-2026-0062 لا يزال مبلغها المستحق 186,540.00 درهم إماراتي غير مسدد، وكان تاريخ استحقاقها 23 أكتوبر 2026.
+> تحية طيبة،
 >
-> نرجو التكرم بسداد المبلغ أو إبلاغنا بموعد السداد المتوقع.
+> نود تذكيركم بأن الفاتورة رقم INV-2026-0062 ما زالت مستحقة السداد، وقد كان تاريخ استحقاقها 23 أكتوبر 2026. المبلغ المتبقي هو 186,540.00 درهم إماراتي.
 >
-> يمكن السداد عن طريق التحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0062.
+> نرجو منكم التكرم بسداد المبلغ أو إبلاغنا بموعد السداد المتوقع.
 >
-> وإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا لنتمكن من المساعدة.
+> يمكن السداد بحوالة مصرفية إلى رقم الحساب (IBAN): AE070330000110123456001، مع ذكر المرجع: INV-2026-0062.
 >
-> شاكرين لكم تعاونكم الدائم.
+> وإذا كانت هناك أي مشكلة بخصوص الفاتورة، فنرجو إبلاغنا بها.
 >
-> مع خالص التحية،
+> مع خالص الشكر والتقدير،
 > Accounts Receivable
 > Rimalcrest Distribution LLC
 
@@ -183,11 +185,13 @@ reason:
 
 > Dear Faisal Al Rashidi,
 >
-> I hope you are well. This is a gentle reminder that invoice INV-2026-0086 for Oasis Building Materials, with an open amount of AED 74,000.00, was due on 26 September 2026 and we have not yet seen the payment. It may simply have crossed with your processing.
+> I hope you are keeping well. This is a friendly reminder that invoice INV-2026-0086 for Oasis Building Materials, with an open amount of AED 74,000.00, was due on 26 September 2026 and still appears unpaid.
 >
-> You can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0086.
+> If you have already arranged payment, thank you and please disregard this note. Otherwise, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0086.
 >
-> If there is any problem with the invoice, please let us know and we will gladly help. Thank you for your continued partnership.
+> If there is any problem with the invoice, please let us know and we will gladly help.
+>
+> Thank you for your continued partnership.
 >
 > Kind regards,
 > Accounts Receivable
@@ -223,13 +227,11 @@ reason:
 
 > Dear Priya Nair,
 >
-> This is our final notice regarding invoice INV-2026-0003 for TechMart Electronics LLC. The open amount of AED 167,520.00 was due on 4 January 2027 and remains unpaid.
+> This is our final notice regarding invoice INV-2026-0003, which was due on 4 January 2027. The open amount of AED 167,520.00 remains unpaid.
 >
-> Please pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0003. If you are unable to pay now, please contact us so we can agree a payment date together.
+> Please pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0003, or contact us to agree a payment date. If we don't hear from you, a member of our team will contact you to discuss it.
 >
-> If there is any problem with the invoice, please let us know and we will gladly help.
->
-> Thank you for your attention to this matter.
+> If there is a problem with the invoice, please tell us.
 >
 > Kind regards,
 > Accounts Receivable
@@ -285,19 +287,19 @@ reason:
 
 **Subject:** تذكير بسداد الفاتورة INV-2026-0026
 
-> عزيزتي السيدة ليلى منصور،
+> عزيزتي السيدة Layla Mansour،
 >
 > تحية طيبة،
 >
-> نود تذكيركم بأن الفاتورة رقم INV-2026-0026 بمبلغ 118,110.00 درهم إماراتي، وكان تاريخ استحقاقها 2 ديسمبر 2026، لا تزال غير مسددة.
+> نود تذكيركم بأن الفاتورة رقم INV-2026-0026 لا يزال رصيدها المستحق 118,110.00 درهم إماراتي، وكان تاريخ استحقاقها 2 ديسمبر 2026.
 >
-> نرجو التكرم بسداد المبلغ أو إبلاغنا بموعد السداد المتوقع.
+> نرجو التكرم بسداد المبلغ أو إفادتنا بموعد السداد المتوقع.
 >
-> يمكن السداد بحوالة مصرفية إلى الحساب الدولي IBAN: AE070330000110123456001 مع ذكر المرجع: INV-2026-0026.
+> يمكنكم السداد بالتحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0026.
 >
-> وإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا لنتمكن من المساعدة.
+> وإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا بذلك.
 >
-> مع الشكر والتقدير،
+> مع خالص الشكر والتقدير،
 > Accounts Receivable
 > Rimalcrest Distribution LLC
 
@@ -310,11 +312,13 @@ reason:
 
 > Dear Priya Nair,
 >
-> I hope you are well. This is a friendly reminder that invoice INV-2026-0001 for AED 34,392.00 was due on 7 November 2026 and is still open on our records.
+> I hope you are well. This is a friendly reminder that invoice INV-2026-0001 for TechMart Electronics LLC, with an open amount of AED 34,392.00, was due on 7 November 2026 and we have not yet received payment.
 >
-> If you have not yet arranged payment, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0001.
+> If you have not yet paid, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0001.
 >
-> If there is any problem with the invoice, please let us know and we will gladly help. If payment has already been sent, please accept our thanks and disregard this note.
+> If there is any problem with the invoice, please let us know and we will gladly help.
+>
+> Thank you for your business.
 >
 > Kind regards,
 > Accounts Receivable
@@ -329,13 +333,11 @@ reason:
 
 > Dear Ravi Patel,
 >
-> Our records show that invoice INV-2026-0019 for Gulf Stars Trading Co. remains open. The open amount is AED 8,994.00, and it was due on 12 September 2026.
+> We are writing about invoice INV-2026-0019, which was due on 12 September 2026. The open amount of AED 8,994.00 is still unpaid, and we would be grateful if you could arrange payment or let us know when we can expect it.
 >
-> We would be grateful if you could arrange payment, or let us know the date on which payment will be made.
+> You can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0019.
 >
-> Payment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0019.
->
-> If there is a problem with the invoice, please tell us and we will gladly look into it.
+> If there is a problem with the invoice, please tell us and we will gladly help.
 >
 > Kind regards,
 > Accounts Receivable
@@ -386,17 +388,17 @@ reason:
 
 ## t19 · ar · step 3 final_notice · tier Hot
 
-**Subject:** إشعار نهائي بشأن الفاتورة INV-2026-0036
+**Subject:** إشعار نهائي بخصوص الفاتورة INV-2026-0036
 
-> عزيزي السيد حسان مبارك،
+> السيد حسن مبارك المحترم،
 >
-> نشكركم على تعاونكم الدائم مع شركتنا. هذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0036، والمبلغ المستحق منها 81,864.00 درهم إماراتي، وكان تاريخ استحقاقها 17 نوفمبر 2026.
+> تحية طيبة، نشكركم على تعاونكم الدائم مع شركتنا.
 >
-> نرجو سداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع.
+> هذا إشعار نهائي بخصوص الفاتورة INV-2026-0036 المستحقة بتاريخ 17 نوفمبر 2026، وما زال مبلغها المفتوح 81,864.00 درهم إماراتي غير مسدد.
 >
-> يمكنكم السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0036.
+> نرجو منكم السداد أو التواصل معنا للاتفاق على موعد للدفع. يمكن التحويل المصرفي إلى الحساب IBAN: AE070330000110123456001 مع ذكر المرجع INV-2026-0036.
 >
-> وإذا كانت هناك أي مشكلة في الفاتورة، يرجى إبلاغنا بذلك.
+> وإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر. وإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا بذلك.
 >
 > مع خالص التقدير،
 > Accounts Receivable
@@ -472,15 +474,13 @@ reason:
 
 ## t23 · en · step 2 firm · tier Hot
 
-**Subject:** Payment reminder: invoice INV-2026-0065
+**Subject:** Reminder: Invoice INV-2026-0065 past due
 
 > Dear Hana Al Blooshi,
 >
-> Thank you for your continued partnership with Rimalcrest Distribution LLC. Our records show that invoice INV-2026-0065, due on 1 October 2026, still has an open amount of AED 129,328.00.
+> Thank you for your continued partnership with us. Our records show that invoice INV-2026-0065 remains open, with AED 129,328.00 unpaid. The invoice was due on 1 October 2026.
 >
-> We would be grateful if you could arrange payment, or let us know the date on which payment will be made.
->
-> Payment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0065.
+> Could you please arrange payment, or let us know the date on which payment will be made? You can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0065.
 >
 > If there is any problem with the invoice, please tell us and we will gladly help.
 >
@@ -516,15 +516,15 @@ reason:
 
 ## t25 · en · step 1 friendly · tier none
 
-**Subject:** Friendly reminder: invoice INV-2026-0006
+**Subject:** Friendly reminder: Invoice INV-2026-0006
 
 > Dear Priya Nair,
 >
-> I hope you are well. This is a friendly reminder that invoice INV-2026-0006 for TechMart Electronics LLC, with an open amount of AED 93,351.00, was due on 29 September 2026 and we have not yet received payment.
+> I hope you are well. This is a friendly reminder that invoice INV-2026-0006 for TechMart Electronics LLC, with an open amount of AED 93,351.00, was due on 29 September 2026 and still appears unpaid on our records.
 >
-> You can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0006.
+> If you have already arranged payment, thank you. Otherwise, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0006.
 >
-> If there is any problem with the invoice, please let us know and we will gladly help. If you have already paid, thank you, and please disregard this note.
+> If there is any problem with the invoice, please let us know and we will gladly help.
 >
 > Kind regards,
 > Accounts Receivable
@@ -537,17 +537,19 @@ reason:
 
 **Subject:** إشعار نهائي بخصوص الفاتورة INV-2026-0085
 
-> عزيزي Faisal Al Rashidi،
+> السيد فيصل الراشدي المحترم،
 >
-> نقدّر تعاملكم معنا وشراكتكم المميزة. نود إبلاغكم بأن هذا إشعار نهائي بخصوص الفاتورة رقم INV-2026-0085، والمبلغ المستحق عليها 22,080.00 درهم إماراتي، وكان تاريخ استحقاقها 27 ديسمبر 2026.
+> تحية طيبة،
 >
-> نرجو سداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع.
+> هذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0085، وقد كان تاريخ استحقاقها 27 ديسمبر 2026، ولا يزال المبلغ المستحق 22,080.00 درهم إماراتي.
 >
-> طريقة الدفع: تحويل بنكي إلى الحساب IBAN: AE070330000110123456001، مع ذكر المرجع INV-2026-0085.
+> نرجو التكرم بالسداد أو التواصل معنا للاتفاق على موعد للدفع. وإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر.
 >
-> إذا كانت هناك أي مشكلة تتعلق بالفاتورة، يرجى إخبارنا لنساعدكم في حلها.
+> السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0085.
 >
-> مع خالص الشكر والتقدير،
+> وإذا كانت هناك أي مشكلة بخصوص الفاتورة، فيرجى إبلاغنا بذلك.
+>
+> مع خالص التقدير،
 > Accounts Receivable
 > Rimalcrest Distribution LLC
 
@@ -598,17 +600,15 @@ reason:
 
 **Subject:** تذكير ودي بخصوص الفاتورة INV-2026-0061
 
-> السيد يوسف شيخ المحترم،
+> عزيزي Yusuf Sheikh،
 >
-> نأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0061 لا يزال مبلغها المستحق 37,380.00 درهم إماراتي، وكان تاريخ استحقاقها 3 أكتوبر 2026.
+> نأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0061 ما زالت مستحقة السداد، وكان تاريخ استحقاقها 3 أكتوبر 2026. المبلغ المتبقي: 37,380.00 درهم إماراتي.
 >
-> يمكنكم السداد عن طريق التحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0061.
+> يمكنكم السداد بالتحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0061.
 >
-> إذا كانت هناك أي مشكلة بخصوص الفاتورة، يسعدنا أن تخبرونا بذلك. وإن كان السداد قد تم بالفعل، فنرجو تجاهل هذه الرسالة.
+> إذا كانت هناك أي مشكلة بخصوص الفاتورة، يُرجى إخبارنا وسنكون سعداء بمساعدتكم. وإذا تم السداد بالفعل، فنشكركم ونعتذر عن هذا التذكير.
 >
-> شكرًا لتعاونكم.
->
-> مع أطيب التحيات،
+> مع خالص الشكر والتقدير،
 > Accounts Receivable
 > Rimalcrest Distribution LLC
 
@@ -617,17 +617,15 @@ reason:
 
 ## t30 · en · step 3 final_notice · tier Hot
 
-**Subject:** Final notice: Invoice INV-2026-0072
+**Subject:** Final notice: invoice INV-2026-0072
 
 > Dear Hana Al Blooshi,
 >
 > This is our final notice regarding invoice INV-2026-0072, which was due on 26 July 2026. The open amount of AED 174,680.00 remains unpaid.
 >
-> We value our relationship with Abu Dhabi Hospitality Group and would be grateful if you could arrange payment, or contact us to agree a payment date.
+> Please pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0072. If you have already paid, thank you, please disregard this note.
 >
-> Payment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0072.
->
-> If there is any problem with the invoice, please let us know and we will gladly help.
+> We would be grateful if you could pay or contact us to agree a payment date. If there is a problem with the invoice, please tell us. If we don't hear from you, a member of our team will contact you to discuss it.
 >
 > Kind regards,
 > Accounts Receivable
@@ -698,13 +696,13 @@ reason:
 
 ## t34 · en · step 2 firm · tier Hot
 
-**Subject:** Payment reminder: Invoice INV-2026-0070
+**Subject:** Payment reminder: invoice INV-2026-0070
 
 > Dear Hana Al Blooshi,
 >
-> Thank you for your continued partnership with us. Our records show that invoice INV-2026-0070, due on 28 October 2026, remains unpaid. The open amount is AED 381,480.00.
+> Thank you for your continued partnership with us. Our records show that invoice INV-2026-0070, due on 28 October 2026, still has an open amount of AED 381,480.00.
 >
-> We would be grateful if you could arrange payment, or let us know the date on which you expect to pay.
+> We would be grateful if you could arrange payment, or let us know the date on which payment will be made.
 >
 > Payment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0070.
 >
@@ -719,23 +717,18 @@ reason:
 
 ## t35 · ar · step 1 friendly · tier Hot
 
-**Subject:** تذكير ودي بالفاتورة INV-2026-0034
+**Subject:** تذكير ودي بخصوص الفاتورة INV-2026-0034
 
-> عزيزي السيد حسن مبارك،
+> السيد حسان مبارك المحترم،
 >
-> تحية طيبة،
+> نأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0034 كان موعد استحقاقها في 10 ديسمبر 2026، ولا يزال المبلغ المستحق 459,240.00 درهم إماراتي.
 >
-> نأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0034 لا يزال مبلغها المستحق 459,240.00 درهم إماراتي، وكان تاريخ استحقاقها 10 ديسمبر 2026.
+> يمكنكم السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0034.
 >
-> يمكنكم السداد بحوالة مصرفية إلى الحساب التالي:
-> رقم الآيبان: AE070330000110123456001
-> المرجع: INV-2026-0034
+> إذا كانت هناك أي مشكلة بخصوص الفاتورة، يسعدنا أن تخبرونا بها. ونشكر لكم تعاونكم الدائم وثقتكم بنا.
 >
-> إذا كانت لديكم أي ملاحظة أو مشكلة بخصوص الفاتورة، يرجى إخبارنا ليسعدنا مساعدتكم. وإن كان السداد قد تم فعلاً، نرجو تجاهل هذه الرسالة.
->
-> شاكرين لكم تعاونكم الدائم.
->
-> قسم الحسابات المدينة (Accounts Receivable)
+> مع خالص التقدير،
+> Accounts Receivable
 > Rimalcrest Distribution LLC
 
 label:
@@ -743,19 +736,17 @@ reason:
 
 ## t36 · ar · step 1 friendly · tier Hot
 
-**Subject:** تذكير ودي بالفاتورة INV-2026-0067
+**Subject:** تذكير ودي بشأن الفاتورة INV-2026-0067
 
 > عزيزتي السيدة هناء البلوشي،
 >
-> نأمل أن تكوني بخير. نودّ تذكيركم بلطف بأن الفاتورة رقم INV-2026-0067 لا يزال لها مبلغ مستحق قدره 220,400.00 درهم إماراتي، وكان تاريخ استحقاقها 24 يوليو 2026.
+> نأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0067 ما زالت مفتوحة، والمبلغ المستحق 220,400.00 درهم إماراتي، وكان تاريخ استحقاقها 24 يوليو 2026.
 >
-> يمكن السداد عن طريق التحويل المصرفي إلى الحساب التالي:
-> رقم الآيبان: AE070330000110123456001
-> المرجع: INV-2026-0067
+> يمكنكم السداد بالتحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0067.
 >
-> إذا كانت هناك أي مشكلة بخصوص الفاتورة، يُرجى إخبارنا وسنكون سعداء بمساعدتكم. وإن تم السداد بالفعل، فنشكركم ونعتذر عن هذا التذكير.
+> وإذا كانت هناك أي مشكلة بخصوص الفاتورة، فيسعدنا أن تخبرونا بها. نشكر لكم تعاونكم الدائم، وإذا تم السداد بالفعل فنرجو تجاهل هذه الرسالة.
 >
-> مع خالص الشكر والتقدير،
+> مع خالص التحية،
 > Accounts Receivable
 > Rimalcrest Distribution LLC
 
@@ -785,19 +776,18 @@ reason:
 
 ## t38 · ar · step 3 final_notice · tier Hot
 
-**Subject:** إشعار نهائي بشأن الفاتورة INV-2026-0069
+**Subject:** إشعار نهائي بخصوص الفاتورة INV-2026-0069
 
 > عزيزتي السيدة هناء البلوشي،
 >
-> تحية طيبة،
+> نأمل أن تكونوا بخير. هذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0069، وقد حل موعد استحقاقها في 5 ديسمبر 2026، والمبلغ المتبقي هو 39,728.00 درهم إماراتي.
 >
-> هذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0069، فالمبلغ المستحق 39,728.00 درهم إماراتي، وكان موعد استحقاقها في 5 ديسمبر 2026. نقدّر شراكتنا الطيبة معكم، ونرجو التكرم بسداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع.
+> نرجو سداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع، عبر تحويل بنكي إلى الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0069.
 >
-> يمكن السداد عبر التحويل البنكي إلى الحساب (IBAN): AE070330000110123456001، مع ذكر مرجع الدفع: INV-2026-0069.
+> وإذا كانت هناك أي مشكلة بخصوص الفاتورة، فنرجو إبلاغنا بها. وإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر.
 >
-> إذا كانت هناك أي مشكلة تتعلق بالفاتورة، يرجى إبلاغنا بها.
+> شاكرين لكم تعاونكم الدائم.
 >
-> مع خالص الشكر والتقدير،
 > Accounts Receivable
 > Rimalcrest Distribution LLC
 
@@ -810,11 +800,11 @@ reason:
 
 > Dear Hassan Mubarak,
 >
-> Thank you for your continued partnership with us. This is a friendly reminder that invoice INV-2026-0037, with an open amount of AED 280,320.00, was due on 17 November 2026 and we have not yet received payment.
+> I hope you are well. Thank you for your continued partnership with us. This is a friendly reminder that invoice INV-2026-0037 for AED 280,320.00 was due on 17 November 2026 and still shows as open in our records.
 >
-> You can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0037.
+> If you have not yet arranged payment, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0037.
 >
-> If there is any problem with the invoice, please let us know and we will gladly help. If you have already arranged payment, please disregard this note.
+> If there is any problem with the invoice, please let us know and we will gladly help. If payment has already been sent, please accept our thanks and disregard this note.
 >
 > Kind regards,
 > Accounts Receivable
@@ -829,11 +819,11 @@ reason:
 
 > Dear Yusuf Sheikh,
 >
-> I hope you are well. This is a gentle reminder that invoice INV-2026-0063 for Sharjah Industrial Supplies, with an open amount of AED 34,460.00, was due on 30 October 2026 and appears to be still unpaid.
+> I hope you are well. This is a gentle reminder that invoice INV-2026-0063, due on 30 October 2026, still shows an open amount of AED 34,460.00.
 >
-> If you have not yet done so, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0063.
+> If you have not yet had a chance to arrange payment, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0063.
 >
-> If there is any problem with the invoice, please let us know and we will be glad to help. If payment has already been sent, please disregard this note and thank you.
+> If there is any problem with the invoice, please let us know and we will be glad to help. If payment has already been sent, please accept our thanks and disregard this note.
 >
 > Kind regards,
 > Accounts Receivable
@@ -869,11 +859,11 @@ reason:
 >
 > This is our final notice regarding invoice INV-2026-0029, which was due on 6 September 2026. The open amount of AED 16,787.20 remains unpaid.
 >
-> Please pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0029. If you are unable to pay now, please contact us to agree a payment date.
+> Please pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0029. Kindly pay, or contact us to agree a payment date. If we don't hear from you, a member of our team will contact you to discuss it.
 >
-> If there is a problem with the invoice, please let us know and we will gladly help.
+> If there is a problem with the invoice, please tell us and we will gladly help.
 >
-> Thank you for your attention.
+> Thank you for your cooperation.
 >
 > Kind regards,
 > Accounts Receivable
@@ -886,17 +876,15 @@ reason:
 
 **Subject:** تذكير بسداد الفاتورة INV-2026-0005
 
-> عزيزتي السيدة Priya Nair،
+> السيدة بريا نائير المحترمة،
 >
-> نأمل أن تكونوا بخير. نود تذكيركم بأن الفاتورة رقم INV-2026-0005 بمبلغ مستحق قدره 191,799.00 درهم إماراتي، وكان تاريخ استحقاقها 20 أغسطس 2026، ما زالت غير مسددة.
+> نفيدكم بأن الفاتورة رقم INV-2026-0005 لا يزال مبلغها المستحق 191,799.00 درهم إماراتي غير مسدد، وكان تاريخ استحقاقها 20 أغسطس 2026.
 >
-> نرجو التكرم بسداد المبلغ أو إبلاغنا بموعد الدفع المتوقع.
+> نرجو منكم التكرم بسداد المبلغ أو إبلاغنا بموعد الدفع المتوقع.
 >
-> يتم الدفع بالتحويل المصرفي إلى الحساب التالي:
-> IBAN: AE070330000110123456001
-> الرقم المرجعي للدفع: INV-2026-0005
+> يمكنكم السداد بالتحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0005.
 >
-> إذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا لنتمكن من المساعدة.
+> وإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا بذلك.
 >
 > مع خالص الشكر والتقدير،
 > Accounts Receivable
@@ -930,11 +918,11 @@ reason:
 
 > Dear Faisal Al Rashidi,
 >
-> Thank you for your valued business with us. This is our final notice regarding invoice INV-2026-0088, which was due on 29 July 2026. The open amount of AED 83,100.00 is still unpaid.
+> This is our final notice regarding invoice INV-2026-0088, which was due on 29 July 2026. The open amount of AED 83,100.00 is still unpaid. We value our relationship with Oasis Building Materials and would be grateful for your help in settling it.
 >
-> Please pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0088. If you are unable to pay now, please contact us so we can agree a payment date together.
+> Please pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0088. If you prefer, please contact us to agree a payment date. If there is any problem with the invoice, please let us know.
 >
-> If there is any problem with the invoice, please let us know and we will gladly help.
+> If we don't hear from you, a member of our team will contact you to discuss it.
 >
 > Kind regards,
 > Accounts Receivable
@@ -951,11 +939,11 @@ reason:
 >
 > This is our final notice regarding invoice INV-2026-0024, which was due on 2 November 2026. The open amount of AED 191,012.00 remains unpaid.
 >
-> Please pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0024. If you are unable to pay, please contact us so that we can agree a payment date together.
+> Please pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0024. Kindly arrange payment, or contact us to agree a payment date. If there is a problem with the invoice, please tell us.
 >
-> If there is a problem with the invoice, please let us know and we will gladly help.
+> If we don't hear from you, a member of our team will contact you to discuss it.
 >
-> Thank you for your attention and your continued business.
+> Thank you for your attention.
 >
 > Kind regards,
 > Accounts Receivable
@@ -987,17 +975,17 @@ reason:
 
 ## t48 · en · step 2 firm · tier Warm
 
-**Subject:** Reminder: Invoice INV-2026-0057 is overdue
+**Subject:** Payment reminder: invoice INV-2026-0057
 
 > Dear Yusuf Sheikh,
 >
-> Our records show that invoice INV-2026-0057, due on 26 July 2026, still has an open amount of AED 56,784.00.
+> We are following up on invoice INV-2026-0057, which was due on 26 July 2026. The open amount of AED 56,784.00 has not yet been settled.
 >
-> We would be grateful if you could arrange payment, or let us know the date on which payment will be made.
+> Please arrange payment by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0057. If payment is on its way, please let us know the payment date.
 >
-> Payment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0057.
+> If there is a problem with the invoice, please tell us and we will gladly help.
 >
-> If there is any problem with the invoice, please tell us and we will gladly help.
+> Thank you for your attention.
 >
 > Kind regards,
 > Accounts Receivable
@@ -1033,15 +1021,15 @@ reason:
 
 > السيد رافي باتيل المحترم،
 >
-> نود تذكيركم بأن الفاتورة رقم INV-2026-0016 الصادرة إلى Gulf Stars Trading Co. ما زالت غير مسددة، وقد حل موعد استحقاقها في 19 نوفمبر 2026.
+> نأمل أن تكونوا بخير. نود تذكيركم بأن الفاتورة رقم INV-2026-0016 لشركة Gulf Stars Trading Co. ما زالت غير مسددة، والمبلغ المستحق 24,050.00 درهم إماراتي، وكان تاريخ استحقاقها 19 نوفمبر 2026.
 >
-> المبلغ المستحق: 24,050.00 درهم إماراتي.
+> نرجو منكم سداد المبلغ أو إفادتنا بموعد الدفع المتوقع.
 >
-> نرجو التكرم بسداد المبلغ أو إفادتنا بموعد السداد. يمكن السداد بالتحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0016.
+> يمكن السداد بالتحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0016.
 >
-> إذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا.
+> وإذا كانت هناك أي مشكلة بخصوص الفاتورة، فيرجى إبلاغنا بذلك.
 >
-> مع خالص الشكر والتقدير،
+> مع الشكر،
 > Accounts Receivable
 > Rimalcrest Distribution LLC
 

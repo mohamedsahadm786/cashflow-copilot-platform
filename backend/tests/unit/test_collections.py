@@ -63,9 +63,11 @@ GOOD_EN = (
     "Dear Priya Nair,\n\nThis is our final notice for invoice INV-2026-0076, due on 16 October"
     " 2026. AED 24,085.00 is still outstanding, 30 days after the due date. Please pay by bank"
     " transfer to IBAN AE07 0330 0001 1012 3456 001, quoting INV-2026-0076, or contact us to"
-    " agree a payment date. If there is a problem with the invoice, please tell us.\n\n"
+    " agree a payment date. If we don't hear from you, a member of our team will contact you"
+    " to discuss it. If there is a problem with the invoice, please tell us.\n\n"
     "Accounts Receivable\nRimalcrest Distribution LLC"
 )
+NEXT_STEP_EN = " If we don't hear from you, a member of our team will contact you to discuss it."
 
 
 # ------------------------------------------------------------------ cadence
@@ -177,6 +179,7 @@ def test_a_good_final_notice_passes() -> None:
         (("please tell us.", "write to billing@evil.example.org"), "forbidden_email_address"),
         (("please tell us.", "or face the consequences."), "forbidden_threat"),
         (("This is our final notice for", "We remind you of"), "tone_final_missing"),
+        ((NEXT_STEP_EN, ""), "tone_next_step_missing"),
         (("AED 24,085.00 is", "The balance is"), "missing_amount"),
     ],
 )
@@ -200,6 +203,113 @@ def test_language_and_length_and_tone() -> None:
     friendly = facts(Step.FRIENDLY, today=dt.date(2026, 10, 17))
     body = GOOD_EN.replace("30 days after the due date", "1 days after the due date")
     assert "tone_too_strong" in codes("Reminder INV-2026-0076", body, friendly)
+
+
+# ------------------------------------------------------------------ step 3: the next step
+# collection_reminder@v2 (phase 4.2's finding): a final notice names the next step, a member
+# of our team will contact the customer (ADR-028's +45-day call). Code checks it, EN and AR.
+FINAL_AR = (
+    "السادة قسم الحسابات الدائنة المحترمين،\n\nهذا إشعار نهائي بخصوص الفاتورة رقم INV-2026-0076"  # noqa: RUF001
+    " التي استحقت بتاريخ 16 أكتوبر 2026، ولا يزال مبلغ 24,085.00 درهم إماراتي مستحقاً. يرجى"
+    " السداد بتحويل بنكي إلى رقم الآيبان AE070330000110123456001 مع ذكر رقم الفاتورة"
+    " INV-2026-0076 كمرجع. نرجو السداد أو التواصل معنا للاتفاق على موعد السداد.{next} وإذا"
+    " كانت هناك مشكلة في الفاتورة، فيرجى إعلامنا.\n\nمع خالص التحية،\nقسم الحسابات المدينة"
+)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        NEXT_STEP_EN,
+        " Otherwise, a member of our team will call you this week to discuss it.",
+        " If we do not hear from you, we will contact you to discuss the invoice.",
+        " If not, someone from our accounts team will be in touch to discuss it.",
+        " Otherwise one of our colleagues will reach out to you.",
+        " If we don't hear back, we'll call you to discuss it.",
+        " Our credit control team will contact you if we don't hear from you.",
+    ],
+)
+def test_a_final_notice_that_names_the_next_step_passes(sentence: str) -> None:
+    body = GOOD_EN.replace(NEXT_STEP_EN, sentence)
+    assert "tone_next_step_missing" not in codes("Final notice: INV-2026-0076", body, facts())
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "",  # v1's wording: pay, or contact us
+        " Please contact us to discuss it.",  # the customer's action, not ours
+        " We will be glad to help if you have questions.",
+        " We will look into any problem you raise.",
+        " If you need to, call us on our usual number.",
+        " Our team is available to discuss it.",  # no "will": nothing is said to happen
+    ],
+)
+def test_a_final_notice_without_the_next_step_fails(sentence: str) -> None:
+    body = GOOD_EN.replace(NEXT_STEP_EN, sentence)
+    assert "tone_next_step_missing" in codes("Final notice: INV-2026-0076", body, facts())
+
+
+@pytest.mark.parametrize(
+    ("sentence", "ok"),
+    [
+        (" وإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر.", True),
+        (" وفي حال عدم الرد، سيقوم أحد أعضاء فريقنا بالتواصل معكم.", True),
+        (" وإذا لم نتلق ردكم، سنتواصل معكم لمناقشة الفاتورة.", True),
+        (" وإلا فسيتصل بكم أحد موظفينا.", True),
+        (" وفي حال عدم الرد، سيتم التواصل معكم من قبل فريقنا.", True),
+        ("", False),  # v1's wording: pay, or contact us
+        (" يرجى التواصل معنا لمناقشة الأمر.", False),  # the customer's action
+        (" تواصلوا معنا في أي وقت.", False),
+        (" فريقنا متاح لمساعدتكم.", False),
+    ],
+)
+def test_the_arabic_next_step(sentence: str, ok: bool) -> None:
+    f = facts(language="ar", contact=None)
+    found = codes("إشعار نهائي: الفاتورة INV-2026-0076", FINAL_AR.format(next=sentence), f)
+    assert ("tone_next_step_missing" not in found) is ok
+    assert found - {"tone_next_step_missing"} == set()  # the body is otherwise a good notice
+
+
+def test_the_next_step_is_only_asked_of_a_final_notice() -> None:
+    firm = facts(Step.FIRM, today=dt.date(2026, 10, 31))
+    body = (
+        "Dear Priya Nair,\n\nInvoice INV-2026-0076 was due on 16 October 2026 and AED"
+        " 24,085.00 remains unpaid. Please pay by bank transfer to IBAN"
+        " AE07 0330 0001 1012 3456 001. If there is a problem, tell us.\n\nAccounts Receivable"
+    )
+    assert codes("Second reminder: INV-2026-0076", body, firm) == set()
+
+
+def test_v1_text_replays_only_with_the_rule_switched_off() -> None:
+    """The frozen v1 recordings (4.1, 4.2) replay under v1's rules; production never does."""
+    f = facts()
+    v1_body = GOOD_EN.replace(NEXT_STEP_EN, "")
+    old = Rules(f, [IBAN], [DOMAIN], final_next_step=False)
+    assert check_draft("Final notice: INV-2026-0076", v1_body, "en", old) == []
+    assert Rules(f, [IBAN]).final_next_step is True
+
+
+async def test_a_v1_style_final_notice_falls_back_to_the_template() -> None:
+    v1_body = GOOD_EN.replace(NEXT_STEP_EN, "")
+    done = await _draft(ReminderDraft(language="en", subject="Final notice", body=v1_body))
+    assert (done.source, done.fallback_reason) == ("template", "checks_failed")
+    assert [i.code for i in done.issues] == ["tone_next_step_missing"]
+    assert "a member of our team will contact you" in done.body
+
+
+@pytest.mark.parametrize(
+    ("language", "phrase"),
+    [
+        ("en", "If we don't hear from you, a member of our team will contact you to discuss it."),
+        ("ar", "وإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر."),
+    ],
+)
+def test_the_final_notice_template_names_the_next_step(language: str, phrase: str) -> None:
+    assert phrase in render(facts(language=language))[1]
+    for step, days in ((Step.FRIENDLY, 1), (Step.FIRM, 15)):
+        today = DUE + dt.timedelta(days=days)
+        assert phrase not in render(facts(step, language, today))[1]
 
 
 # ------------------------------------------------------------------ the templates
@@ -276,8 +386,9 @@ async def test_a_draft_that_passes_is_used() -> None:
     assert (done.source, done.fallback_reason, done.template) == (
         "model",
         None,
-        "collection_reminder@v1",
+        "collection_reminder@v2",
     )
+    assert done.prompt == "collection_reminder@v2"
 
 
 async def test_a_draft_with_an_invented_amount_falls_back_to_the_template() -> None:
@@ -285,7 +396,7 @@ async def test_a_draft_with_an_invented_amount_falls_back_to_the_template() -> N
     done = await _draft(ReminderDraft(language="en", subject="Final notice", body=bad))
     assert (done.source, done.fallback_reason) == ("template", "checks_failed")
     assert "amount_not_in_facts" in {i.code for i in done.issues}
-    assert "AED 24,085.00" in done.body and done.template == "collection_template@v1"
+    assert "AED 24,085.00" in done.body and done.template == "collection_template@v2"
     assert done.model_body == bad  # kept for the eval, never sent
 
 

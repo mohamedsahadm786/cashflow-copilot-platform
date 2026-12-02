@@ -5,8 +5,8 @@
     run_tone.py --mode record --only t01,t02,t03          # a 3-item smoke first (from backend/)
 
 **Ground truth here = the designed labels** (`designed_labels`): an item the flaw generator
-rewrote with one injected tone flaw is `bad`; a production draft (`collection_reminder@v1`)
-with no injected flaw is `good`, **by construction**. They are not human labels: the
+rewrote with one injected tone flaw is `bad`; a production draft with no injected flaw is
+`good`, **by construction**. They are not human labels: the
 human calibration is the 20-item spot check (`SPOTCHECK_20.csv`, `spotcheck.py`), still
 open. A production draft the judge calls `bad` is therefore reported as a possible real
 finding about the reminder prompt, not automatically as a judge error.
@@ -20,6 +20,12 @@ criteria (all pass → good), never taken from the model (`code_label`).
 seeded: the primary; the large-sample SE formula: a cross-check), raw agreement, the
 confusion matrix, precision / recall for `bad`; per language, per step, per flaw kind
 (detection rate) and per severity; how often each criterion failed; every disagreement.
+
+**Two item sets** (`ITEM_SETS`), the same 50 cases and ids: `reminder_v2` (the current
+set: the 25 production items drafted by `collection_reminder@v2`, whose final notice names
+the next step) and `reminder_v1` (frozen: the set the v1 numbers were first measured on).
+The 25 flawed items are identical in both. The gate runs the current set and keeps the
+frozen set's numbers under `previous_sets` (replayed, never re-recorded).
 
 Recorded 2 Dec 2026 via OpenRouter → Anthropic (ADR-031: `LLM_GLOBAL_PRIMARY=openrouter`).
 """
@@ -48,7 +54,7 @@ from cashflow.llm.providers.registry import providers_from_settings
 from cashflow.llm.schemas import TONE_CRITERIA, ToneJudgement
 from cashflow.llm.types import CallContext, PromptRef
 from cashflow.llm.usage import UsageRecord
-from tone_items import read_items, read_keys
+from tone_items import ITEMS, ITEMS_V1, KEYS, KEYS_V1, read_items, read_keys
 from tone_metrics import agreement_block, full_block
 
 TENANT = uuid.UUID("6f1c2d6e-0000-4000-8000-0000000c0421")  # fixed: part of nothing secret
@@ -68,6 +74,12 @@ RUNS: tuple[tuple[int, str], ...] = ((1, "haiku"), (1, "sonnet"))
 LABEL_SOURCE = "designed (synthetic, by construction); human calibration pending: SPOTCHECK_20"
 REPORT = REPO_ROOT / "evals" / "reports" / "4.2_tone_judge.md"
 STEP_ORDER = ("friendly", "firm", "final_notice")
+CURRENT_SET = "reminder_v2"  # production items from collection_reminder@v2 (2 Dec 2026)
+ITEM_SETS: dict[str, tuple[Path, Path]] = {
+    "reminder_v2": (ITEMS, KEYS),
+    "reminder_v1": (ITEMS_V1, KEYS_V1),  # frozen: the first measurement (v1 reminder)
+}
+PREVIOUS_SETS: tuple[str, ...] = ("reminder_v1",)
 
 
 def run_name(version: int, judge: str) -> str:
@@ -221,9 +233,9 @@ def score(
             "detected": detected,
             "rate": round(detected / len(of_kind), 4),
         }
-    # Sensitivity, not a new truth: the designed labels unchanged, the one slice where the
-    # production prompt and the rubric disagree (a final notice must name the next step in
-    # the rubric; `collection_reminder@v1` rule 4 never asks for it) left out.
+    # Sensitivity, not a new truth: the designed labels unchanged, the slice where the v1
+    # production prompt and the rubric disagreed (a final notice must name the next step in
+    # the rubric; `collection_reminder@v1` rule 4 never asked for it; v2 does) left out.
     out["without_production_final_notice"] = block(
         [
             i
@@ -315,11 +327,37 @@ async def evaluate(
     runs: Sequence[tuple[int, str]] = RUNS,
     only: set[str] | None = None,
     budget: Decimal = BUDGET_USD,
+    item_set: str = CURRENT_SET,
+    previous: Sequence[str] = PREVIOUS_SETS,
 ) -> dict[str, Any]:
-    """Every run in `runs`, one after another (the budget is shared: each run gets what the
-    runs before it left)."""
-    items = [it for it in read_items() if only is None or it["id"] in only]
-    keys = [k for k in read_keys() if only is None or k["id"] in only]
+    """`item_set` (the gate's numbers), then each `previous` set under `previous_sets`
+    (skipped for a trial `--only`; their calls are not added to `usage_sink`, so the
+    cost per case stays the current set's)."""
+    r = await _evaluate_set(mode, usage_sink, runs, only, budget, item_set)
+    if only is None and previous:
+        left = budget - sum((Decimal(v) for v in r["cost_usd_this_run"].values()), Decimal(0))
+        r["previous_sets"] = {}
+        for name in previous:
+            p = await _evaluate_set(mode, None, runs, None, left, name)
+            r["previous_sets"][name] = {
+                k: v for k, v in p.items() if k not in ("rows", "cost_usd_this_run")
+            }
+    return r
+
+
+async def _evaluate_set(
+    mode: LlmMode,
+    usage_sink: list[UsageRecord] | None,
+    runs: Sequence[tuple[int, str]],
+    only: set[str] | None,
+    budget: Decimal,
+    item_set: str,
+) -> dict[str, Any]:
+    """Every run in `runs` on one item set, one after another (the budget is shared: each
+    run gets what the runs before it left)."""
+    items_path, keys_path = ITEM_SETS[item_set]
+    items = [it for it in read_items(items_path) if only is None or it["id"] in only]
+    keys = [k for k in read_keys(keys_path) if only is None or k["id"] in only]
     designed = designed_labels(keys)
     catalog = load_catalog()
     judges: dict[str, Any] = {}
@@ -341,6 +379,8 @@ async def evaluate(
             usage_sink.extend(calls)
     return {
         "label_source": LABEL_SOURCE,
+        "item_set": item_set,
+        "reminder_prompts": dict(sorted(Counter(k["reminder_prompt"] for k in keys).items())),
         "items": len(items),
         "designed": dict(sorted(Counter(designed.values()).items())),
         "target_kappa": TARGET_KAPPA,
@@ -360,6 +400,10 @@ def _f(x: Any) -> str:
 def report_md(r: dict[str, Any], items: list[dict[str, Any]], keys: list[dict[str, Any]]) -> str:
     out = [
         "# Tone judge vs the designed labels (phase 4.2)",
+        "",
+        "> Both item sets are reported: the current one (production drafts from "
+        "`collection_reminder@v2`) first, then the frozen first set (`collection_reminder@v1`), "
+        "on which the v1 numbers were measured. The judge prompt is the same (`tone_judge@v1`).",
         "",
         "> Generated by `evals/collections_tone/run_tone.py --write` (replay). **The reference "
         "is the designed labels** (an injected flaw = `bad`, an unmodified production draft = "
@@ -384,6 +428,49 @@ def report_md(r: dict[str, Any], items: list[dict[str, Any]], keys: list[dict[st
             f"{j['production']['called_bad']}/{j['production']['items']} | "
             f"${j['llm']['cost_usd_live']} | {_f(j['llm']['latency_ms']['p50'])} |"
         )
+    out += [
+        "",
+        f"**Item set:** `{r['item_set']}` (base drafts: "
+        + ", ".join(f"{k} {v}" for k, v in r["reminder_prompts"].items())
+        + "; the flawed items are the frozen v1-based ones).",
+    ]
+    for set_name, p in r.get("previous_sets", {}).items():
+        out += [
+            "",
+            f"### The previous set `{set_name}` (frozen, replayed; base drafts: "
+            + ", ".join(f"{k} {v}" for k, v in p["reminder_prompts"].items())
+            + ")",
+            "",
+            "| Run | κ | 95% CI (bootstrap) | Agreement | Precision bad | Recall bad | "
+            "Prod. called bad | Step 3 κ | Disagreements |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for name, j in p["judges"].items():
+            b = j["kappa_ci95_bootstrap"]
+            out.append(
+                f"| {name} | {_f(j['kappa'])} | {_f(b['low'])} to {_f(b['high'])} | "
+                f"{_f(j['agreement'])} | {_f(j['bad_precision'])} | {_f(j['bad_recall'])} | "
+                f"{j['production']['called_bad']}/{j['production']['items']} | "
+                f"{_f(j['by_step']['final_notice']['kappa'])} | "
+                f"{' '.join(j['disagreements'])} |"
+            )
+        out += [
+            "",
+            "| Run | Slice | Items | κ (" + set_name + ") | κ (" + r["item_set"] + ") | "
+            "Agreement (" + set_name + ") | Agreement (" + r["item_set"] + ") |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for name, j in r["judges"].items():
+            old = p["judges"].get(name)
+            if old is None:
+                continue
+            for group in ("by_language", "by_step"):
+                for k, v in j[group].items():
+                    o = old[group][k]
+                    out.append(
+                        f"| {name} | {k} | {v['items']} | {_f(o['kappa'])} | {_f(v['kappa'])} | "
+                        f"{_f(o['agreement'])} | {_f(v['agreement'])} |"
+                    )
     for name, j in r["judges"].items():
         c = j["confusion"]
         out += [

@@ -148,7 +148,7 @@ class CollectionDraft(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     language: Mapped[ReplyLanguage] = mapped_column(db_enum(ReplyLanguage, "draft_language"))
     body: Mapped[str] = mapped_column(Text)  # as drafted (a person's edit is on the message)
     source: Mapped[str] = mapped_column(Text)  # model | template
-    prompt: Mapped[str | None] = mapped_column(Text)  # collection_reminder@v1
+    prompt: Mapped[str | None] = mapped_column(Text)  # collection_reminder@v2 (v1 before 4.2)
     model: Mapped[str | None] = mapped_column(Text)
     fallback_reason: Mapped[str | None] = mapped_column(Text)
     checks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=text("'[]'"))

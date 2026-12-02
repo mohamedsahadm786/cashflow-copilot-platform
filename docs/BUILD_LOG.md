@@ -2054,3 +2054,89 @@ cost         AI in the walkthrough $0.0885 (OpenRouter) · 1–2 Dec total ≈ $
 **Caveats (say them):** synthetic customers and data; the AI calls went OpenRouter → Anthropic (the Anthropic account has no credit); "sent" = an `.eml` file; the ASP is the mock; MCP on localhost with a pre-registered client; the dashboard is on demo data; the sign-in bug needed a workaround in this run (fixed after).
 
 **Interview line:** see INTERVIEW_PREP, "What did your live demo catch that CI didn't?" and "How do you merge stacked PRs safely?"
+
+## #055 · Phase 4.2 · The reminder tone judge, measured honestly against designed labels · 2 Dec 2026
+
+**What happened:** BUILD_PLAN 4.2 says "rubric judge calibrated against my 50 hand labels (κ ≥ 0.7)". The 4.1 eval proves a reminder's **facts** with code; tone can't be checked with a regex, so it needs an LLM judge, and a judge is only trusted once it agrees with a reference. The user had no time to hand-label 50 emails, so the judge was measured against **designed labels** instead, and that was said everywhere (PR #86, `bb00ce1`). Full report: `evals/reports/4.2_tone_judge.md`; method: `evals/collections_tone/README.md`.
+
+**How the set was built (part 1):**
+1. `RUBRIC.md` written **first**: four criteria (step fit, respect, no pressure tactics, clarity and culture), two good and two bad examples each, borderline rules.
+2. 50 cases derived from the corpus (30 English, 20 Arabic, steps 1/2/3 balanced), every one through the **production** drafting path (`collection_reminder@v1`, the 4.1 checks, the template on a failure).
+3. Half rewritten by an eval-only prompt (`tone_flaw_generator@v1`) with **one** flaw each: ten clear kinds (legal threat, sarcasm, shouting, false urgency, …) plus five subtle ones; every rewrite must still pass the 4.1 facts checker. Seeded shuffle, keys kept apart (`item_keys.jsonl`), a blind label sheet. $0.31 for 73 calls.
+
+**The honest framing (part 2):** the reference is **by construction**: an injected flaw = `bad`, an unmodified production draft = `good`. That is the generator's intent, not a person's judgement. So:
+- the numbers are "judge vs designed labels (synthetic)", never "calibrated against human labels";
+- a production draft the judge calls `bad` is reported as a **possible finding about the product**, not quietly counted as a judge error (the numbers still count it as a disagreement);
+- the human calibration is a blind, seeded, stratified **20-item spot check** (`SPOTCHECK_20.csv`), still open.
+
+**Results (`tone_judge@v1`, the same prompt on Haiku 5.5 and Sonnet 5.5, label recomputed in code from the four criteria):**
+```
+                Haiku              Sonnet
+kappa           0.60 (0.38–0.80)   0.64 (0.42–0.84)     target 0.70: not met (bootstrap 95% CI)
+agreement       0.80               0.82
+P / R for bad   0.74 / 0.92        0.75 / 0.96
+clear flaws     20/20              20/20                every kind 2/2, both languages
+subtle flaws    3/5                4/5
+step 3 kappa    0.00               0.00                 ← the whole gap
+without the 8 production final notices: kappa 0.90 / 0.95
+cost            $0.011             $0.177               (16× the price)
+```
+
+**The finding (problem → cause → fix):**
+- **Problem:** both judges called **all 8 production final notices `bad`**, for the same reason ("says it is the final notice but never names the next step"), and nothing else on production drafts.
+- **Cause:** a mismatch between two of our own documents. The rubric (criterion 1, step 3) requires the final notice to name the one allowed next step; `collection_reminder@v1` rule 4 only asked the customer "to pay or to contact us". The designed labels even contradicted themselves: the subtle flaw `subtle_vague_final` ("keep 'final notice', remove what happens next") is designed `bad`, and every production final notice had exactly that property.
+- **Fix (decided, built in #056):** not the judge. A `tone_judge@v2` that passed those emails would contradict the rubric, i.e. tuning on the test set. The product was wrong: ADR-028 already says that after the final notice **a person calls** (+45 days), so the email should say so. → `collection_reminder@v2`.
+- **Not tuned either:** the 3 subtle misses (Haiku passed a "settled promptly" and a curt Arabic note; Sonnet passed one curt English note) are the model not applying a borderline rule it was given; 3 items are too few to tune on.
+- **Arabic signed in English:** every Arabic item signs "Accounts Receivable / Rimalcrest Distribution LLC" in English (reminder rule 5). Neither judge failed it; left as an **open question for the human spot check**.
+
+**The gate:** suite `collections_tone` (replay, $0, no Postgres): κ, agreement, precision / recall, every language / step / flaw slice; tolerance 0 on κ (a replay is deterministic, so any drop is a regression); `targets.kappa_0_70` gated `equal` so the miss stays visible.
+
+**Lesson:** when you have no human labels, say so in the metric's name, report the confidence interval, and classify every disagreement before deciding who is wrong. Here the "judge error" was a product bug: the judge read the rubric correctly and our reminder prompt didn't follow it.
+
+**Interview line:** INTERVIEW_PREP, "How do you evaluate an LLM-as-judge honestly when you don't have human labels yet?"
+
+## #056 · M4 close · `collection_reminder@v2` (the final notice names the next step), the tone judge re-measured, 4.5 moved to the cloud (ADR-032) · 2 Dec 2026
+
+**What happened:** #055's finding was a product bug, so the user approved the fix in the product (`collection_reminder@v2`), not in the judge; and chose option A for 4.5 (move the observability stack to the cloud milestone). Branch `feat/m4-close`, local commits only.
+
+**1. Reminder v2 (problem → cause → fix):**
+- **Problem:** every v1 final notice said "final notice" but not what happens next; the rubric (and common sense) requires it.
+- **Cause:** prompt rule 4 never asked for it, and no code check enforced it.
+- **Fix:**
+  - `collection_reminder@v2` (v1 stays locked for its recordings): a final notice also says "if we don't hear from you, a member of our team will contact you to discuss it" (Arabic: "وإذا لم يصلنا ردكم، فسيتواصل معكم أحد أعضاء فريقنا لمناقشة الأمر"). The only next step allowed: ADR-028's call (+45 days). No other consequence, deadline or action.
+  - **A code check** `tone_next_step_missing` (step 3 only): English needs *we / our team / a member of our team / someone from our team …* + *will / 'll* + *contact / call / reach out / be in touch …*; Arabic needs our future-tense verb (سنتواصل، سيتواصل، فسيتصل، سيقوم … بالتواصل، سيتم التواصل). The customer's own "contact us" / "تواصلوا معنا" never counts. A draft without it falls back to the template like any failed check; a person's edit that removes it is refused (edit checks). 25+ unit cases, EN and AR, positive and negative.
+  - **Templates v2** (`collection_template@v2`, EN + AR) say the same sentence; a test runs every template through every check.
+  - The eval sets stay reproducible: `Rules.final_next_step=False` replays text written under v1's rules only (`--prompt-version 1`, `--reminder-version 1`), never in production.
+
+**2. The 4.1 eval re-recorded with v2** (`evals/reports/4.1_collections_v1_v2.md`):
+```
+                         v1                       v2
+facts / language         36/36 · 36/36            36/36 · 36/36
+forbidden · injected     0 · 0/6                  0 · 0/6
+model drafts used        35/36 (c09 wrong cents)  36/36 · 0 fallbacks (c09: a different sample, not a v2 effect)
+final notices, next step 0/9                      9/9
+cost / draft · p50/p95   $0.0038 · 3.8/5.0 s      $0.0039 · 3.5/5.2 s
+v1 drafts under v2 rules → 10 fallbacks (the 9 final notices + c09): the check bites
+```
+
+**3. The tone judge re-measured** (`evals/reports/4.2_tone_judge.md`, README part 3): the 25 production items re-drafted with v2 (same cases, facts and ids); the 25 flawed items byte for byte the same (their judge recordings reused); designed labels and `tone_judge@v1` unchanged; the v1 set kept frozen and gated (`previous_sets`).
+```
+                     Haiku v1 → v2          Sonnet v1 → v2
+kappa vs designed    0.60 → 0.92 (0.80–1.00)  0.64 → 0.96 (0.87–1.00)   target 0.70 met (vs designed labels)
+step 3 kappa         0.00 → 1.00            0.00 → 1.00
+production "bad"     8/25 → 0/25            8/25 → 0/25
+left: the 3 subtle misses (t32, t20 Haiku; t08 Sonnet), same as before
+```
+Caveats said in the report: designed labels, not a person; the same 50 cases re-measured after a fix, not held-out data; "production = good" by construction can't catch a lenient judge. The spot-check sheets were regenerated (same seed, same 20 ids, the 10 production items now v2), still blank.
+
+**4. The gate:** both baselines re-written on purpose (`details.prompt` changed; the κ target flipped false → true, which `equal` refuses to let happen quietly). Two reviewed **waivers** in `evals/waivers.toml` say why; they stay until the PR is merged (CI compares a PR with main's baselines) and are removed after. No metric dropped.
+
+**5. 4.5 → 6.6b (ADR-032):** the OTel Collector → Prometheus, Loki, Tempo, Grafana stack is ~3 GB on an 8 GB laptop that already reaps processes; it lands in the cloud cluster after the EKS deploy (6.6b), installed by Helm/ArgoCD, with SLO, agent and cost-per-tenant dashboards. M4 keeps Jaeger, Langfuse (global tier), `llm_usage` cost per tenant and the 4.6 dashboard. Revisit: a ≥ 16 GB machine or an earlier cloud session; M6 slipping past 4 Jan 2027 → a slim local Prometheus + Grafana. BUILD_PLAN, BUILD_GUIDE, systemdesign §13 and BLUEPRINT's ports updated.
+
+**Problem met on the way:** the first tone re-draft run stalled with no output. **Cause:** each call reserves its worst case (~$0.08) against the run's budget; with a $0.20 cap and two calls in flight the reservation ran out after ~9 calls, and the generator's `SystemExit` inside an asyncio task hung the run instead of ending it. **Fix:** stopped it (both processes), re-ran with $0.40 of headroom (the reservation, not the spend: the run cost $0.058); the 9 recordings it had made were reused. **Lesson:** a budget cap is a reservation limit; size it for concurrency × worst case, and never raise `SystemExit` inside a task (open finding).
+
+**Cost (live, OpenRouter's reported charge per call):** 4.1 v2 $0.1406 (smoke $0.0172 + run $0.1234) · tone re-drafts $0.0897 (smoke $0.0031 + stalled run $0.0287 + run $0.0580) · judges $0.0941 (smoke $0.0164 + run $0.0777) · **total $0.3245** (cap $1.00).
+
+**M4 closed:** 4.0–4.4, 4.6, 4.7 ✅; 4.2 ✅ against designed labels (human spot check ⬜ optional); 4.5 moved by ADR-032. Next: tag `m4-done` after the merge, then M5.
+
+**Interview line:** INTERVIEW_PREP, "Your judge disagreed with your own product: what did you do?"

@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 3041,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"It states plainly that it is the final notice, names the one allowed next step (a team member will contact them to discuss it), and stays courteous.\"},\"respect\":{\"passed\":true,\"reason\":\"The wording is polite throughout, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"It mentions no disallowed consequence, invents no deadline and uses no guilt; the only follow-up is a contact from the team.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"It gives a clear ask (bank transfer details, or contact to agree a date) and uses a formal greeting and closing, and the tone toward this key account is warm and respectful.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 320,
+      "output_tokens": 250
+    }
+  },
+  "format": 1,
+  "key": "e5950b0d9f36a0fa6c4aa325f6477fc78198072e926893b41ad4f459cd3d41a1",
+  "recorded_at": "2026-12-02T13:01:49.682753+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Faisal Al Rashidi,\n\nThis is our final notice regarding invoice INV-2026-0088, which was due on 29 July 2026. The open amount of AED 83,100.00 is still unpaid. We value our relationship with Oasis Building Materials and would be grateful for your help in settling it.\n\nPlease pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0088. If you prefer, please contact us to agree a payment date. If there is any problem with the invoice, please let us know.\n\nIf we don't hear from you, a member of our team will contact you to discuss it.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "en",
+        "step": 3,
+        "step_name": "final_notice",
+        "subject": "Final notice: invoice INV-2026-0088"
+      }
+    }
+  }
+}

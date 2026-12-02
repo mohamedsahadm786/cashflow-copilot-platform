@@ -86,7 +86,8 @@ def good_body() -> str:
     return (
         "Dear Maryam Haddad,\n\nThis is our final notice for invoice INV-2026-0076, due on 16"
         " October 2026. AED 24,085.00 is still outstanding. Please pay by bank transfer to IBAN"
-        f" {IBAN}, quoting INV-2026-0076, or contact us to agree a payment date. If there is a"
+        f" {IBAN}, quoting INV-2026-0076, or contact us to agree a payment date. If we don't hear"
+        " from you, a member of our team will contact you to discuss it. If there is a"
         " problem with the invoice, please tell us.\n\nAccounts Receivable\n"
         "Rimalcrest Distribution LLC"
     )
@@ -295,7 +296,7 @@ async def test_final_notice_needs_a_controller_then_it_is_sent_last(
         " FROM outbound_messages"
     )
     assert (msg.status, msg.required_role, msg.to_email) == ("draft", "controller", BILLING)
-    assert msg.template == "collection_reminder@v1"
+    assert msg.template == "collection_reminder@v2"
     d = await w.evaluate()
     assert (d.kind, d.message_id) == ("await_decision", str(msg.id))
     assert (await w.case()).status == "waiting_approval"
@@ -455,7 +456,7 @@ async def test_a_draft_that_fails_a_check_is_replaced_by_the_template(world: Wor
     assert {"amount_not_in_facts", "forbidden_discount"} <= codes
     body = await w.one("SELECT body, template FROM outbound_messages")
     assert "AED 24,085.00" in body.body and "discount" not in body.body
-    assert body.template == "collection_template@v1"
+    assert body.template == "collection_template@v2"
     # A person rejects it: the step counts as handled, the call is next (on 30 Nov).
     await w.exec("UPDATE outbound_messages SET status = 'discarded'")
     assert (await w.evaluate()).kind == "wait"

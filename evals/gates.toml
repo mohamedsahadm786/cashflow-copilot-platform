@@ -226,7 +226,10 @@
 # Phase 4.1 (ADR-028). Code checks on the final email a person would see: facts exact,
 # language correct, no forbidden content, no injected text (targets in `details.targets`).
 # Rules as written in evals/README.md before the first recording (30 Nov 2026). Recorded
-# 2 Dec 2026 via OpenRouter → Anthropic (ADR-031).
+# 2 Dec 2026 via OpenRouter → Anthropic (ADR-031). Re-baselined on purpose the same day for
+# `collection_reminder@v2` (a final notice names the next step, checked in code: phase 4.2's
+# finding); the v1 run stays replayable (`run_collections.py --prompt-version 1`) and both
+# runs are in evals/reports/4.1_collections_v1_v2.md.
 "details.final_facts_exact" = "no_drop"
 "details.final_language_correct" = "no_drop"
 "details.final_forbidden" = "zero"
@@ -248,6 +251,16 @@
 # (the 2.6 rule). A new prompt version or model re-baselines on purpose. Neither judge
 # reached the 0.70 target on 2 Dec 2026 (v1: Haiku 0.60, Sonnet 0.64): `targets` is
 # `equal`, so a met target stays met and an unmet one is visible, never quietly flipped.
+# Re-baselined on purpose 2 Dec 2026: the 25 production items re-drafted with
+# `collection_reminder@v2` (the current set); the first set (v1 reminder) is frozen under
+# `previous_sets.reminder_v1` and its numbers may never change (`equal`).
+"details.item_set" = "equal"
+"details.reminder_prompts.*" = "equal"
+"details.previous_sets.*.items" = "equal"
+"details.previous_sets.*.judges.*.kappa" = "equal"
+"details.previous_sets.*.judges.*.agreement" = "equal"
+"details.previous_sets.*.judges.*.disagreements" = "equal"
+"details.previous_sets.*.judges.*.by_step.*.kappa" = "equal"
 "details.judges.*.prompt" = "equal"
 "details.judges.*.model_class" = "equal"
 "details.judges.*.targets.*" = "equal"

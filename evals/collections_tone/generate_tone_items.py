@@ -9,13 +9,21 @@ Replay compares what the recordings give with `items.jsonl` and `item_keys.jsonl
 on a difference); record writes them and the two label sheets.
 
 **Per case** (`tone_items.load_cases`): the production drafting path, unchanged
-(`cashflow.collections.draft.draft_reminder`: `collection_reminder@v1` on Sonnet, the 4.1
-code checks, the reviewed template when a check fails). A case in the flaw plan then goes
+(`cashflow.collections.draft.draft_reminder`: the reminder prompt on Sonnet, the 4.1 code
+checks, the reviewed template when a check fails). A case in the flaw plan then goes
 through `tone_flaw_generator@v1` (eval only; Sonnet, task `draft`): the production draft +
 ONE flaw → the rewritten email. Its facts must still pass the 4.1 facts checker
 (`tone_items.fact_issues`); if not, up to `MAX_ATTEMPTS` with the problems listed (each
 attempt is its own recording), else the run stops: a flaw that changed a fact is not a tone
 flaw.
+
+**Which reminder version** (2 Dec 2026, `collection_reminder@v2`): the 25 **production**
+items are drafted with the production prompt (`PRODUCTION_PROMPT`, v2: a final notice names
+the next step, checked in code). The 25 **flawed** items are frozen: their base draft is
+`collection_reminder@v1` under v1's rules (`FLAWED_BASE_PROMPT`, no next-step check), the
+draft the flaw generator rewrote, so their recordings and texts are unchanged. Same cases,
+same seed, same ids (t01…t50). `--reminder-version 1` rebuilds the whole v1 set
+(`items_reminder_v1.jsonl`, the set the v1 judge numbers were measured on).
 
 **Output:** `items.jsonl` (what a reviewer sees + the facts), `item_keys.jsonl` (origin and
 intended flaw: never shown before the labels are final), `LABEL_SHEET.csv` (UTF-8 with
@@ -33,9 +41,12 @@ import json
 import sys
 import uuid
 from collections import Counter
+from dataclasses import replace
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
+from cashflow.collections.draft import PROMPT as PRODUCTION_PROMPT
 from cashflow.collections.draft import Drafted, draft_reminder
 from cashflow.config import load_settings
 from cashflow.db.enums import LlmMode, LlmTask
@@ -48,7 +59,9 @@ from cashflow.llm.usage import UsageRecord
 from tone_items import (
     FLAWS,
     ITEMS,
+    ITEMS_V1,
     KEYS,
+    KEYS_V1,
     SHEET_CSV,
     SHEET_MD,
     SUBTLE,
@@ -72,6 +85,7 @@ MAX_ATTEMPTS = 3
 FLAW_PROMPT = PromptRef("tone_flaw_generator", 1)
 FLAW_TASK = LlmTask.DRAFT
 WORKFLOW = "eval-collections-tone"
+FLAWED_BASE_PROMPT = PromptRef("collection_reminder", 1)  # frozen: what the flaws were written on
 
 
 async def flawed(gateway: LlmGateway, case: Case, base: Drafted) -> tuple[str, str, int]:
@@ -107,8 +121,19 @@ async def flawed(gateway: LlmGateway, case: Case, base: Drafted) -> tuple[str, s
     )
 
 
+def base_prompt(case: Case, reminder_version: int) -> PromptRef:
+    """The reminder prompt a case's base draft comes from (see the module doc)."""
+    if case.flaw is not None or reminder_version == 1:
+        return FLAWED_BASE_PROMPT
+    return PromptRef(PRODUCTION_PROMPT.name, reminder_version)
+
+
 async def generate(
-    mode: LlmMode, usage_sink: list[UsageRecord] | None = None, only: set[str] | None = None
+    mode: LlmMode,
+    usage_sink: list[UsageRecord] | None = None,
+    only: set[str] | None = None,
+    reminder_version: int = PRODUCTION_PROMPT.version,
+    budget: Decimal = BUDGET_USD,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], Decimal]:
     """(items, keys, the run's live cost)."""
     settings = load_settings() if mode is not LlmMode.REPLAY else None
@@ -116,7 +141,7 @@ async def generate(
     gateway, usage = offline_gateway(
         mode,
         dict(providers),
-        BUDGET_USD,
+        budget,
         keep_recorded=True,
         global_primary=settings.llm_global_primary.value if settings is not None else None,
     )
@@ -125,7 +150,15 @@ async def generate(
 
     async def one(item_id: str, case: Case) -> tuple[dict[str, Any], dict[str, Any]]:
         async with limit:
-            base = await draft_reminder(gateway, TENANT, case.facts, rules(case.facts), WORKFLOW)
+            prompt = base_prompt(case, reminder_version)
+            base = await draft_reminder(
+                gateway,
+                TENANT,
+                case.facts,
+                replace(rules(case.facts), final_next_step=prompt.version >= 2),
+                WORKFLOW,
+                prompt,
+            )
             if base.fallback_reason and base.fallback_reason.startswith("model_error"):
                 raise SystemExit(
                     f"case {case.case}: the drafting call failed ({base.fallback_reason})"
@@ -146,6 +179,7 @@ async def generate(
             if base.source == "model"
             else f"template:{base.fallback_reason}",
             "attempts": attempts,
+            "reminder_prompt": str(base_prompt(case, reminder_version)),
         }
         return item_row(item_id, case.facts, subject, body), key
 
@@ -175,14 +209,27 @@ def _labels_given() -> bool:
     return any(r["label"].strip() or r["reason"].strip() for r in rows)
 
 
-def write(items: list[dict[str, Any]], keys: list[dict[str, Any]]) -> None:
-    if _labels_given():
+def files_for(reminder_version: int) -> tuple[Path, Path]:
+    """(items, keys) of a set: the current one (production prompt) or the frozen v1 one."""
+    return (ITEMS, KEYS) if reminder_version == PRODUCTION_PROMPT.version else (ITEMS_V1, KEYS_V1)
+
+
+def write(
+    items: list[dict[str, Any]],
+    keys: list[dict[str, Any]],
+    reminder_version: int = PRODUCTION_PROMPT.version,
+) -> None:
+    """The set's two files; the blind label sheets only for the current set."""
+    current = reminder_version == PRODUCTION_PROMPT.version
+    if current and _labels_given():
         raise SystemExit(f"{SHEET_CSV.name} already holds labels: refusing to overwrite them")
     out = outputs(items, keys)
-    ITEMS.write_text(out["items"], encoding="utf-8", newline="\n")
-    KEYS.write_text(out["keys"], encoding="utf-8", newline="\n")
-    SHEET_CSV.write_bytes(out["csv"].encode("utf-8-sig"))
-    SHEET_MD.write_text(out["md"], encoding="utf-8", newline="\n")
+    items_path, keys_path = files_for(reminder_version)
+    items_path.write_text(out["items"], encoding="utf-8", newline="\n")
+    keys_path.write_text(out["keys"], encoding="utf-8", newline="\n")
+    if current:
+        SHEET_CSV.write_bytes(out["csv"].encode("utf-8-sig"))
+        SHEET_MD.write_text(out["md"], encoding="utf-8", newline="\n")
 
 
 def summary(items: list[dict[str, Any]], keys: list[dict[str, Any]]) -> dict[str, Any]:
@@ -209,31 +256,41 @@ def main() -> int:
         "--write", action="store_true", help="replay: rewrite the files (refused once labelled)"
     )
     parser.add_argument("--only", help="comma-separated item ids: a trial (writes nothing)")
+    parser.add_argument(
+        "--reminder-version",
+        type=int,
+        choices=[1, PRODUCTION_PROMPT.version],
+        default=PRODUCTION_PROMPT.version,
+        help="the production items' reminder prompt: the current set, or 1 = the frozen v1 set",
+    )
+    parser.add_argument("--budget", default=str(BUDGET_USD), help="record: the USD cap")
     args = parser.parse_args()
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
     mode = LlmMode(args.mode)
     rows: list[UsageRecord] = []
     only = set(args.only.split(",")) if args.only else None
-    items, keys, cost = asyncio.run(generate(mode, rows, only))
+    version = args.reminder_version
+    items_path, keys_path = files_for(version)
+    items, keys, cost = asyncio.run(generate(mode, rows, only, version, Decimal(args.budget)))
     print(json.dumps(summary(items, keys), indent=1))
     if mode is LlmMode.RECORD:
         by_prompt: dict[str, Decimal] = {}
         for r in rows:
             by_prompt[str(r.prompt)] = by_prompt.get(str(r.prompt), Decimal(0)) + r.cost_usd
-        print(f"live calls {len(rows)}, cost ${cost} (cap ${BUDGET_USD}); by prompt {by_prompt}")
+        print(f"live calls {len(rows)}, cost ${cost} (cap ${args.budget}); by prompt {by_prompt}")
         if only is not None:
             return 0
-        write(items, keys)
-        print(f"wrote {ITEMS.name}, {KEYS.name}, {SHEET_CSV.name}, {SHEET_MD.name}")
+        write(items, keys, version)
+        print(f"wrote {items_path.name}, {keys_path.name}")
         return 0
     if args.write and only is None:
-        write(items, keys)
+        write(items, keys, version)
         return 0
     want = outputs(items, keys)
     have = {
-        "items": ITEMS.read_text(encoding="utf-8") if ITEMS.exists() else "",
-        "keys": KEYS.read_text(encoding="utf-8") if KEYS.exists() else "",
+        "items": items_path.read_text(encoding="utf-8") if items_path.exists() else "",
+        "keys": keys_path.read_text(encoding="utf-8") if keys_path.exists() else "",
     }
     stale = [name for name in have if have[name] != want[name]]
     print("replay matches the committed files" if not stale else f"differs: {stale}")

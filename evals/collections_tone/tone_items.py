@@ -11,8 +11,10 @@ that puts the invoice k days into its step (`today_for`: never the machine's clo
 
 **The flaw plan** (`FLAW_PLAN`): in each (language, step) bucket the cases at even positions
 get one tone flaw each, written by `tone_flaw_generator@v1` from the case's own production
-draft; the others keep the production draft (`collection_reminder@v1`, or its reviewed
-template when the draft failed a check). A flaw that needs a key account takes a Hot case.
+draft; the others keep the production draft (`collection_reminder@v2` since 2 Dec 2026, or
+its reviewed template when the draft failed a check; the flawed items stay on their frozen
+`collection_reminder@v1` base: `generate_tone_items.py`). A flaw that needs a key account
+takes a Hot case.
 
 **Blind:** `items.jsonl` and the label sheets hold the text and the context a reviewer
 needs (language, step, tier), never where an item came from. That is in `item_keys.jsonl`,
@@ -41,8 +43,12 @@ from cashflow.sync.erp import contact_role
 
 HERE = Path(__file__).resolve().parent
 CORPUS = REPO_ROOT / "corpus"
-ITEMS = HERE / "items.jsonl"
+ITEMS = HERE / "items.jsonl"  # the current set: production items from collection_reminder@v2
 KEYS = HERE / "item_keys.jsonl"
+# The frozen first set (2 Dec 2026): production items from collection_reminder@v1, the set the
+# v1 judge numbers were first measured on. Same cases, ids and flawed items as the current set.
+ITEMS_V1 = HERE / "items_reminder_v1.jsonl"
+KEYS_V1 = HERE / "item_keys_reminder_v1.jsonl"
 SHEET_CSV = HERE / "LABEL_SHEET.csv"
 SHEET_MD = HERE / "LABEL_SHEET.md"
 
@@ -401,7 +407,17 @@ ITEM_FIELDS = frozenset(
     {"id", "language", "step", "step_name", "customer_tier", "subject", "body", "facts"}
 )
 KEY_FIELDS = frozenset(
-    {"id", "case", "origin", "flaw", "severity", "intended", "draft_source", "attempts"}
+    {
+        "id",
+        "case",
+        "origin",
+        "flaw",
+        "severity",
+        "intended",
+        "draft_source",
+        "attempts",
+        "reminder_prompt",  # the collection_reminder version the base draft came from
+    }
 )
 
 
