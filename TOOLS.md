@@ -57,6 +57,8 @@
 | **promptfoo** (attack generator only, offline: `npx promptfoo@0.125.1`, no global install, no `frontend/` dependency; telemetry, remote generation, sharing and updates off; generator `anthropic:messages:claude-haiku-5-5`; MIT; OpenAI agreed to acquire it in March 2026; ADR-027) | 0.125.1 (25 Oct 2026; ≥ 0.119.11, no advisory on 29 Nov 2026) | 3.8 |
 | Node.js for promptfoo only (it needs ≥ 22.22; the laptop has 22.19): portable zip from nodejs.org, SHA-256 checked, `--node-dir` | 22.23.4 (20 Oct 2026) | 3.8 |
 | pgvector (the Postgres image) / HNSW `m = 16`, `ef_construction = 64`, `hnsw.iterative_scan = strict_order` | 0.8.7 (`pgvector/pgvector:0.8.7-pg18`) | 1.1 / 3.4 |
+| Apache Kafka, KRaft combined mode (Compose `events` only, ADR-033): `apache/kafka`, https://kafka.apache.org/community/downloads/ | **4.3.2** (23 Oct 2026; 4.4.0 of 22 Oct not taken: Debezium 3.7's Connect is 4.3.1) | 5.2 |
+| Debezium Connect (Postgres connector + outbox event router; quay.io only), https://debezium.io/releases/3.7/ | **`quay.io/debezium/connect:3.7.1.Final`** (6 Nov 2026; Kafka Connect 4.3.1 inside) | 5.2 |
 
 ## Application
 | Tool | Why | ADR | Milestone |
@@ -84,8 +86,8 @@
 | pgvector | Similarity search inside Postgres | 003, 009 | M3 |
 | Redis | Cache, rate limits, short-term memory | — | M1 |
 | Temporal | Durable workflows, schedules, human-in-the-loop waits | 005 | M2 |
-| Debezium (Kafka Connect) | Outbox CDC into Kafka | 006 | M5 |
-| Apache Kafka (KRaft; Strimzi in Kubernetes) | Replayable, fan-out event log | 006 | M5 |
+| Debezium (Kafka Connect) | Outbox CDC into Kafka. **Pinned 5.2:** `quay.io/debezium/connect:3.7.1.Final` (released 6 Nov 2026, https://debezium.io/releases/3.7/; bundles Kafka Connect 4.3.1; quay.io only, no Docker Hub tag) | 006, 033 | M5 |
+| Apache Kafka (KRaft; Strimzi in Kubernetes) | Replayable, fan-out event log. **Pinned 5.2:** `apache/kafka:4.3.2` (released 23 Oct 2026, https://kafka.apache.org/community/downloads/; same 4.3 line as Debezium's Connect; 4.4.0 of 22 Oct not taken, ADR-033) | 006, 033 | M5 |
 | Apache Iceberg + dbt-duckdb + DuckDB | Thin lakehouse for DSO and cash-forecast marts | 018 | M7 |
 | RustFS (dev, S3-compatible) / S3 / Azure Blob | Documents, bank files, Iceberg, backups. MinIO dropped (no community images since Oct 2025) | 022 | M0/M6 |
 

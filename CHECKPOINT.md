@@ -30,7 +30,7 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | **M4 ✅ tagged `m4-done` (2 Dec 2026)**: 4.0 ✅ · 4.1 ✅ · 4.2 ✅ (vs designed labels; human spot check ⬜ optional) · 4.3 ✅ · 4.4 ✅ · 4.5 → **moved to 6.6b (ADR-032)** · 4.6 ✅ · 4.7 ✅ (Demo 4 live). **Next milestone: M5** (event backbone: outbox review, Kafka KRaft + Debezium outbox router, consumers + DLQ, schema versioning, chaos drill). M1–M3 ✅ (`m1-done`, `m2-done` (live SSO login pending), `m3-done`) |
-| **Current phase** | **None in progress.** `main` = `bf2d474` (#88), clean; tags `m1-done`…`m4-done`. M5 not started (plan first) |
+| **Current phase** | **5.1 + 5.2 built on `feat/5.2-kafka-debezium`** (local commits, not pushed; helper agent, 2 Dec): outbox review (`docs/events/OUTBOX_REVIEW.md`, 1 gap fixed), `events` profile (ADR-033, `make events-up` → `debezium-register` → `events-kafka-proof` 11/11, BUILD_LOG #057). Next: main-session review → PR → CI → merge; then 5.3 (Kafka consumers + DLQ) |
 | **Last finished step** | 2 Dec 2026 (night): #87 merged (M4 close: `collection_reminder@v2`, evals re-measured, ADR-032), #88 merged (the 2 re-baseline waivers removed; the gate passes on the new baselines with no waivers), **tag `m4-done` pushed**; then this wind-up (docs PR) |
 | **Next step** | **0. RAM (one line); no restart suggestions.** **1. M5, plan first:** read BUILD_PLAN M5 + BUILD_GUIDE; 5.1 = outbox review (most exists since 2.3b: list what exists vs what 5.1 asks), 5.2 = `events` Compose profile: **Kafka KRaft + Kafka Connect + Debezium outbox event router** — research and pin exact versions (official sources), heap/memory caps so it runs **alone** on 8 GB (stop everything else), `core` must keep working without Kafka (`EVENTS_BACKEND=postgres` default). Show values + references → user OK → helper builds. **2. Optional any time:** the 20-item tone spot check (`evals/collections_tone/SPOTCHECK_20.csv` → `make tone-spotcheck-check` → `make tone-spotcheck-score`). **3.** Competition portal opens **4 Dec** (pinned 1: check whether drafts/edits are allowed). Recordings and demos: `LLM_GLOBAL_PRIMARY=openrouter` (pinned 7). **Pinned 1, 7, 13, 15** |
 | **Waiting on** | The user: pinned 1–15 (portal 4 Dec, contract/IP check, live SSO proof ~8 Dec, Anthropic/OpenAI top-ups (optional), Docker update, exams, Google hold (~6 Dec), Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec); optional SPOTCHECK_20 labels |
@@ -64,7 +64,7 @@
 | **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ✅ |
 | **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ✅ · 3.10 ✅ |
 | **M4** | 4.0 ✅ · 4.1 ✅ · 4.2 ✅ (designed labels; spot check ⬜) · 4.3 ✅ · 4.4 ✅ · 4.5 → 6.6b (ADR-032) · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) |
-| **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
+| **M5** | 5.1 ✅ (branch, not merged) · 5.2 ✅ (branch, proof 11/11, not merged) · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
 | **M6** | 6.1 ⬜ · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ (obs stack, from 4.5) · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |

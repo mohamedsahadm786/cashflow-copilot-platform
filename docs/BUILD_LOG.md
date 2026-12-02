@@ -2140,3 +2140,19 @@ Caveats said in the report: designed labels, not a person; the same 50 cases re-
 **M4 closed:** 4.0–4.4, 4.6, 4.7 ✅; 4.2 ✅ against designed labels (human spot check ⬜ optional); 4.5 moved by ADR-032. Next: tag `m4-done` after the merge, then M5.
 
 **Interview line:** INTERVIEW_PREP, "Your judge disagreed with your own product: what did you do?"
+
+## #057 · Phases 5.1 + 5.2 · Outbox review; Kafka KRaft + Debezium outbox router as the `events` profile · 2 Dec 2026
+
+**5.1, outbox review** (`docs/events/OUTBOX_REVIEW.md`): every `add_event` site (22), every audit action and every status change read in context.
+- **Problem:** the approval engine's "above every limit" outcome moved the subject to `needs_manual_action` and opened a task with **no event** (every other outcome writes one). **Cause:** the 1.4b manual-task branch predates the rule "every engine outcome is announced". **Fix:** `ar.approval.needs_manual_action` in the same transaction. **Lesson:** review by status changes, not by the events you remember.
+- Two written events had **no test** (`ar.outbound_message.drafted`, `ar.dispute.saga_failed`): assertions added. A unit test now fails if the code writes an event type that has no review row, or calls `add_event` without the caller's session; an integration test proves a change and its event roll back together.
+
+**5.2, the `events` profile** (ADR-033): `apache/kafka:4.3.2` (KRaft combined, 1 node) + `quay.io/debezium/connect:3.7.1.Final`; Postgres `wal_level=logical` + `max_slot_wal_keep_size=1GB`; publication `cashflow_outbox` (outbox INSERTs only, migration 0026); role `cashflow_debezium` (REPLICATION + SELECT on outbox); topic per aggregate, key = `partition_key`, headers `id`/`tenant_id`/`event_type`/`schema_version`, value = the envelope. `make events-up`, `debezium-register`, `kafka-topics`, `kafka-tail`, `events-kafka-proof`.
+
+Problems the live run found (each: problem → cause → fix → lesson):
+1. **"No connector class PostgresConnector".** Cause: `plugin.path` pointed *at* the plugin's folder, so Connect took every jar as its own plugin. Fix: the image's default path + `plugin.discovery=service_load` (Connect suggested it; memory 485 → 300 MB). Lesson: `plugin.path` lists folders that **contain** plugin folders.
+2. **The router dropped `needs_role: null`** from the payload. Cause: `table.expand.json.payload` infers a schema and ignores null fields by default. Fix: `table.json.payload.null.behavior=optional_bytes`, and the proof compares the whole payload with the row. Lesson: a CDC pipeline that "works" can still change your data; compare byte-for-byte.
+3. **40 MB of WAL stayed pinned for 2 minutes after Connect came back.** Cause: the WAL came from another database; with a quiet outbox Debezium had nothing to confirm, and a heartbeat alone doesn't move the slot. Fix: `heartbeat.action.query` = a tiny transactional logical message in our database, excluded from Kafka (`message.prefix.exclude.list`); 0.07 MB behind after. Lesson: test the slot under **unrelated** WAL, not only your own writes.
+4. **The proof crashed on a REST call while Connect restarted** (`RemoteDisconnected`). Fix: the status call treats a refused/closed connection as "not running yet".
+
+**Proof (2 Dec 2026):** `make events-kafka-proof` 11/11 PASS (`docs/proofs/5.2/`): one approve + apply → 2 events, each once, in Kafka 0.3–0.6 s after the commit; Connect stopped, 3 changes + 40 MB unrelated WAL, restarted → 6 arrived, none twice; the slot 0.07 MB behind. Memory: kafka ≈ 380 MB, connect ≈ 300 MB, postgres ≈ 120 MB.

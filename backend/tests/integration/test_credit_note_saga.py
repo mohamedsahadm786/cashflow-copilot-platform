@@ -459,7 +459,8 @@ async def test_an_erp_that_stays_down_is_a_manual_task_and_nothing_is_reversed(
     )
     assert await w.rows("SELECT id FROM outbound_messages") == []
     # 5.1 (outbox review): the compensation is announced once, with the task it opened.
-    [failed] = await events(w, "ar.dispute.saga_failed")
+    [row] = await events(w, "ar.dispute.saga_failed")
+    failed = row.payload
     assert (failed["dispute_id"], failed["status"]) == (str(d), "needs_manual_action")
     assert failed["stage"] == "create_unknown" and "error" not in failed
 
@@ -503,7 +504,7 @@ async def _drafted(w: World, d: uuid.UUID) -> uuid.UUID:
     assert r.status_code == 200, r.text
     # 5.1 (outbox review): the draft and the decision on it are each announced once.
     for kind in ("ar.outbound_message.drafted", "ar.outbound_message.decided"):
-        mine = [e for e in await events(w, kind) if e["message_id"] == str(message_id)]
+        mine = [e for e in await events(w, kind) if e.payload["message_id"] == str(message_id)]
         assert len(mine) == 1, kind
     return message_id
 
