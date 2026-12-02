@@ -52,11 +52,16 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from temporalio.service import RPCError, RPCStatusCode
 
 from cashflow.config import AppEnv
-from cashflow.connectors.base import PermanentConnectorError, TransientConnectorError
+from cashflow.connectors.base import (
+    ErpConnector,
+    PermanentConnectorError,
+    TransientConnectorError,
+)
 from cashflow.db.enums import ArTaskKind, ArTaskStatus, Role
 from cashflow.db.models.customers import ArTask
 from cashflow.events.bus import BeforeCommit, Event, Handler, process
 from cashflow.events.catalog import EVENT_AGGREGATES, SCHEMA_VERSIONS
+from cashflow.events.erp_writer import OpenErp
 from cashflow.tenancy.context import tenant_transaction
 
 log = logging.getLogger(__name__)
@@ -561,3 +566,18 @@ class ConsumerLoop:
     def lost(self, partitions: Iterable[TP]) -> None:
         """Partitions already gone (session timeout): nothing can be committed for them."""
         self.book.forget(partitions)
+
+
+def flaky_opener(open_erp: OpenErp, failures: int) -> OpenErp:
+    """`transient:N`: the ERP is "down" for the first N opens (as a 5xx or a timeout would
+    be), then the real opener answers. The ERP writer's own code runs unchanged."""
+    calls = 0
+
+    async def open_erp_flaky(s: AsyncSession, tenant_id: uuid.UUID) -> ErpConnector | None:
+        nonlocal calls
+        calls += 1
+        if calls <= failures:
+            raise TransientConnectorError(f"injected: the ERP is unavailable ({calls}/{failures})")
+        return await open_erp(s, tenant_id)
+
+    return open_erp_flaky

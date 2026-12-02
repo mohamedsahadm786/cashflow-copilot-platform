@@ -91,6 +91,10 @@ class Settings(BaseSettings):
     events_backend: EventsBackend = EventsBackend.POSTGRES
     kafka_bootstrap_servers: str = "localhost:9092"
     kafka_connect_url: str = "http://localhost:8083"  # 5.2: Kafka Connect REST (events profile)
+    # 5.3: topics the consumers create when missing (as Debezium's topic.creation.default.*);
+    # the cloud sets 6 and 3 (BLUEPRINT 10.2). DLQ topics always get 1 partition.
+    kafka_topic_partitions: int = 3
+    kafka_replication_factor: int = 1
 
     # --- auth (the key files themselves are created in phase 1.4)
     jwt_private_key_path: Path = Path("var/keys/jwt.pem")

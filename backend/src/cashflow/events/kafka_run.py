@@ -1,0 +1,329 @@
+"""Run the Kafka-mode consumers (`EVENTS_BACKEND=kafka`, phase 5.3, ADR-034).
+
+    make kafka-consumers                         every consumer, one process (the laptop)
+    make kafka-consumers CONSUMER=erp-writer     one consumer (production: one per Deployment)
+
+One consumer group per consumer (`cashflow.<consumer>`), subscribed to the topics of the event
+types it handles (`catalog.topics_for`). The loop (`kafka_consumers.ConsumerLoop`) is the
+same for each; this module plugs in the real client: confluent-kafka's asyncio consumer
+(`AIOConsumer`, librdkafka underneath) and a plain idempotent producer for the DLQ.
+
+**Why one process on the laptop:** each extra Python process costs ~120 MB (SQLAlchemy,
+Temporal, OTel imported); librdkafka's own buffers are capped here at ~1 MB per consumer
+(`queued.max.messages.kbytes`; its default is 64 MB). Three groups in one process ≈ one
+process. In production each consumer is its own Deployment, scaled up to its topics'
+partition count.
+
+Ctrl+C / SIGTERM: stop polling, let the message in hand finish (its Postgres commit and its
+offset commit), leave the group (the revoke callback commits what is done), exit. A second
+Ctrl+C exits at once (a redelivery + the inbox cover it).
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import logging
+import os
+import signal
+import sys
+from collections.abc import Awaitable, Callable, Mapping
+from contextlib import suppress
+from typing import Any
+
+from confluent_kafka import KafkaError, KafkaException, Producer, TopicPartition
+from confluent_kafka.admin import AdminClient
+from confluent_kafka.aio import AIOConsumer
+from confluent_kafka.cimpl import NewTopic
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from cashflow.config import AppEnv, EventsBackend, Settings, load_settings
+from cashflow.events.bus import CONSUMERS
+from cashflow.events.catalog import topics_for
+from cashflow.events.erp_writer import connection_opener
+from cashflow.events.kafka_consumers import (
+    TP,
+    ConsumerLoop,
+    Faults,
+    Raw,
+    dlq_topic,
+    flaky_opener,
+    group_id,
+)
+from cashflow.events.run import build_handlers
+from cashflow.observability import tracing
+from cashflow.observability.logs import configure_logging
+from cashflow.security.envelope import kms_from_settings
+
+log = logging.getLogger(__name__)
+
+POLL_S = 1.0  # a stop is noticed within this
+
+
+class WrongBackend(RuntimeError):
+    """Kafka consumers asked to run while the Postgres poller is the delivery road."""
+
+
+def require_kafka_backend(settings: Settings) -> None:
+    """The mirror of `run.require_postgres_backend`: one delivery road at a time. (Both at
+    once would still handle each event once, the inbox is shared, but twice the work.)"""
+    if settings.events_backend is not EventsBackend.KAFKA:
+        raise WrongBackend(
+            "EVENTS_BACKEND is not 'kafka': with Postgres, `make events` delivers the outbox"
+        )
+
+
+def consumer_config(settings: Settings, consumer: str) -> dict[str, Any]:
+    """librdkafka settings (https://github.com/confluentinc/librdkafka/blob/v2.16.0/CONFIGURATION.md)."""
+    return {
+        "bootstrap.servers": settings.kafka_bootstrap_servers,
+        "group.id": group_id(consumer),
+        "client.id": f"cashflow-{consumer}-{os.getpid()}",
+        # Offsets are ours: committed by hand, after the Postgres commit, never in the background.
+        "enable.auto.commit": False,
+        "enable.auto.offset.store": False,
+        # A new group starts at the oldest kept message (7 days): it misses nothing it should
+        # see; the inbox skips what the Postgres road already handled under the same name.
+        "auto.offset.reset": "earliest",
+        "isolation.level": "read_committed",
+        # Retries in place can hold one message ~31 s; far inside the 5-minute poll limit.
+        "max.poll.interval.ms": 300_000,
+        "session.timeout.ms": 45_000,
+        # RAM: librdkafka pre-fetches up to 64 MB per consumer by default; our events are small.
+        "queued.max.messages.kbytes": 1024,
+        "fetch.max.bytes": 1_048_576,
+        "allow.auto.create.topics": False,
+    }
+
+
+def producer_config(settings: Settings) -> dict[str, Any]:
+    return {
+        "bootstrap.servers": settings.kafka_bootstrap_servers,
+        "client.id": f"cashflow-dlq-{os.getpid()}",
+        "acks": "all",
+        "enable.idempotence": True,  # a retried send is written once, in order
+        "linger.ms": 0,
+    }
+
+
+def to_raw(msg: Any) -> Raw:
+    return Raw(
+        topic=str(msg.topic()),
+        partition=int(msg.partition()),
+        offset=int(msg.offset()),
+        key=msg.key(),
+        value=msg.value(),
+        headers=tuple((k, v or b"") for k, v in (msg.headers() or [])),
+    )
+
+
+def _check(results: list[TopicPartition] | None) -> None:
+    for tp in results or []:
+        if tp.error is not None:
+            raise KafkaException(tp.error)
+
+
+class KafkaSource:
+    """`Source` on confluent-kafka's `AIOConsumer` (blocking calls run in its worker threads)."""
+
+    def __init__(self, consumer: AIOConsumer) -> None:
+        self._consumer = consumer
+
+    async def subscribe(
+        self,
+        topics: list[str],
+        revoked: Callable[[list[TP]], Awaitable[dict[TP, int]]],
+        lost: Callable[[list[TP]], None],
+    ) -> None:
+        async def on_assign(consumer: AIOConsumer, partitions: list[TopicPartition]) -> None:
+            del consumer
+            log.info("partitions assigned", extra={"partitions": _names(partitions)})
+
+        async def on_revoke(consumer: AIOConsumer, partitions: list[TopicPartition]) -> None:
+            offsets = await revoked([(p.topic, p.partition) for p in partitions])
+            if offsets:  # what is done in Postgres, committed before another member reads on
+                try:
+                    _check(await consumer.commit(offsets=_tps(offsets), asynchronous=False))
+                except KafkaException as exc:
+                    log.warning("commit on revoke failed", extra={"error": str(exc)[:300]})
+            log.info("partitions revoked", extra={"partitions": _names(partitions)})
+
+        async def on_lost(consumer: AIOConsumer, partitions: list[TopicPartition]) -> None:
+            del consumer
+            lost([(p.topic, p.partition) for p in partitions])
+            log.warning("partitions lost", extra={"partitions": _names(partitions)})
+
+        await self._consumer.subscribe(
+            topics, on_assign=on_assign, on_revoke=on_revoke, on_lost=on_lost
+        )
+
+    async def next(self, timeout_s: float) -> Raw | None:
+        msg = await self._consumer.poll(timeout_s)
+        if msg is None:
+            return None
+        if err := msg.error():
+            if err.fatal():
+                raise KafkaException(err)
+            if err.code() != KafkaError._PARTITION_EOF:
+                log.warning("kafka consumer error", extra={"error": str(err)[:300]})
+            return None
+        return to_raw(msg)
+
+    async def commit(self, offsets: Mapping[TP, int]) -> None:
+        _check(await self._consumer.commit(offsets=_tps(offsets), asynchronous=False))
+
+    async def close(self) -> None:
+        await self._consumer.close()
+
+
+def _tps(offsets: Mapping[TP, int]) -> list[TopicPartition]:
+    return [TopicPartition(t, p, o) for (t, p), o in offsets.items()]
+
+
+def _names(partitions: list[TopicPartition]) -> list[str]:
+    return [f"{p.topic}[{p.partition}]" for p in partitions]
+
+
+class KafkaSink:
+    """`Sink`: one idempotent producer (acks=all) for every DLQ; `publish` waits for the ack."""
+
+    def __init__(self, settings: Settings, timeout_s: float = 15.0) -> None:
+        self._producer = Producer(producer_config(settings))
+        self._timeout_s = timeout_s
+
+    async def publish(
+        self, topic: str, key: bytes | None, value: bytes | None, headers: list[tuple[str, bytes]]
+    ) -> None:
+        outcome: dict[str, Any] = {}
+
+        def delivered(err: KafkaError | None, msg: Any) -> None:
+            outcome["error"], outcome["offset"] = err, None if err else msg.offset()
+
+        sent: list[tuple[str, str | bytes | None]] = list(headers)
+        self._producer.produce(topic, value=value, key=key, headers=sent, on_delivery=delivered)
+        left = await asyncio.to_thread(self._producer.flush, self._timeout_s)
+        if left or outcome.get("error") or "offset" not in outcome:
+            raise KafkaException(outcome.get("error") or KafkaError(KafkaError._TIMED_OUT))
+
+    def close(self) -> None:
+        self._producer.flush(5)
+
+
+def ensure_topics(settings: Settings, topics: list[str], dlqs: list[str]) -> list[str]:
+    """Create the missing topics (the broker has `auto.create.topics.enable=false`). Source
+    topics as Debezium would make them; a DLQ gets 1 partition, so an offset names one
+    message. Production: topics are infrastructure (IaC); this is a no-op there."""
+    admin = AdminClient({"bootstrap.servers": settings.kafka_bootstrap_servers})
+    existing = set(admin.list_topics(timeout=15).topics)
+    rf = settings.kafka_replication_factor
+    new = [
+        NewTopic(t, num_partitions=settings.kafka_topic_partitions, replication_factor=rf)
+        for t in topics
+        if t not in existing
+    ] + [NewTopic(t, num_partitions=1, replication_factor=rf) for t in dlqs if t not in existing]
+    for topic, future in (admin.create_topics(new) if new else {}).items():
+        try:
+            future.result(timeout=30)
+        except KafkaException as exc:
+            if exc.args[0].code() != KafkaError.TOPIC_ALREADY_EXISTS:
+                raise
+        log.info("topic created", extra={"topic": topic})
+    return [t.topic for t in new]
+
+
+async def run(settings: Settings, consumers: list[str], stop: asyncio.Event) -> None:
+    require_kafka_backend(settings)
+    faults = Faults.from_env(os.environ, settings.app_env)
+    open_erp = None
+    if faults.erp_failures and faults.consumer == "erp-writer":
+        open_erp = flaky_opener(
+            connection_opener(
+                kms_from_settings(settings), allow_fake=settings.app_env is not AppEnv.PROD
+            ),
+            faults.erp_failures,
+        )
+    subscriptions = {c: topics_for(CONSUMERS[c]) for c in consumers}
+    await asyncio.to_thread(
+        ensure_topics,
+        settings,
+        sorted({t for ts in subscriptions.values() for t in ts}),
+        [dlq_topic(c) for c in consumers],
+    )
+    engine = create_async_engine(
+        settings.database_url.get_secret_value(), pool_size=2 + len(consumers), max_overflow=2
+    )
+    tracing.instrument_engine(engine)
+    sessions: async_sessionmaker[AsyncSession] = async_sessionmaker(engine, expire_on_commit=False)
+    sink = KafkaSink(settings)
+    sources: list[KafkaSource] = []
+    try:
+        loops = []
+        for handler in await build_handlers(settings, consumers, open_erp):
+            # Two worker threads: one for poll/commit, one for a commit made from inside a
+            # rebalance callback (AIOConsumer admits that re-entrant call).
+            source = KafkaSource(
+                AIOConsumer(consumer_config(settings, handler.name), max_workers=2)
+            )
+            sources.append(source)
+            loop = ConsumerLoop(
+                handler, CONSUMERS[handler.name], sessions, source, sink, stop, faults=faults
+            )
+            await source.subscribe(subscriptions[handler.name], loop.revoked, loop.lost)
+            loops.append(loop.run(POLL_S))
+            log.info(
+                "kafka consumer started",
+                extra={
+                    "consumer": handler.name,
+                    "group": group_id(handler.name),
+                    "topics": subscriptions[handler.name],
+                    "dlq": dlq_topic(handler.name),
+                },
+            )
+        await asyncio.gather(*loops)
+    finally:
+        for source in sources:  # leaving the group runs on_revoke: done offsets committed
+            with suppress(Exception):
+                await source.close()
+        sink.close()
+        await engine.dispose()
+        tracing.shutdown_tracing()
+        log.info("kafka consumers stopped")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--consumer", action="append", choices=sorted(CONSUMERS), default=[])
+    args = parser.parse_args()
+    consumers = args.consumer or sorted(CONSUMERS)
+
+    settings = load_settings()
+    configure_logging(settings.log_level, "events-kafka")
+    tracing.configure_tracing(settings, "events-kafka")
+    try:
+        require_kafka_backend(settings)
+    except WrongBackend as exc:
+        sys.exit(str(exc))
+    stop = asyncio.Event()
+
+    async def go() -> None:
+        loop_ = asyncio.get_running_loop()
+
+        def on_signal(*_: object) -> None:
+            if stop.is_set():  # the second Ctrl+C: don't wait
+                os._exit(130)
+            log.info("stopping: finishing the message in hand")
+            loop_.call_soon_threadsafe(stop.set)
+
+        # signal.signal works on Windows too (Ctrl+C); it replaces asyncio.run's own SIGINT
+        # handler, which would cancel the message in hand instead of letting it finish.
+        signal.signal(signal.SIGINT, on_signal)
+        with suppress(ValueError, OSError):
+            signal.signal(signal.SIGTERM, on_signal)
+        await run(settings, consumers, stop)
+
+    with suppress(KeyboardInterrupt):
+        asyncio.run(go())
+
+
+if __name__ == "__main__":
+    main()
