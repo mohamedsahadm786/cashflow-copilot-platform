@@ -46,6 +46,7 @@ Exit 0 = OK; 1 = a breaking change or a broken file, each named with what to do.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import subprocess
 import sys
@@ -362,6 +363,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Event schema compatibility (BACKWARD_TRANSITIVE)")
     parser.add_argument("--base", default="origin/main", help="the git ref to compare with")
     args = parser.parse_args()
+    # The messages hold arrows; Windows writes a redirected stdout in its ANSI code page,
+    # which has none (found by the 5.4 proof: the check crashed instead of reporting).
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     head = contracts.load_dir(contracts.SCHEMA_DIR)
     base = base_schemas(args.base)
     report = run(base, head, EVENT_AGGREGATES)
