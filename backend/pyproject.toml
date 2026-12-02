@@ -17,6 +17,7 @@ dependencies = [
     "defusedxml>=0.7.1",
     "fastapi>=0.162.4",
     "httpx2>=2.16.0",
+    "jsonschema==4.26.0",  # 5.4 event contracts (ADR-035): already locked via mcp; 7 Jan 2026
     "mcp==2.3.0",  # 4.4 MCP server (ADR-030): 2 Oct 2026; no open advisory (all fixed <= 2.2.0)
     "openai==3.45.0",
     "opentelemetry-exporter-otlp-proto-http==1.45.2",
@@ -84,6 +85,7 @@ dev = [
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.4.1.post1",
+    "pytest-timeout==2.5.0",  # 16 Aug 2026; a time limit per integration test (5.5 fix)
     "ruff>=0.17.4",
     "types-defusedxml>=0.7.0.20260504",
 ]
@@ -128,6 +130,10 @@ select = [
 "**/cashflow/events/kafka_proof.py" = ["T201", "E501"]   # 5.2 proof script: printing is its output
 "**/cashflow/events/dlq.py" = ["T201", "E501"]   # 5.3 make dlq-list / dlq-replay: printing is their output
 "**/cashflow/events/kafka_consumers_proof.py" = ["T201", "E501"]   # 5.3 proof script: printing is its output
+"**/cashflow/events/schema_check.py" = ["T201", "E501"]   # 5.4 make schema-check: printing is its output; messages are long
+"**/cashflow/events/chaos_drill.py" = ["T201", "E501"]   # 5.5 chaos drill: printing is its output
+"**/cashflow/events/backfill.py" = ["T201"]   # 5.5 make outbox-backfill: printing is its output
+"**/tests/unit/test_schema_check.py" = ["S101", "E501"]   # a table of schema edits, one per line
 "**/cashflow/workflows/proof.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/events/proof.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/workflows/schedules.py" = ["T201"]   # a command-line tool: printing is its output
@@ -155,6 +161,12 @@ files = ["src", "tests", "../evals"]
 module = ["sentence_transformers", "sentence_transformers.*", "torch", "torch.*", "huggingface_hub", "huggingface_hub.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
+
+# 5.4: jsonschema ships no type information (no py.typed); its few calls are wrapped in
+# events/contracts.py.
+[[tool.mypy.overrides]]
+module = ["jsonschema", "jsonschema.*"]
+ignore_missing_imports = true
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]

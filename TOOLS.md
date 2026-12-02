@@ -15,6 +15,7 @@
 | pytest | 9.2.0 | 0.1 |
 | pytest-asyncio | 1.4.1.post1 | 0.1 |
 | hypothesis | 6.170.15 | 0.1 |
+| pytest-timeout (120 s per integration test, `backend/tests/integration/conftest.py`; after a silent CI hang, BUILD_LOG #061) | 2.5.0 | 5.5 |
 | pre-commit | 4.7.0 | 0.1 |
 | pre-commit-hooks | v6.0.0 | 0.1 |
 | gitleaks | v8.30.0 | 0.1 |

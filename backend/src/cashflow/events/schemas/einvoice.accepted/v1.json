@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:einvoice.accepted:v1",
+  "title": "einvoice.accepted v1",
+  "description": "An MLS AP applied (4.3).",
+  "type": "object",
+  "properties": {
+    "submission_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_number": {
+      "type": "string"
+    },
+    "document_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "submission_id",
+    "invoice_id",
+    "invoice_number",
+    "document_id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "submission_id": "01a23795-adbe-7476-aab8-188fe55a877d",
+      "invoice_id": "01a23795-a9f9-73d4-854d-021091b8c25d",
+      "invoice_number": "INV-2026-0076",
+      "document_id": "doc_58352ec236124ea29f7af9a26588f983"
+    }
+  ]
+}

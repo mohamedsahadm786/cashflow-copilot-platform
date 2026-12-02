@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:collection.case_paused:v1",
+  "title": "collection.case_paused v1",
+  "description": "A case paused; the fields after `reason` depend on it (4.1).",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "dispute",
+        "sales_hold",
+        "promise_to_pay",
+        "no_allowlisted_contact",
+        "einvoice_rejected"
+      ]
+    },
+    "step": {
+      "type": "integer"
+    },
+    "dispute_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "ref": {
+      "type": "string"
+    },
+    "submission_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reason_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sales_hold_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "until": {
+      "type": "string",
+      "format": "date"
+    },
+    "email_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "case_id",
+    "invoice_id",
+    "reason"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "case_id": "01a23794-0b4d-7c55-8278-bb5795e2e726",
+      "invoice_id": "01a23794-0a18-7fd2-b044-a40ea403afc9",
+      "reason": "dispute",
+      "dispute_id": "1fd0a37c-c0ae-4cd4-9406-0c27d19113af",
+      "ref": "D-2026-0901"
+    }
+  ]
+}

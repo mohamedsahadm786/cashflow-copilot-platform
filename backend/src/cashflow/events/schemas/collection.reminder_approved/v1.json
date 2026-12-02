@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:collection.reminder_approved:v1",
+  "title": "collection.reminder_approved v1",
+  "description": "A reminder approved (4.1).",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "draft_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "message_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "step": {
+      "type": "integer"
+    },
+    "approved_by": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "case_id",
+    "invoice_id",
+    "draft_id",
+    "message_id",
+    "step",
+    "approved_by"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "case_id": "01a23793-ef02-705f-b321-fb3270b7df97",
+      "invoice_id": "01a23793-edc1-7ce6-b3b4-4e4bb536d4fa",
+      "draft_id": "01a23793-ef87-792d-8caa-b8a77bacdcca",
+      "message_id": "01a23793-ef82-7bbf-b925-213e19451574",
+      "step": 3,
+      "approved_by": "01a23793-ebd9-79ba-b370-262041634ccf"
+    }
+  ]
+}

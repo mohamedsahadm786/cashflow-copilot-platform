@@ -17,13 +17,16 @@ type and aggregate type must be a row here, so a new event can't silently miss i
 as their aggregate (`payment_proposal`, `dispute`, `credit_note`, `outbound_message`, ...): they
 are listed with every subject type they can have.
 
-Schema versions: every event is version 1 today (outbox column default). Phase 5.4 adds the
-compatibility rules; until then a version not listed here is a poison message.
+Schema versions (5.4, ADR-035): each type's versions are its files in `events/schemas/<type>/`
+(`contracts.py`); `CURRENT_VERSION` is what `add_event` writes, `SCHEMA_VERSIONS` what a consumer
+can read (older ones through an upcaster). A version not listed is a poison message. The
+compatibility rules between versions: `schema_check.py` (`make schema-check`).
 """
 
 from __future__ import annotations
 
 from cashflow.db.enums import ApprovalSubject
+from cashflow.events import contracts
 
 SUBJECT_TYPES = frozenset(s.value for s in ApprovalSubject)
 
@@ -63,8 +66,18 @@ EVENT_AGGREGATES: dict[str, frozenset[str]] = {
     "collection.step_skipped": frozenset({"collection_case"}),
 }
 
-# event type -> the envelope schema versions this code can read (5.4 grows this)
-SCHEMA_VERSIONS: dict[str, frozenset[int]] = {t: frozenset({1}) for t in EVENT_AGGREGATES}
+
+def _versions() -> dict[str, frozenset[int]]:
+    missing = sorted(set(EVENT_AGGREGATES) - contracts.event_types())
+    if missing:
+        raise RuntimeError(f"event types with no schema file in events/schemas/: {missing}")
+    return {t: contracts.versions(t) for t in EVENT_AGGREGATES}
+
+
+# event type -> the payload schema versions this code can read (the files; 5.4)
+SCHEMA_VERSIONS: dict[str, frozenset[int]] = _versions()
+# event type -> the version add_event writes (the newest file)
+CURRENT_VERSION: dict[str, int] = {t: max(v) for t, v in SCHEMA_VERSIONS.items()}
 
 TOPIC_PREFIX = "cashflow."
 

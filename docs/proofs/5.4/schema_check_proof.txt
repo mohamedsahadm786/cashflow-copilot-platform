@@ -1,0 +1,135 @@
+# throw-away branch tmp/5.4-proof from feat/5.4-5.5-schemas-chaos (32184e2)
+
+## A. rename connection_id -> mailbox_id in v1, in place
+$ git diff
+diff --git a/backend/src/cashflow/events/schemas/ar.email.received/v1.json b/backend/src/cashflow/events/schemas/ar.email.received/v1.json
+index ba289f5..40d349e 100644
+--- a/backend/src/cashflow/events/schemas/ar.email.received/v1.json
++++ b/backend/src/cashflow/events/schemas/ar.email.received/v1.json
+@@ -9,20 +9,20 @@
+       "type": "string",
+       "format": "uuid"
+     },
+-    "connection_id": {
++    "mailbox_id": {
+       "type": "string",
+       "format": "uuid"
+     }
+   },
+   "required": [
+     "email_id",
+-    "connection_id"
++    "mailbox_id"
+   ],
+   "additionalProperties": false,
+   "examples": [
+     {
+       "email_id": "01a23795-07bb-7f22-8a76-decda078491a",
+-      "connection_id": "01a23795-04a7-7360-ad61-9f39566c8f9f"
++      "mailbox_id": "01a23795-04a7-7360-ad61-9f39566c8f9f"
+     }
+   ]
+ }
+
+$ make schema-check BASE=feat/5.4-5.5-schemas-chaos
+cd backend && uv run python -m cashflow.events.schema_check --base feat/5.4-5.5-schemas-chaos
+schema-check: 33 schema folders, 33 files; base feat/5.4-5.5-schemas-chaos: 33 files
+  FAIL  ar.email.received v1.connection_id: field removed or renamed (old messages carry it); make it a new version (v2.json) + an upcaster in events/upcasters.py
+  FAIL  ar.email.received v1.mailbox_id: new required field (old messages lack it); make it a new version (v2.json) + an upcaster in events/upcasters.py
+schema-check: 2 problem(s): BREAKING
+make: *** [Makefile:375: schema-check] Error 1
+exit code: 2
+
+## B. the same rename as v2.json (v1 unchanged), no upcaster yet
+$ git status --short
+?? backend/src/cashflow/events/backfill.py
+?? backend/src/cashflow/events/chaos_drill.py
+?? backend/src/cashflow/events/schemas/ar.email.received/v2.json
+?? backend/tests/unit/test_outbox_backfill.py
+$ git diff --no-index v1.json v2.json
+diff --git a/backend/src/cashflow/events/schemas/ar.email.received/v1.json b/backend/src/cashflow/events/schemas/ar.email.received/v2.json
+index ba289f5..3d143a7 100644
+--- a/backend/src/cashflow/events/schemas/ar.email.received/v1.json
++++ b/backend/src/cashflow/events/schemas/ar.email.received/v2.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+-  "$id": "urn:cashflow:event:ar.email.received:v1",
+-  "title": "ar.email.received v1",
++  "$id": "urn:cashflow:event:ar.email.received:v2",
++  "title": "ar.email.received v2",
+   "description": "A new email stored (3.1a).",
+   "type": "object",
+   "properties": {
+@@ -9,20 +9,20 @@
+       "type": "string",
+       "format": "uuid"
+     },
+-    "connection_id": {
++    "mailbox_id": {
+       "type": "string",
+       "format": "uuid"
+     }
+   },
+   "required": [
+     "email_id",
+-    "connection_id"
++    "mailbox_id"
+   ],
+   "additionalProperties": false,
+   "examples": [
+     {
+       "email_id": "01a23795-07bb-7f22-8a76-decda078491a",
+-      "connection_id": "01a23795-04a7-7360-ad61-9f39566c8f9f"
++      "mailbox_id": "01a23795-04a7-7360-ad61-9f39566c8f9f"
+     }
+   ]
+ }
+
+$ make schema-check BASE=feat/5.4-5.5-schemas-chaos
+cd backend && uv run python -m cashflow.events.schema_check --base feat/5.4-5.5-schemas-chaos
+schema-check: 33 schema folders, 34 files; base feat/5.4-5.5-schemas-chaos: 33 files
+  FAIL  ar.email.received v1: no upcaster v1 → v2 (events/upcasters.py)
+schema-check: 1 problem(s): BREAKING
+make: *** [Makefile:375: schema-check] Error 1
+exit code: 2
+
+## C. + the upcaster v1 -> v2
+$ git diff backend/src/cashflow/events/upcasters.py
+diff --git a/backend/src/cashflow/events/upcasters.py b/backend/src/cashflow/events/upcasters.py
+index 58f4be1..45b8ed5 100644
+--- a/backend/src/cashflow/events/upcasters.py
++++ b/backend/src/cashflow/events/upcasters.py
+@@ -74,3 +74,10 @@ def missing(
+     """The versions below `current` with no upcaster to their next version."""
+     steps = UPCASTERS if registry is None else registry
+     return [v for v in range(1, current) if (event_type, v) not in steps]
++
++
++@upcaster("ar.email.received", 1)
++def _email_received_v1(p: Payload) -> Payload:
++    """v2 renamed `connection_id` → `mailbox_id` (the 5.4 proof's example)."""
++    out = {k: v for k, v in p.items() if k != "connection_id"}
++    return out | {"mailbox_id": p["connection_id"]}
+
+$ make schema-check BASE=feat/5.4-5.5-schemas-chaos
+cd backend && uv run python -m cashflow.events.schema_check --base feat/5.4-5.5-schemas-chaos
+schema-check: 33 schema folders, 34 files; base feat/5.4-5.5-schemas-chaos: 33 files
+schema-check: OK (BACKWARD_TRANSITIVE)
+exit code: 0
+
+## D. the old v1 file edited after v2 exists (frozen)
+$ make schema-check BASE=feat/5.4-5.5-schemas-chaos
+cd backend && uv run python -m cashflow.events.schema_check --base feat/5.4-5.5-schemas-chaos
+schema-check: 33 schema folders, 34 files; base feat/5.4-5.5-schemas-chaos: 33 files
+  FAIL  ar.email.received v1: an older version changed: versions below the newest are frozen
+schema-check: 1 problem(s): BREAKING
+make: *** [Makefile:375: schema-check] Error 1
+exit code: 2
+
+## E. (v1 restored) a consumer reading a v1 message gets the v2 payload
+$ uv run python p4.py   # contracts.read_payload on the branch state of C (v1 restored)
+current version: 2
+a v1 message's payload : {'email_id': '01a23795-07bb-7f22-8a76-decda078491a', 'connection_id': '01a23795-04a7-7360-ad61-9f39566c8f9f'}
+what the consumer gets : {'email_id': '01a23795-07bb-7f22-8a76-decda078491a', 'mailbox_id': '01a23795-04a7-7360-ad61-9f39566c8f9f'}
+a v3 message (newer producer): unknown_schema_version -> DLQ

@@ -17,6 +17,7 @@ import datetime as dt
 import json
 import uuid
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -42,6 +43,7 @@ from cashflow.events.kafka_consumers import (
     dlq_topic,
     flaky_opener,
     is_transient,
+    outage_opener,
     parse,
 )
 from cashflow.events.kafka_run import (
@@ -67,9 +69,23 @@ def envelope(**over: Any) -> dict[str, Any]:
         "partition_key": f"{TENANT}:inv",
         "aggregate_type": "invoice",
         "aggregate_id": str(uuid.uuid4()),
-        "payload": {"invoice_id": "x", "amount": "10.00"},
+        "payload": PAYMENT,
     }
     return base | over
+
+
+# A payload its schema accepts (5.4: consumers check it; events/schemas/ar.payment.applied/v1.json)
+PAYMENT: dict[str, Any] = {
+    "proposal_id": "9bf97e6f-e9cc-405f-9cbf-b407c0d9664a",
+    "bank_line_id": "01a23792-9f71-730a-8af3-ccc479f147ea",
+    "invoice_id": "01a23792-9f72-7fb3-a25b-4d80de90f05c",
+    "invoice_number": "INV-2026-0076",
+    "amount": "10.00",
+    "currency": "AED",
+    "value_date": "2026-11-10",
+    "method": "manual",
+    "approved_by": None,
+}
 
 
 def raw(
@@ -214,6 +230,15 @@ class FakeSource:
     async def next(self, timeout_s: float) -> Raw | None:
         return None
 
+    async def pause(self) -> None:
+        self.log.append("pause")
+
+    async def resume(self) -> None:
+        self.log.append("resume")
+
+    async def rewind(self, raw: Raw) -> None:
+        self.log.append(f"rewind@{raw.offset}")
+
     async def commit(self, offsets: Mapping[TP, int]) -> None:
         if self.fail_commits:
             self.fail_commits -= 1
@@ -345,6 +370,67 @@ async def test_a_poison_message_goes_to_the_dlq_and_the_partition_moves_on(
     assert h.source.commits == [{("cashflow.invoice", 1): 11}, {("cashflow.invoice", 1): 12}]
 
 
+async def test_a_payload_that_breaks_its_schema_goes_to_the_dlq_at_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """5.4: a wanted event whose payload its schema refuses can never be handled: DLQ, once."""
+    h = Harness(monkeypatch)
+    bad = raw(payload=PAYMENT | {"amount": 10.0}, offset=12)
+    assert await h.loop.handle(bad) == "dlq"
+    [(_, _, _, headers)] = h.sink.sent
+    assert headers["dlq.error.kind"] == b"invalid_payload"
+    assert b"amount" in headers["dlq.error.message"]
+    assert h.attempts == [] and h.dead == [("Poison", 1)]
+
+
+async def test_unknown_payload_fields_are_tolerated_and_unwanted_types_never_judged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    h = Harness(monkeypatch)
+    assert await h.loop.handle(raw(payload=PAYMENT | {"added_by_a_newer_producer": 1})) == "done"
+    # an event type this consumer skips: its payload isn't this consumer's business
+    assert await h.loop.handle(raw(event_type="ar.invoice.synced", payload={"x": 1})) == "skipped"
+    assert h.sink.sent == []
+
+
+async def test_an_older_version_reaches_the_handler_upcast(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A v1 message after ar.payment.applied moved to v2 (value_date → paid_on, a fake v2)."""
+    from cashflow.events import contracts, upcasters
+
+    v1 = contracts.schema("ar.payment.applied", 1)
+    props = {k: x for k, x in v1["properties"].items() if k != "value_date"}
+    v2 = v1 | {
+        "properties": props | {"paid_on": v1["properties"]["value_date"]},
+        "required": [r if r != "value_date" else "paid_on" for r in v1["required"]],
+    }
+    schemas = {t: dict(vs) for t, vs in contracts._all().items()}
+    schemas["ar.payment.applied"] = {1: v1, 2: v2}
+    monkeypatch.setattr(contracts, "_all", lambda: schemas)
+    contracts._validator.cache_clear()
+    monkeypatch.setitem(
+        upcasters.UPCASTERS,
+        ("ar.payment.applied", 1),
+        lambda p: {k: x for k, x in p.items() if k != "value_date"} | {"paid_on": p["value_date"]},
+    )
+    seen: list[Event] = []
+
+    async def process(sessions: Any, handler: Any, event: Event, before: Any = None) -> bool:
+        seen.append(event)
+        return True
+
+    h = Harness(monkeypatch)
+    monkeypatch.setattr(kc, "process", process)
+    try:
+        assert await h.loop.handle(raw()) == "done"  # written as v1
+    finally:
+        contracts._validator.cache_clear()
+    [event] = seen
+    assert event.schema_version == 2 and event.payload["paid_on"] == "2026-11-10"
+    assert "value_date" not in event.payload
+
+
 async def test_transient_errors_are_retried_in_place_then_succeed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -356,12 +442,14 @@ async def test_transient_errors_are_retried_in_place_then_succeed(
 
 
 async def test_retries_exhausted_go_to_the_dlq(monkeypatch: pytest.MonkeyPatch) -> None:
-    h = Harness(monkeypatch, failures=[TransientConnectorError("503")] * 6)
+    # 5.5: a transient error no dependency's breaker claims (here a timeout) keeps the 5.3
+    # road; an ERP / Temporal / Postgres outage pauses instead (test_consumer_breaker.py).
+    h = Harness(monkeypatch, failures=[TimeoutError("read timed out")] * 6)
     assert await h.loop.handle(raw()) == "dlq"
     assert h.attempts == [1, 2, 3, 4, 5, 6]
     assert h.waits == [1.0, 2.0, 4.0, 8.0, 16.0]  # 31 s at most on this partition
     assert h.sink.sent[0][3]["dlq.attempts"] == b"6"
-    assert h.dead == [("TransientConnectorError", 6)]
+    assert h.dead == [("TimeoutError", 6)]
     assert h.log == ["offset-commit"]
 
 
@@ -447,6 +535,8 @@ def test_fault_injection_is_refused_in_prod_and_parsed_elsewhere() -> None:
     env = {"CASHFLOW_KAFKA_FAULT": "crash_after_db", "CASHFLOW_KAFKA_FAULT_EVENT": str(EVENT)}
     assert Faults.from_env(env, AppEnv.DEV) == Faults(crash_after_db=True, event_id=EVENT)
     assert Faults.from_env({"CASHFLOW_KAFKA_FAULT": "transient:2"}, AppEnv.DEV).erp_failures == 2
+    quiet = Faults.from_env({"CASHFLOW_KAFKA_FAULT": "unattributed:6"}, AppEnv.DEV)
+    assert (quiet.erp_failures, quiet.erp_unattributed) == (6, True)
     with pytest.raises(ValueError, match="unknown"):
         Faults.from_env({"CASHFLOW_KAFKA_FAULT": "explode"}, AppEnv.DEV)
 
@@ -463,6 +553,28 @@ async def test_the_flaky_erp_fails_n_times_then_answers() -> None:
             await flaky(None, TENANT)  # type: ignore[arg-type]
     assert await flaky(None, TENANT) is None  # type: ignore[arg-type]
     assert calls == [TENANT]
+    timeouts = flaky_opener(real, 1, unattributed=True)
+    with pytest.raises(TimeoutError, match="injected"):
+        await timeouts(None, TENANT)  # type: ignore[arg-type]
+
+
+async def test_the_erp_outage_lasts_while_its_file_exists(tmp_path: Path) -> None:
+    flag = tmp_path / "erp-down"
+    env = {"CASHFLOW_KAFKA_FAULT": f"erp_down_file:{flag}"}
+    assert Faults.from_env(env, AppEnv.DEV).erp_down_file == str(flag)
+    calls: list[uuid.UUID] = []
+
+    async def real(s: Any, tenant: uuid.UUID) -> None:
+        calls.append(tenant)
+
+    erp = outage_opener(real, flag)
+    assert await erp(None, TENANT) is None  # type: ignore[arg-type]
+    flag.touch()
+    with pytest.raises(TransientConnectorError, match="outage"):
+        await erp(None, TENANT)  # type: ignore[arg-type]
+    flag.unlink()
+    assert await erp(None, TENANT) is None  # type: ignore[arg-type]
+    assert calls == [TENANT, TENANT]
 
 
 def test_offsets_are_ours_and_the_prefetch_is_small() -> None:

@@ -29,6 +29,7 @@ import signal
 import sys
 from collections.abc import Awaitable, Callable, Mapping
 from contextlib import suppress
+from pathlib import Path
 from typing import Any
 
 from confluent_kafka import KafkaError, KafkaException, Producer, TopicPartition
@@ -49,6 +50,7 @@ from cashflow.events.kafka_consumers import (
     dlq_topic,
     flaky_opener,
     group_id,
+    outage_opener,
 )
 from cashflow.events.run import build_handlers
 from cashflow.observability import tracing
@@ -184,6 +186,19 @@ class KafkaSource:
     async def commit(self, offsets: Mapping[TP, int]) -> None:
         _check(await self._consumer.commit(offsets=_tps(offsets), asynchronous=False))
 
+    async def pause(self) -> None:
+        """librdkafka stops fetching them and drops what it pre-fetched; a resume fetches
+        from the position after the last message handed to us (5.5 breaker pause)."""
+        if parts := await self._consumer.assignment():
+            await self._consumer.pause(parts)
+
+    async def resume(self) -> None:
+        if parts := await self._consumer.assignment():
+            await self._consumer.resume(parts)
+
+    async def rewind(self, raw: Raw) -> None:
+        await self._consumer.seek(TopicPartition(raw.topic, raw.partition, raw.offset))
+
     async def close(self) -> None:
         await self._consumer.close()
 
@@ -247,12 +262,14 @@ async def run(settings: Settings, consumers: list[str], stop: asyncio.Event) -> 
     require_kafka_backend(settings)
     faults = Faults.from_env(os.environ, settings.app_env)
     open_erp = None
-    if faults.erp_failures and faults.consumer == "erp-writer":
-        open_erp = flaky_opener(
-            connection_opener(
-                kms_from_settings(settings), allow_fake=settings.app_env is not AppEnv.PROD
-            ),
-            faults.erp_failures,
+    if faults.consumer == "erp-writer" and (faults.erp_failures or faults.erp_down_file):
+        real = connection_opener(
+            kms_from_settings(settings), allow_fake=settings.app_env is not AppEnv.PROD
+        )
+        open_erp = (
+            flaky_opener(real, faults.erp_failures, faults.erp_unattributed)
+            if faults.erp_failures
+            else outage_opener(real, Path(str(faults.erp_down_file)))
         )
     subscriptions = {c: topics_for(CONSUMERS[c]) for c in consumers}
     await asyncio.to_thread(

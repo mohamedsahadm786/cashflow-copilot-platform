@@ -1,0 +1,166 @@
+# 5.5 chaos drill, run 2 (after the breaker fix, commit f87419b), 2 Dec 2026, laptop
+# $ make chaos-drill
+# Unedited except: librdkafka's own "%6|...|FAIL|..." reconnect lines (the drill's probes while
+# the broker was down) removed; no local paths appear. Result: 19/19 checks, DRILL OK.
+# Compare scenario 4 with run 1 (chaos_drill_1_before_fix.txt): 5 dead-lettered -> 0.
+
+0. starting Temporal for the signaller and collections consumers
+0. drill tenant chaos-drill; 6 invoices; connector cashflow-outbox RUNNING
+   consumers up and assigned
+   docker stats --no-stream:
+      cashflow-temporal-1	66.04MiB / 512MiB	1.18%
+      cashflow-connect-1	293.9MiB / 640MiB	5.84%
+      cashflow-kafka-1	394.8MiB / 512MiB	2.85%
+      cashflow-postgres-1	106.6MiB / 512MiB	0.03%
+   the consumers' Python process (3 groups): 143 MB
+
+1. broker down 60 s during traffic (50 changes)
+   [2026-12-02T17:11:17Z] traffic starts: 50 changes, one every 0.6 s
+   [2026-12-02T17:11:25Z] broker killed (SIGKILL) after 13 changes
+   [2026-12-02T17:12:25Z] broker started again (50 changes made so far)
+   [2026-12-02T17:12:41Z] broker answers (15.3 s after the start)
+   [2026-12-02T17:12:41Z] traffic done: 50 changes
+   [2026-12-02T17:12:58Z] all 50 handled by the 3 consumers (15.4 s after the last wait began)
+   PASS  no loss: every consumer handled all 50 ({'collections': 50, 'erp-writer': 50, 'signaller': 50})
+   PASS  no doubles: 50 ERP registrations for 50 events (50)
+   PASS  the road recovered by itself within 120 s of the broker's return
+   PASS  Debezium RUNNING at the end (connector/task RUNNING/RUNNING)
+   measure  backlog_peak = 38
+   measure  lag_peak_while_broker_up = 38
+   measure  wal_held_peak = 1.21 MB
+   measure  drain_s_after_broker_back = 33.0
+   measure  kafka_copies_max = 1
+   measure  events_with_2plus_copies = 0
+   measure  series_t_backlog_lag = 0s:0/0 12s:2/- 23s:18/- 33s:34/- 43s:38/- 54s:38/- 64s:38/- 79s:38/- 89s:38/38
+
+2. poison messages under load (40 changes + 5 poison on one partition)
+   [2026-12-02T17:13:01Z] traffic starts: 40 changes, one every 0.25 s; 5 poison messages among them
+   [2026-12-02T17:13:15Z] 5 poison messages published on cashflow.invoice[2] at offsets [148, 150, 154, 158, 161]
+   [2026-12-02T17:13:18Z] all 40 changes handled (0.5 s after the traffic ended)
+   PASS  each consumer's DLQ got exactly the 5 poison messages ({'collections': 5, 'erp-writer': 5, 'signaller': 5})
+   PASS  classified: {'bad_json': 3, 'invalid_payload': 2}
+   PASS  one task per poison message, not per consumer (5)
+   PASS  all 40 good changes handled once ({'collections': 40, 'erp-writer': 40, 'signaller': 40}, 40 registrations)
+   PASS  the partition kept flowing: erp-writer lag peak 1 (≤ 10)
+   measure  lag_peak = 1
+   measure  backlog_peak = 3
+   measure  series_t_backlog_lag = 0s:0/0 12s:3/0
+
+3. consumer process killed mid-burst (100 changes)
+   [2026-12-02T17:13:18Z] burst starts: 100 changes, back to back
+   [2026-12-02T17:13:21Z] consumer process killed (taskkill /F /T) with 39 handled by the erp-writer, 53 made
+   [2026-12-02T17:13:22Z] burst done: 100 changes
+   [2026-12-02T17:13:31Z] consumers restarted and assigned (8.5 s)
+   [2026-12-02T17:13:35Z] all 100 handled (4.6 s after the restart)
+   PASS  100 effects per consumer ({'collections': 100, 'erp-writer': 100, 'signaller': 100})
+   PASS  0 doubles: 100 ERP registrations for 100 events
+   measure  handled_before_kill = 39
+   measure  redelivered_and_skipped_after_restart = 1
+   measure  recovery_s = 13.1
+   measure  lag_peak = 59
+   measure  backlog_peak = 58
+   measure  series_t_backlog_lag = 0s:0/0 12s:58/59
+
+4. the ERP down for 2 minutes during traffic (36 changes, one every 4 s)
+   [2026-12-02T17:14:08Z] traffic starts: 36 changes, one every 4 s (consumers run with the outage switch)
+   [2026-12-02T17:14:18Z] ERP DOWN (every call fails as a 5xx would)
+   [2026-12-02T17:16:18Z] ERP BACK
+   [2026-12-02T17:16:33Z] traffic done: 36 changes
+   [2026-12-02T17:16:33Z] every change handled or dead-lettered (0.0 s after the traffic ended)
+   [2026-12-02T17:16:33Z] erp-writer paused by its ERP breaker (log ts 2026-12-02T17:14:22.959+00:00)
+   [2026-12-02T17:16:33Z] erp-writer resumed (log ts 2026-12-02T17:16:27.080+00:00, paused 124.1 s)
+   measure  dead_lettered = 0
+   measure  tasks_opened = 0
+   measure  handled_by_erp_writer = 36
+   measure  erp_registrations = 36
+   measure  retries_logged = 2
+   measure  breaker_pauses = 1
+   measure  lag_peak = 32
+   measure  backlog_peak = 32
+   measure  settled_s_after_erp_back = 15.7
+   measure  series_t_backlog_lag = 0s:0/0 11s:0/0 22s:3/3 33s:6/5 44s:8/8 54s:11/11 65s:14/13 76s:16/16 87s:19/19 98s:22/21 108s:24/24 119s:27/27 130s:30/29 141s:0/0
+   PASS  no good event dead-lettered by a dependency outage (0 were)
+   PASS  no doubles (36 registrations, 36 events)
+   PASS  in the end every change registered once (36/36)
+
+5. Kafka Connect stopped 20 s and started (slot intact) during traffic (30 changes)
+   [2026-12-02T17:16:48Z] traffic starts: 30 changes, one every 0.8 s
+   [2026-12-02T17:16:54Z] Connect stopped (graceful) after 6 changes
+   [2026-12-02T17:17:15Z] Connect started
+   [2026-12-02T17:17:22Z] connector RUNNING again (7.4 s after the start)
+   [2026-12-02T17:17:22Z] all 30 handled (0.5 s after the traffic ended)
+   PASS  no loss: resumed from the slot ({'collections': 30, 'erp-writer': 30, 'signaller': 30})
+   PASS  no doubles in effects (30 registrations)
+   measure  slot_inactive_samples = 12
+   measure  wal_held_peak = 0.42 MB
+   measure  kafka_copies_max = 1
+   measure  events_republished_by_debezium = 0
+   measure  drain_s_after_connect_start = 7.9
+   measure  series_t_backlog_lag = 0s:0/0 11s:6/0 22s:18/0 32s:24/0
+
+6. a gap (no slot) closed by make outbox-backfill
+   [2026-12-02T17:17:24Z] Connect stopped and the slot dropped (as if it were lost)
+   [2026-12-02T17:17:27Z] 10 changes made with no slot (never decoded for Kafka)
+      PUT /connectors/cashflow-outbox/stop -> 204
+      DELETE /connectors/cashflow-outbox/offsets -> 200
+      PUT /connectors/cashflow-outbox/resume -> 202
+connector cashflow-outbox: updated
+connector cashflow-outbox: RUNNING (1 task)
+   [2026-12-02T17:17:51Z] connector re-registered: a new slot from now (KIP-875 offsets reset)
+   PASS  the gap is real: 2 later changes handled, the 10 not (none)
+20 outbox row(s) of chaos-drill in [2026-12-02T17:17:24.679876Z, 2026-12-02T17:17:27.092348Z): {'ar.approval.recorded': 10, 'ar.payment.applied': 10}
+published 20 message(s); audited events.outbox_backfilled
+   [2026-12-02T17:17:58Z] make outbox-backfill published 20 row(s)
+   PASS  backfilled → handled once (10 registrations, 0.5 s)
+20 outbox row(s) of chaos-drill in [2026-12-02T17:17:24.679876Z, 2026-12-02T17:17:27.092348Z): {'ar.approval.recorded': 10, 'ar.payment.applied': 10}
+published 20 message(s); audited events.outbox_backfilled
+   PASS  backfilled twice (20 messages again) → still 10 registrations (the inbox skips: 10)
+
+   docker stats --no-stream (end):
+      cashflow-temporal-1	91.93MiB / 512MiB	0.57%
+      cashflow-connect-1	287.5MiB / 640MiB	1.84%
+      cashflow-kafka-1	391.9MiB / 512MiB	3.11%
+      cashflow-postgres-1	126.5MiB / 512MiB	0.25%
+   the consumers' Python process: 78 MB
+   Temporal stopped again (the drill started it)
+
+timeline (UTC):
+   2026-12-02T17:11:17Z  broker   traffic starts: 50 changes, one every 0.6 s
+   2026-12-02T17:11:25Z  broker   broker killed (SIGKILL) after 13 changes
+   2026-12-02T17:12:25Z  broker   broker started again (50 changes made so far)
+   2026-12-02T17:12:41Z  broker   broker answers (15.3 s after the start)
+   2026-12-02T17:12:41Z  broker   traffic done: 50 changes
+   2026-12-02T17:12:58Z  broker   all 50 handled by the 3 consumers (15.4 s after the last wait began)
+   2026-12-02T17:13:01Z  poison   traffic starts: 40 changes, one every 0.25 s; 5 poison messages among them
+   2026-12-02T17:13:15Z  poison   5 poison messages published on cashflow.invoice[2] at offsets [148, 150, 154, 158, 161]
+   2026-12-02T17:13:18Z  poison   all 40 changes handled (0.5 s after the traffic ended)
+   2026-12-02T17:13:18Z  crash    burst starts: 100 changes, back to back
+   2026-12-02T17:13:21Z  crash    consumer process killed (taskkill /F /T) with 39 handled by the erp-writer, 53 made
+   2026-12-02T17:13:22Z  crash    burst done: 100 changes
+   2026-12-02T17:13:31Z  crash    consumers restarted and assigned (8.5 s)
+   2026-12-02T17:13:35Z  crash    all 100 handled (4.6 s after the restart)
+   2026-12-02T17:14:08Z  erp      traffic starts: 36 changes, one every 4 s (consumers run with the outage switch)
+   2026-12-02T17:14:18Z  erp      ERP DOWN (every call fails as a 5xx would)
+   2026-12-02T17:16:18Z  erp      ERP BACK
+   2026-12-02T17:16:33Z  erp      traffic done: 36 changes
+   2026-12-02T17:16:33Z  erp      every change handled or dead-lettered (0.0 s after the traffic ended)
+   2026-12-02T17:16:33Z  erp      erp-writer paused by its ERP breaker (log ts 2026-12-02T17:14:22.959+00:00)
+   2026-12-02T17:16:33Z  erp      erp-writer resumed (log ts 2026-12-02T17:16:27.080+00:00, paused 124.1 s)
+   2026-12-02T17:16:48Z  connect  traffic starts: 30 changes, one every 0.8 s
+   2026-12-02T17:16:54Z  connect  Connect stopped (graceful) after 6 changes
+   2026-12-02T17:17:15Z  connect  Connect started
+   2026-12-02T17:17:22Z  connect  connector RUNNING again (7.4 s after the start)
+   2026-12-02T17:17:22Z  connect  all 30 handled (0.5 s after the traffic ended)
+   2026-12-02T17:17:24Z  backfill Connect stopped and the slot dropped (as if it were lost)
+   2026-12-02T17:17:27Z  backfill 10 changes made with no slot (never decoded for Kafka)
+   2026-12-02T17:17:51Z  backfill connector re-registered: a new slot from now (KIP-875 offsets reset)
+   2026-12-02T17:17:58Z  backfill make outbox-backfill published 20 row(s)
+
+19/19 checks passed in 435 s
+   broker    PASS (4/4)
+   poison    PASS (5/5)
+   crash     PASS (2/2)
+   erp       PASS (3/3)
+   connect   PASS (2/2)
+   backfill  PASS (3/3)
+DRILL OK

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:sales_hold.released:v1",
+  "title": "sales_hold.released v1",
+  "description": "A sales hold released (4.0); never the person's comment.",
+  "type": "object",
+  "properties": {
+    "sales_hold_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customer_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "opportunity_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "by_person",
+        "deal_closed",
+        "out_of_window",
+        "deal_deleted",
+        "below_amount",
+        "not_aed",
+        "unlinked",
+        "crm_disconnected"
+      ]
+    },
+    "released_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "sales_hold_id",
+    "customer_id",
+    "opportunity_id",
+    "reason",
+    "released_by"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "sales_hold_id": "01a23794-b745-7786-bb26-1af48d2ad4c8",
+      "customer_id": "01a23794-b483-7ac4-9b6e-0d2a3ca36403",
+      "opportunity_id": "01a23794-b71d-7389-aeb8-d6f7b9f7bea1",
+      "reason": "by_person",
+      "released_by": "01a23794-b757-7fd9-a06f-a9ef07cd7c18"
+    }
+  ]
+}

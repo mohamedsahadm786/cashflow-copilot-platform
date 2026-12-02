@@ -14,7 +14,9 @@ one tenant transaction).
 2. handled in **one tenant transaction**: `inbox` insert first (already there → a duplicate:
    skip the work), the handler, `status = done`;
 3. on an error: the transaction rolls back; a new one records it. After attempt 1 wait 2 s,
-   after attempt 2 wait 10 s, after attempt 3 the row is `dead` (logged as an error);
+   after attempt 2 wait 10 s, after attempt 3 the row is `dead` (logged as an error). A payload
+   it can't read (5.4: an unknown schema version, no upcaster, or it breaks its schema) is
+   `dead` at once;
 4. a consumer that dies mid-way: the lease runs out and the row is claimed again.
 
 Handlers that call outside systems (Temporal, Odoo) must be safe to repeat: the call can
@@ -28,7 +30,7 @@ import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import Any, Protocol
 
@@ -38,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cashflow.db.enums import DeliveryStatus
 from cashflow.db.models.ledger import EventDelivery, Inbox
+from cashflow.events import contracts
 from cashflow.events.outbox import TRACE_KEY
 from cashflow.observability import tracing
 from cashflow.tenancy.context import tenant_transaction
@@ -98,6 +101,15 @@ class Event:
     event_type: str
     payload: dict[str, Any]
     attempt: int  # 1 = the first try
+    schema_version: int = 1  # the payload's version as written (5.4); handlers see the current
+
+
+def readable(event: Event) -> Event:
+    """The event with its payload at the current schema version, checked (5.4, ADR-035).
+    Raises `contracts.Unreadable` (unknown version, no upcaster, breaks its schema)."""
+    payload = contracts.read_payload(event.event_type, event.schema_version, event.payload)
+    current = contracts.current_version(event.event_type)
+    return replace(event, payload=payload, schema_version=current)
 
 
 class Handler(Protocol):
@@ -134,9 +146,12 @@ async def consume_once(
             )
         ).all()
     for r in rows:
-        event = Event(r.event_id, r.tenant_id, r.event_type, r.payload, r.attempts)
+        event = Event(
+            r.event_id, r.tenant_id, r.event_type, r.payload, r.attempts, r.schema_version
+        )
         try:
-            await _handle(sessionmaker, handler, event)
+            # 5.4: an older version upcast to the current one, then checked (unknown fields ok)
+            await _handle(sessionmaker, handler, readable(event))
         except Exception as exc:  # any failure is recorded, then retried or dead
             await _failed(sessionmaker, handler.name, event, exc)
     return len(rows)
@@ -204,7 +219,8 @@ async def _failed(
     # The class and a short message only: payloads never hold secrets, but errors from
     # outside libraries can quote anything.
     error = f"{type(exc).__name__}: {exc}"[:500]
-    dead = event.attempt >= MAX_ATTEMPTS
+    # An unreadable payload (unknown version, no upcaster, breaks its schema) never improves.
+    dead = event.attempt >= MAX_ATTEMPTS or isinstance(exc, contracts.Unreadable)
     values: dict[str, Any] = {"last_error": error}
     if dead:
         values["status"] = DeliveryStatus.DEAD

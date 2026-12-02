@@ -6,6 +6,8 @@ Postgres bus, behind a Kafka transport, with effectively-once effects, retries a
     poll → parse + validate (tenant header, JSON envelope, known type, schema version)
          │ poison (unreadable, no tenant, unknown type/version)  → DLQ now, commit, next
          │ a known type this consumer doesn't want              → commit, next
+         │ 5.4: an older version upcast to the current one, the payload checked against its
+         │   schema (unknown fields are fine); unreadable (no upcaster, invalid) → DLQ now
          ▼
     one tenant transaction (SET LOCAL app.tenant_id = the tenant_id header):
          insert inbox(consumer, event_id)  — already there → skip the work (a redelivery)
@@ -29,6 +31,14 @@ consumers dead-lettered it), so a person sees it. `make dlq-list` / `make dlq-re
 **Ordering:** per partition (key = `{tenant}:{aggregate}`). In-place retries keep it: the
 partition waits for its slow message (≤ ~31 s, then the DLQ unblocks it). A message sent to
 the DLQ is out of order once replayed: replay is a person's decision.
+
+**A dependency down (5.5, `dependencies.py`, ADR-034 amendment):** an error that says the ERP,
+Temporal or Postgres is down counts on that system's circuit breaker (opens after 3 in a row).
+Open → the consumer **pauses** its partitions (still polling, so it keeps its group), holds the
+message in hand, and tries it again every 15 s; the messages behind it wait in Kafka. Those
+failures don't use up the message's attempts, so a dependency outage never fills the DLQ. The
+first success closes the breaker and resumes consumption. The chaos drill found the old
+behaviour (a good payment dead-lettered every ~31 s while the ERP was down).
 """
 
 from __future__ import annotations
@@ -40,9 +50,11 @@ import logging
 import os
 import random
 import sys
+import time
 import uuid
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Any, Protocol
 
 from sqlalchemy import select, text
@@ -59,9 +71,13 @@ from cashflow.connectors.base import (
 )
 from cashflow.db.enums import ArTaskKind, ArTaskStatus, Role
 from cashflow.db.models.customers import ArTask
+from cashflow.events import contracts
 from cashflow.events.bus import BeforeCommit, Event, Handler, process
+from cashflow.events.bus import readable as bus_readable
 from cashflow.events.catalog import EVENT_AGGREGATES, SCHEMA_VERSIONS
+from cashflow.events.dependencies import Dependency, breakers, dependency_of
 from cashflow.events.erp_writer import OpenErp
+from cashflow.llm.breaker import BreakerState, CircuitBreaker
 from cashflow.tenancy.context import tenant_transaction
 
 log = logging.getLogger(__name__)
@@ -156,7 +172,16 @@ def parse(raw: Raw) -> Event:
     payload = envelope.get("payload")
     if not isinstance(payload, dict):
         raise Poison("bad_envelope", "payload is not a JSON object")
-    return Event(event_id, tenant, event_type, payload, attempt=1)
+    return Event(event_id, tenant, event_type, payload, attempt=1, schema_version=version)
+
+
+def readable(event: Event) -> Event:
+    """5.4: the payload upcast to the current version and checked (unknown fields are fine),
+    or `Poison`. Only for the types this consumer wants: one it skips is never judged."""
+    try:
+        return bus_readable(event)
+    except contracts.Unreadable as exc:
+        raise Poison(exc.kind, exc.detail) from None
 
 
 # ------------------------------------------------------------------ errors and waits
@@ -333,6 +358,15 @@ class Source(Protocol):
     async def commit(self, offsets: Mapping[TP, int]) -> None:
         """Commit synchronously; raise if the broker refused."""
 
+    async def pause(self) -> None:
+        """Stop fetching every assigned partition (polling goes on: the group membership)."""
+
+    async def resume(self) -> None:
+        """Fetch every assigned partition again, from where the loop left each one."""
+
+    async def rewind(self, raw: Raw) -> None:
+        """Put a message back: the next fetch of its partition starts at it again."""
+
 
 class Sink(Protocol):
     """Publishes one message and returns only once the broker acknowledged it (acks=all)."""
@@ -350,6 +384,10 @@ class Faults:
         crash_before_db   exit inside the tenant transaction, after the work, before COMMIT
         crash_after_db    exit after the Postgres COMMIT, before the Kafka offset commit
         transient:N       the ERP writer's ERP is "down" for its first N calls (then fine)
+        unattributed:N    its first N calls time out with an error no breaker claims (5.5: the
+                          5.3 road, retries then the DLQ, for the replay proof)
+        erp_down_file:P   the ERP writer's ERP is "down" while the file P exists (5.5 chaos
+                          drill: an outage of a chosen length, switched from outside)
 
     `CASHFLOW_KAFKA_FAULT_CONSUMER` (default `erp-writer`) and `CASHFLOW_KAFKA_FAULT_EVENT`
     (an event id; default any) narrow where a crash fires."""
@@ -357,6 +395,8 @@ class Faults:
     crash_before_db: bool = False
     crash_after_db: bool = False
     erp_failures: int = 0
+    erp_unattributed: bool = False  # the failures are TimeoutError, not TransientConnectorError
+    erp_down_file: str | None = None
     consumer: str = "erp-writer"
     event_id: uuid.UUID | None = None
 
@@ -376,6 +416,11 @@ class Faults:
             return cls(crash_after_db=True, consumer=consumer, event_id=event)
         if spec.startswith("transient:"):
             return cls(erp_failures=int(spec.split(":", 1)[1]), consumer=consumer)
+        if spec.startswith("unattributed:"):
+            n = int(spec.split(":", 1)[1])
+            return cls(erp_failures=n, erp_unattributed=True, consumer=consumer)
+        if spec.startswith("erp_down_file:"):
+            return cls(erp_down_file=spec.split(":", 1)[1], consumer=consumer)
         raise ValueError(f"unknown CASHFLOW_KAFKA_FAULT {spec!r}")
 
     def hits(self, consumer: str, event: Event) -> bool:
@@ -401,7 +446,7 @@ async def stopped_during(stop: asyncio.Event, seconds: float) -> bool:
     return True
 
 
-Outcome = str  # "done" | "duplicate" | "skipped" | "dlq" | "stopped"
+Outcome = str  # "done" | "duplicate" | "skipped" | "dlq" | "stopped" | "lost"
 
 
 class ConsumerLoop:
@@ -421,6 +466,9 @@ class ConsumerLoop:
         rand: Callable[[], float] = random.random,
         on_crash: Callable[[str], None] = crash,
         pause: Callable[[asyncio.Event, float], Awaitable[bool]] | None = None,
+        dependency_breakers: Mapping[Dependency, CircuitBreaker] | None = None,
+        monotonic: Callable[[], float] = time.monotonic,
+        poll_s: float = 1.0,
     ) -> None:
         self.handler, self.wanted, self.sessions = handler, wanted, sessions
         self.source, self.sink, self.stop = source, sink, stop
@@ -429,6 +477,11 @@ class ConsumerLoop:
         self.pause = pause or stopped_during
         self.book = OffsetBook()
         self.name = handler.name
+        self.breakers = dict(breakers() if dependency_breakers is None else dependency_breakers)
+        self.monotonic, self.poll_s = monotonic, poll_s
+        self._paused_at: float | None = None  # monotonic time the pause began
+        self._held: TP | None = None  # the partition of the message held during a pause
+        self._held_lost = False  # a rebalance took it: the next owner redoes it
 
     async def run(self, poll_s: float = 1.0) -> None:
         """Until stopped; a stop lets the message in hand finish first (graceful)."""
@@ -446,13 +499,14 @@ class ConsumerLoop:
         }
         try:
             event = parse(raw)
+            if event.event_type not in self.wanted:
+                return await self._commit(raw, "skipped", where)
+            event = readable(event)
         except Poison as exc:
             now = self.clock()
             if not await self._dead_letter(raw, exc, 1, now, now):
                 return "stopped"
             return await self._commit(raw, "dlq", where)
-        if event.event_type not in self.wanted:
-            return await self._commit(raw, "skipped", where)
         where |= {"event": str(event.event_id), "event_type": event.event_type}
         first: dt.datetime | None = None
         attempt = 1
@@ -464,6 +518,16 @@ class ConsumerLoop:
             except Exception as exc:
                 now = self.clock()
                 first = first or now
+                down = dependency_of(exc) if is_transient(exc) else None
+                breaker = self.breakers.get(down) if down is not None else None
+                if breaker is not None and down is not None:
+                    breaker.record_failure()
+                    if breaker.state is not BreakerState.CLOSED:
+                        # The system is down, not the message: wait for it, don't count this.
+                        held = await self._wait_for(down, breaker, raw, where, exc)
+                        if held is not None:
+                            return held
+                        continue  # the half-open probe: the same message, the same attempt
                 if not is_transient(exc) or attempt >= MAX_ATTEMPTS:
                     log.error(
                         "kafka message failed: to the DLQ",
@@ -471,6 +535,9 @@ class ConsumerLoop:
                     )
                     if not await self._dead_letter(raw, exc, attempt, first, now):
                         return "stopped"
+                    for b in self.breakers.values():  # a probe that ended in the DLQ
+                        b.release()
+                    await self._resume(where)
                     return await self._commit(raw, "dlq", where | {"attempt": attempt})
                 wait = backoff_s(attempt, self.rand)
                 log.warning(
@@ -482,6 +549,9 @@ class ConsumerLoop:
                     return "stopped"  # not committed: redelivered to whoever owns it next
                 attempt += 1
                 continue
+            for b in self.breakers.values():
+                b.record_success()
+            await self._resume(where)
             if self.faults.crash_after_db and self.faults.hits(self.name, event):
                 self.on_crash("after the Postgres commit, before the offset commit")
             outcome = "done" if fresh else "duplicate"
@@ -499,6 +569,51 @@ class ConsumerLoop:
 
     async def _stopped_during(self, seconds: float) -> bool:
         return await self.pause(self.stop, seconds)
+
+    # ---------------------------------------------------------- a dependency down (5.5)
+    async def _wait_for(
+        self,
+        down: Dependency,
+        breaker: CircuitBreaker,
+        raw: Raw,
+        where: dict[str, Any],
+        exc: BaseException,
+    ) -> Outcome | None:
+        """Paused until the breaker lets one trial through. None = probe now with the held
+        message; "stopped" / "lost" = give it up uncommitted (redelivered later, the inbox
+        keeps its effect once)."""
+        if self._paused_at is None:
+            self._paused_at = self.monotonic()
+            self._held, self._held_lost = (raw.topic, raw.partition), False
+            await self.source.pause()
+            log.warning(
+                "consumer paused: dependency down",
+                extra=where | {"dependency": str(down), "error": error_text(exc)},
+            )
+        while True:
+            if self.stop.is_set():
+                return "stopped"
+            if self._held_lost:
+                await self._resume(where, lost=True)
+                return "lost"
+            if breaker.allow():
+                log.info("dependency probe", extra=where | {"dependency": str(down)})
+                return None
+            stray = await self.source.next(self.poll_s)  # keeps the group membership
+            if stray is not None:  # a partition assigned during the pause: put it back
+                await self.source.rewind(stray)
+                await self.source.pause()
+
+    async def _resume(self, where: dict[str, Any], lost: bool = False) -> None:
+        if self._paused_at is None:
+            return
+        paused_s = round(self.monotonic() - self._paused_at, 1)
+        self._paused_at, self._held = None, None
+        await self.source.resume()
+        log.warning(
+            "consumer resumed",
+            extra=where | {"paused_s": paused_s, "held_message": "lost" if lost else "done"},
+        )
 
     async def _commit(self, raw: Raw, outcome: Outcome, where: dict[str, Any]) -> Outcome:
         """The offset after the message, synchronously. A refused commit (a rebalance took the
@@ -566,16 +681,21 @@ class ConsumerLoop:
         only that (the message in hand isn't done: the next owner redoes it, the inbox skips
         its effect if it got that far). Returns the offsets for the transport to commit."""
         parts = list(partitions)
+        if self._held in parts:
+            self._held_lost = True
         offsets = self.book.pending(parts)
         self.book.forget(parts)
         return offsets
 
     def lost(self, partitions: Iterable[TP]) -> None:
         """Partitions already gone (session timeout): nothing can be committed for them."""
-        self.book.forget(partitions)
+        parts = list(partitions)
+        if self._held in parts:
+            self._held_lost = True
+        self.book.forget(parts)
 
 
-def flaky_opener(open_erp: OpenErp, failures: int) -> OpenErp:
+def flaky_opener(open_erp: OpenErp, failures: int, unattributed: bool = False) -> OpenErp:
     """`transient:N`: the ERP is "down" for the first N opens (as a 5xx or a timeout would
     be), then the real opener answers. The ERP writer's own code runs unchanged."""
     calls = 0
@@ -584,7 +704,21 @@ def flaky_opener(open_erp: OpenErp, failures: int) -> OpenErp:
         nonlocal calls
         calls += 1
         if calls <= failures:
+            if unattributed:
+                raise TimeoutError(f"injected: a call timed out ({calls}/{failures})")
             raise TransientConnectorError(f"injected: the ERP is unavailable ({calls}/{failures})")
         return await open_erp(s, tenant_id)
 
     return open_erp_flaky
+
+
+def outage_opener(open_erp: OpenErp, flag: Path) -> OpenErp:
+    """`erp_down_file:P`: every open fails as a 5xx would while `flag` exists (the 5.5 drill
+    creates it to start the outage and deletes it to end it)."""
+
+    async def open_erp_during_outage(s: AsyncSession, tenant_id: uuid.UUID) -> ErpConnector | None:
+        if flag.exists():
+            raise TransientConnectorError("injected: the ERP is unavailable (outage)")
+        return await open_erp(s, tenant_id)
+
+    return open_erp_during_outage

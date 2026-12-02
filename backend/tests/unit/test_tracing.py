@@ -28,6 +28,7 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
 from cashflow.db.enums import LlmMode, LlmTask
+from cashflow.events import contracts
 from cashflow.events.outbox import TRACE_KEY, add_event
 from cashflow.llm.offline import offline_gateway
 from cashflow.llm.providers import anthropic as anthropic_provider
@@ -145,7 +146,7 @@ async def test_an_event_carries_the_trace_and_its_consumer_continues_it() -> Non
             event_type="ar.payment.applied",
             aggregate_type="invoice",
             aggregate_id=uuid.uuid4(),
-            payload={"amount": "78500.00"},
+            payload=contracts.schema("ar.payment.applied")["examples"][0] | {"amount": "78500.00"},
         )
     [row] = session.rows
     carrier = row.payload[TRACE_KEY]
@@ -162,6 +163,9 @@ async def test_an_event_carries_the_trace_and_its_consumer_continues_it() -> Non
     assert consumer.kind is SpanKind.CONSUMER
 
 
+LINE = contracts.schema("ar.bank_line.received")["examples"][0]
+
+
 async def test_no_trace_means_no_reserved_key_in_the_payload() -> None:
     session = _Session()
     await add_event(
@@ -170,9 +174,9 @@ async def test_no_trace_means_no_reserved_key_in_the_payload() -> None:
         event_type="ar.bank_line.received",
         aggregate_type="bank_statement",
         aggregate_id=uuid.uuid4(),
-        payload={"line_no": 1},
+        payload=LINE,
     )
-    assert session.rows[0].payload == {"line_no": 1}
+    assert session.rows[0].payload == LINE
 
 
 # ------------------------------------------------------------------ what Langfuse may see

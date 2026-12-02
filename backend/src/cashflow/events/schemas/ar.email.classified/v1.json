@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.email.classified:v1",
+  "title": "ar.email.classified v1",
+  "description": "An email's class stored (3.2); never the text or the confidence.",
+  "type": "object",
+  "properties": {
+    "email_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "classification": {
+      "type": "string",
+      "enum": [
+        "dispute",
+        "remittance",
+        "promise_to_pay",
+        "query",
+        "other",
+        "spam"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "ar",
+        "mixed"
+      ]
+    },
+    "classified_by": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "email_id",
+    "classification",
+    "language",
+    "classified_by"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "email_id": "01a23795-07bb-7f22-8a76-decda078491a",
+      "classification": "dispute",
+      "language": "en",
+      "classified_by": "classify_email@v1 claude-haiku-5-5"
+    }
+  ]
+}

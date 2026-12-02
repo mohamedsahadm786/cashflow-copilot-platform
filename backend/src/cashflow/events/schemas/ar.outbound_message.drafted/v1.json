@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.outbound_message.drafted:v1",
+  "title": "ar.outbound_message.drafted v1",
+  "description": "A dispute reply drafted from the template (3.7).",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dispute_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "to": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "ar",
+        "bilingual"
+      ]
+    },
+    "template": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "message_id",
+    "dispute_id",
+    "to",
+    "language",
+    "template"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "message_id": "01a23794-466b-7fb6-8d6d-034c017c0c73",
+      "dispute_id": "cd261cf6-13f6-5c29-811b-7aed22a40fd7",
+      "to": "accounts@customer-demo.example.com",
+      "language": "ar",
+      "template": "credit_note_reply@v1"
+    }
+  ]
+}

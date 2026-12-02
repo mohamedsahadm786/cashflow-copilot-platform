@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.outbound_message.decided:v1",
+  "title": "ar.outbound_message.decided v1",
+  "description": "A person's decision on an outbound message (3.7, 4.1).",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dispute_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "collection_case_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved",
+        "sending",
+        "sent",
+        "blocked",
+        "failed",
+        "discarded"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "awaiting_controller",
+        "rejected",
+        "needs_manual_action"
+      ]
+    }
+  },
+  "required": [
+    "message_id",
+    "dispute_id",
+    "collection_case_id",
+    "status",
+    "outcome"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "message_id": "01a23793-ef82-7bbf-b925-213e19451574",
+      "dispute_id": null,
+      "collection_case_id": "01a23793-ef02-705f-b321-fb3270b7df97",
+      "status": "approved",
+      "outcome": "approved"
+    }
+  ]
+}

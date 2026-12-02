@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.email.received:v1",
+  "title": "ar.email.received v1",
+  "description": "A new email stored (3.1a).",
+  "type": "object",
+  "properties": {
+    "email_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "connection_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "email_id",
+    "connection_id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "email_id": "01a23795-07bb-7f22-8a76-decda078491a",
+      "connection_id": "01a23795-04a7-7360-ad61-9f39566c8f9f"
+    }
+  ]
+}

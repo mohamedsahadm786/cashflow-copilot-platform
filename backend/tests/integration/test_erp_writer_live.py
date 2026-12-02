@@ -199,6 +199,9 @@ async def test_a_payment_lands_in_the_real_odoo_once() -> None:
                     aggregate_type="invoice",
                     aggregate_id=inv.id,
                     payload={
+                        "proposal_id": str(uuid.uuid4()),
+                        "method": "manual",
+                        "approved_by": None,
                         "bank_line_id": str(line_id),
                         "invoice_id": str(inv.id),
                         "invoice_number": inv.number,

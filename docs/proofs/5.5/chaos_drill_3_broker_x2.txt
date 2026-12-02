@@ -1,0 +1,88 @@
+# 5.5 chaos drill, run 3: the broker scenario twice more (after the fix), 2 Dec 2026, laptop
+# $ make chaos-drill SCENARIO=broker   (run twice in one process)
+# To see how often Kafka Connect stays stuck after a broker kill: 1st kill stuck (the drill did
+# the documented recovery: docker restart cashflow-connect-1), 2nd kill recovered by itself.
+# Over the 4 broker kills of runs 1-3: stuck 2, recovered by itself 2. Payments lost 0, doubled 0.
+# Unedited except: librdkafka's "%6|...|FAIL|..." reconnect lines removed. The stamp text
+# "runbook section 9" is now "section 12" in the code (the recovery table moved).
+
+0. starting Temporal for the signaller and collections consumers
+0. drill tenant chaos-drill; 6 invoices; connector cashflow-outbox RUNNING
+   consumers up and assigned
+   docker stats --no-stream:
+      cashflow-temporal-1	67.71MiB / 512MiB	0.03%
+      cashflow-connect-1	289.4MiB / 640MiB	1.84%
+      cashflow-kafka-1	391.9MiB / 512MiB	2.19%
+      cashflow-postgres-1	103.5MiB / 512MiB	0.02%
+   the consumers' Python process (3 groups): 143 MB
+
+1. broker down 60 s during traffic (50 changes)
+   [2026-12-02T17:18:53Z] traffic starts: 50 changes, one every 0.6 s
+   [2026-12-02T17:19:02Z] broker killed (SIGKILL) after 13 changes
+   [2026-12-02T17:20:02Z] broker started again (50 changes made so far)
+   [2026-12-02T17:20:17Z] broker answers (14.8 s after the start)
+   [2026-12-02T17:20:17Z] traffic done: 50 changes
+   [2026-12-02T17:22:19Z] STUCK 120 s after the broker's return: connector/task UNASSIGNED/RUNNING, slot active=f, backlog 38
+   [2026-12-02T17:22:21Z] RECOVERY: docker restart cashflow-connect-1 (runbook section 9)
+   [2026-12-02T17:22:31Z] connector RUNNING (9.9 s after the restart)
+   [2026-12-02T17:22:34Z] all 50 handled by the 3 consumers (3.6 s after the last wait began)
+   PASS  no loss: every consumer handled all 50 ({'collections': 50, 'erp-writer': 50, 'signaller': 50})
+   PASS  no doubles: 50 ERP registrations for 50 events (50)
+   FAIL  the road recovered by itself within 120 s of the broker's return (it needed a Connect restart)
+   PASS  Debezium RUNNING at the end (connector/task RUNNING/RUNNING)
+   measure  backlog_peak = 38
+   measure  lag_peak_while_broker_up = 0
+   measure  wal_held_peak = 1.36 MB
+   measure  drain_s_after_broker_back = 152.3
+   measure  kafka_copies_max = 1
+   measure  events_with_2plus_copies = 0
+   measure  series_t_backlog_lag = 0s:0/0 12s:2/- 22s:18/- 33s:34/- 43s:38/- 53s:38/- 64s:38/- 79s:38/- 90s:38/0 101s:38/0 112s:38/0 123s:38/0 134s:38/0 145s:38/0 155s:38/0 166s:38/0 177s:38/0 188s:38/0 199s:38/0 210s:38/0 220s:0/0
+
+1. broker down 60 s during traffic (50 changes)
+   [2026-12-02T17:22:36Z] traffic starts: 50 changes, one every 0.6 s
+   [2026-12-02T17:22:45Z] broker killed (SIGKILL) after 13 changes
+   [2026-12-02T17:23:45Z] broker started again (50 changes made so far)
+   [2026-12-02T17:24:00Z] broker answers (14.7 s after the start)
+   [2026-12-02T17:24:00Z] traffic done: 50 changes
+   [2026-12-02T17:24:29Z] all 50 handled by the 3 consumers (27.2 s after the last wait began)
+   PASS  no loss: every consumer handled all 50 ({'collections': 50, 'erp-writer': 50, 'signaller': 50})
+   PASS  no doubles: 50 ERP registrations for 50 events (50)
+   PASS  the road recovered by itself within 120 s of the broker's return
+   PASS  Debezium RUNNING at the end (connector/task RUNNING/RUNNING)
+   measure  backlog_peak = 37
+   measure  lag_peak_while_broker_up = 45
+   measure  wal_held_peak = 3.45 MB
+   measure  drain_s_after_broker_back = 44.1
+   measure  kafka_copies_max = 2
+   measure  events_with_2plus_copies = 8
+   measure  series_t_backlog_lag = 0s:0/0 12s:1/- 22s:17/- 33s:33/- 43s:37/- 53s:37/- 64s:37/- 79s:37/- 91s:37/- 103s:37/45
+
+   docker stats --no-stream (end):
+      cashflow-temporal-1	94.12MiB / 512MiB	0.53%
+      cashflow-connect-1	318MiB / 640MiB	0.83%
+      cashflow-kafka-1	387.1MiB / 512MiB	4.47%
+      cashflow-postgres-1	115.6MiB / 512MiB	0.22%
+   the consumers' Python process: 57 MB
+   Temporal stopped again (the drill started it)
+
+timeline (UTC):
+   2026-12-02T17:18:53Z  broker   traffic starts: 50 changes, one every 0.6 s
+   2026-12-02T17:19:02Z  broker   broker killed (SIGKILL) after 13 changes
+   2026-12-02T17:20:02Z  broker   broker started again (50 changes made so far)
+   2026-12-02T17:20:17Z  broker   broker answers (14.8 s after the start)
+   2026-12-02T17:20:17Z  broker   traffic done: 50 changes
+   2026-12-02T17:22:19Z  broker   STUCK 120 s after the broker's return: connector/task UNASSIGNED/RUNNING, slot active=f, backlog 38
+   2026-12-02T17:22:21Z  broker   RECOVERY: docker restart cashflow-connect-1 (runbook section 9)
+   2026-12-02T17:22:31Z  broker   connector RUNNING (9.9 s after the restart)
+   2026-12-02T17:22:34Z  broker   all 50 handled by the 3 consumers (3.6 s after the last wait began)
+   2026-12-02T17:22:36Z  broker   traffic starts: 50 changes, one every 0.6 s
+   2026-12-02T17:22:45Z  broker   broker killed (SIGKILL) after 13 changes
+   2026-12-02T17:23:45Z  broker   broker started again (50 changes made so far)
+   2026-12-02T17:24:00Z  broker   broker answers (14.7 s after the start)
+   2026-12-02T17:24:00Z  broker   traffic done: 50 changes
+   2026-12-02T17:24:29Z  broker   all 50 handled by the 3 consumers (27.2 s after the last wait began)
+
+7/8 checks passed in 364 s
+   broker    FAIL (7/8)
+   broker    FAIL (7/8)
+DRILL FOUND PROBLEMS

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.approval.needs_manual_action:v1",
+  "title": "ar.approval.needs_manual_action v1",
+  "description": "The amount is above every limit: the subject leaves the queue (5.1).",
+  "type": "object",
+  "properties": {
+    "subject_type": {
+      "type": "string",
+      "enum": [
+        "payment_proposal",
+        "credit_note",
+        "outbound_message"
+      ]
+    },
+    "subject_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "task_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "amount": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+    },
+    "invoice_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "raised_by": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "tenant_admin",
+        "controller",
+        "analyst",
+        "viewer"
+      ]
+    }
+  },
+  "required": [
+    "subject_type",
+    "subject_id",
+    "task_id",
+    "amount",
+    "invoice_ids",
+    "raised_by",
+    "role"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "subject_type": "payment_proposal",
+      "subject_id": "be8bd46c-12d1-4d4f-b510-a7ac59935610",
+      "task_id": "01a23792-a38b-7530-ba16-9d6e84f11fa6",
+      "amount": "400000.00",
+      "invoice_ids": [
+        "01a23792-a35e-771d-bc10-7e4f9d76f003"
+      ],
+      "raised_by": "01a23792-a348-7990-ba60-43d42a26d74e",
+      "role": "analyst"
+    }
+  ]
+}

@@ -61,3 +61,9 @@ Honestly, because our Anthropic API credit ran out mid-build and the OpenRouter 
 
 **Q: What's fake in Demo 4?**
 The e-invoicing provider is our mock ASP (it signs webhooks the way a real one does), "sent" is an `.eml` file, and the customers and invoices are synthetic. Real: the API, the web app, the MCP server with OAuth, the live model drafts, the approvals, and Claude Code itself.
+
+**Q: What happens to payments if Kafka, your consumer or the customer's ERP goes down?** (5.5, `docs/runbooks/incident-001.md`)
+We tested it live in a chaos drill: broker killed for 60 s, consumer killed mid-burst of 100, poison messages, Connect restarted, a replication-slot gap, the ERP down for 2 minutes. No payment was lost or registered twice in any of them (the inbox table + committing the Kafka offset only after the database). The drill found a real flaw: during the ERP outage five good payments went to the dead-letter queue, each needing a person. We fixed it (the consumer now pauses while the ERP's circuit breaker is open) and re-ran it: zero. Caveat: a laptop with one broker and synthetic traffic.
+
+**Q: How do you change an event without breaking the services that read it?** (5.4, ADR-035)
+Every event type has a versioned JSON Schema in the repo; the producer can't write a payload its schema doesn't allow, and CI fails a change that older messages couldn't satisfy unless it becomes a new version with an upcaster that converts old messages.

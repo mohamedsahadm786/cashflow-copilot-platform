@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.outbound_message.blocked:v1",
+  "title": "ar.outbound_message.blocked v1",
+  "description": "The send refused a message (allowlist, a daily cap) (3.7).",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dispute_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "collection_case_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "to": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "message_id",
+    "dispute_id",
+    "collection_case_id",
+    "to",
+    "reason"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "message_id": "01a23794-5546-7343-a9c7-a57939501ab2",
+      "dispute_id": "7b260cc4-e7cc-5126-bd84-70f351f55eba",
+      "collection_case_id": null,
+      "to": "accounts@customer-demo.example.com",
+      "reason": "not_allowlisted"
+    }
+  ]
+}

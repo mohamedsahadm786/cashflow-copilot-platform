@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:collection.case_resumed:v1",
+  "title": "collection.case_resumed v1",
+  "description": "A case resumed; `was` = the pause reason that ended (4.1).",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "was": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "dispute",
+        "sales_hold",
+        "promise_to_pay",
+        "no_allowlisted_contact",
+        "einvoice_rejected",
+        null
+      ]
+    }
+  },
+  "required": [
+    "case_id",
+    "invoice_id",
+    "was"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "case_id": "01a23793-eaa1-7215-a492-1daab154318b",
+      "invoice_id": "01a23793-e957-78fd-9e27-e9856ec2a5ba",
+      "was": "no_allowlisted_contact"
+    }
+  ]
+}

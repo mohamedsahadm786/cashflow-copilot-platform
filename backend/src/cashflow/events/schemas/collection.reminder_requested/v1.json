@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:collection.reminder_requested:v1",
+  "title": "collection.reminder_requested v1",
+  "description": "An MCP client asked for the due reminder (4.4).",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "step": {
+      "type": "integer"
+    },
+    "via": {
+      "type": "string",
+      "enum": [
+        "mcp"
+      ]
+    },
+    "client_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "case_id",
+    "invoice_id",
+    "step",
+    "via",
+    "client_id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "case_id": "01a235d4-96b1-7837-acac-91ec1c007fac",
+      "invoice_id": "01a235d4-1305-714a-acb1-5096802ea152",
+      "step": 1,
+      "via": "mcp",
+      "client_id": "claude-code-local"
+    }
+  ]
+}

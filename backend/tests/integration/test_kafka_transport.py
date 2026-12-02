@@ -25,6 +25,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cashflow.connectors.base import TransientConnectorError
+from cashflow.events import contracts
 from cashflow.events.bus import Event
 from cashflow.events.kafka_consumers import TP, ConsumerLoop, Faults, Raw
 from cashflow.tenancy.context import tenant_transaction
@@ -53,6 +54,15 @@ class Source:
 
     async def commit(self, offsets: Mapping[TP, int]) -> None:
         self.commits.append(dict(offsets))
+
+    async def pause(self) -> None:  # 5.5: a dependency's breaker opened
+        pass
+
+    async def resume(self) -> None:
+        pass
+
+    async def rewind(self, raw: Raw) -> None:
+        pass
 
 
 class Sink:
@@ -91,7 +101,8 @@ class Stack:
             "event_type": "ar.payment.applied",
             "schema_version": 1,
             "tenant_id": str(t),
-            "payload": {"invoice_id": str(uuid.uuid4())},
+            # 5.4: consumers check the payload against its schema: the schema's own example
+            "payload": contracts.schema("ar.payment.applied")["examples"][0],
         }
         headers = (("id", str(event_id).encode()), ("tenant_id", str(t).encode()))
         return Raw("cashflow.invoice", 0, offset, b"k", json.dumps(value).encode(), headers)
