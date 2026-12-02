@@ -7,7 +7,7 @@
 On the laptop one process runs everything (8 GB). In production each is its own process and
 can be scaled on its own: two pollers or two signallers never take the same rows
 (`FOR UPDATE SKIP LOCKED`). Only for `EVENTS_BACKEND=postgres`; with Kafka, Debezium does the
-poller's job.
+poller's job and `run` refuses to start (5.2: no event delivered twice).
 
 Each loop works without pause while there is work, and sleeps 500 ms when there isn't
 (BLUEPRINT 10.3). Ctrl+C / SIGTERM stops it; an unfinished delivery is simply claimed again
@@ -59,7 +59,22 @@ async def loop(
                 await asyncio.wait_for(stop.wait(), pause)
 
 
+class WrongBackend(RuntimeError):
+    """The Postgres relay asked to run while Debezium owns the outbox (no double delivery)."""
+
+
+def require_postgres_backend(settings: Settings) -> None:
+    """5.2 (ADR-033): with `EVENTS_BACKEND=kafka`, Debezium publishes every outbox insert.
+    The poller would deliver the same events a second time through `event_deliveries`,
+    so neither it nor the Postgres-mode consumers may start."""
+    if settings.events_backend is not EventsBackend.POSTGRES:
+        raise WrongBackend(
+            "EVENTS_BACKEND is not 'postgres': with Kafka, Debezium publishes the outbox"
+        )
+
+
 async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyncio.Event) -> None:
+    require_postgres_backend(settings)  # before any connection: nothing is claimed
     engine = create_async_engine(
         settings.database_url.get_secret_value(), pool_size=2 + len(consumers), max_overflow=2
     )
@@ -113,8 +128,10 @@ def main() -> None:
     settings = load_settings()
     configure_logging(settings.log_level, "events")
     tracing.configure_tracing(settings, "events")
-    if settings.events_backend is not EventsBackend.POSTGRES:
-        sys.exit("EVENTS_BACKEND is not 'postgres': with Kafka, Debezium publishes the outbox")
+    try:
+        require_postgres_backend(settings)
+    except WrongBackend as exc:
+        sys.exit(str(exc))
     stop = asyncio.Event()
 
     async def go() -> None:

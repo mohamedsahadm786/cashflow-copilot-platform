@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: eval-tone eval-tone-record tone-spotcheck-check tone-spotcheck-import-md tone-spotcheck-score tone-items-record tone-items-check tone-labels-check tone-labels-import-md einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: events-up events-down debezium-register kafka-topics kafka-tail events-kafka-proof eval-tone eval-tone-record tone-spotcheck-check tone-spotcheck-import-md tone-spotcheck-score tone-items-record tone-items-check tone-labels-check tone-labels-import-md einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -41,6 +41,7 @@ help:  ## List the available commands
 	@echo "sf-seed           Load the demo CRM into the real org: DOMAIN=… (plan only) then YES=1 (browser login as admin)"
 	@echo "test-salesforce   Contract tests against the real org (SF_CONTRACT_* env vars)"
 	@echo "events     The event bus (outbox poller + signaller); events-proof = the 2.3b proof"
+	@echo "events-up  5.2: Postgres + Kafka + Debezium (stops temporal, s3, redis); events-down; debezium-register; kafka-topics; kafka-tail TOPIC=…; events-kafka-proof"
 	@echo "agents     The AI worker (llm queue, at most 4 model calls at once)"
 	@echo "worker     The Temporal worker (queues wf + io); workflow-proof = the 2.3 kill-the-worker proof"
 	@echo "eval       The eval gate (2.6): replay every suite vs evals/baselines (w=1 rewrites them)"
@@ -323,6 +324,38 @@ logs:
 
 reset:
 	$(COMPOSE) down -v
+
+# ------------------------------------------------------------------ events profile (5.2, ADR-033)
+# Kafka (KRaft, 1 broker) + Kafka Connect with Debezium. RAM: ~1.2 GB for the two JVMs, so the
+# rest of core except Postgres is stopped first. docs/runbooks/events-kafka.md
+EVENTS_PROFILE := docker compose --env-file .env -f deploy/compose/docker-compose.yml --profile core --profile events
+
+events-up: env  ## 5.2: Postgres (logical WAL) + Kafka + Kafka Connect/Debezium; stops temporal, s3, redis for RAM
+	@echo "events-up: stopping temporal, s3 and redis to free RAM (make up brings them back)"
+	$(COMPOSE) stop temporal s3 redis
+	$(COMPOSE) up -d --wait postgres
+	@docker exec cashflow-postgres-1 psql -U postgres -tAc "SHOW wal_level" | grep -qx logical || (echo "Postgres is not on wal_level=logical: run 'make down' then 'make events-up' (one restart)" && exit 1)
+	$(MAKE) db-upgrade
+	MSYS_NO_PATHCONV=1 docker exec cashflow-postgres-1 sh /usr/local/bin/cashflow-create-debezium-role.sh
+	$(EVENTS_PROFILE) up -d --wait kafka connect
+	@echo "events profile up: Kafka on localhost:9092, Connect on http://localhost:8083. Next: make debezium-register"
+
+events-down:  ## 5.2: stop and remove Kafka + Connect (topics stay in the kafkadata volume; the slot stays in Postgres)
+	$(EVENTS_PROFILE) rm --stop --force connect kafka
+	@echo "Kafka and Connect stopped. The replication slot cashflow_outbox now pins WAL (capped at 1 GB): drop it if Kafka mode is over (docs/runbooks/events-kafka.md)"
+
+debezium-register:  ## 5.2: create or update the Debezium outbox connector from deploy/compose/debezium/cashflow-outbox.json (idempotent)
+	cd backend && uv run python -m cashflow.events.kafka register
+
+kafka-topics:  ## 5.2: the topics, partitions and replicas (a throwaway apache/kafka container)
+	cd backend && uv run python -m cashflow.events.kafka topics
+
+kafka-tail:  ## 5.2: print a topic's messages from the beginning: TOPIC=cashflow.invoice
+	@test -n "$(TOPIC)" || (echo 'usage: make kafka-tail TOPIC=cashflow.invoice' && exit 1)
+	cd backend && uv run python -m cashflow.events.kafka tail $(TOPIC)
+
+events-kafka-proof:  ## 5.2 proof: a real change -> its events on Kafka exactly once; Connect stopped + restarted loses and doubles nothing; the slot's WAL stays bounded
+	cd backend && uv run python -m cashflow.events.kafka_proof
 
 # ------------------------------------------------------------------ erp profile (Odoo 19)
 # RAM: stop Temporal and RustFS first; Postgres + Redis + Odoo fit in 8 GB.

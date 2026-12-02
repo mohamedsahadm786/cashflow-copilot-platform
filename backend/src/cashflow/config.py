@@ -90,6 +90,7 @@ class Settings(BaseSettings):
     # --- events
     events_backend: EventsBackend = EventsBackend.POSTGRES
     kafka_bootstrap_servers: str = "localhost:9092"
+    kafka_connect_url: str = "http://localhost:8083"  # 5.2: Kafka Connect REST (events profile)
 
     # --- auth (the key files themselves are created in phase 1.4)
     jwt_private_key_path: Path = Path("var/keys/jwt.pem")
