@@ -787,7 +787,7 @@ Payloads are **"fat"** (they carry what consumers need, so consumers rarely quer
 | `audit.event` | `{t}` | the audit row | Every audit write |
 
 - **Kafka settings (cloud):** 6 partitions per topic (room to grow), replication factor 3, `min.insync.replicas=2`, retention 7 days. **Laptop:** 1 broker, factor 1.
-- **DLQ:** `<topic>.dlq`, keeping the original event plus the error and attempt count.
+- **DLQ:** ~~`<topic>.dlq`~~ **as built 5.3:** one per consumer, `cashflow.dlq.<consumer>` (1 partition), keeping the original key, value and headers plus the `dlq.*` error headers and attempt count (§10.5).
 - **Schema changes:** add fields only (backward compatible). A breaking change = a new `schema_version` and a compatibility test (phase 5.4).
 
 ### 10.3 Postgres mode (`EVENTS_BACKEND=postgres`, the default on the laptop)
@@ -810,7 +810,7 @@ Payloads are **"fat"** (they carry what consumers need, so consumers rarely quer
 - **Key** = `partition_key` (`{tenant}:{aggregate id}`): one item → one partition → in order. **Headers:** `id` (= `event_id`, the consumers' idempotency key), `tenant_id`, `event_type`, `schema_version`. **Value** = the §10.1 envelope: `event_id, event_type, schema_version, tenant_id, occurred_at, partition_key, aggregate_type, aggregate_id, payload` (`producer` and `trace_id` are not columns: the trace context is the payload's `_trace`). Null payload fields are kept.
 - **Postgres:** `wal_level=logical` and `max_slot_wal_keep_size=1GB` on the Compose Postgres (always); publication **`cashflow_outbox` = `outbox` INSERTs only** (migration 0026); slot `cashflow_outbox`; role `cashflow_debezium` (§4.1). `snapshot.mode=no_data`: rows written before the slot existed are not published.
 - **The slot advances when the outbox is quiet:** heartbeat 10 s + a tiny transactional logical message (`pg_logical_emit_message(true, 'cashflow.heartbeat', '')`, excluded from Kafka). Without it, WAL written by other databases stayed pinned (the 5.2 proof).
-- **No double delivery:** with `EVENTS_BACKEND=kafka` the Postgres relay refuses to start; Kafka-mode consumers (5.3) use the same `inbox`.
+- **No double delivery:** with `EVENTS_BACKEND=kafka` the Postgres relay refuses to start; the Kafka-mode consumers (`make kafka-consumers`, 5.3, §10.5) refuse `postgres` and use the same `inbox` and consumer names.
 - **Proof (2 Dec 2026):** `make events-kafka-proof`, 11/11 (`docs/proofs/5.2/`).
 
 ### 10.5 Consumers (the same handler code runs in both modes)
@@ -836,8 +836,18 @@ begin transaction
   insert into inbox(consumer, event_id)      -- duplicate key → rollback, skip, ack
   do the action (with the external idempotency key)
 commit, then ack (Kafka: commit offset / Postgres: mark done)
-on error: retry 3× with backoff → DLQ / dead
+on error: Postgres retry 3× (2 s, 10 s) → dead; Kafka (5.3): transient → retry in place
+          1, 2, 4, 8, 16 s → DLQ; poison or permanent → DLQ at once
 ```
+
+**As built in 5.3 (Kafka mode; ADR-034; `events/kafka_consumers.py`, `kafka_run.py`, `dlq.py`, `catalog.py`; runbook `docs/runbooks/events-kafka.md`):**
+- **Same handlers, same inbox:** `bus.process` is the one road (inbox insert + handler in one tenant transaction, then the transport's bookkeeping, COMMIT) for both backends; the handlers come from `run.build_handlers`.
+- **Groups and topics:** `cashflow.erp-writer` → `cashflow.invoice`; `cashflow.signaller` → `cashflow.invoice`, `cashflow.dispute`, `cashflow.outbound_message`; `cashflow.collections` → those + `cashflow.collection_case`, `cashflow.einvoice_submission`, `cashflow.email`, `cashflow.sales_hold`. The map is `events/catalog.py` (event type → aggregate type → topic; also the schema versions each type may carry). A known type a consumer doesn't want is committed and skipped.
+- **Per message:** tenant = the `tenant_id` header (must equal the envelope's) → `SET LOCAL app.tenant_id` → inbox + work → Postgres COMMIT → **then** the offset commit (manual, synchronous; `enable.auto.commit=false`). A crash in between → redelivery → inbox skip.
+- **Poison** (no/invalid tenant header, unreadable JSON, unknown event type, missing/unknown `schema_version`, header ≠ envelope, payload not an object) → DLQ at once. **Transient** errors (ERP 5xx/timeouts, DB connection, Temporal unavailable, unknown exceptions) → retried in place after **1, 2, 4, 8, 16 s** (equal jitter, ≤ 31 s); **permanent** ones (`PermanentConnectorError`, data errors, an unknown tenant) and exhausted retries → DLQ.
+- **DLQ** `cashflow.dlq.<consumer>` (1 partition): original key/value/headers + `dlq.consumer`, `dlq.original.topic`, `dlq.original.partition`, `dlq.original.offset`, `dlq.original.key`, `dlq.error.class`, `dlq.error.kind`, `dlq.error.message` (≤ 500 chars), `dlq.attempts`, `dlq.first.failure`, `dlq.last.failure`. The offset moves only after the broker acknowledged the DLQ write. Then **one `manual_action` task** per original message in its tenant (`details.dlq_key`, `details.consumers`; `tenant_admin`). `make dlq-list` / `make dlq-replay` (re-publish to the original topic, audited `events.dlq_replayed`).
+- **Order:** per partition; a slow message holds its partition ≤ ~31 s, then the DLQ frees it. **Rebalance:** revoke commits what's done; lost drops it. **Stop:** Ctrl+C/SIGTERM/Ctrl+Break finish the message in hand.
+- **Proof (2 Dec 2026):** `make events-consumers-proof` (`docs/proofs/5.3/`).
 
 ---
 

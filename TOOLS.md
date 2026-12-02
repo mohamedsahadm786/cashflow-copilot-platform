@@ -59,6 +59,7 @@
 | pgvector (the Postgres image) / HNSW `m = 16`, `ef_construction = 64`, `hnsw.iterative_scan = strict_order` | 0.8.7 (`pgvector/pgvector:0.8.7-pg18`) | 1.1 / 3.4 |
 | Apache Kafka, KRaft combined mode (Compose `events` only, ADR-033): `apache/kafka`, https://kafka.apache.org/community/downloads/ | **4.3.2** (23 Oct 2026; 4.4.0 of 22 Oct not taken: Debezium 3.7's Connect is 4.3.1) | 5.2 |
 | Debezium Connect (Postgres connector + outbox event router; quay.io only), https://debezium.io/releases/3.7/ | **`quay.io/debezium/connect:3.7.1.Final`** (6 Nov 2026; Kafka Connect 4.3.1 inside) | 5.2 |
+| **confluent-kafka** (Python client on librdkafka 2.16.0; `confluent_kafka.aio.AIOConsumer` for the consumers, plain `Producer` for the DLQ; ADR-034), https://pypi.org/project/confluent-kafka/ | **2.16.2** (18 Nov 2026, 14 days when pinned; code = 2.16.1; Windows cp313 wheel; no GitHub advisory on 2 Dec 2026) | 5.3 |
 
 ## Application
 | Tool | Why | ADR | Milestone |
@@ -88,6 +89,7 @@
 | Temporal | Durable workflows, schedules, human-in-the-loop waits | 005 | M2 |
 | Debezium (Kafka Connect) | Outbox CDC into Kafka. **Pinned 5.2:** `quay.io/debezium/connect:3.7.1.Final` (released 6 Nov 2026, https://debezium.io/releases/3.7/; bundles Kafka Connect 4.3.1; quay.io only, no Docker Hub tag) | 006, 033 | M5 |
 | Apache Kafka (KRaft; Strimzi in Kubernetes) | Replayable, fan-out event log. **Pinned 5.2:** `apache/kafka:4.3.2` (released 23 Oct 2026, https://kafka.apache.org/community/downloads/; same 4.3 line as Debezium's Connect; 4.4.0 of 22 Oct not taken, ADR-033) | 006, 033 | M5 |
+| confluent-kafka (Python, librdkafka) | The Kafka-mode consumers and the DLQ producer. **Pinned 5.3:** `confluent-kafka==2.16.2` (18 Nov 2026, https://pypi.org/project/confluent-kafka/; asyncio `AIOConsumer` non-experimental since 2.13.0; aiokafka 0.15.0 not taken, ADR-034) | 006, 033, 034 | M5 |
 | Apache Iceberg + dbt-duckdb + DuckDB | Thin lakehouse for DSO and cash-forecast marts | 018 | M7 |
 | RustFS (dev, S3-compatible) / S3 / Azure Blob | Documents, bank files, Iceberg, backups. MinIO dropped (no community images since Oct 2025) | 022 | M0/M6 |
 
