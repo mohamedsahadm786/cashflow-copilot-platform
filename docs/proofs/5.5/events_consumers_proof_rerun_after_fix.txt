@@ -1,0 +1,35 @@
+# make events-consumers-proof re-run after the 5.5 breaker change (step 5 now injects unattributed:6), 2 Dec 2026
+
+0. starting Temporal for the signaller and collections consumers
+0. proof tenant kafka-consumers-proof (b373d38d-a8b1-45bf-9104-e169a71c3123); connector cashflow-outbox RUNNING; logs <temp dir>
+1. duplicate delivery
+   PASS  each consumer handled it once (one inbox row each)
+   PASS  the ERP writer registered the payment once
+   PASS  same key, same partition as Debezium's copy (1): our producers hash like Java
+   PASS  all three consumers got the copy and skipped it (outcome=duplicate)
+   PASS  still one inbox row per consumer and ONE ERP registration
+2. poison messages
+   PASS  the change after them on the same partition was processed (0.5 s): not blocked
+   PASS  unreadable JSON -> cashflow.dlq.erp-writer, original bytes + dlq.* headers
+   PASS  no tenant header -> cashflow.dlq.erp-writer (missing_tenant)
+   PASS  ONE task for the tenant's bad message (dead-lettered by all 3 consumers: ['collections', 'erp-writer', 'signaller'])
+   PASS  no task for the tenant-less one (no tenant to give it to: the DLQ + error log)
+   PASS  the process died at the injected point (exit 70)
+   PASS  the Postgres commit happened (inbox row + ERP registration)
+   PASS  the Kafka offset did not move past it (committed 384, message @384)
+   PASS  restarted -> redelivered -> skipped by the inbox -> still ONE registration (10.0 s after the restart)
+   PASS  the process died at the injected point (exit 70)
+   PASS  nothing was written (the transaction rolled back with the process)
+   PASS  restarted -> redelivered -> processed ONCE (0.0 s)
+4. transient errors: the ERP down for 2 calls
+   PASS  processed on attempt 3 after 2 waits (1 s and 2 s steps, jittered)
+   PASS  one ERP registration, nothing in the DLQ
+5. retries exhausted -> DLQ -> fixed -> replay
+   PASS  after 6 attempts (~39 s) -> cashflow.dlq.erp-writer @28
+   PASS  not registered (the ERP never answered)
+   PASS  one task tells a person
+   PASS  replayed to the original partition (1): the item's order holds
+   PASS  replayed -> processed once (0.0 s), audited events.dlq_replayed
+   PASS  the other two consumers had it already: the replay was a duplicate for them
+25/25 checks passed in 166 s
+PROOF OK

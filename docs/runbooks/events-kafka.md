@@ -1,4 +1,4 @@
-# Runbook: the `events` profile (Kafka + Debezium 5.2, consumers + DLQ 5.3)
+# Runbook: the `events` profile (Kafka + Debezium 5.2, consumers + DLQ 5.3, schemas 5.4, chaos drill 5.5)
 
 ADR-033, ADR-034. Kafka mode is **optional**: `core` and every demo run on `EVENTS_BACKEND=postgres`
 (the outbox poller). This profile proves the production road: outbox row → WAL → Debezium →
@@ -115,9 +115,12 @@ registered again under the same name resumes from it. Drop the slot **and** the 
 (or rename the connector) for a clean start.
 
 **A gap** (slot lost, or no slot for a while): the rows are still in `outbox` (nothing deletes
-them yet). Kafka mode has no automatic back-fill in 5.2; the Postgres poller is the fallback for
-consumers. Re-publishing a time range to Kafka (Debezium's incremental snapshot with a filter, or a
-one-off producer) is a 5.5 drill item.
+them yet). Since 5.5: `make outbox-backfill TENANT=<slug> SINCE=<ISO time with zone>
+UNTIL=<…> [DRY=1]` re-publishes that tenant's rows in the range, oldest first, exactly as the
+router would (topic, key, headers, envelope; header `backfilled_by`), audited
+`events.outbox_backfilled`. Choose the range **wide**: rows that did reach Kafka are skipped by
+every inbox. They arrive after newer events of the same items (out of order, like a DLQ replay):
+run it as soon as the gap is found. Tested by the drill (scenario 6).
 
 ## 6. Switching backends
 
@@ -183,3 +186,61 @@ make dlq-replay CONSUMER=erp-writer OFFSET=3      # after the cause is fixed
 - **Reset a group** (re-read history; the inbox keeps effects once):
   `docker run --rm --network cashflow_default apache/kafka:4.3.2 /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:19092 --group cashflow.erp-writer --topic cashflow.invoice --reset-offsets --to-earliest --execute`
   (the consumers must be stopped).
+
+## 10. A dependency is down: the consumer pauses (5.5, ADR-034 amendment)
+
+Since 5.5 an error that says **the ERP, Temporal or our Postgres is down** counts on that system's
+circuit breaker in the consumer (`events/dependencies.py`): 3 in a row → **open** → the consumer
+**pauses** its partitions (it keeps polling, so it stays in its group), holds the message in hand
+and tries it again every **15 s**. The messages behind it wait **in Kafka** (lag grows), not in the
+DLQ, and those failures don't use up the message's 6 attempts. The first success closes the breaker
+and consumption resumes. Poison and permanent errors still go to the DLQ at once; errors we can't
+attribute to a system keep the 5.3 path (retries ~31 s, then the DLQ).
+
+What you see:
+- log `consumer paused: dependency down` (`dependency` = `erp` | `temporal` | `postgres`, the error),
+  then `dependency probe` every 15 s, then `consumer resumed` with `paused_s`;
+- the group's lag grows while it is paused and drains after (section 7 shows how to read it).
+
+What to do:
+- **The system is down:** nothing in Kafka; fix or wait for the system. In production alert on a
+  pause longer than **10 minutes** and on lag growing for 5 minutes.
+- **Only one message fails** (the ERP answers 503 for one invoice only): the consumer stays paused
+  on it. Find it in the log (`event`, `topic`, `partition`, `offset` of the `paused` line), stop
+  the consumer, move that one message aside with `kafka-consumer-groups.sh … --reset-offsets
+  --to-offset <offset+1>` for that partition (section 9), restart, and handle the event by hand
+  (its outbox row is still in Postgres; `make outbox-backfill` can re-send it later). Record it.
+
+## 11. The chaos drill (5.5)
+
+```powershell
+make events-up; make debezium-register
+make chaos-drill                    # all six scenarios, ~15 minutes, its own tenant chaos-drill
+make chaos-drill SCENARIO=erp       # one: broker | poison | crash | erp | connect | backfill
+```
+
+It starts Temporal and the consumers itself and stops them at the end. Each scenario prints a
+timeline (UTC), PASS/FAIL checks and measurements: `backlog` (payments committed in Postgres the
+erp-writer hasn't handled: the end-to-end lag, readable even with the broker down), `lag` (the
+erp-writer group's Kafka lag on `cashflow.invoice`, `-` while the broker is unreachable) and the
+slot's retained WAL, sampled every 2 s. The librdkafka `%6|…|FAIL|…` lines while the broker is
+down are the drill's own probes reconnecting: noise. Results: `docs/proofs/5.5/`; the incident it
+found: `docs/runbooks/incident-001.md`.
+
+**Reading lag by hand:** `LAG` in `kafka-consumer-groups.sh --describe` (section 7) = messages after
+the group's committed offset. A paused consumer shows LAG growing on every partition while
+CURRENT-OFFSET stands still; a dead one shows no CONSUMER-ID. Backlog in Postgres:
+
+```powershell
+docker exec cashflow-postgres-1 psql -U postgres -d cashflow -tAc "SELECT count(*) FROM outbox o WHERE o.occurred_at > now() - interval '1 hour' AND o.event_type = 'ar.payment.applied' AND NOT EXISTS (SELECT 1 FROM inbox i WHERE i.event_id = o.id AND i.consumer = 'erp-writer')"
+```
+
+## 12. Recovery cheat sheet (from the drill)
+
+| Symptom | Cause | Do |
+|---|---|---|
+| Backlog stuck after a broker outage; connector `UNASSIGNED` (task may still say RUNNING); slot `active = f` | Connect lost its group coordinator, couldn't stop the task cleanly and never reassigned it (drill, 2 Dec) | `docker restart cashflow-connect-1` (a REST `restart` was not enough); check the slot is `active = t` and the backlog drains |
+| Consumer killed | — | restart it; `outcome=duplicate` lines = redeliveries the inbox skipped |
+| `consumer paused: dependency down` | the ERP / Temporal / Postgres down | section 10 |
+| Events missing from Kafka (slot dropped or `lost`) | no slot while rows were written | KIP-875 offsets reset (section 4), then `make outbox-backfill TENANT=… SINCE=… UNTIL=…` (range wide, never narrow: the inbox skips repeats) |
+| DLQ entries | poison or permanent | section 8 |
