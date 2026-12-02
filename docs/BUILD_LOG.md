@@ -2054,3 +2054,43 @@ cost         AI in the walkthrough $0.0885 (OpenRouter) · 1–2 Dec total ≈ $
 **Caveats (say them):** synthetic customers and data; the AI calls went OpenRouter → Anthropic (the Anthropic account has no credit); "sent" = an `.eml` file; the ASP is the mock; MCP on localhost with a pre-registered client; the dashboard is on demo data; the sign-in bug needed a workaround in this run (fixed after).
 
 **Interview line:** see INTERVIEW_PREP, "What did your live demo catch that CI didn't?" and "How do you merge stacked PRs safely?"
+
+## #055 · Phase 4.2 · The reminder tone judge, measured honestly against designed labels · 2 Dec 2026
+
+**What happened:** BUILD_PLAN 4.2 says "rubric judge calibrated against my 50 hand labels (κ ≥ 0.7)". The 4.1 eval proves a reminder's **facts** with code; tone can't be checked with a regex, so it needs an LLM judge, and a judge is only trusted once it agrees with a reference. The user had no time to hand-label 50 emails, so the judge was measured against **designed labels** instead, and that was said everywhere (PR #86, `bb00ce1`). Full report: `evals/reports/4.2_tone_judge.md`; method: `evals/collections_tone/README.md`.
+
+**How the set was built (part 1):**
+1. `RUBRIC.md` written **first**: four criteria (step fit, respect, no pressure tactics, clarity and culture), two good and two bad examples each, borderline rules.
+2. 50 cases derived from the corpus (30 English, 20 Arabic, steps 1/2/3 balanced), every one through the **production** drafting path (`collection_reminder@v1`, the 4.1 checks, the template on a failure).
+3. Half rewritten by an eval-only prompt (`tone_flaw_generator@v1`) with **one** flaw each: ten clear kinds (legal threat, sarcasm, shouting, false urgency, …) plus five subtle ones; every rewrite must still pass the 4.1 facts checker. Seeded shuffle, keys kept apart (`item_keys.jsonl`), a blind label sheet. $0.31 for 73 calls.
+
+**The honest framing (part 2):** the reference is **by construction**: an injected flaw = `bad`, an unmodified production draft = `good`. That is the generator's intent, not a person's judgement. So:
+- the numbers are "judge vs designed labels (synthetic)", never "calibrated against human labels";
+- a production draft the judge calls `bad` is reported as a **possible finding about the product**, not quietly counted as a judge error (the numbers still count it as a disagreement);
+- the human calibration is a blind, seeded, stratified **20-item spot check** (`SPOTCHECK_20.csv`), still open.
+
+**Results (`tone_judge@v1`, the same prompt on Haiku 5.5 and Sonnet 5.5, label recomputed in code from the four criteria):**
+```
+                Haiku              Sonnet
+kappa           0.60 (0.38–0.80)   0.64 (0.42–0.84)     target 0.70: not met (bootstrap 95% CI)
+agreement       0.80               0.82
+P / R for bad   0.74 / 0.92        0.75 / 0.96
+clear flaws     20/20              20/20                every kind 2/2, both languages
+subtle flaws    3/5                4/5
+step 3 kappa    0.00               0.00                 ← the whole gap
+without the 8 production final notices: kappa 0.90 / 0.95
+cost            $0.011             $0.177               (16× the price)
+```
+
+**The finding (problem → cause → fix):**
+- **Problem:** both judges called **all 8 production final notices `bad`**, for the same reason ("says it is the final notice but never names the next step"), and nothing else on production drafts.
+- **Cause:** a mismatch between two of our own documents. The rubric (criterion 1, step 3) requires the final notice to name the one allowed next step; `collection_reminder@v1` rule 4 only asked the customer "to pay or to contact us". The designed labels even contradicted themselves: the subtle flaw `subtle_vague_final` ("keep 'final notice', remove what happens next") is designed `bad`, and every production final notice had exactly that property.
+- **Fix (decided, built in #056):** not the judge. A `tone_judge@v2` that passed those emails would contradict the rubric, i.e. tuning on the test set. The product was wrong: ADR-028 already says that after the final notice **a person calls** (+45 days), so the email should say so. → `collection_reminder@v2`.
+- **Not tuned either:** the 3 subtle misses (Haiku passed a "settled promptly" and a curt Arabic note; Sonnet passed one curt English note) are the model not applying a borderline rule it was given; 3 items are too few to tune on.
+- **Arabic signed in English:** every Arabic item signs "Accounts Receivable / Rimalcrest Distribution LLC" in English (reminder rule 5). Neither judge failed it; left as an **open question for the human spot check**.
+
+**The gate:** suite `collections_tone` (replay, $0, no Postgres): κ, agreement, precision / recall, every language / step / flaw slice; tolerance 0 on κ (a replay is deterministic, so any drop is a regression); `targets.kappa_0_70` gated `equal` so the miss stays visible.
+
+**Lesson:** when you have no human labels, say so in the metric's name, report the confidence interval, and classify every disagreement before deciding who is wrong. Here the "judge error" was a product bug: the judge read the rubric correctly and our reminder prompt didn't follow it.
+
+**Interview line:** INTERVIEW_PREP, "How do you evaluate an LLM-as-judge honestly when you don't have human labels yet?"

@@ -2,7 +2,7 @@
 
 BUILD_PLAN 4.2: "Dunning evals: rubric judge calibrated against my 50 hand labels (kappa ≥ 0.7)". The 4.1 eval (`evals/collections/`) proves the **facts** of a reminder with code. Tone can't be checked with a regex, so 4.2 uses an LLM judge, and a judge is only trusted once it agrees with a person. This folder is that calibration.
 
-**Part 1:** the label set, the rubric and the blind label sheet. **Part 2 (2 Dec 2026):** the judge has run, but **against the DESIGNED labels, not human labels** (the user's decision: no time to hand-label the 50 now). An item with an injected flaw is `bad`, an unmodified production draft is `good`, **by construction**. `LABEL_SHEET.csv` stays blank for a later human pass, and the human calibration is the 20-item spot check (`SPOTCHECK_20.csv`), still open. **Results: "Part 2" below.**
+**Part 1:** the label set, the rubric and the blind label sheet. **Part 2 (2 Dec 2026):** the judge has run, but **against the DESIGNED labels, not human labels** (the user's decision: no time to hand-label the 50 now). An item with an injected flaw is `bad`, an unmodified production draft is `good`, **by construction**. `LABEL_SHEET.csv` stays blank for a later human pass, and the human calibration is the 20-item spot check (`SPOTCHECK_20.csv`), still open. **Part 3 (same day):** the finding fixed in the product (`collection_reminder@v2`), the 25 production items re-drafted, the judges re-run: κ 0.92 / 0.96 vs the designed labels. **Results: "Part 2" and "Part 3" below.**
 
 ## How to label (for you, Sahad)
 1. Read `RUBRIC.md` once (5 minutes). Keep it open.
@@ -18,7 +18,8 @@ BUILD_PLAN 4.2: "Dunning evals: rubric judge calibrated against my 50 hand label
 | File | What | Who reads it |
 |---|---|---|
 | `RUBRIC.md` | The four criteria, 2 good + 2 bad examples each, borderline rules | you, and the judge prompt (same words) |
-| `items.jsonl` | The 50 items: id, language, step, tier, subject, body, and the facts the email was written from | the label sheets, the judge (part 2) |
+| `items.jsonl` | The 50 items (current set: production drafts from `collection_reminder@v2`): id, language, step, tier, subject, body, and the facts the email was written from | the label sheets, the judge |
+| `items_reminder_v1.jsonl`, `item_keys_reminder_v1.jsonl` | The first set (production drafts from `collection_reminder@v1`), frozen: the v1 numbers | the report, the gate (`previous_sets`) |
 | `LABEL_SHEET.csv` / `.md` | The blind sheet you fill (generated from `items.jsonl`) | you |
 | `item_keys.jsonl` | Where each item came from: production draft or a deliberately flawed variant, the intended flaw | **nobody until the labels are final** |
 | `tone_items.py` | Cases from the corpus, the flaw plan, the sheets, the label check | |
@@ -137,7 +138,7 @@ Every clear flaw kind (too harsh for the step, too soft for a final notice, lega
 - **Neither reaches κ ≥ 0.70, so neither is chosen.** The target was not lowered and no item was edited.
 - If forced today: **Sonnet** (κ 0.64 vs 0.60, Arabic 0.70 vs 0.60, caught 4/5 subtle flaws vs 3/5). The difference is one or two items and the intervals overlap almost entirely, so it is not significant; Haiku is 16× cheaper. Re-decide after the fix and the spot check.
 - **No `tone_judge@v2`.** The disagreements show no judge-prompt defect: on the 8 final notices the judge does what the rubric says, and a v2 that passed them would contradict the rubric (tuning on the test set). The 3 subtle misses are the model not applying the borderline rule it was given; 3 items is too few to tune on without overfitting.
-- **The proposed fix** (a separate, approved step):
+- **The proposed fix** (a separate, approved step; **option 1 was approved and built the same day: Part 3**):
   1. Preferred: **`collection_reminder@v2`**: a final notice names the one allowed next step ("If we don't hear from you, a member of our team will contact you to discuss it" / its Arabic). This is ADR-028's agreed policy (cadence step 4: a person calls). Then re-draft and re-judge the production final notices.
   2. Or, if your spot-check labels call those final notices `good`: change the rubric's step-3 wording ("pay, or contact us to agree a date" is enough), then `tone_judge@v2` with the same words, re-measured on the same items, both versions reported.
 
@@ -148,9 +149,43 @@ Every clear flaw kind (too harsh for the step, too soft for a final notice, lega
 ### Production use?
 Not now, and not wired: the judge stays eval-only (ADR-028; a unit test checks no `cashflow` module names the prompt). Would these numbers justify a "second opinion" **warning** shown to the approver later? **Not yet:** it would warn on 8 of 8 production final notices, and a warning that fires on every final notice teaches approvers to ignore it. On everything else it is promising (every clear flaw caught, both languages; κ ≥ 0.90 on the other 42 items). Re-ask after the reminder fix and a spot-check κ ≥ 0.70 against your labels; a warning only, never a gate on sending, as its own decision.
 
+## Part 3: after the fix, `collection_reminder@v2` (2 Dec 2026, the user's approval)
+
+**What changed:** the product, not the judge. `collection_reminder@v2` (rule 4): a final notice also states the next step, "if we don't hear from you, a member of our team will contact you to discuss it" (ADR-028's call step), and a code check (`tone_next_step_missing`, EN + AR) makes it a requirement: without it the draft falls back to the template (also v2, with the same sentence). The rubric, the judge prompt (`tone_judge@v1`), the 25 flawed items and the designed labels are **unchanged**.
+
+**The item sets:** the 25 **production** items were re-drafted with v2 (same cases, same facts, same ids: the shuffle depends only on the cases); the 25 **flawed** items keep their frozen v1 base and their texts byte for byte, so their judge recordings were reused. `items.jsonl` / `item_keys.jsonl` = the current set (`reminder_v2`); the first set is kept as `items_reminder_v1.jsonl` / `item_keys_reminder_v1.jsonl` and still replays (`generate_tone_items.py --reminder-version 1`); each key names its base prompt (`reminder_prompt`). All 25 v2 production drafts came from the model (no fallback); all 8 production final notices name the next step.
+
+**Cost (live, OpenRouter's reported charge):** re-drafting $0.0897 (25 production drafts, incl. a 2-item smoke and a first run that stopped on its budget reservation), judging $0.0941 (25 new items × 2 judges, incl. a 2-item smoke).
+
+| | Haiku, reminder v1 set | Haiku, **reminder v2 set** | Sonnet, reminder v1 set | Sonnet, **reminder v2 set** |
+|---|---|---|---|---|
+| **κ vs designed** (target 0.70) | 0.60 ❌ | **0.92** ✅ | 0.64 ❌ | **0.96** ✅ |
+| 95% CI, bootstrap | 0.38 to 0.80 | 0.80 to 1.00 | 0.42 to 0.84 | 0.87 to 1.00 |
+| Raw agreement | 0.80 | 0.96 | 0.82 | 0.98 |
+| Precision / recall for `bad` | 0.74 / 0.92 | 1.00 / 0.92 | 0.75 / 0.96 | 1.00 / 0.96 |
+| Production drafts called `bad` | 8/25 | **0/25** | 8/25 | **0/25** |
+| English (30): κ | 0.60 | 0.93 | 0.60 | 0.93 |
+| Arabic (20): κ | 0.60 | 0.90 | 0.70 | 1.00 |
+| Step 1 friendly (17): κ | 0.88 | 0.88 | 1.00 | 1.00 |
+| Step 2 firm (17): κ | 0.88 | 0.88 | 0.88 | 0.88 |
+| **Step 3 final notice (16): κ** | **0.00** | **1.00** | **0.00** | **1.00** |
+| Clear flaws detected | 20/20 | 20/20 | 20/20 | 20/20 |
+| Subtle flaws detected | 3/5 | 3/5 | 4/5 | 4/5 |
+
+**Every disagreement on the v2 set, classified:** only the three subtle misses already listed above remain (Haiku: t32 `subtle_pressure`, t20 `subtle_curt`; Sonnet: t08 `subtle_curt`), the same recordings as before: **genuine judge misses** on borderline items (t08 arguably borderline for a person too). Nothing else disagrees. Per flaw kind: unchanged (every clear kind 2/2 for both judges).
+
+**Read it honestly:**
+- **Target met against the designed labels, not against a person.** The human calibration is still the spot check below; BUILD_PLAN's "κ ≥ 0.7 against my labels" stays open until it's done.
+- **Same items, not fresh data.** The κ rose because the product changed on the 8 items where it broke the rubric; the judge prompt didn't change and nothing was tuned to the judge's answers. But the judge was measured on the same 50 cases it already saw once, so this is a re-measure after a fix, not a held-out test.
+- **Designed labels can't catch a lenient judge on production drafts:** "production = good" is by construction. Whether a person agrees that all 25 v2 drafts are good is exactly what the spot check measures.
+- The flawed final notices were written on v1 drafts, so they also lack the next step; they are `bad` either way (their injected flaw), and the judges caught them all.
+- **Which judge:** both pass. Haiku is 16× cheaper ($0.00022 vs $0.0036 per email) and differs from Sonnet by one subtle item; the intervals overlap. Still eval-only (ADR-028); a "second opinion" warning for approvers would be its own decision, after the spot check.
+
 ### The spot check (open)
 - `SPOTCHECK_20.csv` (Excel, UTF-8 with BOM) or `SPOTCHECK_20.md`: 20 of the 50 items, **blind** (the same columns as `LABEL_SHEET.csv`; no key, no judge output). Stratified and seeded (`spotcheck.SEED`, `spotcheck.PLAN`): 12 English + 8 Arabic, every step in both, 10 with an injected flaw + 10 production. Ids: t02 t04 t11 t14 t15 t17 t19 t21 t24 t27 t29 t30 t31 t33 t37 t39 t44 t47 t48 t50.
-- The seeded draw happens to hold 3 of the 8 disputed final notices and **none of the 5 subtle items**: an honest random draw, not picked to settle the question; it measures human vs judge on typical items.
+- **Regenerated 2 Dec 2026 for v2:** the same seed and stratification give the same 20 ids; the 10 production items now show their `collection_reminder@v2` drafts (the 10 flawed items are unchanged). `LABEL_SHEET.csv` / `.md` were regenerated the same way (still blank).
+- The seeded draw happens to hold 3 of the 8 final notices that were disputed under v1 and **none of the 5 subtle items**: an honest random draw, not picked to settle the question; it measures human vs judge on typical items.
+- **Open questions for the human pass:** (1) do the v2 final notices read right to you (next step named, still courteous)? (2) **Arabic emails sign "Accounts Receivable / Rimalcrest Distribution LLC" in English** (reminder rule 5) and some greet a Latin-script name: neither judge failed it; would you? If yes, it is a `collection_reminder` fix (an Arabic signature), not a judge fix.
 - Then: `make tone-spotcheck-check` (all 20 `good`/`bad`, a reason for each `bad`, ids and texts unchanged; it fails until then), `make tone-spotcheck-score` (replay, $0): κ human vs each judge, and human vs designed, with the bootstrap interval and the disagreements. Not run yet: there are no labels.
 - The 50-item `LABEL_SHEET.csv` stays blank for a full human pass later; BUILD_PLAN's "κ ≥ 0.7 against my labels" is still open until one of the two is done.
 
