@@ -95,6 +95,9 @@ class Settings(BaseSettings):
     # the cloud sets 6 and 3 (BLUEPRINT 10.2). DLQ topics always get 1 partition.
     kafka_topic_partitions: int = 3
     kafka_replication_factor: int = 1
+    # How long a silent (crashed) consumer keeps its partitions: librdkafka's default 45 s;
+    # the 5.3 proof sets 10 s so a restart after a kill doesn't wait (broker minimum 6 s).
+    kafka_session_timeout_ms: int = 45_000
 
     # --- auth (the key files themselves are created in phase 1.4)
     jwt_private_key_path: Path = Path("var/keys/jwt.pem")

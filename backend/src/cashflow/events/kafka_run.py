@@ -88,7 +88,7 @@ def consumer_config(settings: Settings, consumer: str) -> dict[str, Any]:
         "isolation.level": "read_committed",
         # Retries in place can hold one message ~31 s; far inside the 5-minute poll limit.
         "max.poll.interval.ms": 300_000,
-        "session.timeout.ms": 45_000,
+        "session.timeout.ms": settings.kafka_session_timeout_ms,
         # RAM: librdkafka pre-fetches up to 64 MB per consumer by default; our events are small.
         "queued.max.messages.kbytes": 1024,
         "fetch.max.bytes": 1_048_576,
@@ -317,8 +317,9 @@ def main() -> None:
         # signal.signal works on Windows too (Ctrl+C); it replaces asyncio.run's own SIGINT
         # handler, which would cancel the message in hand instead of letting it finish.
         signal.signal(signal.SIGINT, on_signal)
-        with suppress(ValueError, OSError):
-            signal.signal(signal.SIGTERM, on_signal)
+        for name in ("SIGTERM", "SIGBREAK"):  # SIGBREAK: Ctrl+Break on Windows
+            with suppress(AttributeError, ValueError, OSError):
+                signal.signal(getattr(signal, name), on_signal)
         await run(settings, consumers, stop)
 
     with suppress(KeyboardInterrupt):
