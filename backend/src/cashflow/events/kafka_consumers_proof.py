@@ -23,7 +23,7 @@ forgets between calls: only our inbox stops a repeat).
    stayed behind → restarted → redelivered → skipped → one registration; (b) killed inside
    the transaction → nothing written → restarted → processed once.
 4. **Transient retry:** the ERP "down" for 2 calls → done on attempt 3, nothing in the DLQ.
-5. **DLQ replay:** the ERP "down" for 6 calls → retries exhausted → DLQ + task → the ERP
+5. **DLQ replay:** 6 calls time out (an error no breaker claims, 5.5) → retries exhausted → DLQ + task → the ERP
    "fixed" (a clean restart) → `dlq replay` → processed once, audited `events.dlq_replayed`.
 
 Its own tenant (`kafka-consumers-proof`); prints PASS/FAIL per check, timings and memory.
@@ -622,7 +622,9 @@ async def step5(c: Consumers, f: Facts, p: Proof, invoice: uuid.UUID, settings: 
     print("5. retries exhausted -> DLQ -> fixed -> replay")
     began = time.monotonic()
     c.stop()
-    c.start({"CASHFLOW_KAFKA_FAULT": "transient:6"})
+    # 5.5: an ERP outage now pauses the consumer (no DLQ); errors no breaker claims keep the
+    # retries-then-DLQ road this step proves.
+    c.start({"CASHFLOW_KAFKA_FAULT": "unattributed:6"})
     before = dlq_offsets(settings)
     event = await change(p, invoice)
     await until(lambda: len(dlq_offsets(settings)) > len(before), timeout=WAIT_S)
@@ -631,7 +633,7 @@ async def step5(c: Consumers, f: Facts, p: Proof, invoice: uuid.UUID, settings: 
     check(
         letter is not None
         and letter.headers["dlq.attempts"] == "6"
-        and letter.headers["dlq.error.class"] == "TransientConnectorError",
+        and letter.headers["dlq.error.class"] == "TimeoutError",
         f"after 6 attempts (~{time.monotonic() - began:.0f} s) -> cashflow.dlq.erp-writer"
         f" @{letter.offset if letter else '?'}",
     )

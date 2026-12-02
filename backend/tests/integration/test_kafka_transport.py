@@ -55,6 +55,15 @@ class Source:
     async def commit(self, offsets: Mapping[TP, int]) -> None:
         self.commits.append(dict(offsets))
 
+    async def pause(self) -> None:  # 5.5: a dependency's breaker opened
+        pass
+
+    async def resume(self) -> None:
+        pass
+
+    async def rewind(self, raw: Raw) -> None:
+        pass
+
 
 class Sink:
     def __init__(self) -> None:

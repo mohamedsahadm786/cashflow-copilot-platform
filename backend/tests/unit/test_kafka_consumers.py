@@ -230,6 +230,15 @@ class FakeSource:
     async def next(self, timeout_s: float) -> Raw | None:
         return None
 
+    async def pause(self) -> None:
+        self.log.append("pause")
+
+    async def resume(self) -> None:
+        self.log.append("resume")
+
+    async def rewind(self, raw: Raw) -> None:
+        self.log.append(f"rewind@{raw.offset}")
+
     async def commit(self, offsets: Mapping[TP, int]) -> None:
         if self.fail_commits:
             self.fail_commits -= 1
@@ -433,12 +442,14 @@ async def test_transient_errors_are_retried_in_place_then_succeed(
 
 
 async def test_retries_exhausted_go_to_the_dlq(monkeypatch: pytest.MonkeyPatch) -> None:
-    h = Harness(monkeypatch, failures=[TransientConnectorError("503")] * 6)
+    # 5.5: a transient error no dependency's breaker claims (here a timeout) keeps the 5.3
+    # road; an ERP / Temporal / Postgres outage pauses instead (test_consumer_breaker.py).
+    h = Harness(monkeypatch, failures=[TimeoutError("read timed out")] * 6)
     assert await h.loop.handle(raw()) == "dlq"
     assert h.attempts == [1, 2, 3, 4, 5, 6]
     assert h.waits == [1.0, 2.0, 4.0, 8.0, 16.0]  # 31 s at most on this partition
     assert h.sink.sent[0][3]["dlq.attempts"] == b"6"
-    assert h.dead == [("TransientConnectorError", 6)]
+    assert h.dead == [("TimeoutError", 6)]
     assert h.log == ["offset-commit"]
 
 
@@ -524,6 +535,8 @@ def test_fault_injection_is_refused_in_prod_and_parsed_elsewhere() -> None:
     env = {"CASHFLOW_KAFKA_FAULT": "crash_after_db", "CASHFLOW_KAFKA_FAULT_EVENT": str(EVENT)}
     assert Faults.from_env(env, AppEnv.DEV) == Faults(crash_after_db=True, event_id=EVENT)
     assert Faults.from_env({"CASHFLOW_KAFKA_FAULT": "transient:2"}, AppEnv.DEV).erp_failures == 2
+    quiet = Faults.from_env({"CASHFLOW_KAFKA_FAULT": "unattributed:6"}, AppEnv.DEV)
+    assert (quiet.erp_failures, quiet.erp_unattributed) == (6, True)
     with pytest.raises(ValueError, match="unknown"):
         Faults.from_env({"CASHFLOW_KAFKA_FAULT": "explode"}, AppEnv.DEV)
 
@@ -540,6 +553,9 @@ async def test_the_flaky_erp_fails_n_times_then_answers() -> None:
             await flaky(None, TENANT)  # type: ignore[arg-type]
     assert await flaky(None, TENANT) is None  # type: ignore[arg-type]
     assert calls == [TENANT]
+    timeouts = flaky_opener(real, 1, unattributed=True)
+    with pytest.raises(TimeoutError, match="injected"):
+        await timeouts(None, TENANT)  # type: ignore[arg-type]
 
 
 async def test_the_erp_outage_lasts_while_its_file_exists(tmp_path: Path) -> None:

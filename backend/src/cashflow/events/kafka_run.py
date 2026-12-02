@@ -186,6 +186,19 @@ class KafkaSource:
     async def commit(self, offsets: Mapping[TP, int]) -> None:
         _check(await self._consumer.commit(offsets=_tps(offsets), asynchronous=False))
 
+    async def pause(self) -> None:
+        """librdkafka stops fetching them and drops what it pre-fetched; a resume fetches
+        from the position after the last message handed to us (5.5 breaker pause)."""
+        if parts := await self._consumer.assignment():
+            await self._consumer.pause(parts)
+
+    async def resume(self) -> None:
+        if parts := await self._consumer.assignment():
+            await self._consumer.resume(parts)
+
+    async def rewind(self, raw: Raw) -> None:
+        await self._consumer.seek(TopicPartition(raw.topic, raw.partition, raw.offset))
+
     async def close(self) -> None:
         await self._consumer.close()
 
@@ -254,7 +267,7 @@ async def run(settings: Settings, consumers: list[str], stop: asyncio.Event) -> 
             kms_from_settings(settings), allow_fake=settings.app_env is not AppEnv.PROD
         )
         open_erp = (
-            flaky_opener(real, faults.erp_failures)
+            flaky_opener(real, faults.erp_failures, faults.erp_unattributed)
             if faults.erp_failures
             else outage_opener(real, Path(str(faults.erp_down_file)))
         )

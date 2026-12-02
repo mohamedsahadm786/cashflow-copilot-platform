@@ -83,6 +83,7 @@ KAFKA_CONTAINER = "cashflow-kafka-1"
 CONNECT_CONTAINER = "cashflow-connect-1"
 INVOICES = 6
 SAMPLE_S = 2.0
+RECOVER_S = 120.0  # how long the road may take to recover by itself after a broker outage
 SCENARIOS = ("broker", "poison", "crash", "erp", "connect", "backfill")
 
 results: list[tuple[str, bool, str]] = []
@@ -450,9 +451,28 @@ async def broker(d: Drill) -> None:
         stamp(sc, f"broker answers ({time.monotonic() - t['up']:.1f} s after the start)")
         await made
         stamp(sc, "traffic done: 50 changes")
-        took = await until(lambda: d.all_handled(events), 300)
+        took = await until(lambda: d.all_handled(events), RECOVER_S)
+        state, active = connector_state(d.settings), (slot() or {}).get("active")
+        t["by_itself"] = 1.0 if took >= 0 else 0.0
+        if took < 0:  # the first drill run found this: Connect doesn't come back by itself
+            backlog = await d.backlog(w.since)
+            stamp(
+                sc,
+                f"STUCK {RECOVER_S:.0f} s after the broker's return: connector/task {state},"
+                f" slot active={active}, backlog {backlog}",
+            )
+            docker("restart", CONNECT_CONTAINER)
+            t["restarted"] = time.monotonic()
+            stamp(sc, "RECOVERY: docker restart cashflow-connect-1 (runbook section 9)")
+            name = kafka.load_connector()["name"]
+            await until(lambda: connector_running(d.settings, name), 180)
+            stamp(
+                sc,
+                f"connector RUNNING ({time.monotonic() - t['restarted']:.1f} s after the restart)",
+            )
+            took = await until(lambda: d.all_handled(events), 300)
         t["drained"] = time.monotonic()
-        stamp(sc, f"all 50 handled by the 3 consumers ({took:.1f} s after the traffic ended)")
+        stamp(sc, f"all 50 handled by the 3 consumers ({took:.1f} s after the last wait began)")
 
     w = await watched(d, body)
     state = connector_state(d.settings)
@@ -465,7 +485,13 @@ async def broker(d: Drill) -> None:
         f"no loss: every consumer handled all 50 ({inbox})",
     )
     check(sc, regs == distinct == 50, f"no doubles: 50 ERP registrations for 50 events ({regs})")
-    check(sc, state == "RUNNING/RUNNING", f"Debezium survived the outage (connector/task {state})")
+    check(
+        sc,
+        t["by_itself"] == 1.0,
+        f"the road recovered by itself within {RECOVER_S:.0f} s of the broker's return"
+        + ("" if t["by_itself"] else " (it needed a Connect restart)"),
+    )
+    check(sc, state == "RUNNING/RUNNING", f"Debezium RUNNING at the end (connector/task {state})")
     measure(
         sc,
         backlog_peak=w.peak("backlog"),
@@ -824,8 +850,8 @@ async def backfill_gap(d: Drill) -> None:
     regs, distinct = await d.registrations(gap)
     check(
         sc,
-        again == 10 and regs == 10,
-        f"backfilled twice → still 10 registrations (inbox skips: {regs})",
+        again == sent and regs == distinct == 10,
+        f"backfilled twice ({again} messages again) → still 10 registrations (the inbox skips: {regs})",
     )
 
 
