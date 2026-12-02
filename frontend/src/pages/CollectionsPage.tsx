@@ -20,6 +20,7 @@ const PAUSE_LABELS: Record<string, string> = {
   sales_hold: "a sales hold (open CRM deal)",
   promise_to_pay: "a promise to pay",
   no_allowlisted_contact: "no allowlisted AR contact",
+  einvoice_rejected: "e-invoice rejected (fix and resend)",
 };
 const CASE_STATUS: Record<string, string> = {
   active: "Active",

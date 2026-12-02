@@ -79,6 +79,12 @@ TASK_ADVICE: Mapping[str, str] = {
         "The ASP rejected the credit note's e-invoice. Fix the credit note in the ERP and "
         "resubmit it; the dispute stays open until it is accepted."
     ),
+    # 4.3: the ASP rejected one of our invoices (MLS RE).
+    "invoice_einvoice_rejected": (
+        "The ASP rejected this invoice's e-invoice (the reason is in the title). Fix the"
+        " invoice in the ERP (e.g. the buyer's TRN), then resend it (make einvoice-submit)."
+        " Reminders for the invoice are paused until a resubmission is accepted."
+    ),
     "einvoice_no_status": (
         "No e-invoice status after 48 hours. Check the credit note's status with the ASP."
     ),

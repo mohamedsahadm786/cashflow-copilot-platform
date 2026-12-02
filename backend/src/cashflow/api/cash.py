@@ -42,6 +42,7 @@ from cashflow.db.enums import (
     ArTaskKind,
     BankLineStatus,
     Direction,
+    EInvoiceStatus,
     InvoiceStatus,
     SalesHoldStatus,
 )
@@ -49,6 +50,7 @@ from cashflow.db.models.cash import BankLine, BankStatement, PaymentAllocation
 from cashflow.db.models.crm import SalesHold
 from cashflow.db.models.customers import ArTask, Customer, Invoice
 from cashflow.db.models.ledger import Approval
+from cashflow.einvoice.service import latest_by_invoice
 from cashflow.matching.service import ApplyError, manual_match
 from cashflow.observability import tracing
 from cashflow.storage.objects import ObjectStore, S3ObjectStore, object_store_from_settings
@@ -82,6 +84,10 @@ class InvoiceOut(BaseModel):
     status: InvoiceStatus
     # 4.0: the customer has an active sales hold (a large open CRM deal): reminders pause.
     sales_hold: bool = False
+    # 4.3: the latest e-invoice submission's status (None = never submitted) and, when
+    # rejected, the ASP's reason. Technical only: "accepted" never means paid.
+    einvoice_status: EInvoiceStatus | None = None
+    einvoice_reason: str | None = None
 
 
 class InvoicePage(BaseModel):
@@ -116,6 +122,7 @@ async def list_invoices(
     if after is not None:
         query = query.where(Invoice.number > after)
     rows = (await session.execute(query.order_by(Invoice.number).limit(limit))).all()
+    einvoices = await latest_by_invoice(session, [i.id for i, _, _ in rows])
     items = [
         InvoiceOut(
             id=i.id,
@@ -129,6 +136,8 @@ async def list_invoices(
             open_amount=_money(i.open_amount),
             status=i.status,
             sales_hold=bool(on_hold),
+            einvoice_status=e.status if (e := einvoices.get(i.id)) else None,
+            einvoice_reason=e.reason if e else None,
         )
         for i, name, on_hold in rows
     ]

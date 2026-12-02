@@ -83,6 +83,7 @@ CONTACT_ORDER = {
     ContactRole.OTHER: 3,
 }
 MLS_ACCEPTED = frozenset({"AB", "AP"})
+INVOICES_ONLY_ASP = "mock://asp"  # 4.3's mock ASP: invoices only (see `einvoice_mode`)
 
 
 class StateError(ValueError):
@@ -233,7 +234,12 @@ async def einvoice_mode(
     """`not_connected` (no active ASP connection: the e-invoice isn't tracked, said so in
     the audit log, the saga goes on) or `submitted` (the ERP sends the credit note to the
     tenant's ASP; the saga waits for the MLS status), or the status already recorded
-    (`accepted` / `rejected`) when a retry comes after it."""
+    (`accepted` / `rejected`) when a retry comes after it.
+
+    4.3: the mock ASP (`mock://asp`, `cashflow.einvoice`) handles **invoices only**: it never
+    sends an MLS for a credit note, so a saga waiting for one would only wait 48 h for a
+    task. It counts as `not_connected` here (audited as before). Wiring credit notes to the
+    ASP (a 381 document, the webhook signalling this saga) is a follow-up (ADR-029)."""
     async with tenant_transaction(sessions, tenant_id) as s:
         note = await _live_note(s, dispute_id)
         if note is None:
@@ -244,7 +250,9 @@ async def einvoice_mode(
             return Step("rejected", str(note.id))
         asp = await s.scalar(
             select(Connection.id).where(
-                Connection.kind == ConnectionKind.ASP, Connection.status == ConnectionStatus.ACTIVE
+                Connection.kind == ConnectionKind.ASP,
+                Connection.status == ConnectionStatus.ACTIVE,
+                Connection.config["url"].astext.is_distinct_from(INVOICES_ONLY_ASP),
             )
         )
         if asp is None:

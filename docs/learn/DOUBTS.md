@@ -2032,7 +2032,7 @@ Priya → "Sign in with Microsoft" → Microsoft checks password + MFA → code 
 | `AP`, but Al Noor says "the goods were damaged" | Not a technical rejection: a **business dispute** (an email, or an optional Invoice Response `UQ`/`RE`) → M3 |
 | A fake webhook says `RE` | HMAC check fails → `401`, nothing stored |
 
-**Built yet?** No. E-invoice intake is **phase 4.3 (M4)**. Today only the sample files exist (`corpus/einvoices/`: 10 invoices, 2 `RE`). **Still to check in 4.3** (MoF guidelines): whether a corrected resubmission keeps the same invoice number, and whether the FTA (C5) can send its own status back.
+**Built yet?** **Yes, in 4.3 (1 Dec 2026, ADR-029), with a mock ASP.** What changed from the story above: the rows are `einvoice_submissions` (one per document sent; a resubmission is a **new** row, so the history stays) + `einvoice_status_events` (every MLS); the webhook is `POST /webhooks/einvoice/{connection id}` signed with **Standard Webhooks** (±5 min, every `webhook-id` once); the events are `einvoice.rejected` / `einvoice.accepted`; the task is written in the webhook's transaction (no workflow) and the invoice's collection case **pauses** until a resubmission is AP. Our checks predict the corpus: INV-2026-0078 fails "due date missing" (rule IBR-127-AE) before any ASP sees it. **Still open** (MoF guidelines): whether a corrected resubmission keeps the same invoice number, and whether the FTA (C5) can send its own status back.
 
 ### Mind map
 ```
@@ -2051,8 +2051,8 @@ debt = the sale · e-invoice = the tax paper · payment matches the debt · wron
 | C2 → Peppol → C3, C3 checks the file | the two ASPs | the ASP vendors (Peppol) |
 | C3 → C2: MLS `RE`, `SV` | the two ASPs | the ASP vendors |
 | C2 tells its client (Rimalcrest) the result | C2 → Odoo (and → **us**, if Rimalcrest subscribes us) | the ASP vendor (its webhook/API) |
-| **Receive** that message: check the HMAC signature, store `e_invoice_status` | **our** `POST /webhooks/asp` | **us** (phase 4.3) |
-| Link it to our invoice, open `ar_tasks` `einvoice_rejected`, stop chasing that invoice | **our** `EInvoiceStatus` workflow (worker) | **us** |
+| **Receive** that message: check the signature, store the status | **our** `POST /webhooks/einvoice/{connection id}` (as built 4.3: Standard Webhooks; rows `einvoice_submissions` / `einvoice_status_events`) | **us** (phase 4.3 ✅) |
+| Link it to our invoice, open `ar_tasks` `einvoice_rejected`, stop chasing that invoice | as built 4.3: **the webhook's own transaction** (no workflow) + the `collections` relay pausing the case | **us** |
 | Priya / billing fix it in Odoo, resubmit | people + Odoo + C2 | — |
 
 ### Why the ASP's own notice isn't enough

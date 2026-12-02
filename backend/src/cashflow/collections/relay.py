@@ -10,6 +10,8 @@
     ar.outbound_message.decided           →  `approval` to the reminder's case
     collection.case_closed (by a person) /
       collection.step_skipped             →  `case_changed` to the case
+    einvoice.rejected / einvoice.accepted →  `case_changed` to the invoice's case (4.3: the
+                                             case pauses on a rejection, resumes on AP)
 
 Each signal only says "look again" and carries the event id (the workflow ignores a repeat);
 the case's `evaluate` reads the rows. The promise is written **in the event's tenant
@@ -54,6 +56,8 @@ EVENTS = frozenset(
         "ar.outbound_message.decided",
         "collection.case_closed",
         "collection.step_skipped",
+        "einvoice.rejected",
+        "einvoice.accepted",
     }
 )
 
@@ -98,7 +102,7 @@ class CollectionsRelay:
                     select(CollectionCase.invoice_id).where(CollectionCase.id == uuid.UUID(case_id))
                 )
                 signal, invoices = "approval", [str(case_invoice)] if case_invoice else []
-        elif kind == "collection.step_skipped" or (
+        elif kind in ("collection.step_skipped", "einvoice.rejected", "einvoice.accepted") or (
             kind == "collection.case_closed" and event.payload.get("by") == "person"
         ):
             signal, invoices = "case_changed", [event.payload["invoice_id"]]

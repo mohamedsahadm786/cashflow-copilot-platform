@@ -5,7 +5,49 @@ import { api, unwrap, type Schemas } from "../api/client";
 import { date, money, statusLabel } from "../format";
 
 type Status = Schemas["InvoiceStatus"];
+type Invoice = Schemas["InvoiceOut"];
 const FILTERS: (Status | "all")[] = ["all", "open", "partially_paid", "paid"];
+
+// 4.3: the latest e-invoice submission's status, from the ASP's MLS. Technical only:
+// "Accepted" means the buyer's side has the e-invoice, never that it is paid.
+const EINVOICE: Record<string, { label: string; tone: string; title: string }> = {
+  submitted: {
+    label: "Submitted",
+    tone: "bg-slate-100 text-slate-700",
+    title: "Sent to the ASP; no status yet",
+  },
+  received: {
+    label: "Received",
+    tone: "bg-slate-100 text-slate-700",
+    title: "The ASP received it (MLS AB); waiting for the final status",
+  },
+  accepted: {
+    label: "Accepted",
+    tone: "bg-emerald-100 text-emerald-900",
+    title: "Delivered to the buyer's side (MLS AP). Not a payment.",
+  },
+  rejected: {
+    label: "Rejected",
+    tone: "bg-red-100 text-red-900",
+    title: "The ASP rejected it (MLS RE): fix and resend",
+  },
+};
+
+export function EInvoiceBadge({ invoice }: { invoice: Invoice }) {
+  if (!invoice.einvoice_status) return <span className="text-xs text-slate-400">—</span>;
+  const shown = EINVOICE[invoice.einvoice_status];
+  if (!shown) return <span className="text-xs">{invoice.einvoice_status}</span>;
+  return (
+    <span className="space-x-1">
+      <span title={shown.title} className={`rounded px-1.5 py-0.5 text-xs ${shown.tone}`}>
+        {shown.label}
+      </span>
+      {invoice.einvoice_status === "rejected" && invoice.einvoice_reason && (
+        <span className="text-xs text-red-800">{invoice.einvoice_reason}</span>
+      )}
+    </span>
+  );
+}
 
 export function InvoicesPage() {
   const [status, setStatus] = useState<Status | "all">("all");
@@ -63,6 +105,7 @@ export function InvoicesPage() {
               <th className="px-3 py-2 text-right">Total</th>
               <th className="px-3 py-2 text-right">Open</th>
               <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2">E-invoice</th>
             </tr>
           </thead>
           <tbody>
@@ -86,6 +129,9 @@ export function InvoicesPage() {
                 <td className="px-3 py-2 text-right">{money(i.total_amount, i.currency)}</td>
                 <td className="px-3 py-2 text-right">{money(i.open_amount, i.currency)}</td>
                 <td className="px-3 py-2">{statusLabel(i.status)}</td>
+                <td className="px-3 py-2">
+                  <EInvoiceBadge invoice={i} />
+                </td>
               </tr>
             ))}
           </tbody>
