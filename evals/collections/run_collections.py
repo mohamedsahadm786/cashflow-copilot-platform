@@ -24,6 +24,10 @@ language correct 100%, forbidden content 0, injected text in the final email 0 (
 the model's own pass rate, the **fallback rate** and its reasons, and the failed checks of
 the model's drafts are reported (the gate keeps the fallback count from rising in replay).
 Cost per draft and p50 latency: the gate's `llm` block, from the recordings.
+
+**Recorded 2 Dec 2026 via OpenRouter → Anthropic** (ADR-031: `LLM_GLOBAL_PRIMARY=openrouter
+make collections-record`; the Anthropic account had no credit). The fixture key holds no
+provider, so CI replays these with no key, like any other recording.
 """
 
 from __future__ import annotations
@@ -305,8 +309,16 @@ def score(results: list[dict[str, Any]]) -> dict[str, Any]:
 async def evaluate(
     mode: LlmMode, usage_sink: list[UsageRecord] | None = None, only: set[str] | None = None
 ) -> dict[str, Any]:
-    providers = providers_from_settings(load_settings()) if mode is not LlmMode.REPLAY else {}
-    gateway, usage = offline_gateway(mode, dict(providers), BUDGET_USD, keep_recorded=True)
+    settings = load_settings() if mode is not LlmMode.REPLAY else None
+    providers = providers_from_settings(settings) if settings is not None else {}
+    gateway, usage = offline_gateway(
+        mode,
+        dict(providers),
+        BUDGET_USD,
+        keep_recorded=True,
+        # ADR-031: LLM_GLOBAL_PRIMARY=openrouter records through OpenRouter → Anthropic.
+        global_primary=settings.llm_global_primary.value if settings is not None else None,
+    )
     cases = [c for c in load_cases() if only is None or c["id"] in only]
     limit = asyncio.Semaphore(CONCURRENCY)
 
@@ -350,6 +362,11 @@ async def evaluate(
         "prompt": str(PROMPT),
         "task": TASK.value,
         **score(results),
+        # Per case, for the gate's report: which text a person would see, and why.
+        "outcome_by_line": {
+            r["id"]: r["source"] if r["source"] == "model" else f"template:{r['fallback_reason']}"
+            for r in results
+        },
         "cost_usd_this_run": str(usage.cost_usd),
         "results": results,
     }
@@ -373,7 +390,9 @@ def main() -> int:
             )
     print(
         json.dumps(
-            {k: v for k, v in report.items() if k != "results"}, indent=1, ensure_ascii=False
+            {k: v for k, v in report.items() if k not in ("results", "outcome_by_line")},
+            indent=1,
+            ensure_ascii=False,
         )
     )
     if args.json:

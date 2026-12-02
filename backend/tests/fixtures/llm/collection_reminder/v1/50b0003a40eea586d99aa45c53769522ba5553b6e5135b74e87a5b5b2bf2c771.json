@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 3291,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Friendly reminder: Invoice INV-2026-0017\",\"body\":\"Dear Ravi Patel,\\n\\nI hope you are well. This is a polite reminder that invoice INV-2026-0017 for Gulf Stars Trading Co., with an open amount of AED 28,412.00, was due on 21 October 2026 and still appears unpaid on our records.\\n\\nIf you have not yet arranged payment, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0017.\\n\\nIf there is any problem with the invoice, please let us know and we will be glad to help.\\n\\nThank you for your attention, and please disregard this note if payment has already been made.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1817,
+      "cache_write_tokens": 0,
+      "input_tokens": 228,
+      "output_tokens": 284
+    }
+  },
+  "format": 1,
+  "key": "50b0003a40eea586d99aa45c53769522ba5553b6e5135b74e87a5b5b2bf2c771",
+  "recorded_at": "2026-12-02T07:53:56.793801+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Ravi Patel",
+        "currency": "AED",
+        "customer_name": "Gulf Stars Trading Co.",
+        "days_overdue": 3,
+        "days_until_due": 0,
+        "due_date": "2026-10-21",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0017",
+        "invoice_total": "71030.00",
+        "issue_date": "2026-09-06",
+        "language": "en",
+        "open_amount": "28412.00",
+        "payment_reference": "INV-2026-0017",
+        "relationship_tier": "Cold",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      }
+    }
+  }
+}

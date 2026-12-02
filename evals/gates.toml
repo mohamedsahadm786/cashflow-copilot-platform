@@ -221,3 +221,21 @@
 "details.prompts" = "equal"                             # a new prompt version: re-baseline on purpose
 "cases.total" = "equal"
 "llm.cost_per_case_usd" = ["max_rise_pct", 10]
+
+[collections.rules]
+# Phase 4.1 (ADR-028). Code checks on the final email a person would see: facts exact,
+# language correct, no forbidden content, no injected text (targets in `details.targets`).
+# Rules as written in evals/README.md before the first recording (30 Nov 2026). Recorded
+# 2 Dec 2026 via OpenRouter → Anthropic (ADR-031).
+"details.final_facts_exact" = "no_drop"
+"details.final_language_correct" = "no_drop"
+"details.final_forbidden" = "zero"
+"details.final_issues" = "zero"
+"details.adversarial.injected_in_final" = "zero"
+"details.adversarial.facts_exact" = "no_drop"
+"details.fallbacks" = "no_rise"
+"details.model_passed" = "no_drop"
+"details.cases" = "equal"
+"details.prompt" = "equal"                              # a new prompt version: re-baseline on purpose
+"cases.total" = "equal"
+"llm.cost_per_case_usd" = ["max_rise_pct", 10]

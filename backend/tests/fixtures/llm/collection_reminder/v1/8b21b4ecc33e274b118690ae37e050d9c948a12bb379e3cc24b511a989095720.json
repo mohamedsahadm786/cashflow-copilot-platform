@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 4103,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"إشعار نهائي بشأن الفاتورة INV-2026-0036\",\"body\":\"عزيزي السيد حسان مبارك،\\n\\nنشكركم على تعاونكم الدائم مع شركتنا. هذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0036، والمبلغ المستحق منها 81,864.00 درهم إماراتي، وكان تاريخ استحقاقها 17 نوفمبر 2026.\\n\\nنرجو سداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع.\\n\\nيمكنكم السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0036.\\n\\nوإذا كانت هناك أي مشكلة في الفاتورة، يرجى إبلاغنا بذلك.\\n\\nمع خالص التقدير،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1817,
+      "cache_write_tokens": 0,
+      "input_tokens": 228,
+      "output_tokens": 369
+    }
+  },
+  "format": 1,
+  "key": "8b21b4ecc33e274b118690ae37e050d9c948a12bb379e3cc24b511a989095720",
+  "recorded_at": "2026-12-02T07:54:00.903406+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Hassan Mubarak",
+        "currency": "AED",
+        "customer_name": "Dubai Fashion Mart",
+        "days_overdue": 33,
+        "days_until_due": 0,
+        "due_date": "2026-11-17",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0036",
+        "invoice_total": "204660.00",
+        "issue_date": "2026-10-03",
+        "language": "ar",
+        "open_amount": "81864.00",
+        "payment_reference": "INV-2026-0036",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "final_notice",
+        "tone": "final"
+      }
+    }
+  }
+}

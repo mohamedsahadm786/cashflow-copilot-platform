@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 4755,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير ودي بخصوص الفاتورة INV-2026-0055\",\"body\":\"السيد يوسف شيخ المحترم،\\n\\nنأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0055 لا يزال بها مبلغ مستحق قدره 38,136.00 درهم إماراتي، وكان تاريخ استحقاقها 18 ديسمبر 2026.\\n\\nللسداد، يرجى التحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0055.\\n\\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يسعدنا أن تخبرونا بذلك. وإن كان الدفع قد تم بالفعل، نرجو تجاهل هذه الرسالة.\\n\\nمع خالص الشكر والتقدير،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1817,
+      "cache_write_tokens": 0,
+      "input_tokens": 232,
+      "output_tokens": 370
+    }
+  },
+  "format": 1,
+  "key": "74b7cfe23ee5103a83f0ca3448facb0e27000dc3f2e37737a39c6c185aafb694",
+  "recorded_at": "2026-12-02T07:53:45.564380+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Yusuf Sheikh",
+        "currency": "AED",
+        "customer_name": "Sharjah Industrial Supplies",
+        "days_overdue": 1,
+        "days_until_due": 0,
+        "due_date": "2026-12-18",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0055",
+        "invoice_total": "95340.00",
+        "issue_date": "2026-11-03",
+        "language": "ar",
+        "open_amount": "38136.00",
+        "payment_reference": "INV-2026-0055",
+        "relationship_tier": "Warm",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      }
+    }
+  }
+}
