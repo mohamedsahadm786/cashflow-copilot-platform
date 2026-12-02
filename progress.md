@@ -239,6 +239,11 @@ Last updated: 10 Nov 2026
 - **Demo 4 live** in the user's browser: AI final notice → analyst blocked → Omar edited → Sara approved → .eml; e-invoice RE → case paused → AP → resumed (accepted ≠ paid); dashboard DSO 207.4 d, auto-apply 35.5% (11 of 31); Claude Code via MCP: Al Noor AED 287,285.00 / 7 invoices, other tenant not found. 7 findings fixed the same day (#84). $0.0885.
 - Docs (#85, local): BUILD_LOG #050–#054, 5 tracker rows, competition 04/05/07, INTERVIEW_PREP ×4, Doubts 67–70. Spend 1–2 Dec ≈ $0.23 (OpenRouter). Next: plan 4.2 (needs 50 hand labels) or decide 4.5.
 
+### Session 2 Dec 2026 (evening): M4 closed
+- 4.2 (#86): tone judge vs **designed** labels (no human labels yet): κ 0.60 / 0.64; all 8 production final notices "bad" for not naming the next step → a product gap, not a judge error.
+- `collection_reminder@v2` + template v2 + code check `tone_next_step_missing` (EN/AR); 4.1 eval re-recorded (36/36, 0 fallbacks, next step 9/9); tone judge re-measured on the 25 re-drafted items: **κ 0.92 / 0.96**, target met vs designed labels; spot-check sheets show v2 (still blank). Baselines moved with waivers.
+- 4.5 → 6.6b (ADR-032: the obs stack lands in the cloud cluster). M4 ✅. Spend $0.3245 (OpenRouter). Branch `feat/m4-close`, local commits. Next: PR → merge → tag `m4-done` → plan 5.1.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

@@ -29,12 +29,12 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | **M4: collections, e-invoicing, MCP, observability**: 4.0 ✅ · 4.1 ✅ · 4.3 ✅ · 4.4 ✅ · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) · **4.2 ⬜ · 4.5 ⬜**. M3 ✅ (`m3-done`), M1 ✅ (`m1-done`), M2 ✅ (`m2-done`, live SSO login pending) |
-| **Current phase** | **4.7 ✅ Demo 4 live (2 Dec 2026)** in the user's browser: collections (22 drafts, 21 model + 1 template; Al Noor final notice → analyst blocked → Omar edited → Sara approved → .eml), e-invoice RE → task + case paused → AP → resumed (accepted ≠ paid), dashboard (DSO 207.4 d, auto-apply 35.5% = 11 of 31), Claude Code via MCP (consent as Omar → Al Noor AED 287,285.00 / 7 invoices; other tenant not found). 7 findings fixed in #84. AI via **OpenRouter → Anthropic** ($0.0885). BUILD_LOG #050–#054 |
-| **Last finished step** | 2 Dec 2026: M4 docs (BUILD_LOG #050–#054, proof tracker: 5 new rows + rows 10/32/62 updated, competition 04/05/07, INTERVIEW_PREP ×4, Doubts 67–70, progress, START_HERE), committed locally on `docs/m4-demo4` (= #85 docs; **not pushed**) |
-| **Next step** | (1) Push `docs/m4-demo4` → PR (#85, docs) → green CI → merge. (2) **Plan 4.2** (reminder tone judge; **needs the user's 50 hand-labelled drafts**) **or decide 4.5** (observability stack: build it on the 8 GB laptop, or record a decision to defer it to the cloud phase). **`m4-done`** after 4.2 + 4.5, or 4.2 + a recorded decision to defer 4.5. Competition portal opens **4 Dec** (pinned 1). Before any recording: `LLM_GLOBAL_PRIMARY=openrouter` (pinned 7). **Pinned 7, 13, 15** |
-| **Waiting on** | The user: **50 hand labels for 4.2**; pinned 1–15 (live SSO proof ~8 Dec, OpenAI credit, Anthropic top-up (optional), Docker update, contract/IP check, exams, Google hold, Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec) |
-| **Last updated** | 2 Dec 2026, after Demo 4 and the M4 docs. **Environment:** dev DB `cashflow` holds the **Demo 4 walkthrough state** (`make demo` on 2 Dec + scans as of 15 Nov; Al Noor's AR contact "Maryam Haddad" (billing, the presenter's address, masked); INV-2026-0076's final notice sent (.eml in `var/sent_mail`); its e-invoice rejected then accepted; tenant `othertrading` + viewer vera from `make mcp-demo`): re-seed with `make demo` before the next demo. **Claude Code has the `cashflow` MCP server registered in the user's home (user) scope**: remove with `claude mcp remove cashflow` if not wanted. No process left running by this docs step. Models cached: bge-m3 + gte; Google Cloud idle ($0); AWS idle; no cloud resources |
+| **Current milestone** | **M4 ✅ (2 Dec 2026)**: 4.0 ✅ · 4.1 ✅ · 4.2 ✅ (vs designed labels; human spot check ⬜ optional) · 4.3 ✅ · 4.4 ✅ · 4.5 → **moved to 6.6b (ADR-032)** · 4.6 ✅ · 4.7 ✅. Tag `m4-done` after the merge. **Next milestone: M5** (event backbone: outbox, Debezium, Kafka). M3 ✅ (`m3-done`), M1 ✅ (`m1-done`), M2 ✅ (`m2-done`, live SSO login pending) |
+| **Current phase** | **M4 close (2 Dec 2026)**, branch `feat/m4-close` (local commits only, **not pushed**): `collection_reminder@v2` + template v2 + code check `tone_next_step_missing` (a final notice says a member of our team will contact them, EN/AR); 4.1 eval re-recorded (36/36, 0 fallbacks, next step 9/9; `evals/reports/4.1_collections_v1_v2.md`); tone judge re-measured on the 25 re-drafted production items: **κ 0.92 Haiku / 0.96 Sonnet vs designed labels** (was 0.60 / 0.64; target 0.70 met, not against a person); baselines moved with 2 waivers (remove after merge); ADR-032 (4.5 → 6.6b). BUILD_LOG #055, #056 |
+| **Last finished step** | 2 Dec 2026 (evening): M4 closing docs on `feat/m4-close` (BUILD_LOG #055–#056, proof tracker 4.2 row + 4.1 rows, INTERVIEW_PREP ×2, competition 07, progress, this file). `make test` 1,950 passed; ruff, mypy clean; gate suites `collections` + `collections_tone` pass ($0 replay) |
+| **Next step** | (1) Push `feat/m4-close` → PR → green CI (the eval gate needs the 2 waivers in `evals/waivers.toml`) → merge → **remove the 2 waivers** (small PR) → **tag `m4-done`**. (2) **M5, plan first:** read BUILD_PLAN M5 and expand it in BUILD_GUIDE; first phase **5.1** "ADR-006 review; outbox table + writer in every domain transaction; `EVENTS_BACKEND=postgres` poller" (much of the outbox exists since 2.3b: start by listing what's there vs what 5.1 asks). Show values + references, get the OK, then build. (3) Optional any time: the 20-item tone spot check (`evals/collections_tone/SPOTCHECK_20.csv`, then `make tone-spotcheck-score`). Competition portal opens **4 Dec** (pinned 1). Before any recording: `LLM_GLOBAL_PRIMARY=openrouter` (pinned 7). **Pinned 7, 13, 15** |
+| **Waiting on** | The user: the PR review/merge of `feat/m4-close`; optional SPOTCHECK_20 labels (incl. the open question: Arabic reminders sign in English, OK?); pinned 1–15 (live SSO proof ~8 Dec, OpenAI credit, Anthropic top-up (optional), Docker update, contract/IP check, exams, Google hold, Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec) |
+| **Last updated** | 2 Dec 2026 (evening), M4 closed on `feat/m4-close`; nothing left running (the eval runs were stopped/finished). Before that: after Demo 4 and the M4 docs. **Environment:** dev DB `cashflow` holds the **Demo 4 walkthrough state** (`make demo` on 2 Dec + scans as of 15 Nov; Al Noor's AR contact "Maryam Haddad" (billing, the presenter's address, masked); INV-2026-0076's final notice sent (.eml in `var/sent_mail`); its e-invoice rejected then accepted; tenant `othertrading` + viewer vera from `make mcp-demo`): re-seed with `make demo` before the next demo. **Claude Code has the `cashflow` MCP server registered in the user's home (user) scope**: remove with `claude mcp remove cashflow` if not wanted. No process left running by this docs step. Models cached: bge-m3 + gte; Google Cloud idle ($0); AWS idle; no cloud resources |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -63,12 +63,16 @@
 | **M1** | 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4a ✅ · 1.4b ✅ · 1.5 ✅ · 1.6a ✅ · 1.6b ✅ · 1.7 ✅ · 1.8 ✅ · 1.9 ✅ · 1.10 ✅ |
 | **M2** | 2.1a ✅ · 2.1b ✅ · 2.2 ✅ · 2.3a ✅ · 2.3b ✅ · 2.3c ✅ · 2.3d ✅ · 2.4a ✅ · 2.4b ✅ · 2.4c ✅ · 2.4d ✅ · 2.5 ✅ · 2.6 ✅ · 2.7 ✅ (live login ⏳) · 2.8 ✅ |
 | **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ✅ · 3.10 ✅ |
-| **M4** | 4.0 ✅ · 4.1 ✅ · 4.2 ⬜ · 4.3 ✅ · 4.4 ✅ · 4.5 ⬜ · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) |
+| **M4** | 4.0 ✅ · 4.1 ✅ · 4.2 ✅ (designed labels; spot check ⬜) · 4.3 ✅ · 4.4 ✅ · 4.5 → 6.6b (ADR-032) · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) |
 | **M5** | 5.1 ⬜ · 5.2 ⬜ · 5.3 ⬜ · 5.4 ⬜ · 5.5 ⬜ |
-| **M6** | 6.1 ⬜ · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
+| **M6** | 6.1 ⬜ · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ (obs stack, from 4.5) · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
+
+## Session hand-off (2 Dec 2026 evening, M4 close)
+
+**In one line:** 4.2 measured the tone judge against designed labels (κ 0.60 / 0.64; the gap = v1 final notices never naming the next step) → the user approved `collection_reminder@v2` (+ template v2 + code check) → 4.1 eval re-recorded, judge re-measured on the 25 re-drafted items (κ 0.92 / 0.96, target met vs designed labels) → ADR-032 moved 4.5 to 6.6b → M4 closed. Commits on `feat/m4-close` (local, not pushed). Reports: `evals/reports/4.1_collections_v1_v2.md`, `evals/reports/4.2_tone_judge.md`. Spend $0.3245 (OpenRouter).
 
 ## Session hand-off (1–2 Dec 2026, M4: 4.1, 4.3, 4.4, 4.6, OpenRouter, Demo 4)
 
@@ -86,14 +90,18 @@
 | #84 | Demo 4 findings (`6dd7e81`): sign-in `next` (33 open-redirect cases), MCP `last_step` / `next_action` / `stop_reason`, Reject state, approver's word diff + edit checks + `repeated_text` (migration 0025), timeline wording, days overdue as-of, sf-seed wording; #054 |
 | #85 (docs) | This docs PR: BUILD_LOG #050–#054, proof tracker, competition 04/05/07, INTERVIEW_PREP ×4, Doubts 67–70, checkpoint, progress (branch `docs/m4-demo4`, committed locally) |
 
-**Spend 1–2 Dec:** OpenRouter **≈ $0.23** (eval $0.137 + walkthrough $0.0885); Anthropic **$0** (no credit); MCP answers $0 in our system (Claude Code bills the user's own plan); cloud $0; **AWS credit now $200** on the active account (unused).
+**Spend 1–2 Dec:** OpenRouter **≈ $1.05** = 4.1 eval $0.137 + walkthrough $0.0885 + 4.2 $0.50 ($0.31 items + $0.19 judges) + **M4 close $0.3245** (4.1 v2 $0.141, tone re-drafts $0.090, judges $0.094); Anthropic **$0** (no credit); MCP answers $0 in our system (Claude Code bills the user's own plan); cloud $0; **AWS credit now $200** on the active account (unused).
 
 **Lessons for every helper brief (new):** after a squash merge, later stacked branches conflict (merge main, take the branch side, then **prove** the resolved tree equals the CI-tested tree); "no checks" ≠ green (look for the run); a live walkthrough must start **signed out** for any OAuth/consent flow; tool output for a model must name the meaning ("next action: call the customer on 30 Nov"), not a bare date.
 
 **Open findings from M4 (pick up in the phase named):**
 - **4.3:** the CreditNoteSaga isn't wired to the e-invoice provider (the invoices-only mock counts as "not connected"); a real ASP adapter when one is chosen.
 - **No invoice detail page** (the e-invoice status and the case are seen from Invoices / Collections only).
-- **4.2** (reminder tone judge; needs the user's 50 hand labels) and **4.5** (observability stack; postponed for 8 GB RAM) not started.
+- ~~4.2 and 4.5 not started~~ → 4.2 done vs designed labels (#86 + `feat/m4-close`); 4.5 moved to 6.6b (ADR-032).
+- **4.2 human calibration open:** `SPOTCHECK_20.csv` (20 blind items; the 10 production ones are now v2 drafts). Open question for it: Arabic reminders sign "Accounts Receivable / Rimalcrest Distribution LLC" in English (prompt rule 5) and some greet a Latin-script name.
+- **The v2 final-notice sentence hasn't been seen in a live run yet** (Demo 4 used v1): show it in the next live demo.
+- **Eval recorders: a `SystemExit` inside an asyncio task hangs the run** (seen when the tone re-draft hit its budget reservation): raise a normal exception, and size `--budget` for concurrency × worst case.
+- **Remove the 2 waivers** in `evals/waivers.toml` after `feat/m4-close` is merged.
 - **The recipient on screen is the presenter's real address** (Maryam Haddad's contact): the video needs the demo Gmail (pinned 13).
 - `uv sync` dropped the optional `embed` group: `make embed-install` when needed.
 - **OpenRouter 402 with `Retry-After`** (its in-flight budget) is treated as permanent (safe side: template, no retry).
