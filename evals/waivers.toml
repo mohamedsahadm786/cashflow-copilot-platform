@@ -8,17 +8,3 @@
 # suite = "cash_ai"
 # metric = "details.missed"          # a glob, like the rules
 # reason = "Haiku instead of Sonnet: 1 more missed line for 80% less cost (PR #NN)"
-
-# 2 Dec 2026 (branch feat/m4-close): re-baselined on purpose. CI compares the PR with main's
-# baselines, so these stay until the PR is merged, then are removed (main's own run compares
-# with HEAD). Both runs (v1 and v2) are in evals/reports/4.1_collections_v1_v2.md and
-# evals/reports/4.2_tone_judge.md.
-[[waiver]]
-suite = "collections"
-metric = "details.prompt"
-reason = "collection_reminder@v1 -> @v2 on purpose (a final notice names the next step; phase 4.2's finding); every quality check passed, none dropped"
-
-[[waiver]]
-suite = "collections_tone"
-metric = "details.judges.*.targets.kappa_0_70"
-reason = "the 25 production items re-drafted with collection_reminder@v2: kappa vs designed labels 0.60/0.64 -> 0.92/0.96, target now met (not lowered); the v1 numbers stay under previous_sets"
