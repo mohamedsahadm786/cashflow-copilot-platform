@@ -88,15 +88,21 @@ def offline_gateway(
     embedder: Embedder | None = None,
     prompts: PromptStore | None = None,
     fixtures: FixtureStore | None = None,
+    global_primary: str | None = None,
 ) -> tuple[LlmGateway, MemoryUsage]:
     """`catalog` lets an eval swap the model class of a task (2.4b: Haiku on `reason`) or
     the embedding model (3.4: the model comparison); `embedder` embeds for real.
     `prompts` and `fixtures` (3.8, the red team) swap the stores: a prompt store that plants
     a canary in each system part, and a fixture store that keeps those recordings apart
-    (a key covers the prompt's name and version, not its words) and sees every answer."""
+    (a key covers the prompt's name and version, not its words) and sees every answer.
+    `global_primary` (ADR-031): the `global` tier's first provider, as `LLM_GLOBAL_PRIMARY`
+    sets it for the app (`settings.llm_global_primary`); None keeps the catalog's order."""
     usage = MemoryUsage()
+    chosen = catalog or load_catalog()
+    if global_primary is not None:
+        chosen = chosen.with_global_primary(global_primary)
     parts: dict[str, Any] = {
-        "catalog": catalog or load_catalog(),
+        "catalog": chosen,
         "prompts": prompts or PromptStore(),
         "fixtures": fixtures or FixtureStore(fixtures_dir),
         "policies": _Policy(budget_usd),

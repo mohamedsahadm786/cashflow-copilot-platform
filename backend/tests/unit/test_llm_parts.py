@@ -30,7 +30,32 @@ def test_the_shipped_catalog_loads_and_covers_every_task_and_tier() -> None:
 def test_uae_tiers_have_no_global_provider() -> None:
     catalog = load_catalog()
     for tier in (ResidencyTier.UAE_MANAGED, ResidencyTier.UAE_SELFHOSTED):
-        assert not {"anthropic", "openai"} & set(catalog.providers_for(tier))
+        assert not {"anthropic", "openai", "openrouter"} & set(catalog.providers_for(tier))
+
+
+def test_openrouter_is_global_only_with_the_anthropic_models_and_anthropic_stays_first() -> None:
+    """ADR-031: the default order is unchanged (Anthropic first); OpenRouter serves the same
+    two models under its own ids, at the same token prices."""
+    catalog = load_catalog()
+    assert catalog.providers_for(ResidencyTier.GLOBAL) == ("anthropic", "openai", "openrouter")
+    assert catalog.model("openrouter", ModelClass.SMALL).model == "anthropic/claude-haiku-5.5"
+    assert catalog.model("openrouter", ModelClass.MID).model == "anthropic/claude-sonnet-5.5"
+    for mc in ModelClass:
+        direct, routed = catalog.model("anthropic", mc), catalog.model("openrouter", mc)
+        assert (routed.input, routed.output) == (direct.input, direct.output)
+
+
+def test_the_global_primary_reorders_the_global_tier_only() -> None:
+    catalog = load_catalog().with_global_primary("openrouter")
+    assert catalog.providers_for(ResidencyTier.GLOBAL) == ("openrouter", "anthropic", "openai")
+    for tier in (ResidencyTier.UAE_MANAGED, ResidencyTier.UAE_SELFHOSTED):
+        assert catalog.providers_for(tier) == load_catalog().providers_for(tier)
+    assert load_catalog().with_global_primary("anthropic") == load_catalog()
+
+
+def test_the_global_primary_can_never_add_a_provider_to_the_tier() -> None:
+    with pytest.raises(CatalogError, match=r"not in tiers\.global"):
+        load_catalog().with_global_primary("onprem_vllm")
 
 
 def test_cost_is_exact_to_the_micro_dollar() -> None:
@@ -115,6 +140,19 @@ def test_a_broken_catalog_stops_the_start(
     path = tmp_path / "models.toml"
     path.write_text(CATALOG_OK.replace(*change, 1), encoding="utf-8")
     with pytest.raises(CatalogError, match=message):
+        load_catalog(path)
+
+
+@pytest.mark.parametrize("tier", ["uae_managed", "uae_selfhosted"])
+def test_openrouter_in_a_uae_tier_stops_the_start(tmp_path: Path, tier: str) -> None:
+    """ADR-031: OpenRouter routes through the US; listing it for a UAE tier is refused at
+    start, so no `uae_*` tenant's text can ever be sent to it."""
+    text = CATALOG_OK.replace("providers.p.", "providers.openrouter.").replace(
+        'global = ["p"]', 'global = ["openrouter"]'
+    )
+    path = tmp_path / "models.toml"
+    path.write_text(text.replace(f"{tier} = []", f'{tier} = ["openrouter"]'), encoding="utf-8")
+    with pytest.raises(CatalogError, match="may only serve the global tier"):
         load_catalog(path)
 
 

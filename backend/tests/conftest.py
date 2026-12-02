@@ -39,6 +39,7 @@ VALID_ENV = {
 NO_OUTSIDE_SECRETS: dict[str, Any] = {
     "anthropic_api_key": None,
     "openai_api_key": None,
+    "openrouter_api_key": None,
     "azure_openai_endpoint": None,
     "azure_openai_api_key": None,
     "langfuse_public_key": None,

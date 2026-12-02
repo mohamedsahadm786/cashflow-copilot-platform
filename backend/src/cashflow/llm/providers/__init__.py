@@ -6,22 +6,24 @@ the same way for every provider. Retries on 408/409/429/5xx stay inside the offi
 (2 retries with backoff, `retry-after` honoured); an adapter raises `ProviderError` only
 after those are spent, with `retryable` saying whether trying later could help.
 
-Adapters: `anthropic.py`, `openai.py` (phase 2.1b); `registry.py` builds the ones whose
-API key is set. 3.4: `Embedder` (texts → vectors), implemented by `local_embed.py`.
+Adapters: `anthropic.py`, `openai.py` (phase 2.1b), `openrouter.py` (ADR-031: Anthropic's
+models through OpenRouter, `global` tier only); `registry.py` builds the ones whose API key
+is set. 3.4: `Embedder` (texts → vectors), implemented by `local_embed.py`.
 
 **3.6: one tool-use turn** (`ToolProvider.complete_turn`, the dispute agent's loop). The
 adapter sends the prompt, the transcript so far and the tool definitions, and returns what
 the model did: called tools (`ToolCall`s) or gave its final answer (JSON text). The
 assistant's own content blocks travel back unchanged (`AssistantTurn.blocks`: the provider's
 format, thinking blocks included, which the provider requires to be passed back as they
-came). Only `anthropic.py` implements it; the gateway skips a provider without it, inside
-the tier, never outside.
+came). `anthropic.py` and `openrouter.py` implement it; the gateway skips a provider
+without it, inside the tier, never outside.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from cashflow.llm.types import ProviderError, Usage
@@ -132,6 +134,9 @@ class ProviderResponse:
     model: str  # the model that actually answered
     usage: Usage
     request_id: str | None = None
+    # What the provider says it charged (OpenRouter's `usage.cost`, ADR-031). None = the
+    # gateway prices the usage from models.toml (Anthropic and OpenAI report no cost).
+    cost_usd: Decimal | None = None
 
 
 class Provider(Protocol):

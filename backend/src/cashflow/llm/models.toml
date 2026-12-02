@@ -14,11 +14,17 @@
 # writes (5-minute TTL) 1.25x input.
 # OpenAI prices verified 18 Nov 2026 on developers.openai.com/api/docs/pricing (standard
 # tier; no cache-write surcharge listed, so writes are billed as plain input).
+# OpenRouter (ADR-031): the same Anthropic models through openrouter.ai, pinned to Anthropic
+# as the only upstream; prices = OpenRouter's model list (GET /api/v1/models, read
+# 2 Dec 2026), which bills at the provider's price (no markup; a 5.5% fee when buying
+# credits). Its real per-call charge (`usage.cost`) is what `llm_usage` records.
+# **`global` only**: the catalog refuses it in a `uae_*` tier (GLOBAL_ONLY_PROVIDERS).
+# LLM_GLOBAL_PRIMARY=openrouter moves it to the front of `global`; default order below.
 # Azure OpenAI UAE North and Core42 join `uae_managed`, and vLLM `uae_selfhosted`, when
 # their adapters are built.
 
 [tiers]
-global = ["anthropic", "openai"]
+global = ["anthropic", "openai", "openrouter"]
 uae_managed = []
 uae_selfhosted = []
 
@@ -81,6 +87,21 @@ model = "gpt-5.4"
 input = "2.50"
 output = "15.00"
 cache_read = "0.25"
+cache_write = "2.50"
+
+# Model ids: OpenRouter's (`anthropic/...`, dots not dashes); the same models as above.
+[providers.openrouter.small]
+model = "anthropic/claude-haiku-5.5"
+input = "0.10"
+output = "0.50"
+cache_read = "0.01"
+cache_write = "0.125"
+
+[providers.openrouter.mid]
+model = "anthropic/claude-sonnet-5.5"
+input = "2.00"
+output = "10.00"
+cache_read = "0.10"     # OpenRouter's list; the anthropic entry above says 0.20 (open item)
 cache_write = "2.50"
 
 # The embedding model (phase 3.4, ADR-025): chosen by measurement on the retrieval eval

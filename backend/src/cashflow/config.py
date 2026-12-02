@@ -52,6 +52,14 @@ class WorkflowsBackend(StrEnum):
     TEMPORAL = "temporal"
 
 
+class GlobalPrimary(StrEnum):
+    """The `global` tier's first provider (ADR-031). Both reach Anthropic's models: directly,
+    or through OpenRouter pinned to Anthropic. The rest of the tier stays in models.toml order."""
+
+    ANTHROPIC = "anthropic"
+    OPENROUTER = "openrouter"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
@@ -153,6 +161,11 @@ class Settings(BaseSettings):
     bank_drop_dir: Path = REPO_ROOT / "var" / "bank_drop"
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
+    # ADR-031: OpenRouter, pinned to Anthropic as the only upstream, `global` tier only.
+    openrouter_api_key: SecretStr | None = None
+    # Which provider the `global` tier tries first. Default: Anthropic directly. A
+    # `uae_*` tenant is never affected: OpenRouter isn't in those tiers (catalog check).
+    llm_global_primary: GlobalPrimary = GlobalPrimary.ANTHROPIC
     azure_openai_endpoint: str | None = None
     azure_openai_api_key: SecretStr | None = None
     langfuse_public_key: str | None = None
