@@ -1,6 +1,6 @@
 cd backend && uv run python -m cashflow.events.kafka_consumers_proof
 0. starting Temporal for the signaller and collections consumers
-0. proof tenant kafka-consumers-proof (b373d38d-a8b1-45bf-9104-e169a71c3123); connector cashflow-outbox RUNNING; logs C:\Users\moham\AppData\Local\Temp\cashflow-5.3-gzshlq_4
+0. proof tenant kafka-consumers-proof (b373d38d-a8b1-45bf-9104-e169a71c3123); connector cashflow-outbox RUNNING; logs <local temp dir>
    consumers up and assigned in 2.5 s
 1. duplicate delivery
    change 01a2376f-8183-7f02-89ac-b264d8eb0c4a: handled 0.5 s after the commit was made (commit -> inbox 273 ms, through Debezium + Kafka)
