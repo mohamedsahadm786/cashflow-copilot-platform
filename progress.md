@@ -249,6 +249,9 @@ Last updated: 10 Nov 2026
 - The Anthropic credit ran out mid-session → OpenRouter added as a pinned, global-tier provider (ADR-031). AI spend ≈ $1.08; cloud $0.
 - Lessons: stacked-PR squash conflicts (prove the tree), never trust outside dates, typed JSONB params, production config in tests, tool output must carry meaning, designed-label judge evals stated honestly. Next: M5 plan (Kafka + Debezium), full hand-off in CHECKPOINT.
 
+### Session 2 Dec 2026 (late): M5 event backbone → `m5-done`
+- 5.1–5.5 built by helper agents and proven live on the laptop: Kafka 4.3.2 + Debezium 3.7.1 (11/11), consumers with inbox effectively-once + DLQ (25/25), event schemas with a CI compatibility check, chaos drill 19/19 with incident-001 (breaker pause fixed a DLQ flood). A flaky CI hang traced to an unbounded SDK download and fixed (bounded pre-step + per-test timeouts). $0. Next: M6 plan (first cloud money).
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
