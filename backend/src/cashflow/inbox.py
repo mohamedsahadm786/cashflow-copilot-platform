@@ -90,6 +90,19 @@ TASK_ADVICE: Mapping[str, str] = {
         "mailbox that can send."
     ),
     "saga_create_refused": "The ERP refused the credit note. Decide the dispute again.",
+    # 4.1: collections.
+    "collection_call_customer": (
+        "The reminders for this invoice have ended (+45 days). Call the customer's finance"
+        " team, agree a payment date, and note it on the case."
+    ),
+    "collection_no_contact": (
+        "No allowlisted AR / finance contact for this customer, so no reminder was drafted."
+        " Add the contact in the ERP (or the customer's master data); the case resumes."
+    ),
+    "collection_promise_unverified": (
+        "A promise to pay named no date we could find in the email. Reminders are paused 7"
+        " days: read the email and confirm the date with the customer."
+    ),
     "saga_create_unknown": (
         "The ERP did not answer: the credit note may or may not exist there. Look it up in "
         "the ERP by the dispute number before doing anything; never create a second one."

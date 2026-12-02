@@ -2,6 +2,7 @@
  "bank_reference@v1": "64456bfd2716daf0c838a7058cc59f11737ec542868971dcbcc6e09a99072ffe",
  "bank_reference@v2": "0a26d4c69dd6a873bea95475b9fc60652ab0e6e4beaead8b1bb9e8a2ae603d59",
  "classify_email@v1": "fc057232bc8beca90f8412e3eb036bb9679d61ee4f57482763536172291d2d65",
+ "collection_reminder@v1": "e443739071dd32b51bf2f4fd1ddd4e7795e6ecd84a7c893968f993c050583e2e",
  "dispute_agent@v1": "0fd760dab299f757fe56fc631d4ae2b1038010d4040455717dbab9aaf04c644d",
  "extract_email_facts@v1": "01cf7d561ae1572f03c2e963dd0e82760759a70d3736aeb8d5596784e330a7a2",
  "match_ambiguous@v1": "62e707023ebe045467821ddbd21e67dc81449eb20d6f853037f53759aef9e0b7",

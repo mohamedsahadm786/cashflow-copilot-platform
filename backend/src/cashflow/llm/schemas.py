@@ -302,3 +302,22 @@ class DisputeRecommendation(AiSchema):
     amount: str | None = Field(pattern=MONEY_TEXT_PATTERN)  # exact money as text, never a float
     rationale: str = Field(min_length=1, max_length=1200)
     claims: list[DisputeClaim] = Field(max_length=MAX_CLAIMS)
+
+
+class ReminderDraft(AiSchema):
+    """A collection reminder's wording (prompt `collection_reminder`, task `draft`, phase
+    4.1). Not quarantined: the model reads only checked structured fields of our own rows
+    (`cashflow.collections.facts.ReminderFacts`), never an email. The answer is free text,
+    so **code checks every draft** (`cashflow.collections.checks`): the facts exact, the
+    language, the required elements, nothing forbidden, the length, the tone. A draft that
+    fails any check is replaced by the reviewed template for its step and language.
+
+    The limits here are wider than the checks' (1,200 characters of body, 150 of subject),
+    so an over-long draft is still parsed and reported as `too_long`, not lost as a schema
+    error."""
+
+    schema_version: ClassVar[int] = 1
+
+    language: Literal["en", "ar"]
+    subject: str = Field(min_length=1, max_length=300)
+    body: str = Field(min_length=1, max_length=4000)

@@ -59,6 +59,15 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
         CheckConstraint(
             "sales_hold_window_days BETWEEN 1 AND 365", name="sales_hold_window_days_range"
         ),
+        # The dunning cadence (4.1): days after the due date, 1-120, strictly increasing.
+        CheckConstraint(
+            "dunning_friendly_day BETWEEN 1 AND 120 AND dunning_firm_day BETWEEN 1 AND 120"
+            " AND dunning_final_day BETWEEN 1 AND 120 AND dunning_stop_day BETWEEN 1 AND 120"
+            " AND dunning_friendly_day < dunning_firm_day"
+            " AND dunning_firm_day < dunning_final_day"
+            " AND dunning_final_day < dunning_stop_day",
+            name="dunning_cadence",
+        ),
     )
 
     slug: Mapped[str] = mapped_column(Text)
@@ -97,6 +106,21 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
     )
     sales_hold_window_days: Mapped[int] = mapped_column(
         Integer, server_default=text("90"), deferred=True
+    )
+    # The dunning cadence (4.1; approved 30 Nov 2026): reminders at +1 (friendly), +15 (firm),
+    # +30 (final notice) days after the due date; at +45 automation stops and a controller
+    # calls. The pre-due reminder (3 days before the due date, friendly) is off by default.
+    # Deferred: only the collections engine and the settings tab read them.
+    dunning_friendly_day: Mapped[int] = mapped_column(
+        Integer, server_default=text("1"), deferred=True
+    )
+    dunning_firm_day: Mapped[int] = mapped_column(Integer, server_default=text("15"), deferred=True)
+    dunning_final_day: Mapped[int] = mapped_column(
+        Integer, server_default=text("30"), deferred=True
+    )
+    dunning_stop_day: Mapped[int] = mapped_column(Integer, server_default=text("45"), deferred=True)
+    dunning_pre_due: Mapped[bool] = mapped_column(
+        Boolean, server_default=text("false"), deferred=True
     )
 
 

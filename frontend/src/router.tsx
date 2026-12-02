@@ -12,6 +12,7 @@ import {
 import { isSignedIn, refresh } from "./api/client";
 import { AppLayout } from "./pages/AppLayout";
 import { AuditPage } from "./pages/AuditPage";
+import { CollectionDetail, CollectionsPage } from "./pages/CollectionsPage";
 import { DisputeDetail } from "./pages/DisputeDetail";
 import { DisputesPage } from "./pages/DisputesPage";
 import { InboxPage } from "./pages/InboxPage";
@@ -130,6 +131,45 @@ const dispute = createRoute({
 });
 const inbox = createRoute({ getParentRoute: () => app, path: "/inbox", component: InboxRoute });
 
+// 4.1: the collection cases and one case.
+function CollectionsRoute() {
+  const router = useRouter();
+  return (
+    <CollectionsPage
+      onOpen={(caseId) => {
+        void router.navigate({ to: "/collections/$caseId", params: { caseId } });
+      }}
+    />
+  );
+}
+function CollectionRoute() {
+  const router = useRouter();
+  const { caseId } = useParams({ from: "/app/collections/$caseId" });
+  return (
+    <div className="space-y-3">
+      <button
+        className="text-sm text-slate-700 underline"
+        onClick={() => {
+          void router.navigate({ to: "/collections" });
+        }}
+      >
+        ← All collection cases
+      </button>
+      <CollectionDetail key={caseId} caseId={caseId} />
+    </div>
+  );
+}
+const collections = createRoute({
+  getParentRoute: () => app,
+  path: "/collections",
+  component: CollectionsRoute,
+});
+const collection = createRoute({
+  getParentRoute: () => app,
+  path: "/collections/$caseId",
+  component: CollectionRoute,
+});
+
 const audit = createRoute({ getParentRoute: () => app, path: "/audit", component: AuditPage });
 // 3.7b: one Settings screen with four tabs; the 2.4d address opens it on Bank accounts.
 const settings = createRoute({
@@ -154,6 +194,8 @@ export const router = createRouter({
       disputes,
       dispute,
       inbox,
+      collections,
+      collection,
       audit,
       settings,
       bankAccounts,

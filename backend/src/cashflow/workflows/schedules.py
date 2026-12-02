@@ -10,6 +10,7 @@
 | `{t}:sched:mail-renew:{c}` | 24 h   | `MailSubscriptionRenew` per mailbox `c` (3.1a)  |
 | `{t}:sched:crm-sync:{c}`   | 15 min | `CrmSync` per Salesforce connection `c` (4.0)   |
 | `{t}:sched:crm-daily:{c}`  | 24 h   | `SalesHoldReview` per Salesforce connection (4.0) |
+| `{t}:sched:collections-scan` | 24 h | `CollectionsScan` (4.1), tenants with an invoice |
 
 No Salesforce connection (or only a disabled one) → no CRM schedule at all: the CRM is
 optional (ADR-021), and the core runs exactly as before without it.
@@ -52,16 +53,25 @@ from temporalio.client import (
 
 from cashflow.config import load_settings
 from cashflow.db.enums import ConnectionKind, ConnectionStatus
+from cashflow.db.models.customers import Invoice
 from cashflow.db.models.integrations import Connection
 from cashflow.observability import tracing
 from cashflow.sync.connections import receives_mail
 from cashflow.tenancy.context import tenant_transaction
 from cashflow.tenancy.lookups import list_active_tenants
 from cashflow.workflows import policies as p
+from cashflow.workflows.collections import CollectionsScan
 from cashflow.workflows.crm import CrmSync, SalesHoldReview
 from cashflow.workflows.intake import BankStatementPoll, ErpSync
 from cashflow.workflows.mail import MailboxSync, MailSubscriptionRenew
-from cashflow.workflows.types import CrmSyncRef, ErpSyncRef, MailRenewRef, MailSyncRef, PollRef
+from cashflow.workflows.types import (
+    CrmSyncRef,
+    ErpSyncRef,
+    MailRenewRef,
+    MailSyncRef,
+    PollRef,
+    TenantRef,
+)
 
 # Only the per-tenant schedules made here: `{tenant uuid}:sched:...` (never `platform:...`).
 TENANT_SCHEDULE = re.compile(
@@ -157,6 +167,21 @@ def crm_daily_schedule(tenant_id: uuid.UUID, connection_id: uuid.UUID) -> tuple[
     )
 
 
+def collections_scan_schedule(tenant_id: uuid.UUID) -> tuple[str, Schedule]:
+    """4.1: the daily scan that opens a collection case per overdue invoice."""
+    spec, policy = _timing(p.COLLECTIONS_SCAN_EVERY)
+    action = ScheduleActionStartWorkflow(
+        CollectionsScan.run,
+        TenantRef(str(tenant_id)),
+        id=f"{tenant_id}:collections-scan",
+        task_queue=p.WF_QUEUE,
+    )
+    return (
+        f"{tenant_id}:sched:collections-scan",
+        Schedule(action=action, spec=spec, policy=policy),
+    )
+
+
 async def upsert_schedule(client: Client, schedule_id: str, schedule: Schedule) -> str:
     """Create it, or replace the existing one's definition. Returns "created" or "updated"."""
     try:
@@ -188,6 +213,9 @@ async def wanted_schedules(
                     .order_by(Connection.created_at, Connection.id)
                 )
             ).all()
+            has_invoices = await s.scalar(select(Invoice.id).limit(1)) is not None
+        if has_invoices:  # 4.1: nothing to collect without an invoice
+            out.append(collections_scan_schedule(tenant.tenant_id))
         for c, kind, config in rows:
             if kind is ConnectionKind.ODOO:
                 out.append(erp_sync_schedule(tenant.tenant_id, c))

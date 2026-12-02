@@ -887,6 +887,502 @@
         "title": "ClauseCardOut",
         "type": "object"
       },
+      "CollectionCaseDetail": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "days_overdue": {
+            "title": "Days Overdue",
+            "type": "integer"
+          },
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionDraftOut"
+            },
+            "title": "Drafts",
+            "type": "array"
+          },
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invoice_id": {
+            "format": "uuid",
+            "title": "Invoice Id",
+            "type": "string"
+          },
+          "invoice_number": {
+            "title": "Invoice Number",
+            "type": "string"
+          },
+          "invoice_total": {
+            "title": "Invoice Total",
+            "type": "string"
+          },
+          "issue_date": {
+            "format": "date",
+            "title": "Issue Date",
+            "type": "string"
+          },
+          "may_decide": {
+            "title": "May Decide",
+            "type": "boolean"
+          },
+          "next_action_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action On"
+          },
+          "open_amount": {
+            "title": "Open Amount",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "paused_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Reason"
+          },
+          "promised_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Until"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CollectionStatus"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "step_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Name"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionTaskOut"
+            },
+            "title": "Tasks",
+            "type": "array"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineItemOut"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "waiting_for_approval": {
+            "title": "Waiting For Approval",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "invoice_id",
+          "invoice_number",
+          "customer_id",
+          "customer_name",
+          "open_amount",
+          "currency",
+          "due_date",
+          "days_overdue",
+          "step",
+          "step_name",
+          "status",
+          "paused_reason",
+          "next_action_on",
+          "outcome",
+          "promised_until",
+          "waiting_for_approval",
+          "issue_date",
+          "invoice_total",
+          "may_decide",
+          "drafts",
+          "timeline",
+          "tasks"
+        ],
+        "title": "CollectionCaseDetail",
+        "type": "object"
+      },
+      "CollectionCaseOut": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "days_overdue": {
+            "title": "Days Overdue",
+            "type": "integer"
+          },
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invoice_id": {
+            "format": "uuid",
+            "title": "Invoice Id",
+            "type": "string"
+          },
+          "invoice_number": {
+            "title": "Invoice Number",
+            "type": "string"
+          },
+          "next_action_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action On"
+          },
+          "open_amount": {
+            "title": "Open Amount",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "paused_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Reason"
+          },
+          "promised_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Until"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CollectionStatus"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "step_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Name"
+          },
+          "waiting_for_approval": {
+            "title": "Waiting For Approval",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "invoice_id",
+          "invoice_number",
+          "customer_id",
+          "customer_name",
+          "open_amount",
+          "currency",
+          "due_date",
+          "days_overdue",
+          "step",
+          "step_name",
+          "status",
+          "paused_reason",
+          "next_action_on",
+          "outcome",
+          "promised_until",
+          "waiting_for_approval"
+        ],
+        "title": "CollectionCaseOut",
+        "type": "object"
+      },
+      "CollectionDraftOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "failed_checks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Failed Checks",
+            "type": "array"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "message": {
+            "$ref": "#/components/schemas/MessageOut"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "step_name": {
+            "title": "Step Name",
+            "type": "string"
+          },
+          "tone": {
+            "title": "Tone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "step",
+          "step_name",
+          "tone",
+          "language",
+          "source",
+          "prompt",
+          "model",
+          "fallback_reason",
+          "failed_checks",
+          "status",
+          "created_at",
+          "message"
+        ],
+        "title": "CollectionDraftOut",
+        "type": "object"
+      },
+      "CollectionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionCaseOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CollectionPage",
+        "type": "object"
+      },
+      "CollectionStatus": {
+        "description": "A collection case (phase 4.1; BLUEPRINT 6 `collection_cases.status`, as built).\n\n`active`: waiting for the next reminder's date; `paused`: a reason in `paused_reason`\n(a dispute, a sales hold, a promise to pay, no allowlisted contact); `waiting_approval`:\na reminder draft waits for a person; `closed`: the invoice no longer needs collecting\n(paid, credited, cancelled); `stopped`: automation ended (a person's stop, or the +45\nday call task).",
+        "enum": [
+          "active",
+          "paused",
+          "waiting_approval",
+          "closed",
+          "stopped"
+        ],
+        "title": "CollectionStatus",
+        "type": "string"
+      },
+      "CollectionTaskOut": {
+        "properties": {
+          "assignee_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Role"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "reason",
+          "assignee_role",
+          "created_at"
+        ],
+        "title": "CollectionTaskOut",
+        "type": "object"
+      },
       "CommentIn": {
         "properties": {
           "comment": {
@@ -2020,6 +2516,48 @@
         "title": "DualApprovalRow",
         "type": "object"
       },
+      "DunningSettings": {
+        "description": "The reminder days after the due date (friendly, firm, final notice, stop and call),\neach 1-120 and strictly increasing, and the pre-due reminder switch (3 days before the\ndue date; default off). Approved 30 Nov 2026; a database CHECK holds the same rule.",
+        "properties": {
+          "final_day": {
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Final Day",
+            "type": "integer"
+          },
+          "firm_day": {
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Firm Day",
+            "type": "integer"
+          },
+          "friendly_day": {
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Friendly Day",
+            "type": "integer"
+          },
+          "pre_due": {
+            "default": false,
+            "title": "Pre Due",
+            "type": "boolean"
+          },
+          "stop_day": {
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Stop Day",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "friendly_day",
+          "firm_day",
+          "final_day",
+          "stop_day"
+        ],
+        "title": "DunningSettings",
+        "type": "object"
+      },
       "EmailCaps": {
         "description": "Outbound email caps per day, in the tenant's time zone (defence layer 6, 3.7).",
         "properties": {
@@ -2785,6 +3323,18 @@
             "title": "Body",
             "type": "string"
           },
+          "collection_case_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Case Id"
+          },
           "created_at": {
             "anyOf": [
               {
@@ -2798,9 +3348,16 @@
             "title": "Created At"
           },
           "dispute_id": {
-            "format": "uuid",
-            "title": "Dispute Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispute Id"
           },
           "edited_by": {
             "anyOf": [
@@ -2838,6 +3395,17 @@
           "language": {
             "title": "Language",
             "type": "string"
+          },
+          "required_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Role"
           },
           "sent_at": {
             "anyOf": [
@@ -3436,6 +4004,24 @@
         "title": "SalesHoldStatus",
         "type": "string"
       },
+      "SkipIn": {
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "title": "SkipIn",
+        "type": "object"
+      },
       "SsoProvider": {
         "description": "Identity providers for SSO (section 12.2, phase 2.7).",
         "enum": [
@@ -3444,6 +4030,21 @@
         ],
         "title": "SsoProvider",
         "type": "string"
+      },
+      "StopIn": {
+        "properties": {
+          "comment": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Comment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "comment"
+        ],
+        "title": "StopIn",
+        "type": "object"
       },
       "TaskOut": {
         "properties": {
@@ -3498,6 +4099,48 @@
           "candidates"
         ],
         "title": "TaskOut",
+        "type": "object"
+      },
+      "TimelineItemOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "actor_type": {
+            "title": "Actor Type",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          }
+        },
+        "required": [
+          "at",
+          "action",
+          "actor_type",
+          "actor_name",
+          "details"
+        ],
+        "title": "TimelineItemOut",
         "type": "object"
       },
       "TokenResponse": {
@@ -4596,6 +5239,243 @@
         "summary": "Upload Bank Statement",
         "tags": [
           "cash"
+        ]
+      }
+    },
+    "/api/v1/collections": {
+      "get": {
+        "operationId": "list_collections_api_v1_collections_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CollectionStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Collections",
+        "tags": [
+          "collections"
+        ]
+      }
+    },
+    "/api/v1/collections/{case_id}": {
+      "get": {
+        "operationId": "get_collection_api_v1_collections__case_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionCaseDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Collection",
+        "tags": [
+          "collections"
+        ]
+      }
+    },
+    "/api/v1/collections/{case_id}/skip": {
+      "post": {
+        "operationId": "skip_collection_step_api_v1_collections__case_id__skip_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SkipIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionCaseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Skip Collection Step",
+        "tags": [
+          "collections"
+        ]
+      }
+    },
+    "/api/v1/collections/{case_id}/stop": {
+      "post": {
+        "operationId": "stop_collection_api_v1_collections__case_id__stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionCaseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stop Collection",
+        "tags": [
+          "collections"
         ]
       }
     },
@@ -5843,6 +6723,76 @@
           }
         ],
         "summary": "Put Dual Approval",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/dunning": {
+      "get": {
+        "operationId": "get_dunning_api_v1_settings_dunning_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DunningSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Dunning",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "operationId": "put_dunning_api_v1_settings_dunning_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DunningSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DunningSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Dunning",
         "tags": [
           "settings"
         ]

@@ -84,9 +84,18 @@ async def test_a_reply_decision_wakes_the_credit_note_saga() -> None:
 
 
 def test_routes_list_each_consumer_under_its_event_types() -> None:
+    collections = ["collections"]  # 4.1: wakes the collection cases
     assert routes() == {
-        "ar.payment.applied": ["erp-writer", "signaller"],
-        "ar.dispute.decided": ["signaller"],
-        "ar.outbound_message.decided": ["signaller"],
+        "ar.payment.applied": ["collections", "erp-writer", "signaller"],
+        "ar.dispute.decided": ["collections", "signaller"],
+        "ar.outbound_message.decided": ["collections", "signaller"],
+        "ar.dispute.opened": collections,
+        "ar.dispute.resolved": collections,
+        "ar.dispute.saga_failed": collections,
+        "sales_hold.opened": collections,
+        "sales_hold.released": collections,
+        "ar.email.facts_extracted": collections,
+        "collection.case_closed": collections,
+        "collection.step_skipped": collections,
     }
     assert all(name == name.lower() for name in CONSUMERS)

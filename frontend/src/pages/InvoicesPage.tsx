@@ -71,7 +71,8 @@ export function InvoicesPage() {
                 <td className="px-3 py-2 font-mono">{i.number}</td>
                 <td className="px-3 py-2">
                   {i.customer_name}
-                  {i.sales_hold && (
+                  {/* 4.1 (the 4.0 live finding): only an invoice still to collect shows it. */}
+                  {i.sales_hold && (i.status === "open" || i.status === "partially_paid") && (
                     <span
                       title="A large open deal in the CRM: reminders to this customer are paused"
                       className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900"

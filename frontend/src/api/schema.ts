@@ -302,6 +302,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/collections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Collections */
+    get: operations["list_collections_api_v1_collections_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/collections/{case_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Collection */
+    get: operations["get_collection_api_v1_collections__case_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/collections/{case_id}/skip": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Skip Collection Step */
+    post: operations["skip_collection_step_api_v1_collections__case_id__skip_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/collections/{case_id}/stop": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stop Collection */
+    post: operations["stop_collection_api_v1_collections__case_id__stop_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/disputes": {
     parameters: {
       query?: never;
@@ -591,6 +659,24 @@ export interface paths {
      *     (decision time); a step 1 recorded before strict was switched on stays recorded.
      */
     put: operations["put_dual_approval_api_v1_settings_dual_approval_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/settings/dunning": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Dunning */
+    get: operations["get_dunning_api_v1_settings_dunning_get"];
+    /** Put Dunning */
+    put: operations["put_dunning_api_v1_settings_dunning_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -1019,6 +1105,189 @@ export interface components {
       /** Text */
       text: string;
     };
+    /** CollectionCaseDetail */
+    CollectionCaseDetail: {
+      /** Currency */
+      currency: string;
+      /**
+       * Customer Id
+       * Format: uuid
+       */
+      customer_id: string;
+      /** Customer Name */
+      customer_name: string;
+      /** Days Overdue */
+      days_overdue: number;
+      /** Drafts */
+      drafts: components["schemas"]["CollectionDraftOut"][];
+      /**
+       * Due Date
+       * Format: date
+       */
+      due_date: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Invoice Id
+       * Format: uuid
+       */
+      invoice_id: string;
+      /** Invoice Number */
+      invoice_number: string;
+      /** Invoice Total */
+      invoice_total: string;
+      /**
+       * Issue Date
+       * Format: date
+       */
+      issue_date: string;
+      /** May Decide */
+      may_decide: boolean;
+      /** Next Action On */
+      next_action_on: string | null;
+      /** Open Amount */
+      open_amount: string;
+      /** Outcome */
+      outcome: string | null;
+      /** Paused Reason */
+      paused_reason: string | null;
+      /** Promised Until */
+      promised_until: string | null;
+      status: components["schemas"]["CollectionStatus"];
+      /** Step */
+      step: number | null;
+      /** Step Name */
+      step_name: string | null;
+      /** Tasks */
+      tasks: components["schemas"]["CollectionTaskOut"][];
+      /** Timeline */
+      timeline: components["schemas"]["TimelineItemOut"][];
+      /** Waiting For Approval */
+      waiting_for_approval: boolean;
+    };
+    /** CollectionCaseOut */
+    CollectionCaseOut: {
+      /** Currency */
+      currency: string;
+      /**
+       * Customer Id
+       * Format: uuid
+       */
+      customer_id: string;
+      /** Customer Name */
+      customer_name: string;
+      /** Days Overdue */
+      days_overdue: number;
+      /**
+       * Due Date
+       * Format: date
+       */
+      due_date: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Invoice Id
+       * Format: uuid
+       */
+      invoice_id: string;
+      /** Invoice Number */
+      invoice_number: string;
+      /** Next Action On */
+      next_action_on: string | null;
+      /** Open Amount */
+      open_amount: string;
+      /** Outcome */
+      outcome: string | null;
+      /** Paused Reason */
+      paused_reason: string | null;
+      /** Promised Until */
+      promised_until: string | null;
+      status: components["schemas"]["CollectionStatus"];
+      /** Step */
+      step: number | null;
+      /** Step Name */
+      step_name: string | null;
+      /** Waiting For Approval */
+      waiting_for_approval: boolean;
+    };
+    /** CollectionDraftOut */
+    CollectionDraftOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Failed Checks */
+      failed_checks: {
+        [key: string]: unknown;
+      }[];
+      /** Fallback Reason */
+      fallback_reason: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Language */
+      language: string;
+      message: components["schemas"]["MessageOut"];
+      /** Model */
+      model: string | null;
+      /** Prompt */
+      prompt: string | null;
+      /** Source */
+      source: string;
+      /** Status */
+      status: string;
+      /** Step */
+      step: number;
+      /** Step Name */
+      step_name: string;
+      /** Tone */
+      tone: string;
+    };
+    /** CollectionPage */
+    CollectionPage: {
+      /** Items */
+      items: components["schemas"]["CollectionCaseOut"][];
+    };
+    /**
+     * CollectionStatus
+     * @description A collection case (phase 4.1; BLUEPRINT 6 `collection_cases.status`, as built).
+     *
+     *     `active`: waiting for the next reminder's date; `paused`: a reason in `paused_reason`
+     *     (a dispute, a sales hold, a promise to pay, no allowlisted contact); `waiting_approval`:
+     *     a reminder draft waits for a person; `closed`: the invoice no longer needs collecting
+     *     (paid, credited, cancelled); `stopped`: automation ended (a person's stop, or the +45
+     *     day call task).
+     * @enum {string}
+     */
+    CollectionStatus: "active" | "paused" | "waiting_approval" | "closed" | "stopped";
+    /** CollectionTaskOut */
+    CollectionTaskOut: {
+      /** Assignee Role */
+      assignee_role: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Reason */
+      reason: string | null;
+      /** Title */
+      title: string;
+    };
     /** CommentIn */
     CommentIn: {
       /** Comment */
@@ -1361,6 +1630,27 @@ export interface components {
       action_type: string;
     };
     /**
+     * DunningSettings
+     * @description The reminder days after the due date (friendly, firm, final notice, stop and call),
+     *     each 1-120 and strictly increasing, and the pre-due reminder switch (3 days before the
+     *     due date; default off). Approved 30 Nov 2026; a database CHECK holds the same rule.
+     */
+    DunningSettings: {
+      /** Final Day */
+      final_day: number;
+      /** Firm Day */
+      firm_day: number;
+      /** Friendly Day */
+      friendly_day: number;
+      /**
+       * Pre Due
+       * @default false
+       */
+      pre_due: boolean;
+      /** Stop Day */
+      stop_day: number;
+    };
+    /**
      * EmailCaps
      * @description Outbound email caps per day, in the tenant's time zone (defence layer 6, 3.7).
      */
@@ -1632,13 +1922,12 @@ export interface components {
       blocked_reason: string | null;
       /** Body */
       body: string;
+      /** Collection Case Id */
+      collection_case_id?: string | null;
       /** Created At */
       created_at?: string | null;
-      /**
-       * Dispute Id
-       * Format: uuid
-       */
-      dispute_id: string;
+      /** Dispute Id */
+      dispute_id: string | null;
       /** Edited By */
       edited_by: string | null;
       /**
@@ -1655,6 +1944,8 @@ export interface components {
       id: string;
       /** Language */
       language: string;
+      /** Required Role */
+      required_role?: string | null;
       /** Sent At */
       sent_at: string | null;
       status: components["schemas"]["OutboundStatus"];
@@ -1868,12 +2159,22 @@ export interface components {
      * @enum {string}
      */
     SalesHoldStatus: "active" | "released";
+    /** SkipIn */
+    SkipIn: {
+      /** Comment */
+      comment?: string | null;
+    };
     /**
      * SsoProvider
      * @description Identity providers for SSO (section 12.2, phase 2.7).
      * @enum {string}
      */
     SsoProvider: "entra" | "google";
+    /** StopIn */
+    StopIn: {
+      /** Comment */
+      comment: string;
+    };
     /** TaskOut */
     TaskOut: {
       /** Ai Reason */
@@ -1891,6 +2192,24 @@ export interface components {
       status: string;
       /** Title */
       title: string;
+    };
+    /** TimelineItemOut */
+    TimelineItemOut: {
+      /** Action */
+      action: string;
+      /** Actor Name */
+      actor_name: string | null;
+      /** Actor Type */
+      actor_type: string;
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Details */
+      details: {
+        [key: string]: unknown;
+      };
     };
     /** TokenResponse */
     TokenResponse: {
@@ -2499,6 +2818,139 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["UploadResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_collections_api_v1_collections_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["CollectionStatus"] | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CollectionPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_collection_api_v1_collections__case_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        case_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CollectionCaseDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  skip_collection_step_api_v1_collections__case_id__skip_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        case_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["SkipIn"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CollectionCaseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  stop_collection_api_v1_collections__case_id__stop_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        case_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StopIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CollectionCaseOut"];
         };
       };
       /** @description Validation Error */
@@ -3122,6 +3574,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DualApprovalOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_dunning_api_v1_settings_dunning_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DunningSettings"];
+        };
+      };
+    };
+  };
+  put_dunning_api_v1_settings_dunning_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DunningSettings"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DunningSettings"];
         };
       };
       /** @description Validation Error */

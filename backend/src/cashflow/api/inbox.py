@@ -61,6 +61,7 @@ TASK_LINK_KEYS = (
     "connection_id",
     "sales_hold_id",  # 4.0: the screen's Release button
     "customer_id",
+    "case_id",  # 4.1: the collection case
 )
 
 

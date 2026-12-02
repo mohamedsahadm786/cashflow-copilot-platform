@@ -63,6 +63,7 @@ from cashflow.connectors.mail.base import (
 from cashflow.db.enums import ActorType, ApprovalSubject, ArTaskKind, OutboundStatus, Role
 from cashflow.db.models.access import Tenant
 from cashflow.db.models.actions import OutboundMessage
+from cashflow.db.models.collections import CollectionCase
 from cashflow.db.models.customers import ArTask, Contact
 from cashflow.db.models.search import Dispute
 from cashflow.events.outbox import add_event
@@ -95,6 +96,23 @@ async def _locked(s: AsyncSession, message_id: uuid.UUID) -> OutboundMessage:
     return m
 
 
+def _owner(m: OutboundMessage) -> dict[str, str | None]:
+    """Whose message it is: a dispute's reply (3.7) or a collection case's reminder (4.1)."""
+    return {
+        "dispute_id": None if m.dispute_id is None else str(m.dispute_id),
+        "collection_case_id": None if m.collection_case_id is None else str(m.collection_case_id),
+    }
+
+
+async def owner_customer(s: AsyncSession, m: OutboundMessage) -> uuid.UUID | None:
+    """The customer the message is about: its dispute's, or its collection case's."""
+    if m.dispute_id is not None:
+        return await s.scalar(select(Dispute.customer_id).where(Dispute.id == m.dispute_id))
+    return await s.scalar(
+        select(CollectionCase.customer_id).where(CollectionCase.id == m.collection_case_id)
+    )
+
+
 # ------------------------------------------------------------------ decisions (API)
 async def _announce(s: AsyncSession, who: Approver, message_id: uuid.UUID, result: Result) -> None:
     m = await _locked(s, message_id)  # the engine locked it already
@@ -106,7 +124,7 @@ async def _announce(s: AsyncSession, who: Approver, message_id: uuid.UUID, resul
         aggregate_id=message_id,
         payload={
             "message_id": str(message_id),
-            "dispute_id": str(m.dispute_id),
+            **_owner(m),
             "status": m.status.value,
             "outcome": result.outcome.value,
         },
@@ -165,7 +183,7 @@ async def edit_message(
 async def blocked_reason(s: AsyncSession, m: OutboundMessage) -> str | None:
     """Steps 2 and 3 of the module docstring (call under the tenant's send lock)."""
     contact = await s.get(Contact, m.to_contact_id)
-    customer_id = await s.scalar(select(Dispute.customer_id).where(Dispute.id == m.dispute_id))
+    customer_id = await owner_customer(s, m)
     if (
         contact is None
         or not contact.is_allowlisted
@@ -203,7 +221,7 @@ async def _task(
         tenant_id=tenant_id,
         kind=ArTaskKind.MANUAL_ACTION,
         title=title,
-        details={"message_id": str(m.id), "dispute_id": str(m.dispute_id), "reason": why},
+        details={"message_id": str(m.id), **_owner(m), "reason": why},
         assignee_role=Role.ANALYST,
     )
     s.add(task)
@@ -214,7 +232,7 @@ async def _task(
 async def _log(
     s: AsyncSession, tenant_id: uuid.UUID, m: OutboundMessage, action: str, **details: Any
 ) -> None:
-    facts = {"message_id": str(m.id), "dispute_id": str(m.dispute_id), "to": m.to_email}
+    facts = {"message_id": str(m.id), **_owner(m), "to": m.to_email}
     await audit.append(
         s,
         tenant_id=tenant_id,
