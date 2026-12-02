@@ -136,9 +136,9 @@ make sf-seed DOMAIN=<my-domain>.develop.my.salesforce.com YES=1    # opens the b
   and gives the System Administrator profile and `Cashflow_CRM_Read` access to it; if the org
   refuses, it prints the clicks to make the field by hand and stops. Live result: field created +
   access granted; Account created 11, Contact 36, Opportunity 15.
-- In a single-currency org it warns that the currency is "unknown, not AED". **Ignore it when
-  Company Information shows AED**: the field it reads exists only in multi-currency orgs; you
-  declare the currency at connect (§6). (Open item: the warning should say this itself.)
+- In a single-currency org whose currency the API can't report it says so: "this org has one
+  currency and the API can't report it: connect with CURRENCY=AED …". When Company Information
+  shows AED, declare it at connect (§6). (Fixed 2 Dec 2026; it used to say "unknown, not AED".)
 - Every account is owned by you (the admin): a DE org has no licences for the seed's three
   salespeople. The task will say "confirm with <your name>".
 - **The dates drift.** After a seed the cases stay right for 63 days (the "far" deal enters the
