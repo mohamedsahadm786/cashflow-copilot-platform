@@ -1,0 +1,25 @@
+cd backend && uv run python -m cashflow.events.kafka_proof
+0. proof tenant kafka-proof (70880080-3450-4e40-b5cb-654ba64872f4); connector cashflow-outbox RUNNING
+1. one domain change (approve + apply a payment) -> its events on Kafka
+   ar.approval.recorded   -> cashflow.payment_proposal  01a23723-9030-70b3-825a-7bf1c460c56a
+   ar.payment.applied     -> cashflow.invoice  01a23723-9045-7aff-9f17-5a429b4dac7f
+   PASS  the change wrote 2 outbox rows (2)
+   PASS  each event on its topic exactly once (in Kafka 553 ms after the commit; read back by the tool in 22.5 s)
+   PASS  key = partition_key; headers id/tenant_id/event_type/schema_version; envelope + payload equal to the row
+2. Connect stopped; 3 changes; Connect started
+   ~40.81 MB of WAL written while down (40,000 rows in another database)
+   while down: slot active=f, retained 40.81 MB (before 0.00 MB)
+   PASS  with Connect down the slot is inactive
+   PASS  the slot keeps the WAL it still needs
+   connector RUNNING again 11.2 s after the stop
+   PASS  the 3 changes wrote 6 outbox rows (6)
+   PASS  all 6 arrived, none twice (in Kafka 8.5 s after their commits, Connect's downtime included)
+   PASS  step 1's events were not re-published
+3. the slot's WAL stays bounded
+   PASS  wal_level=logical, max_slot_wal_keep_size=1GB
+   now: active=t wal_status=reserved retained 0.07 MB, confirmed 0.07 MB behind, safe_wal_size 1038.22 MB
+   PASS  slot not lost (reserved)
+   PASS  the slot moved past the 40.81 MB of unrelated WAL: 0.07 MB behind (0 s after the check began)
+
+11/11 checks passed in 80 s
+PROOF OK

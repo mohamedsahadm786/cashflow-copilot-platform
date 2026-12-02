@@ -127,6 +127,8 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `S3_REGION` | `me-central-1` (default, AWS UAE); `us-east-1` on the laptop (RustFS refuses to create a bucket in any other region) | api, workers |
 | `EVENTS_BACKEND` | `postgres` or `kafka` | poller, consumers |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | consumers (kafka mode) |
+| `KAFKA_CONNECT_URL` | `http://localhost:8083` | `make debezium-register` (5.2) |
+| `CASHFLOW_DEBEZIUM_PASSWORD` | random (`make env`) | the `cashflow_debezium` role; Connect resolves it as `${env:…}` (5.2) |
 | `JWT_PRIVATE_KEY_PATH` / `JWT_PUBLIC_KEY_PATH` / `JWT_ISSUER` | `var/keys/jwt.pem` / `…pub` / `https://app.cashflow.local` | api, mcp |
 | `LOCAL_MASTER_KEY` | 32 random bytes, base64 | `LocalKms` (dev only) |
 | `KMS_KEY_ID` | (cloud only) | envelope encryption |
@@ -163,7 +165,7 @@ Rule: **no setting has a secret default.** A missing secret makes the process fa
 |---|---|---|
 | `cashflow_migrator` | Owns all tables; runs DDL | Alembic only (CI and deploy job) |
 | `cashflow_app` | SELECT/INSERT/UPDATE/DELETE on business tables; **INSERT + SELECT only** on `audit_log`; **no BYPASSRLS** | api, mcp, workers, consumers, poller |
-| `cashflow_debezium` | REPLICATION; SELECT on `outbox` | Debezium (events profile) |
+| `cashflow_debezium` | LOGIN, REPLICATION; CONNECT on `cashflow`, USAGE on `public`, SELECT on `outbox` only; no CREATE, no ownership, NOBYPASSRLS (built 5.2: `deploy/compose/postgres/create-debezium-role.sh`, run by `make events-up`; the publication comes from migration 0026) | Debezium (events profile) |
 | `cashflow_lookup` | **NOLOGIN**, **BYPASSRLS**; owns the §4.3 `SECURITY DEFINER` functions and nothing else (column-level SELECT grants only) | nobody logs in as it. Created by the infrastructure (Compose init / cloud bootstrap), because only a superuser can grant BYPASSRLS. The migrator is a member `WITH INHERIT FALSE, SET TRUE`: it can hand functions to it, but doesn't get its rights |
 
 ### 4.2 Row-Level Security (on every table that has `tenant_id`)
@@ -781,6 +783,7 @@ Payloads are **"fat"** (they carry what consumers need, so consumers rarely quer
 | `collection.reminder_drafted` / `.reminder_approved` / `.reminder_sent` / `.case_paused` / `.case_resumed` / `.case_closed` / `.step_skipped` (4.1) | `{t}:{case id}` (aggregate `collection_case`) | `case_id`, `invoice_id`, + `step`, `draft_id`, `message_id`, `source`, `fallback_reason` / `reason` / `outcome`, `by` (never a person's comment: it is in the audit row) | The case's moves, each in the transaction that made it |
 | `sales_hold.released` (4.0) | `{t}:{sales hold id}` | `sales_hold_id`, `customer_id`, `opportunity_id`, `reason`, `released_by` (never the comment: it is in the audit row) | A person released it, or the deal stopped qualifying |
 | `ar.approval.recorded` | `{tenant id}:{subject id}` | approval id, subject type + id, decision, is_final, step, needs_role, user id, role, amount | Any approval (built in 1.4b) |
+| `ar.approval.needs_manual_action` (5.1) | `{t}:{subject id}` (aggregate = the subject type) | `subject_type`, `subject_id`, `task_id`, `amount` (string or null), `invoice_ids`, `raised_by`, `role` | The amount is above every limit: the subject leaves the queue as `needs_manual_action` + a controller task (the outbox review's one gap, `docs/events/OUTBOX_REVIEW.md`) |
 | `audit.event` | `{t}` | the audit row | Every audit write |
 
 - **Kafka settings (cloud):** 6 partitions per topic (room to grow), replication factor 3, `min.insync.replicas=2`, retention 7 days. **Laptop:** 1 broker, factor 1.
@@ -801,6 +804,14 @@ Payloads are **"fat"** (they carry what consumers need, so consumers rarely quer
 ### 10.4 Kafka mode (`EVENTS_BACKEND=kafka`)
 - Debezium Postgres connector + the **outbox event router**: route by `event_type` → topic, key = `partition_key`, value = envelope.
 - Uses a logical replication slot. **Watch it:** if Debezium is down for long, the slot keeps WAL and the disk fills. Alert on slot lag.
+
+**As built in 5.2** (ADR-033; `deploy/compose/debezium/cashflow-outbox.json`, `events/kafka.py`, migration 0026; runbook `docs/runbooks/events-kafka.md`):
+- **Route by `aggregate_type`, not `event_type`:** topic **`cashflow.<aggregate_type>`** (`cashflow.invoice`, `cashflow.dispute`, `cashflow.payment_proposal`, `cashflow.collection_case`, `cashflow.outbound_message`, `cashflow.email`, `cashflow.bank_statement`, `cashflow.credit_note`, `cashflow.sales_hold`, `cashflow.einvoice_submission`), so every event about one item is in one ordered log. Laptop: 3 partitions, RF 1; cloud: 6 partitions, RF 3, `min.insync.replicas=2` (§10.2).
+- **Key** = `partition_key` (`{tenant}:{aggregate id}`): one item → one partition → in order. **Headers:** `id` (= `event_id`, the consumers' idempotency key), `tenant_id`, `event_type`, `schema_version`. **Value** = the §10.1 envelope: `event_id, event_type, schema_version, tenant_id, occurred_at, partition_key, aggregate_type, aggregate_id, payload` (`producer` and `trace_id` are not columns: the trace context is the payload's `_trace`). Null payload fields are kept.
+- **Postgres:** `wal_level=logical` and `max_slot_wal_keep_size=1GB` on the Compose Postgres (always); publication **`cashflow_outbox` = `outbox` INSERTs only** (migration 0026); slot `cashflow_outbox`; role `cashflow_debezium` (§4.1). `snapshot.mode=no_data`: rows written before the slot existed are not published.
+- **The slot advances when the outbox is quiet:** heartbeat 10 s + a tiny transactional logical message (`pg_logical_emit_message(true, 'cashflow.heartbeat', '')`, excluded from Kafka). Without it, WAL written by other databases stayed pinned (the 5.2 proof).
+- **No double delivery:** with `EVENTS_BACKEND=kafka` the Postgres relay refuses to start; Kafka-mode consumers (5.3) use the same `inbox`.
+- **Proof (2 Dec 2026):** `make events-kafka-proof`, 11/11 (`docs/proofs/5.2/`).
 
 ### 10.5 Consumers (the same handler code runs in both modes)
 | Consumer | Listens to | Does | External idempotency |

@@ -279,7 +279,7 @@ flowchart TB
 |---|---|---|
 | `core` | postgres (5433), redis, temporal-dev, api, web | ~1.5 GB |
 | `core + erp` | postgres + redis + odoo 19 + its db (`make erp-up` stops temporal and s3) | ~0.4 GB idle, limits 2.1 GB (measured 15 Nov 2026) |
-| `core + events` | + kafka (KRaft, 1 broker) + debezium connect | ~3.5 GB |
+| `core + events` | **As built 5.2 (ADR-033):** postgres (`wal_level=logical`, always on) + kafka 4.3.2 (KRaft combined, 1 node, heap 256 MB, cap 512 MB) + Debezium connect 3.7.1 (heap ≤ 320 MB, cap 640 MB). `make events-up` stops temporal, s3 and redis first; `make events-down` | measured 2 Dec 2026: kafka ≈ 380 MB, connect ≈ 300 MB, postgres ≈ 120 MB (≈ 0.8 GB); limits 1.66 GB |
 | `core + obs` | + Jaeger all-in-one (traces in memory, ADR-024). The full stack (otel-collector, prometheus, grafana, loki, tempo, ~3 GB) is **not** a laptop profile: it runs in the cloud cluster (6.6b, ADR-032) | ~150 MB |
 | `core + llmops` | + langfuse (self-hosted; heavy, so prefer Langfuse Cloud free tier for dev) | ~3–4 GB |
 | `k3d` | local Kubernetes cluster for Helm/ArgoCD work (reduced replicas) | ~4–5 GB |

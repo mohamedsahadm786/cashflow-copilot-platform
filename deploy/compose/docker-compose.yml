@@ -1,8 +1,9 @@
 # Cashflow Copilot: laptop stack (8 GB RAM). Run from the repo root:
 #   make up      (core profile)      make down
-# Profiles: core; erp (Odoo 19 + its own Postgres, phase 1.6, ADR-023); events (Kafka +
-# Debezium) and obs (Grafana stack) come later. Run core + at most ONE other profile at a time
-# (systemdesign.md §13). With erp: stop temporal and s3 first (RAM).
+# Profiles: core; erp (Odoo 19 + its own Postgres, phase 1.6, ADR-023); events (Kafka KRaft +
+# Kafka Connect with Debezium, phase 5.2, ADR-033: `make events-up`); obs (Jaeger now, the
+# Grafana stack later). Run core + at most ONE other profile at a time (systemdesign.md §13).
+# With erp or events: stop temporal and s3 first (RAM); the make targets do it.
 # Secrets come from the repo-root .env (never committed). See .env.example.
 
 name: cashflow
@@ -11,6 +12,19 @@ services:
   postgres:
     profiles: [core]
     image: pgvector/pgvector:0.8.7-pg18
+    # 5.2 (ADR-033): logical decoding for Debezium. wal_level only changes at server start, so
+    # it lives here (persistent) and costs one Postgres restart the first time (Compose
+    # recreates the container on `make up`; the data volume is kept). `logical` only adds
+    # some WAL detail: core works the same with or without Kafka. max_slot_wal_keep_size
+    # caps the WAL a stopped Debezium can pin at 1 GB: past it Postgres drops the slot's WAL
+    # (the slot is invalidated: re-register, docs/runbooks/events-kafka.md) instead of
+    # filling the disk. Defaults kept: max_wal_senders = 10, max_replication_slots = 10.
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_slot_wal_keep_size=1GB
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -18,6 +32,8 @@ services:
       # Read by postgres/init/01-roles.sh on the FIRST start (empty data volume) only.
       CASHFLOW_MIGRATOR_PASSWORD: ${CASHFLOW_MIGRATOR_PASSWORD:?set it in .env}
       CASHFLOW_APP_PASSWORD: ${CASHFLOW_APP_PASSWORD:?set it in .env}
+      # 5.2: read by create-debezium-role.sh (make events-up), not at first start.
+      CASHFLOW_DEBEZIUM_PASSWORD: ${CASHFLOW_DEBEZIUM_PASSWORD:?set it in .env (make env)}
     ports:
       - "5433:5432" # 5432 on this laptop is the native Postgres
     volumes:
@@ -25,6 +41,7 @@ services:
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
       - ./postgres/create-db.sh:/usr/local/bin/cashflow-create-db.sh:ro
       - ./postgres/create-lookup-role.sh:/usr/local/bin/cashflow-create-lookup-role.sh:ro
+      - ./postgres/create-debezium-role.sh:/usr/local/bin/cashflow-create-debezium-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d cashflow"]
       interval: 5s
@@ -149,9 +166,100 @@ services:
     mem_limit: 1g
     restart: unless-stopped
 
+  # ---------------------------------------------------------- events: Kafka + Debezium (5.2)
+  # ADR-033. Optional: `core` never needs it (EVENTS_BACKEND=postgres is the default).
+  # One broker in KRaft combined mode (broker + controller, no ZooKeeper), RF 1, 3 partitions.
+  # Production values (RF 3, min.insync.replicas 2, 6 partitions) are in ADR-033.
+  kafka:
+    profiles: [events]
+    image: apache/kafka:4.3.2
+    hostname: kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: CONTROLLER://:29093,INTERNAL://:19092,HOST://:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:19092,HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      CLUSTER_ID: xL4vNOR7TqaFP2bLK4B9rg # a fixed base64 UUID (kafka-storage.sh random-uuid format)
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # One broker: every internal topic has one copy.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      # Topics are created on purpose (Connect's topic.creation.*), never by a typo.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: 168 # 7 days, as BLUEPRINT 10.2
+      # Heap 256 MB (the scripts' default is 1 GB): a laptop broker with a few MB of data.
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+    ports:
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    healthcheck:
+      # A port check, not a JVM CLI: a second JVM inside this 512 MB container would cost
+      # ~150 MB every 10 s. Real readiness is proven by Connect starting (it needs the broker).
+      test: ["CMD-SHELL", "nc -z localhost 19092"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    mem_limit: 512m
+    restart: unless-stopped
+
+  connect:
+    profiles: [events]
+    # Debezium publishes its images to quay.io only (no 3.x tags on Docker Hub). 3.7.1.Final
+    # bundles Kafka 4.3.1 (Connect), matching the 4.3.2 broker.
+    image: quay.io/debezium/connect:3.7.1.Final
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: kafka:19092
+      GROUP_ID: cashflow-connect
+      CONFIG_STORAGE_TOPIC: _connect_configs
+      OFFSET_STORAGE_TOPIC: _connect_offsets
+      STATUS_STORAGE_TOPIC: _connect_status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      # Debezium confirms its position to the slot when Connect commits offsets: every 10 s
+      # instead of 60 s, so the slot frees WAL sooner (a laptop value; the cost is a few
+      # tiny writes to _connect_offsets).
+      OFFSET_FLUSH_INTERVAL_MS: 10000
+      # Every Debezium plugin ships a ServiceLoader manifest (Connect says so at start), so
+      # skip the reflective scan of all 13 connectors: faster start, less metaspace (KIP-898).
+      CONNECT_PLUGIN_DISCOVERY: service_load
+      # Secrets stay out of the connector JSON and the REST API: "${env:NAME}" is resolved
+      # inside this container (KIP-887 EnvVarConfigProvider).
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      CASHFLOW_DEBEZIUM_PASSWORD: ${CASHFLOW_DEBEZIUM_PASSWORD:?set it in .env (make env)}
+      # The image's default is -Xms256M -Xmx2G; one connector, one task needs far less.
+      HEAP_OPTS: -Xms128m -Xmx320m
+    ports:
+      - "127.0.0.1:8083:8083" # REST: make debezium-register
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/connectors"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    mem_limit: 640m
+    restart: unless-stopped
+
 volumes:
   pgdata:
   temporaldata:
   s3data:
   odoodbdata:
   odoodata:
+  kafkadata:
