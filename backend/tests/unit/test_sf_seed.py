@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+from typing import Any
 
 import pytest
 
@@ -101,6 +102,27 @@ async def test_a_single_currency_org_is_warned_about() -> None:
     report = await sf_seed.run_seed(api, sf_seed.plan(AS_OF))
     assert any("not AED" in w for w in report.warnings)
     assert any("not_aed case can't be shown" in w for w in report.warnings)
+
+
+@pytest.mark.parametrize("organization", [None, {"DefaultCurrencyIsoCode": None}])
+async def test_a_single_currency_org_whose_currency_the_api_hides_is_told_to_declare_it(
+    organization: dict[str, Any] | None,
+) -> None:
+    """Demo 4 finding 7: not "unknown, not AED" but what to do."""
+    org = FakeSalesforce(multi_currency=False)
+    if organization is None:
+        org.records["Organization"].clear()  # the query answers no row
+    else:
+        org.records["Organization"]["00D000000000001AAA"].update(organization)
+    org.tokens.add("t")
+    api = sf_seed.AdminApi(f"https://{FAKE_DOMAIN}", "t", transport=org.transport())
+    report = await sf_seed.run_seed(api, sf_seed.plan(AS_OF))
+    assert report.currency is None
+    assert any(
+        w.startswith("this org has one currency and the API can't report it: connect with"
+                     " CURRENCY=AED") for w in report.warnings
+    )  # fmt: skip
+    assert not any("not AED" in w for w in report.warnings)
 
 
 def test_soql_text_quotes() -> None:
