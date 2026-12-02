@@ -7,7 +7,9 @@ What it proves:
 - a failing handler is retried after 2 s and 10 s, then the delivery is `dead`;
 - a consumer that dies holding a delivery loses nothing: after the lease it is claimed again;
 - the app role still sees only its tenant's deliveries (RLS), and only the two functions
-  read across tenants.
+  read across tenants;
+- 5.4: a payload that breaks its schema is never written (the change rolls back with it); a
+  stored event the consumer can't read (an unknown schema version) is `dead` at once.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from cashflow.events import contracts
 from cashflow.events.bus import Event, consume_once, dispatch_once
 from cashflow.events.outbox import add_event
 from cashflow.tenancy.context import tenant_transaction
@@ -35,6 +38,15 @@ TABLES = ("event_deliveries", "inbox", "outbox")
 @pytest.fixture(scope="module", autouse=True)
 def _migrated() -> None:
     migrate_test_db()
+
+
+def _payload(event_type: str) -> dict[str, Any]:
+    """A payload its schema accepts (5.4: add_event checks it): the schema's own example, with
+    a fresh bank line id where the type has one."""
+    example = dict(contracts.schema(event_type)["examples"][0])
+    if "bank_line_id" in example:
+        example["bank_line_id"] = str(uuid.uuid4())
+    return example
 
 
 class Bus:
@@ -51,7 +63,7 @@ class Bus:
                     event_type=event_type,
                     aggregate_type="invoice",
                     aggregate_id=uuid.uuid4(),
-                    payload={"bank_line_id": str(uuid.uuid4())},
+                    payload=_payload(event_type),
                 )
                 for _ in range(n)
             ]
@@ -220,7 +232,7 @@ async def test_the_event_commits_and_rolls_back_with_its_change(bus: Bus) -> Non
                 event_type="ar.invoice.synced",
                 aggregate_type="invoice",
                 aggregate_id=aggregate,
-                payload={"change": name},
+                payload=_payload("ar.invoice.synced") | {"number": name},
             )
             if fail:
                 raise _Boom
@@ -242,4 +254,41 @@ async def test_the_event_commits_and_rolls_back_with_its_change(bus: Bus) -> Non
     assert (row.aggregate_type, row.schema_version) == ("invoice", 1)
     assert row.partition_key == f"{bus.tenant_id}:{aggregate}"
     assert row.occurred_at is not None and row.dispatched_at is None
-    assert row.payload["change"] == "committed"
+    assert row.payload["number"] == "committed"
+
+
+# ------------------------------------------------------------------ 5.4 schema contracts
+async def test_a_payload_that_breaks_its_schema_is_never_written(bus: Bus) -> None:
+    aggregate = uuid.uuid4()
+    with pytest.raises(contracts.InvalidEvent, match="amount"):
+        async with tenant_transaction(bus.sessions, bus.tenant_id) as s:
+            await s.execute(text("UPDATE tenants SET name = 'bad event'"))
+            await add_event(
+                s,
+                tenant_id=bus.tenant_id,
+                event_type="ar.payment.applied",
+                aggregate_type="invoice",
+                aggregate_id=aggregate,
+                payload=_payload("ar.payment.applied") | {"amount": 10.5},
+            )
+    assert await bus.rows("SELECT 1 FROM tenants WHERE name = 'bad event'") == []
+    assert await bus.rows("SELECT 1 FROM outbox WHERE aggregate_id = :a", a=aggregate) == []
+
+
+async def test_a_stored_event_of_an_unknown_version_is_dead_at_once(bus: Bus) -> None:
+    [event] = await bus.emit("ar.payment.applied")
+    async with tenant_transaction(bus.sessions, bus.tenant_id) as s:
+        # A row a newer producer wrote (v9): this consumer has no schema or upcaster for it.
+        await s.execute(text("UPDATE outbox SET schema_version = 9 WHERE id = :e"), {"e": event})
+    await bus.drain()
+    handler = Recorder()
+    await consume_once(bus.sessions, handler)
+    assert event not in handler.calls
+    [row] = await bus.rows(
+        "SELECT status, attempts, last_error FROM event_deliveries"
+        " WHERE event_id = :e AND consumer = 'signaller'",
+        e=event,
+    )
+    assert (row.status, row.attempts) == ("dead", 1)
+    assert row.last_error.startswith("Unreadable: unknown_schema_version")
+    assert await bus.rows("SELECT 1 FROM inbox WHERE event_id = :e", e=event) == []

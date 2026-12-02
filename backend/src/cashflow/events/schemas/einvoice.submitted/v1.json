@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:einvoice.submitted:v1",
+  "title": "einvoice.submitted v1",
+  "description": "An e-invoice submitted to the ASP (4.3).",
+  "type": "object",
+  "properties": {
+    "submission_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_number": {
+      "type": "string"
+    },
+    "document_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "submission_id",
+    "invoice_id",
+    "invoice_number",
+    "document_id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "invoice_id": "01a23795-a562-7687-80eb-090801b2c3a0",
+      "invoice_number": "INV-2026-0076",
+      "document_id": "doc_bd7e5ca2e8ed4c52a35c349003060af6",
+      "submission_id": "01a23795-a6ff-7958-948d-fbf54af36627"
+    }
+  ]
+}

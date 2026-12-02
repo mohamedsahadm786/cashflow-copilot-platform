@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.outbound_message.failed:v1",
+  "title": "ar.outbound_message.failed v1",
+  "description": "The provider failed after its retries (3.7); never the error text.",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dispute_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "collection_case_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "to": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "message_id",
+    "dispute_id",
+    "collection_case_id",
+    "to",
+    "task_id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "message_id": "01a23794-5546-7343-a9c7-a57939501ab2",
+      "dispute_id": "71a81a50-89e7-5cdb-9b59-febead0cf2fc",
+      "collection_case_id": null,
+      "to": "accounts@customer-demo.example.com",
+      "task_id": "01a23794-5600-7c11-9a2e-0b5c1f2d3e4f"
+    }
+  ]
+}

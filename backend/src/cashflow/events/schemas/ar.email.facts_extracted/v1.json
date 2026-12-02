@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.email.facts_extracted:v1",
+  "title": "ar.email.facts_extracted v1",
+  "description": "An email's facts row stored, valid or not (3.3); never the facts.",
+  "type": "object",
+  "properties": {
+    "email_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "is_valid": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "email_id",
+    "is_valid"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "email_id": "01a23795-07bb-7f22-8a76-decda078491a",
+      "is_valid": true
+    }
+  ]
+}

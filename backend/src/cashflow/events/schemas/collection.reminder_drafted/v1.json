@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:collection.reminder_drafted:v1",
+  "title": "collection.reminder_drafted v1",
+  "description": "A reminder drafted for a person to approve (4.1).",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "draft_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "message_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "step": {
+      "type": "integer"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "model",
+        "template"
+      ]
+    },
+    "fallback_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "failed_checks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "needs_role": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "controller",
+        null
+      ]
+    }
+  },
+  "required": [
+    "case_id",
+    "invoice_id",
+    "draft_id",
+    "message_id",
+    "step",
+    "source",
+    "fallback_reason",
+    "failed_checks",
+    "needs_role"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "case_id": "01a23794-0712-73aa-ab3b-71963f19c40b",
+      "invoice_id": "01a23794-05de-75be-8e1c-43eae19587e1",
+      "draft_id": "01a23794-0797-7ee1-a769-5e217d7edd05",
+      "message_id": "01a23794-0793-7c76-8ce7-6ce88a020049",
+      "step": 3,
+      "source": "template",
+      "fallback_reason": "checks_failed",
+      "failed_checks": [
+        "forbidden_discount",
+        "amount_not_in_facts",
+        "number_not_in_facts",
+        "missing_amount"
+      ],
+      "needs_role": "controller"
+    }
+  ]
+}

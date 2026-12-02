@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.dispute.opened:v1",
+  "title": "ar.dispute.opened v1",
+  "description": "A dispute opened from an email (3.6).",
+  "type": "object",
+  "properties": {
+    "dispute_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "ref": {
+      "type": "string"
+    },
+    "customer_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "claim_type": {
+      "type": "string",
+      "enum": [
+        "damaged_goods",
+        "pricing_error",
+        "quantity_mismatch",
+        "delivery_delay",
+        "service_quality",
+        "duplicate_billing",
+        "other"
+      ]
+    },
+    "claimed_amount": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "source_email_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "dispute_id",
+    "ref",
+    "customer_id",
+    "invoice_number",
+    "claim_type",
+    "claimed_amount",
+    "source_email_id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "dispute_id": "9d303ef9-7450-5fc5-9658-b1a861065f02",
+      "ref": "D-2026-0001",
+      "customer_id": "01a23795-0267-70b6-a62d-71d9eccac0fd",
+      "invoice_number": "INV-2026-0080",
+      "claim_type": "damaged_goods",
+      "claimed_amount": "660.00",
+      "source_email_id": "01a23795-07bb-7f22-8a76-decda078491a"
+    }
+  ]
+}

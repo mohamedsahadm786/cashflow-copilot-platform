@@ -6,6 +6,8 @@ Postgres bus, behind a Kafka transport, with effectively-once effects, retries a
     poll → parse + validate (tenant header, JSON envelope, known type, schema version)
          │ poison (unreadable, no tenant, unknown type/version)  → DLQ now, commit, next
          │ a known type this consumer doesn't want              → commit, next
+         │ 5.4: an older version upcast to the current one, the payload checked against its
+         │   schema (unknown fields are fine); unreadable (no upcaster, invalid) → DLQ now
          ▼
     one tenant transaction (SET LOCAL app.tenant_id = the tenant_id header):
          insert inbox(consumer, event_id)  — already there → skip the work (a redelivery)
@@ -43,6 +45,7 @@ import sys
 import uuid
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Any, Protocol
 
 from sqlalchemy import select, text
@@ -59,7 +62,9 @@ from cashflow.connectors.base import (
 )
 from cashflow.db.enums import ArTaskKind, ArTaskStatus, Role
 from cashflow.db.models.customers import ArTask
+from cashflow.events import contracts
 from cashflow.events.bus import BeforeCommit, Event, Handler, process
+from cashflow.events.bus import readable as bus_readable
 from cashflow.events.catalog import EVENT_AGGREGATES, SCHEMA_VERSIONS
 from cashflow.events.erp_writer import OpenErp
 from cashflow.tenancy.context import tenant_transaction
@@ -156,7 +161,16 @@ def parse(raw: Raw) -> Event:
     payload = envelope.get("payload")
     if not isinstance(payload, dict):
         raise Poison("bad_envelope", "payload is not a JSON object")
-    return Event(event_id, tenant, event_type, payload, attempt=1)
+    return Event(event_id, tenant, event_type, payload, attempt=1, schema_version=version)
+
+
+def readable(event: Event) -> Event:
+    """5.4: the payload upcast to the current version and checked (unknown fields are fine),
+    or `Poison`. Only for the types this consumer wants: one it skips is never judged."""
+    try:
+        return bus_readable(event)
+    except contracts.Unreadable as exc:
+        raise Poison(exc.kind, exc.detail) from None
 
 
 # ------------------------------------------------------------------ errors and waits
@@ -350,6 +364,8 @@ class Faults:
         crash_before_db   exit inside the tenant transaction, after the work, before COMMIT
         crash_after_db    exit after the Postgres COMMIT, before the Kafka offset commit
         transient:N       the ERP writer's ERP is "down" for its first N calls (then fine)
+        erp_down_file:P   the ERP writer's ERP is "down" while the file P exists (5.5 chaos
+                          drill: an outage of a chosen length, switched from outside)
 
     `CASHFLOW_KAFKA_FAULT_CONSUMER` (default `erp-writer`) and `CASHFLOW_KAFKA_FAULT_EVENT`
     (an event id; default any) narrow where a crash fires."""
@@ -357,6 +373,7 @@ class Faults:
     crash_before_db: bool = False
     crash_after_db: bool = False
     erp_failures: int = 0
+    erp_down_file: str | None = None
     consumer: str = "erp-writer"
     event_id: uuid.UUID | None = None
 
@@ -376,6 +393,8 @@ class Faults:
             return cls(crash_after_db=True, consumer=consumer, event_id=event)
         if spec.startswith("transient:"):
             return cls(erp_failures=int(spec.split(":", 1)[1]), consumer=consumer)
+        if spec.startswith("erp_down_file:"):
+            return cls(erp_down_file=spec.split(":", 1)[1], consumer=consumer)
         raise ValueError(f"unknown CASHFLOW_KAFKA_FAULT {spec!r}")
 
     def hits(self, consumer: str, event: Event) -> bool:
@@ -446,13 +465,14 @@ class ConsumerLoop:
         }
         try:
             event = parse(raw)
+            if event.event_type not in self.wanted:
+                return await self._commit(raw, "skipped", where)
+            event = readable(event)
         except Poison as exc:
             now = self.clock()
             if not await self._dead_letter(raw, exc, 1, now, now):
                 return "stopped"
             return await self._commit(raw, "dlq", where)
-        if event.event_type not in self.wanted:
-            return await self._commit(raw, "skipped", where)
         where |= {"event": str(event.event_id), "event_type": event.event_type}
         first: dt.datetime | None = None
         attempt = 1
@@ -588,3 +608,15 @@ def flaky_opener(open_erp: OpenErp, failures: int) -> OpenErp:
         return await open_erp(s, tenant_id)
 
     return open_erp_flaky
+
+
+def outage_opener(open_erp: OpenErp, flag: Path) -> OpenErp:
+    """`erp_down_file:P`: every open fails as a 5xx would while `flag` exists (the 5.5 drill
+    creates it to start the outage and deletes it to end it)."""
+
+    async def open_erp_during_outage(s: AsyncSession, tenant_id: uuid.UUID) -> ErpConnector | None:
+        if flag.exists():
+            raise TransientConnectorError("injected: the ERP is unavailable (outage)")
+        return await open_erp(s, tenant_id)
+
+    return open_erp_during_outage

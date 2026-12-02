@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:collection.case_closed:v1",
+  "title": "collection.case_closed v1",
+  "description": "A case closed or stopped (4.1); never the person's comment.",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "paid",
+        "credited",
+        "cancelled",
+        "call_customer",
+        "stopped_by_person"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paused",
+        "waiting_approval",
+        "closed",
+        "stopped"
+      ]
+    },
+    "by": {
+      "type": "string",
+      "enum": [
+        "person"
+      ]
+    }
+  },
+  "required": [
+    "case_id",
+    "invoice_id",
+    "outcome",
+    "status"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "case_id": "01a23794-2290-7f61-839b-3aa4e3a63729",
+      "invoice_id": "01a23794-215c-7e4f-b9be-6ad6412acd65",
+      "outcome": "stopped_by_person",
+      "status": "stopped",
+      "by": "person"
+    }
+  ]
+}

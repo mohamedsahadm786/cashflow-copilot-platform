@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:collection.step_skipped:v1",
+  "title": "collection.step_skipped v1",
+  "description": "A person skipped a step (4.1); never the comment.",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "step": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "case_id",
+    "invoice_id",
+    "step"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "case_id": "01a23794-2290-7f61-839b-3aa4e3a63729",
+      "invoice_id": "01a23794-215c-7e4f-b9be-6ad6412acd65",
+      "step": 3
+    }
+  ]
+}

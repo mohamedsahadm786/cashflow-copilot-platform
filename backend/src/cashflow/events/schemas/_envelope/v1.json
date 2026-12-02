@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:_envelope:v1",
+  "title": "event envelope v1",
+  "description": "The Kafka message value around every payload (BLUEPRINT 10.1, ADR-033): the outbox row's columns placed by Debezium's outbox router. `payload` is checked against its own type's schema.",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "event_type": {
+      "type": "string",
+      "pattern": "^[a-z_]+(\\.[a-z_]+)+$"
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "partition_key": {
+      "type": "string"
+    },
+    "aggregate_type": {
+      "type": "string"
+    },
+    "aggregate_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "event_id",
+    "event_type",
+    "schema_version",
+    "tenant_id",
+    "occurred_at",
+    "partition_key",
+    "aggregate_type",
+    "aggregate_id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "event_id": "01a23f10-5c1e-7a40-9d3b-6f0e2a1b9c77",
+      "event_type": "ar.payment.applied",
+      "schema_version": 1,
+      "tenant_id": "01a235d4-0e8a-7c1d-b0f3-55a1c2d3e4f5",
+      "occurred_at": "2026-12-02T14:05:31.482913Z",
+      "partition_key": "01a235d4-0e8a-7c1d-b0f3-55a1c2d3e4f5:01a235d4-1305-714a-acb1-5096802ea152",
+      "aggregate_type": "invoice",
+      "aggregate_id": "01a235d4-1305-714a-acb1-5096802ea152",
+      "payload": {
+        "proposal_id": "9bf97e6f-e9cc-405f-9cbf-b407c0d9664a"
+      }
+    }
+  ]
+}

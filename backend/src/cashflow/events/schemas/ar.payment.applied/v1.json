@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.payment.applied:v1",
+  "title": "ar.payment.applied v1",
+  "description": "A payment applied to one invoice (1.8); the ERP writer registers it.",
+  "type": "object",
+  "properties": {
+    "proposal_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "bank_line_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice_number": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "string",
+      "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "value_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "method": {
+      "type": "string"
+    },
+    "approved_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "proposal_id",
+    "bank_line_id",
+    "invoice_id",
+    "invoice_number",
+    "amount",
+    "currency",
+    "value_date",
+    "method",
+    "approved_by"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "proposal_id": "9bf97e6f-e9cc-405f-9cbf-b407c0d9664a",
+      "bank_line_id": "01a23792-9f71-730a-8af3-ccc479f147ea",
+      "invoice_id": "01a23792-9f72-7fb3-a25b-4d80de90f05c",
+      "invoice_number": "INV-1-0",
+      "amount": "25000.00",
+      "currency": "AED",
+      "value_date": "2026-11-10",
+      "method": "ai:llm",
+      "approved_by": "01a23792-9f5c-7805-a05e-1ebd3c308dfa"
+    }
+  ]
+}

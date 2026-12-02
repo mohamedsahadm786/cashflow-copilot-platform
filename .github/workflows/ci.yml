@@ -48,6 +48,13 @@ jobs:
       - name: Demo data + corpus tools (validate, mypy strict, tests)
         run: make corpus-check
 
+      # 5.4 (ADR-035): every event schema must stay readable by consumers of every older
+      # version (BACKWARD_TRANSITIVE), compared with main's copy.
+      - name: Event schemas are compatible with main
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          make schema-check BASE=origin/main
+
   integration:
     name: integration (Postgres + Redis + S3)
     runs-on: ubuntu-latest

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.bank_line.received:v1",
+  "title": "ar.bank_line.received v1",
+  "description": "A credit line of a parsed bank statement (1.5).",
+  "type": "object",
+  "properties": {
+    "bank_line_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "statement_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "line_no": {
+      "type": "integer"
+    },
+    "amount": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "value_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "payer_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "bank_line_id",
+    "statement_id",
+    "line_no",
+    "amount",
+    "currency",
+    "value_date",
+    "payer_name"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "bank_line_id": "01a23792-8a03-7189-b48e-ce5f3e71ffba",
+      "statement_id": "01a23792-89fe-7f35-be28-df4d9c58a77b",
+      "line_no": 1,
+      "amount": "239950.00",
+      "currency": "AED",
+      "value_date": "2026-10-26",
+      "payer_name": null
+    }
+  ]
+}

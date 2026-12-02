@@ -29,6 +29,7 @@ import signal
 import sys
 from collections.abc import Awaitable, Callable, Mapping
 from contextlib import suppress
+from pathlib import Path
 from typing import Any
 
 from confluent_kafka import KafkaError, KafkaException, Producer, TopicPartition
@@ -49,6 +50,7 @@ from cashflow.events.kafka_consumers import (
     dlq_topic,
     flaky_opener,
     group_id,
+    outage_opener,
 )
 from cashflow.events.run import build_handlers
 from cashflow.observability import tracing
@@ -247,12 +249,14 @@ async def run(settings: Settings, consumers: list[str], stop: asyncio.Event) -> 
     require_kafka_backend(settings)
     faults = Faults.from_env(os.environ, settings.app_env)
     open_erp = None
-    if faults.erp_failures and faults.consumer == "erp-writer":
-        open_erp = flaky_opener(
-            connection_opener(
-                kms_from_settings(settings), allow_fake=settings.app_env is not AppEnv.PROD
-            ),
-            faults.erp_failures,
+    if faults.consumer == "erp-writer" and (faults.erp_failures or faults.erp_down_file):
+        real = connection_opener(
+            kms_from_settings(settings), allow_fake=settings.app_env is not AppEnv.PROD
+        )
+        open_erp = (
+            flaky_opener(real, faults.erp_failures)
+            if faults.erp_failures
+            else outage_opener(real, Path(str(faults.erp_down_file)))
         )
     subscriptions = {c: topics_for(CONSUMERS[c]) for c in consumers}
     await asyncio.to_thread(

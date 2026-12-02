@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.outbound_message.sent:v1",
+  "title": "ar.outbound_message.sent v1",
+  "description": "A message sent by the provider (3.7).",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dispute_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "collection_case_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "to": {
+      "type": "string"
+    },
+    "provider_message_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "repeat": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "message_id",
+    "dispute_id",
+    "collection_case_id",
+    "to",
+    "provider_message_id",
+    "repeat"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "message_id": "01a23793-ef82-7bbf-b925-213e19451574",
+      "dispute_id": null,
+      "collection_case_id": "01a23793-ef02-705f-b321-fb3270b7df97",
+      "to": "accounts@customer-demo.example.com",
+      "provider_message_id": "<01a23793-ef82-7bbf-b925-213e19451574@rimalcrest-distribution.example.com>",
+      "repeat": false
+    }
+  ]
+}

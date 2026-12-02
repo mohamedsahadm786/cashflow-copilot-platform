@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.dispute.decided:v1",
+  "title": "ar.dispute.decided v1",
+  "description": "Every decision on a dispute (3.7); the signaller wakes its triage.",
+  "type": "object",
+  "properties": {
+    "dispute_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "ref": {
+      "type": "string"
+    },
+    "decision_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "awaiting_controller",
+        "rejected",
+        "needs_manual_action"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "investigating",
+        "recommended",
+        "awaiting_controller",
+        "approved",
+        "rejected",
+        "resolved",
+        "closed_no_action",
+        "needs_manual_action",
+        "awaiting_evidence"
+      ]
+    },
+    "action": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "reject_claim",
+        "full_credit",
+        "partial_credit",
+        "request_evidence",
+        null
+      ]
+    },
+    "amount": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+    },
+    "credit_note_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "needs_role": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "tenant_admin",
+        "controller",
+        "analyst",
+        "viewer",
+        null
+      ]
+    }
+  },
+  "required": [
+    "dispute_id",
+    "ref",
+    "decision_id",
+    "outcome",
+    "status",
+    "action",
+    "amount",
+    "credit_note_id",
+    "needs_role"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "dispute_id": "cd261cf6-13f6-5c29-811b-7aed22a40fd7",
+      "ref": "D-2026-0001",
+      "decision_id": "01a23794-33ab-7a02-ba9a-b74fd305864e",
+      "outcome": "approved",
+      "status": "approved",
+      "action": "full_credit",
+      "amount": "2400.00",
+      "credit_note_id": "01a23794-45b1-7c52-b3d4-dca6ead4d5b5",
+      "needs_role": null
+    }
+  ]
+}
