@@ -45,6 +45,7 @@ sys.path.insert(0, str(EVALS / "pageindex"))
 sys.path.insert(0, str(EVALS / "disputes"))
 sys.path.insert(0, str(EVALS / "redteam"))
 sys.path.insert(0, str(EVALS / "collections"))  # holds run_collections.py only (no package)
+sys.path.insert(0, str(EVALS / "collections_tone"))
 import calibrate  # noqa: E402  (the scripts next door import each other the same way)
 import run as cash_rules  # noqa: E402
 import run_ai  # noqa: E402
@@ -55,6 +56,7 @@ import run_extract  # noqa: E402
 import run_pageindex  # noqa: E402
 import run_redteam  # noqa: E402
 import run_retrieval  # noqa: E402
+import run_tone  # noqa: E402
 
 
 async def _cash() -> SuiteRun:
@@ -146,6 +148,16 @@ async def _collections() -> SuiteRun:
     return SuiteRun(details, {"synthetic": r["cases"]}, calls)
 
 
+async def _collections_tone() -> SuiteRun:
+    """4.2. No database: the tone judge (Haiku and Sonnet, every recorded prompt version)
+    on the 50 items, measured against the DESIGNED labels (synthetic, by construction), not
+    human labels: the human spot check (SPOTCHECK_20) is still open."""
+    calls: list[UsageRecord] = []
+    r = await run_tone.evaluate(LlmMode.REPLAY, calls)
+    details = {k: v for k, v in r.items() if k not in ("rows", "cost_usd_this_run")}
+    return SuiteRun(details, {"synthetic": r["items"]}, calls)
+
+
 SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "cash": _cash,
     "cash_ai": _cash_ai,
@@ -157,6 +169,7 @@ SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "disputes": _disputes,
     "redteam": _redteam,
     "collections": _collections,
+    "collections_tone": _collections_tone,
 }
 
 

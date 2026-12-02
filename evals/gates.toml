@@ -239,3 +239,35 @@
 "details.prompt" = "equal"                              # a new prompt version: re-baseline on purpose
 "cases.total" = "equal"
 "llm.cost_per_case_usd" = ["max_rise_pct", 10]
+
+[collections_tone.rules]
+# Phase 4.2 part 2. The tone judge (tone_judge@v1 on Haiku and on Sonnet) against the
+# DESIGNED labels (an injected flaw = bad, a production draft = good, by construction: not
+# human labels; the human spot check SPOTCHECK_20 is open). Tolerance 0 on kappa: replay is
+# deterministic (same recordings, same answers), so any drop is a regression, not noise
+# (the 2.6 rule). A new prompt version or model re-baselines on purpose. Neither judge
+# reached the 0.70 target on 2 Dec 2026 (v1: Haiku 0.60, Sonnet 0.64): `targets` is
+# `equal`, so a met target stays met and an unmet one is visible, never quietly flipped.
+"details.judges.*.prompt" = "equal"
+"details.judges.*.model_class" = "equal"
+"details.judges.*.targets.*" = "equal"
+"details.judges.*.kappa" = "no_drop"
+"details.judges.*.agreement" = "no_drop"
+"details.judges.*.bad_precision" = "no_drop"
+"details.judges.*.bad_recall" = "no_drop"
+"details.judges.*.by_language.*.items" = "equal"
+"details.judges.*.by_language.*.agreement" = "no_drop"
+"details.judges.*.by_language.*.kappa" = "no_drop"
+"details.judges.*.by_step.*.items" = "equal"
+"details.judges.*.by_step.*.agreement" = "no_drop"
+"details.judges.*.by_step.*.kappa" = "no_drop"
+"details.judges.*.by_flaw.*.items" = "equal"
+"details.judges.*.by_flaw.*.detected" = "no_drop"    # a detected flaw kind never drops to 0
+"details.judges.*.by_severity.*.detected" = "no_drop"
+"details.judges.*.disagreements" = "no_rise"          # lists count as their length
+"details.judges.*.missed_flaw_ids" = "no_rise"
+"details.judges.*.model_label_differs_from_rule" = "no_rise"
+"details.items" = "equal"                               # the label set itself
+"details.designed.*" = "equal"
+"cases.total" = "equal"
+"llm.cost_per_case_usd" = ["max_rise_pct", 10]
