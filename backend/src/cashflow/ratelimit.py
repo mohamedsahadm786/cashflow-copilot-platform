@@ -17,6 +17,7 @@ clock is Redis's own (`TIME`), so clock drift between api pods doesn't matter.
 | A4   | t:{t}:rl:export:{user}     | 10 / minute   |
 | A5   | rl:anon:{ip}               | 60 / minute   |
 | L4   | t:{t}:rl:refresh:{user}    | 10 / minute   |
+| A6   | t:{t}:rl:mcp:{user}:{client} | 60 / minute (4.4: each MCP request, per user + client) |
 
 If Redis is down, these limits **fail open**: the request is allowed and a warning is
 logged. Being slowed down by our own outage would hurt every customer, and nothing here
@@ -108,6 +109,7 @@ class Rules:
     export: Rule
     anonymous: Rule
     refresh: Rule
+    mcp: Rule
 
     @classmethod
     def from_settings(cls, settings: Settings) -> Rules:
@@ -118,6 +120,7 @@ class Rules:
             export=Rule("A4 export", settings.rate_limit_export_per_minute, 60),
             anonymous=Rule("A5 anonymous", settings.rate_limit_anonymous_per_minute, 60),
             refresh=Rule("L4 refresh", settings.rate_limit_refresh_per_minute, 60),
+            mcp=Rule("A6 mcp", settings.rate_limit_mcp_per_minute, 60),
         )
 
 

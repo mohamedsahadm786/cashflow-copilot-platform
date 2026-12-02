@@ -1401,6 +1401,128 @@
         "title": "CommentIn",
         "type": "object"
       },
+      "ConsentDecision": {
+        "properties": {
+          "allow": {
+            "title": "Allow",
+            "type": "boolean"
+          },
+          "request": {
+            "maxLength": 4000,
+            "minLength": 10,
+            "title": "Request",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request",
+          "allow"
+        ],
+        "title": "ConsentDecision",
+        "type": "object"
+      },
+      "ConsentDetails": {
+        "properties": {
+          "client_id": {
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_name": {
+            "title": "Client Name",
+            "type": "string"
+          },
+          "redirect_host": {
+            "title": "Redirect Host",
+            "type": "string"
+          },
+          "redirect_is_local": {
+            "title": "Redirect Is Local",
+            "type": "boolean"
+          },
+          "redirect_uri": {
+            "title": "Redirect Uri",
+            "type": "string"
+          },
+          "resource": {
+            "title": "Resource",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentScope"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "tenant_name": {
+            "title": "Tenant Name",
+            "type": "string"
+          },
+          "user_email": {
+            "title": "User Email",
+            "type": "string"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "client_name",
+          "redirect_uri",
+          "redirect_host",
+          "redirect_is_local",
+          "resource",
+          "scopes",
+          "user_name",
+          "user_email",
+          "role",
+          "tenant_name"
+        ],
+        "title": "ConsentDetails",
+        "type": "object"
+      },
+      "ConsentRedirect": {
+        "properties": {
+          "redirect_to": {
+            "title": "Redirect To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "redirect_to"
+        ],
+        "title": "ConsentRedirect",
+        "type": "object"
+      },
+      "ConsentScope": {
+        "properties": {
+          "allowed_for_role": {
+            "title": "Allowed For Role",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "allowed_for_role"
+        ],
+        "title": "ConsentScope",
+        "type": "object"
+      },
       "CreditNoteOut": {
         "properties": {
           "amount": {
@@ -3564,6 +3686,137 @@
         "title": "MyLimit",
         "type": "object"
       },
+      "OAuthRevokeAck": {
+        "description": "RFC 7009 \u00a72.2: 200 whether or not the token was known (nothing to learn from it).",
+        "properties": {
+          "revoked": {
+            "default": true,
+            "title": "Revoked",
+            "type": "boolean"
+          }
+        },
+        "title": "OAuthRevokeAck",
+        "type": "object"
+      },
+      "OAuthServerMetadata": {
+        "properties": {
+          "authorization_endpoint": {
+            "title": "Authorization Endpoint",
+            "type": "string"
+          },
+          "authorization_response_iss_parameter_supported": {
+            "title": "Authorization Response Iss Parameter Supported",
+            "type": "boolean"
+          },
+          "client_id_metadata_document_supported": {
+            "title": "Client Id Metadata Document Supported",
+            "type": "boolean"
+          },
+          "code_challenge_methods_supported": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Code Challenge Methods Supported",
+            "type": "array"
+          },
+          "grant_types_supported": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grant Types Supported",
+            "type": "array"
+          },
+          "issuer": {
+            "title": "Issuer",
+            "type": "string"
+          },
+          "response_types_supported": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Response Types Supported",
+            "type": "array"
+          },
+          "revocation_endpoint": {
+            "title": "Revocation Endpoint",
+            "type": "string"
+          },
+          "revocation_endpoint_auth_methods_supported": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Revocation Endpoint Auth Methods Supported",
+            "type": "array"
+          },
+          "scopes_supported": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes Supported",
+            "type": "array"
+          },
+          "token_endpoint": {
+            "title": "Token Endpoint",
+            "type": "string"
+          },
+          "token_endpoint_auth_methods_supported": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Token Endpoint Auth Methods Supported",
+            "type": "array"
+          }
+        },
+        "required": [
+          "issuer",
+          "authorization_endpoint",
+          "token_endpoint",
+          "revocation_endpoint",
+          "response_types_supported",
+          "grant_types_supported",
+          "code_challenge_methods_supported",
+          "token_endpoint_auth_methods_supported",
+          "revocation_endpoint_auth_methods_supported",
+          "scopes_supported",
+          "authorization_response_iss_parameter_supported",
+          "client_id_metadata_document_supported"
+        ],
+        "title": "OAuthServerMetadata",
+        "type": "object"
+      },
+      "OAuthTokenResponse": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "refresh_token": {
+            "title": "Refresh Token",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "token_type": {
+            "default": "Bearer",
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "expires_in",
+          "refresh_token",
+          "scope"
+        ],
+        "title": "OAuthTokenResponse",
+        "type": "object"
+      },
       "OriginalEmailOut": {
         "properties": {
           "attachments": {
@@ -4375,6 +4628,24 @@
           }
         },
         "summary": "Jwks"
+      }
+    },
+    "/.well-known/oauth-authorization-server": {
+      "get": {
+        "operationId": "authorization_server_metadata__well_known_oauth_authorization_server_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthServerMetadata"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Authorization Server Metadata"
       }
     },
     "/api/v1/approval-limits": {
@@ -6151,6 +6422,143 @@
           }
         ],
         "summary": "Me"
+      }
+    },
+    "/api/v1/oauth/authorize": {
+      "get": {
+        "operationId": "authorize_api_v1_oauth_authorize_get",
+        "responses": {
+          "303": {
+            "description": "To the consent page; or back to the client with ?error="
+          }
+        },
+        "summary": "Authorize"
+      }
+    },
+    "/api/v1/oauth/consent": {
+      "get": {
+        "operationId": "consent_details_api_v1_oauth_consent_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "request",
+            "required": true,
+            "schema": {
+              "maxLength": 4000,
+              "minLength": 10,
+              "title": "Request",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDetails"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consent Details"
+      },
+      "post": {
+        "operationId": "consent_decide_api_v1_oauth_consent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRedirect"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consent Decide"
+      }
+    },
+    "/api/v1/oauth/revoke": {
+      "post": {
+        "operationId": "revoke_api_v1_oauth_revoke_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthRevokeAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Revoke"
+      }
+    },
+    "/api/v1/oauth/token": {
+      "post": {
+        "operationId": "token_api_v1_oauth_token_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthTokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "RFC 6749 \u00a75.2 error"
+          }
+        },
+        "summary": "Token"
       }
     },
     "/api/v1/outbound-messages/{message_id}": {

@@ -13,6 +13,7 @@ import { isSignedIn, refresh } from "./api/client";
 import { AppLayout } from "./pages/AppLayout";
 import { AuditPage } from "./pages/AuditPage";
 import { CollectionDetail, CollectionsPage } from "./pages/CollectionsPage";
+import { ConsentPage } from "./pages/ConsentPage";
 import { DisputeDetail } from "./pages/DisputeDetail";
 import { DisputesPage } from "./pages/DisputesPage";
 import { InboxPage } from "./pages/InboxPage";
@@ -53,6 +54,19 @@ const login = createRoute({
   // The SSO callback comes back here with ?sso_error=<code> when a login didn't work (2.7).
   validateSearch: (search: Record<string, unknown>): { sso_error?: string } => ({
     sso_error: typeof search.sso_error === "string" ? search.sso_error : undefined,
+  }),
+});
+// 4.4: an MCP client (e.g. Claude Code) asks for access; the API sends the browser here.
+function ConsentRoute() {
+  const { request } = consent.useSearch();
+  return <ConsentPage request={request} />;
+}
+const consent = createRoute({
+  getParentRoute: () => root,
+  path: "/oauth/consent",
+  component: ConsentRoute,
+  validateSearch: (search: Record<string, unknown>): { request: string } => ({
+    request: typeof search.request === "string" ? search.request : "",
   }),
 });
 const app = createRoute({
@@ -186,6 +200,7 @@ const bankAccounts = createRoute({
 export const router = createRouter({
   routeTree: root.addChildren([
     login,
+    consent,
     app.addChildren([
       home,
       queue,

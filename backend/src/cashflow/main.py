@@ -33,6 +33,7 @@ from cashflow.api import (
     einvoice_webhook,
     health,
     inbox,
+    oauth,
     sales_holds,
     sso,
     webhooks,
@@ -45,9 +46,13 @@ from cashflow.auth.keys import load_signing_key
 from cashflow.auth.login_limits import LoginLimiter
 from cashflow.auth.oidc import OidcClient
 from cashflow.auth.service import AuthService
+from cashflow.auth.sso_flow import load_key
 from cashflow.auth.tokens import TokenIssuer
-from cashflow.config import AppEnv, Settings, load_settings
+from cashflow.config import AppEnv, Settings, load_settings, mcp_https_problem
 from cashflow.mail.push import PushVerifier
+from cashflow.oauth.clients import parse_clients
+from cashflow.oauth.service import OAuthService
+from cashflow.oauth.tokens import McpTokenIssuer
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.ratelimit import RateLimiter, Rules
@@ -75,10 +80,18 @@ def create_app(
     configure_logging(settings.log_level, settings.service_name)
     tracing.configure_tracing(settings, "api")  # off unless OTEL_EXPORTER_OTLP_ENDPOINT is set
     # Loaded now, not at the first login: missing or wrong keys stop the process at start.
-    token_issuer = TokenIssuer(
-        load_signing_key(settings.jwt_private_key_path, settings.jwt_public_key_path),
-        issuer=settings.jwt_issuer,
+    signing_key = load_signing_key(settings.jwt_private_key_path, settings.jwt_public_key_path)
+    token_issuer = TokenIssuer(signing_key, issuer=settings.jwt_issuer)
+    # 4.4 (ADR-030): the authorization server for MCP clients. Its tokens are signed with the
+    # same key but carry the MCP server as their audience, never `cashflow-api`.
+    mcp_issuer = McpTokenIssuer(
+        signing_key, issuer=settings.mcp_auth_issuer, resource_url=settings.mcp_resource_url
     )
+    oauth_clients = parse_clients(settings.mcp_oauth_clients)  # a bad entry stops the start
+    flow_key = load_key(settings.sso_flow_key.get_secret_value()) if settings.sso_flow_key else None
+    if (problem := mcp_https_problem(settings)) is not None:
+        log.warning("MCP authorization is off", extra={"reason": problem})
+        flow_key = None  # the authorization endpoints answer 404
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -105,6 +118,7 @@ def create_app(
             rate_limiter=app.state.rate_limiter,
             refresh_rule=app.state.rate_rules.refresh,
         )
+        app.state.oauth.bind(app.state.sessionmaker)
         # SSO (2.7): one HTTP client for discovery, signing keys and the code exchange.
         app.state.oidc = OidcClient(httpx2.AsyncClient(follow_redirects=False))
         # Gmail push (3.1a): Google's keys, fetched and cached by the verifier. Off (None)
@@ -139,6 +153,14 @@ def create_app(
     tracing.instrument_app(app)
     app.state.settings = settings
     app.state.token_issuer = token_issuer
+    app.state.oauth = OAuthService(
+        None,  # bound to the database in the lifespan
+        mcp_issuer,
+        oauth_clients,
+        issuer_url=settings.mcp_auth_issuer,
+        resource_url=settings.mcp_resource_url,
+        flow_key=flow_key,
+    )
     app.state.rate_rules = Rules.from_settings(settings)
     install_problem_handlers(app)
     app.include_router(health.router)
@@ -156,6 +178,10 @@ def create_app(
     app.include_router(collections.router)  # 4.1: collection cases
     app.include_router(webhooks.router)
     app.include_router(einvoice_webhook.router)  # 4.3: the ASP's MLS status
+    # 4.4: the OAuth authorization server for MCP clients (ADR-030).
+    app.include_router(oauth.router)
+    app.include_router(oauth.consent_router)
+    app.include_router(oauth.wellknown)
 
     if settings.cors_origins:
         app.add_middleware(

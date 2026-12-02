@@ -16,6 +16,7 @@ dependencies = [
     "defusedxml>=0.7.1",
     "fastapi>=0.162.4",
     "httpx2>=2.16.0",
+    "mcp==2.3.0",  # 4.4 MCP server (ADR-030): 2 Oct 2026; no open advisory (all fixed <= 2.2.0)
     "openai==3.45.0",
     "opentelemetry-exporter-otlp-proto-http==1.45.2",
     "opentelemetry-instrumentation-fastapi==0.66b2",
@@ -44,6 +45,8 @@ constraint-dependencies = [
     "numpy==2.5.4",
     "regex==2026.11.9",
     "safetensors==0.8.0",
+    # 4.4: mcp's sse-starlette held at its newest release >= 14 days old on 1 Dec 2026.
+    "sse-starlette==3.7.0",
     "tokenizers==0.23.3",
     "typer==0.29.1",
 ]
@@ -118,6 +121,7 @@ select = [
 "**/cashflow/demo/live.py" = ["T201"]   # 3.10 command-line tools: printing is their output
 "**/cashflow/demo/contact.py" = ["T201"]
 "**/cashflow/demo/cost.py" = ["T201"]
+"**/cashflow/demo/mcp.py" = ["T201"]   # 4.4 command-line tool: printing is its output
 "**/cashflow/llm/smoke.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/workflows/proof.py" = ["T201"]   # a command-line tool: printing is its output
 "**/cashflow/events/proof.py" = ["T201"]   # a command-line tool: printing is its output

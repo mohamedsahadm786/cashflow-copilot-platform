@@ -99,7 +99,7 @@
 | Own bounded tool loop (`disputes/agent.py`, ~300 lines on the gateway's `complete_turn`) | The dispute agent inside one Temporal activity: ≤ 8 tool calls, ≤ 60 s. **Not LangGraph** (decided 26 Nov 2026): Temporal is the durable state machine, the gateway owns every model call, no new dependency | 008, 026 | M3 |
 | PageIndex (the idea, built in 3.5: our numbering parser + Haiku summaries + outline navigation checked in code; not the VectifyAI package) | Contract and policy navigation | 009 | M3 |
 | Multilingual embeddings: **BAAI/bge-m3** on CPU, chosen by measurement in 3.4 over Qwen3-Embedding-0.6B (gte-multilingual-base could not run under the 14-day rule) | Arabic and English retrieval | 009, 025 | M3 |
-| MCP Python SDK | Product MCP server with OAuth | — | M4 |
+| MCP Python SDK **mcp==2.3.0** (2 Oct 2026; no open advisory; sse-starlette held at 3.7.0 by the 14-day rule). Protocol only: the OAuth authorization server is ours, in the API (4.4) | Product MCP server (Streamable HTTP, stateless; 2026-07-28 + the 2025-11-25 handshake) | 030 | M4 |
 | promptfoo (3.8: offline attack generator only; our pytest-style harness judges, ADR-027), Ragas, pytest eval harness | Red-teaming, retrieval metrics, gated evals | 010, 027 | M2+ |
 | Langfuse (Cloud EU now for `global`; self-hosted for UAE tiers later) | LLM traces, eval scores, cost | 010, 020, 024 | M2 |
 | PEFT/TRL (GPU only: Colab or cloud) | Bilingual LoRA fine-tune experiment | 019 | M8 |

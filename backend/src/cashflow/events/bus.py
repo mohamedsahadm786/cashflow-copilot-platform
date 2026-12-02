@@ -64,6 +64,8 @@ CONSUMERS: dict[str, frozenset[str]] = {
             "ar.outbound_message.decided",
             "collection.case_closed",
             "collection.step_skipped",
+            # 4.4: an MCP client asked for the due reminder (`request_reminder`).
+            "collection.reminder_requested",
             # 4.3: an e-invoice rejected (pause) or accepted (resume).
             "einvoice.rejected",
             "einvoice.accepted",

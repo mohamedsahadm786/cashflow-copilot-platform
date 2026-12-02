@@ -191,21 +191,15 @@ flowchart LR
 - **Past disputes and emails:** hybrid retrieval (Postgres FTS + pgvector cosine), merged with reciprocal rank fusion, then an optional reranker.
 - **Embeddings:** multilingual model on CPU, cached by content hash.
 
-### 8.4 MCP server
-- **Read tools:**
-  - `get_aging_summary`
-  - `list_open_disputes`
-  - `get_invoice_status`
-  - `search_customer_history`
-- **Write tools (create a *pending approval*; they never act directly):**
-  - `propose_payment_allocation`
-  - `propose_dunning_message`
+### 8.4 MCP server (as built 4.4, ADR-030; BLUEPRINT §12.5)
+- **Read tools:** `aging_summary`, `customer_overview`, `find_invoice`, `dispute_status`, `collection_cases` (structured output, amounts as strings, paginated, no email text).
+- **Propose tool:** `propose_reminder` asks the invoice's collection case for its due reminder; the case drafts it and a person approves it in the app. Nothing is sent or applied by MCP. (`propose_payment_allocation` from the first plan is not built: recorded in ADR-030.)
 - **Security:**
-  - OAuth 2.1 per the current MCP spec, with audience-bound tokens
-  - per-tool scopes
-  - tenant derived from the token
-  - rate limits
-  - audit
+  - OAuth 2.1 with our API as the authorization server (PKCE S256, pre-registered public clients, consent screen), audience-bound tokens (RFC 8707), never our API tokens
+  - scopes `mcp:read` / `mcp:propose`, intersected with the role
+  - tenant from the token only (RLS)
+  - the grant re-checked per request (logout and role changes act at once)
+  - rate limit A6 per user + client, audit `mcp.tool_called` on every call
 
 ### 8.5 Evals (ADR-010)
 

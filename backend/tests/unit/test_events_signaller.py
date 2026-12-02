@@ -97,6 +97,8 @@ def test_routes_list_each_consumer_under_its_event_types() -> None:
         "ar.email.facts_extracted": collections,
         "collection.case_closed": collections,
         "collection.step_skipped": collections,
+        # 4.4: an MCP client asked for the due reminder (the case drafts, a person approves).
+        "collection.reminder_requested": collections,
         # 4.3: an e-invoice rejected (the case pauses) or accepted (it resumes).
         "einvoice.rejected": collections,
         "einvoice.accepted": collections,
