@@ -92,10 +92,10 @@
 | Odoo | 8069 | `erp` | Its own Postgres stays inside Compose (no host port) |
 | Kafka (KRaft, 1 broker) | 9092 | `events` | |
 | Kafka Connect + Debezium | 8083 | `events` | |
-| OTel Collector | 4317 (gRPC), 4318 (HTTP) | `obs` | |
-| Prometheus | 9090 | `obs` | |
-| Grafana | 3000 | `obs` | |
-| Loki / Tempo | 3100 / 3200 | `obs` | |
+| OTel Collector | 4317 (gRPC), 4318 (HTTP) | cluster (6.6b, ADR-032) | the laptop's `obs` is Jaeger (16686, OTLP 4318) |
+| Prometheus | 9090 | cluster (6.6b) | |
+| Grafana | 3000 | cluster (6.6b) | |
+| Loki / Tempo | 3100 / 3200 | cluster (6.6b) | |
 
 **8 GB RAM rule:** `core` + at most one other profile. Stop the other profile first (`docker compose --profile erp down`).
 
