@@ -29,8 +29,15 @@ from temporalio.client import Client
 
 from cashflow.collections.relay import CollectionsRelay
 from cashflow.config import AppEnv, EventsBackend, Settings, load_settings
-from cashflow.events.bus import CLAIM_BATCH, CONSUMERS, DISPATCH_BATCH, consume_once, dispatch_once
-from cashflow.events.erp_writer import ErpWriter, connection_opener
+from cashflow.events.bus import (
+    CLAIM_BATCH,
+    CONSUMERS,
+    DISPATCH_BATCH,
+    Handler,
+    consume_once,
+    dispatch_once,
+)
+from cashflow.events.erp_writer import ErpWriter, OpenErp, connection_opener
 from cashflow.events.signaller import Signaller
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
@@ -73,6 +80,35 @@ def require_postgres_backend(settings: Settings) -> None:
         )
 
 
+async def build_handlers(
+    settings: Settings, consumers: list[str], open_erp: OpenErp | None = None
+) -> list[Handler]:
+    """The consumers' handlers, the same objects for both backends (5.3: no forked business
+    logic). `open_erp` replaces the ERP writer's connection opener (the 5.3 fault injection
+    wraps the real one); default: the tenant's ERP connection."""
+    handlers: list[Handler] = []
+    if "erp-writer" in consumers:
+        handlers.append(
+            ErpWriter(
+                open_erp
+                or connection_opener(
+                    kms_from_settings(settings), allow_fake=settings.app_env is not AppEnv.PROD
+                )
+            )
+        )
+    if "signaller" in consumers or "collections" in consumers:
+        client = await Client.connect(
+            settings.temporal_address,
+            namespace=settings.temporal_namespace,
+            interceptors=tracing.temporal_interceptors(),
+        )
+        if "signaller" in consumers:
+            handlers.append(Signaller(client))
+        if "collections" in consumers:  # 4.1
+            handlers.append(CollectionsRelay(client))
+    return handlers
+
+
 async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyncio.Event) -> None:
     require_postgres_backend(settings)  # before any connection: nothing is claimed
     engine = create_async_engine(
@@ -84,31 +120,12 @@ async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyn
         tasks = []
         if poller:
             tasks.append(loop("poller", lambda: dispatch_once(sessions), DISPATCH_BATCH, stop))
-        if "erp-writer" in consumers:
-            writer = ErpWriter(
-                connection_opener(
-                    kms_from_settings(settings), allow_fake=settings.app_env is not AppEnv.PROD
-                )
-            )
-            tasks.append(
-                loop("erp-writer", lambda: consume_once(sessions, writer), CLAIM_BATCH, stop)
-            )
-        if "signaller" in consumers or "collections" in consumers:
-            client = await Client.connect(
-                settings.temporal_address,
-                namespace=settings.temporal_namespace,
-                interceptors=tracing.temporal_interceptors(),
-            )
-            if "signaller" in consumers:
-                signaller = Signaller(client)
-                tasks.append(
-                    loop("signaller", lambda: consume_once(sessions, signaller), CLAIM_BATCH, stop)
-                )
-            if "collections" in consumers:  # 4.1
-                relay = CollectionsRelay(client)
-                tasks.append(
-                    loop("collections", lambda: consume_once(sessions, relay), CLAIM_BATCH, stop)
-                )
+        for handler in await build_handlers(settings, consumers):
+
+            async def step(h: Handler = handler) -> int:
+                return await consume_once(sessions, h)
+
+            tasks.append(loop(handler.name, step, CLAIM_BATCH, stop))
         log.info("event bus started", extra={"poller": poller, "consumers": consumers})
         await asyncio.gather(*tasks)
     finally:
