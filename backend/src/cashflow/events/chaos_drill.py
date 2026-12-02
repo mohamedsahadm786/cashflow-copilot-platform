@@ -463,7 +463,7 @@ async def broker(d: Drill) -> None:
             )
             docker("restart", CONNECT_CONTAINER)
             t["restarted"] = time.monotonic()
-            stamp(sc, "RECOVERY: docker restart cashflow-connect-1 (runbook section 9)")
+            stamp(sc, "RECOVERY: docker restart cashflow-connect-1 (runbook section 12)")
             name = kafka.load_connector()["name"]
             await until(lambda: connector_running(d.settings, name), 180)
             stamp(
