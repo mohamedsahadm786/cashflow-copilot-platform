@@ -41,7 +41,7 @@ from typing import Any
 
 from cashflow.config import REPO_ROOT, load_settings
 from cashflow.db.enums import LlmMode, LlmTask
-from cashflow.evals import report
+from cashflow.evals.report import llm_summary
 from cashflow.llm.catalog import Catalog, ModelClass, TaskSpec, load_catalog
 from cashflow.llm.offline import offline_gateway
 from cashflow.llm.providers.registry import providers_from_settings
@@ -303,7 +303,7 @@ def disagreement_rows(
 
 def run_llm(calls: list[UsageRecord], cases: int, catalog: Catalog) -> dict[str, Any]:
     """Per-run cost (at today's price table) and latency, from the recordings."""
-    s = report.llm_summary(calls, cases, catalog)
+    s = llm_summary(calls, cases, catalog)
     return {
         k: s[k] for k in ("calls", "cost_usd_live", "cost_per_case_usd", "latency_ms", "models")
     }
