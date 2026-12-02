@@ -244,6 +244,11 @@ Last updated: 10 Nov 2026
 - `collection_reminder@v2` + template v2 + code check `tone_next_step_missing` (EN/AR); 4.1 eval re-recorded (36/36, 0 fallbacks, next step 9/9); tone judge re-measured on the 25 re-drafted items: **κ 0.92 / 0.96**, target met vs designed labels; spot-check sheets show v2 (still blank). Baselines moved with waivers.
 - 4.5 → 6.6b (ADR-032: the obs stack lands in the cloud cluster). M4 ✅. Spend $0.3245 (OpenRouter). Branch `feat/m4-close`, local commits. Next: PR → merge → tag `m4-done` → plan 5.1.
 
+### Session 29 Nov – 2 Dec 2026: wind-up
+- M3 finished (3.10 Demo 3 live with real Gmail + first article → `m3-done`) and **M4 built, proven live and tagged `m4-done`** (4.0 Salesforce, 4.1 collections, 4.2 tone judge, 4.3 e-invoicing, 4.4 MCP, 4.6 dashboard, Demo 4; 4.5 moved to 6.6b by ADR-032). PRs #73–#88.
+- The Anthropic credit ran out mid-session → OpenRouter added as a pinned, global-tier provider (ADR-031). AI spend ≈ $1.08; cloud $0.
+- Lessons: stacked-PR squash conflicts (prove the tree), never trust outside dates, typed JSONB params, production config in tests, tool output must carry meaning, designed-label judge evals stated honestly. Next: M5 plan (Kafka + Debezium), full hand-off in CHECKPOINT.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
