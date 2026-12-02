@@ -320,6 +320,51 @@ async def test_state_cookie_cancel_and_replay(app: FastAPI, world: World) -> Non
         assert _error(await stranger.get(CALLBACK, params={"code": "c", "state": "s"})) == "expired"
 
 
+async def test_sign_in_returns_to_the_consent_page_and_never_off_site(
+    app: FastAPI, world: World
+) -> None:
+    """Demo 4 finding 1: an MCP client's consent page → SSO → back on that consent page
+    (not the dashboard). `next` rides in the sealed flow cookie; anything but one of our own
+    relative paths is dropped, so a crafted link can't send the browser off-site."""
+    priya = {"tid": world.tid, "oid": "oid-priya", "preferred_username": "priya@a.example"}
+    consent = "/oauth/consent?request=sealed-abc"
+
+    async def finish(next_path: str) -> httpx2.Response:
+        async with client(app) as c:
+            start = await c.get(
+                START.format("entra"), params={"tenant": world.a_slug, "next": next_path}
+            )
+            assert start.status_code == 302, start.text
+            assert "next" not in start.headers["location"]  # never sent to the provider
+            code, state = world.entra.authorize(start.headers["location"], priya)
+            return await c.get(CALLBACK, params={"code": code, "state": state})
+
+    done = await finish(consent)
+    assert done.status_code == 303, done.text
+    assert done.headers["location"] == f"{WEB}{consent}"
+
+    for evil in (
+        "https://evil.example/",
+        "//evil.example/oauth/consent",
+        "/\\evil.example",
+        "/%2F%2Fevil.example",
+        "/login",
+    ):
+        done = await finish(evil)
+        assert done.status_code == 303, done.text
+        assert done.headers["location"] == f"{WEB}/", evil  # the default landing, not evil
+
+    # A refusal still remembers where to come back to (the next try returns there).
+    async with client(app) as c:
+        r = await c.get(START.format("google"), params={"tenant": world.a_slug, "next": consent})
+        assert r.headers["location"].startswith(f"{WEB}/login?sso_error=unavailable&next=")
+        assert "%2Foauth%2Fconsent%3Frequest%3Dsealed-abc" in r.headers["location"]
+        r = await c.get(
+            START.format("google"), params={"tenant": world.a_slug, "next": "//evil.example"}
+        )
+        assert r.headers["location"] == f"{WEB}/login?sso_error=unavailable"
+
+
 async def test_unknown_company_or_provider_says_unavailable(app: FastAPI, world: World) -> None:
     async with client(app) as c:
         for provider, slug in (("entra", "no-such-company"), ("google", world.a_slug)):

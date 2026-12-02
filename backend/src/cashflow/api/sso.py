@@ -1,7 +1,12 @@
 """SSO login endpoints (docs/BLUEPRINT.md sections 11 and 12.2; phase 2.7).
 
-    GET /api/v1/auth/sso/{entra|google}/start?tenant=rimalcrest   → 302 to Microsoft / Google
+    GET /api/v1/auth/sso/{entra|google}/start?tenant=rimalcrest[&next=/oauth/consent?…]
+                                                                  → 302 to Microsoft / Google
     GET /api/v1/auth/sso/callback?code=…&state=…                  → 303 to the web app
+
+`next` (Demo 4 finding 1): the page to return to after signing in, e.g. the MCP consent
+screen. Only our own relative paths pass (`cashflow.auth.return_path`, no open redirect); it
+travels inside the sealed flow cookie, so nobody can change it between start and callback.
 
 Browser navigations, not API calls: both answer with a redirect. Success sets the same
 refresh cookie as a password login and sends the browser to the web app, which then asks
@@ -14,6 +19,7 @@ from __future__ import annotations
 
 import logging
 from typing import Annotated
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Cookie, Depends, Query, Request
 from fastapi.responses import RedirectResponse
@@ -28,6 +34,7 @@ from cashflow.auth.oidc import (
     pkce_challenge,
     random_value,
 )
+from cashflow.auth.return_path import safe_return_path
 from cashflow.auth.service import AuthService, IssuedTokens
 from cashflow.auth.sso import SsoConfig, SsoRefusedError, identity_from
 from cashflow.auth.sso_flow import (
@@ -61,10 +68,11 @@ def _redirect_uri(settings: Settings) -> str:
     return settings.public_web_url.rstrip("/") + CALLBACK_PATH
 
 
-def _back_to_login(settings: Settings, code: str) -> RedirectResponse:
-    response = RedirectResponse(
-        f"{settings.public_web_url.rstrip('/')}/login?sso_error={code}", status_code=303
-    )
+def _back_to_login(settings: Settings, code: str, next_path: str | None = None) -> RedirectResponse:
+    url = f"{settings.public_web_url.rstrip('/')}/login?sso_error={code}"
+    if (safe := safe_return_path(next_path)) is not None:
+        url += "&" + urlencode({"next": safe})  # the next try still returns there
+    response = RedirectResponse(url, status_code=303)
     response.delete_cookie(FLOW_COOKIE, path=FLOW_PATH, secure=True, httponly=True)
     response.headers.update(NO_STORE)
     return response
@@ -82,20 +90,29 @@ async def sso_start(
     provider: SsoProvider,
     request: Request,
     tenant: Annotated[str, Query(min_length=2, max_length=63, description="Company code")],
+    next_path: Annotated[
+        str | None,
+        Query(
+            alias="next",
+            max_length=2048,
+            description="Our own page to return to after sign-in (relative path); else ignored",
+        ),
+    ] = None,
 ) -> RedirectResponse:
     settings: Settings = request.app.state.settings
     client, key = _client(settings, provider), settings.sso_flow_key
     slug = tenant.strip().lower()
+    back = safe_return_path(next_path)  # anything else is dropped, never followed
     # The same answer whether the company code is unknown or simply has no SSO set up.
     config = await find_sso_config(request.app.state.sessionmaker, slug, provider)
     if client is None or key is None or config is None:
-        return _back_to_login(settings, "unavailable")
+        return _back_to_login(settings, "unavailable", back)
     oidc: OidcClient = request.app.state.oidc
     try:
         meta = await oidc.metadata(config.discovery_url)
     except OidcError as exc:
         log.warning("sso provider unreachable", extra={"provider": provider, "why": str(exc)})
-        return _back_to_login(settings, "unavailable")
+        return _back_to_login(settings, "unavailable", back)
 
     state, nonce, verifier = random_value(), random_value(), random_value()
     url = authorization_url(
@@ -107,10 +124,10 @@ async def sso_start(
         pkce_challenge(verifier),
         config.authorization_extras(),
     )
-    flow = seal(
-        load_key(key.get_secret_value()),
-        {"p": provider.value, "slug": slug, "s": state, "n": nonce, "v": verifier},
-    )
+    payload = {"p": provider.value, "slug": slug, "s": state, "n": nonce, "v": verifier}
+    if back is not None:
+        payload["r"] = back
+    flow = seal(load_key(key.get_secret_value()), payload)
     response = RedirectResponse(url, status_code=302)
     response.set_cookie(
         FLOW_COOKIE,
@@ -146,29 +163,31 @@ async def sso_callback(
         started = unseal(load_key(key.get_secret_value()), flow)
     except FlowError:
         return _back_to_login(settings, "expired")
+    back = safe_return_path(started.get("r"))  # re-checked: defence in depth
     if error is not None:
-        return _back_to_login(settings, "cancelled")  # e.g. the user said no (access_denied)
+        return _back_to_login(settings, "cancelled", back)  # e.g. the user said no (access_denied)
     # The answer belongs to the login this browser started (CSRF, RFC 9700 §2.1).
     if not state or not code or state != started["s"]:
         log.warning("sso callback with a state that isn't ours")
-        return _back_to_login(settings, "failed")
+        return _back_to_login(settings, "failed", back)
 
     provider = SsoProvider(started["p"])
     client = _client(settings, provider)
     config = await find_sso_config(request.app.state.sessionmaker, started["slug"], provider)
     if client is None or config is None:
-        return _back_to_login(settings, "unavailable")
+        return _back_to_login(settings, "unavailable", back)
     try:
         tokens = await _finish(request, config, client, code, started)
     except OidcError as exc:
         log.warning("sso token refused", extra={"provider": provider, "why": str(exc)})
-        return _back_to_login(settings, "failed")
+        return _back_to_login(settings, "failed", back)
     except SsoRefusedError as exc:
         service: AuthService = request.app.state.auth_service
         await service.audit_sso_refused(config, exc.reason)
-        return _back_to_login(settings, "not_allowed")
+        return _back_to_login(settings, "not_allowed", back)
 
-    response = RedirectResponse(settings.public_web_url.rstrip("/") + "/", status_code=303)
+    target = settings.public_web_url.rstrip("/") + (back or "/")
+    response = RedirectResponse(target, status_code=303)
     response.delete_cookie(FLOW_COOKIE, path=FLOW_PATH, secure=True, httponly=True)
     set_refresh_cookie(response, tokens.refresh_token)
     response.headers.update(NO_STORE)

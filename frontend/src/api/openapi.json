@@ -5717,6 +5717,25 @@
               "title": "Tenant",
               "type": "string"
             }
+          },
+          {
+            "description": "Our own page to return to after sign-in (relative path); else ignored",
+            "in": "query",
+            "name": "next",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Our own page to return to after sign-in (relative path); else ignored",
+              "title": "Next"
+            }
           }
         ],
         "responses": {

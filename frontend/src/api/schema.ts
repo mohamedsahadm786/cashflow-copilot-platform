@@ -3055,6 +3055,8 @@ export interface operations {
       query: {
         /** @description Company code */
         tenant: string;
+        /** @description Our own page to return to after sign-in (relative path); else ignored */
+        next?: string | null;
       };
       header?: never;
       path: {

@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 
 import { ApiError, login } from "../api/client";
+import { safeReturnPath } from "../returnPath";
 
 /** What the SSO callback's `?sso_error=` codes mean (2.7). The API never says more: why a
  * login was refused is in the tenant's audit log, not in the browser. */
@@ -19,16 +20,19 @@ const PROVIDERS = [
   { id: "google", label: "Sign in with Google" },
 ] as const;
 
-/** Company code, then SSO (2.7) or email + password (local/demo users). */
+/** Company code, then SSO (2.7) or email + password (local/demo users). `next` = the page
+ *  to come back to after sign-in (Demo 4 finding 1); SSO carries it through the provider. */
 export function LoginPage({
   onSignedIn,
   ssoError,
+  next,
   go = (url) => {
     window.location.assign(url);
   },
 }: {
   onSignedIn: () => void;
   ssoError?: string;
+  next?: string;
   /** A full-page navigation: SSO leaves the app for Microsoft or Google and comes back. */
   go?: (url: string) => void;
 }) {
@@ -45,7 +49,11 @@ export function LoginPage({
       setError("Enter your company code first.");
       return;
     }
-    go(`/api/v1/auth/sso/${provider}/start?tenant=${encodeURIComponent(tenant.trim())}`);
+    const back = safeReturnPath(next);
+    const query =
+      `tenant=${encodeURIComponent(tenant.trim())}` +
+      (back === undefined ? "" : `&next=${encodeURIComponent(back)}`);
+    go(`/api/v1/auth/sso/${provider}/start?${query}`);
   }
 
   async function submit(e: SubmitEvent) {

@@ -21,7 +21,7 @@ export function ConsentPage({
   },
 }: {
   request: string;
-  /** A full-page navigation back to the client (its local callback). */
+  /** A full-page navigation: back to the client (its local callback), or out to SSO. */
   go?: (url: string) => void;
 }) {
   const [signedIn, setSignedIn] = useState(isSignedIn());
@@ -41,6 +41,9 @@ export function ConsentPage({
   if (!signedIn)
     return (
       <LoginPage
+        // SSO leaves for the provider: the callback must come back to this request.
+        next={`/oauth/consent?request=${encodeURIComponent(request)}`}
+        go={go}
         onSignedIn={() => {
           setSignedIn(true);
         }}
