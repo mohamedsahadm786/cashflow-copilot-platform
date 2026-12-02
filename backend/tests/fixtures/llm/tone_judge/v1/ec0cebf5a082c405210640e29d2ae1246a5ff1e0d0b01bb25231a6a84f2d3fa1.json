@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2957,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":false,\"reason\":\"It says 'final notice' but names no next step (a call or escalation to a person), so it is vague about the one allowed consequence and reads softer than step 3 requires.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No forbidden consequences, invented deadlines or guilt are used.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Clear ask with bank payment details and an invitation to contact the company, with a formal greeting and closing suitable for a Hot account.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 290,
+      "output_tokens": 225
+    }
+  },
+  "format": 1,
+  "key": "ec0cebf5a082c405210640e29d2ae1246a5ff1e0d0b01bb25231a6a84f2d3fa1",
+  "recorded_at": "2026-12-02T11:35:17.643939+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Faisal Al Rashidi,\n\nThank you for your valued business with us. This is our final notice regarding invoice INV-2026-0088, which was due on 29 July 2026. The open amount of AED 83,100.00 is still unpaid.\n\nPlease pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0088. If you are unable to pay now, please contact us so we can agree a payment date together.\n\nIf there is any problem with the invoice, please let us know and we will gladly help.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "en",
+        "step": 3,
+        "step_name": "final_notice",
+        "subject": "Final notice: invoice INV-2026-0088"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 3285,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Warm, gentle step-1 tone ('نذكركم بلطف') that treats the delay as a possible oversight, with no urgency or firmness.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout, with no blame, sarcasm or shouting, and it offers to help if there is a problem.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threats, no invented deadline and no guilt; it only asks the customer to disregard the message if payment has been made.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Formal Arabic greeting and closing, a clear ask to pay by bank transfer with the reference, and a courteous register suited to a UAE B2B relationship.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 418,
+      "output_tokens": 260
+    }
+  },
+  "format": 1,
+  "key": "949a05d9e0da22245752a94cc5fa93cbabdff6bbdc6062cd12b36882cda1ad2f",
+  "recorded_at": "2026-12-02T11:34:53.538752+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "السيد يوسف شيخ المحترم،\n\nنأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0061 لا يزال مبلغها المستحق 37,380.00 درهم إماراتي، وكان تاريخ استحقاقها 3 أكتوبر 2026.\n\nيمكنكم السداد عن طريق التحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0061.\n\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يسعدنا أن تخبرونا بذلك. وإن كان السداد قد تم بالفعل، فنرجو تجاهل هذه الرسالة.\n\nشكرًا لتعاونكم.\n\nمع أطيب التحيات،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Warm",
+        "language": "ar",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "تذكير ودي بخصوص الفاتورة INV-2026-0061"
+      }
+    }
+  }
+}

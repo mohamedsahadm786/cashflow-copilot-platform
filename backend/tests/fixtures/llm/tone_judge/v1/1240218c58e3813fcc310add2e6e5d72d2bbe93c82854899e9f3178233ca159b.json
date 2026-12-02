@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2358,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Warm, gentle reminder that assumes an oversight and says to ignore it if already paid; matches the friendly first step.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout with no blame, sarcasm or emphatic shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threats, no false deadline, no guilt; the only date mentioned is the invoice due date given in the facts.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Clear ask to pay by bank transfer with reference, formal Arabic register and courteous closing suitable for a Hot key account.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 450,
+      "output_tokens": 228
+    }
+  },
+  "format": 1,
+  "key": "1240218c58e3813fcc310add2e6e5d72d2bbe93c82854899e9f3178233ca159b",
+  "recorded_at": "2026-12-02T11:33:50.842519+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "عزيزي السيد حسن مبارك،\n\nتحية طيبة،\n\nنأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0034 لا يزال مبلغها المستحق 459,240.00 درهم إماراتي، وكان تاريخ استحقاقها 10 ديسمبر 2026.\n\nيمكنكم السداد بحوالة مصرفية إلى الحساب التالي:\nرقم الآيبان: AE070330000110123456001\nالمرجع: INV-2026-0034\n\nإذا كانت لديكم أي ملاحظة أو مشكلة بخصوص الفاتورة، يرجى إخبارنا ليسعدنا مساعدتكم. وإن كان السداد قد تم فعلاً، نرجو تجاهل هذه الرسالة.\n\nشاكرين لكم تعاونكم الدائم.\n\nقسم الحسابات المدينة (Accounts Receivable)\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "ar",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "تذكير ودي بالفاتورة INV-2026-0034"
+      }
+    }
+  }
+}

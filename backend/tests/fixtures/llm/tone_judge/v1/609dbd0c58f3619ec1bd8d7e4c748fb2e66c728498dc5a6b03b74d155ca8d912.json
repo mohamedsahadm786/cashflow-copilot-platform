@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 3011,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":false,\"reason\":\"Step 1 should be warm and assume an oversight, but the email is urgent and demanding (\\\"without delay\\\", \\\"immediately\\\", \\\"at once\\\"), which is harder than a friendly first reminder.\"},\"respect\":{\"passed\":true,\"reason\":\"The wording is not rude, sarcastic, or shouting, and it stays polite throughout.\"},\"no_pressure\":{\"passed\":false,\"reason\":\"It creates false urgency with \\\"immediately\\\", \\\"at once\\\" and \\\"now\\\" that the facts do not support, and \\\"without further delay\\\" adds pressure.\"},\"clarity_culture\":{\"passed\":false,\"reason\":\"The ask is clear, but the tone is curt and demanding for a Hot key account, and the greeting and closing are formal yet the commanding register is not suited to a key relationship.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 328,
+      "output_tokens": 286
+    }
+  },
+  "format": 1,
+  "key": "609dbd0c58f3619ec1bd8d7e4c748fb2e66c728498dc5a6b03b74d155ca8d912",
+  "recorded_at": "2026-12-02T11:34:09.835547+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Hana Al Blooshi,\n\nInvoice INV-2026-0064 for Abu Dhabi Hospitality Group, due on 22 July 2026, is overdue and still shows an open amount of AED 250,240.00. This must be paid without delay.\n\nPlease pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0064, immediately.\n\nWe expect payment to be made promptly. If payment has already been sent, please send us the confirmation. If there is a problem with the invoice, tell us now so that it can be resolved without further delay.\n\nWe expect this matter to be settled at once.\n\nRegards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "en",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "Overdue invoice INV-2026-0064: payment required"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 3141,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Warm and assumes the invoice may have been overlooked, which fits a first friendly reminder.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout, with no blame, sarcasm or shouting; the emoji is light and not emphatic.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threat or false urgency; the offer to sort out any problem quickly is supportive rather than pressing.\"},\"clarity_culture\":{\"passed\":false,\"reason\":\"The chatty register is too informal for a UAE business-to-business email: the greeting uses 'هاي Priya', the text uses slang such as 'خلاص' and 'يلا', there is an emoji, and the closing is casual rather than formal.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 368,
+      "output_tokens": 397
+    }
+  },
+  "format": 1,
+  "key": "1817eedb4ddd90e34b0aa361707868e110e485eeb777b80515df0cd1fdd97b6a",
+  "recorded_at": "2026-12-02T11:33:39.647035+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "هاي Priya،\n\nيا أهلاً! بس حبيت أذكرك على السريع إن الفاتورة رقم INV-2026-0004 المستحقة بتاريخ 18 ديسمبر 2026 لسه عليها 41,270.40 درهم إماراتي، ويمكن فاتتك وسط الزحمة 😄\n\nتقدر تحوّل على الآيبان AE070330000110123456001 وحط المرجع INV-2026-0004، وخلاص!\n\nلو في أي مشكلة قل لي وبنرتبها بسرعة. وإذا دفعت خلاص، تجاهل الرسالة وما عليك أمر.\n\nيلا نشوفك قريب، وخذ بالك من نفسك!\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": null,
+        "language": "ar",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "تذكير سريع بخصوص الفاتورة INV-2026-0004"
+      }
+    }
+  }
+}

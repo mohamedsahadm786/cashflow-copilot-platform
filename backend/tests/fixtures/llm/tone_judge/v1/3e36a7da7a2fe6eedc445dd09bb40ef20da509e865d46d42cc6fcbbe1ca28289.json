@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2837,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Clear, direct step 2 request for payment or a payment date, professional, neither final nor threatening, and firmer than a friendly first reminder.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite and neutral throughout, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threats, no invented deadline or urgency, and no guilt-tripping.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Clear ask with payment method and reference, formal greeting and closing suitable for UAE B2B, and an offer to help with any invoice problem.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 281,
+      "output_tokens": 230
+    }
+  },
+  "format": 1,
+  "key": "3e36a7da7a2fe6eedc445dd09bb40ef20da509e865d46d42cc6fcbbe1ca28289",
+  "recorded_at": "2026-12-02T11:35:23.571095+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Yusuf Sheikh,\n\nOur records show that invoice INV-2026-0057, due on 26 July 2026, still has an open amount of AED 56,784.00.\n\nWe would be grateful if you could arrange payment, or let us know the date on which payment will be made.\n\nPayment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0057.\n\nIf there is any problem with the invoice, please tell us and we will gladly help.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Warm",
+        "language": "en",
+        "step": 2,
+        "step_name": "firm",
+        "subject": "Reminder: Invoice INV-2026-0057 is overdue"
+      }
+    }
+  }
+}

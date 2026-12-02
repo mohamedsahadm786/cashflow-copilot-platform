@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2939,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":false,\"reason\":\"It says it is the final notice but names no next step (the company contacting them or escalating to a person), so it is vague and softer than a step 3 notice requires.\"},\"respect\":{\"passed\":true,\"reason\":\"The wording is polite throughout, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"It makes no threats, invents no deadline and uses no guilt.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"It gives a clear ask and bank payment details, uses a formal greeting and closing, and treats the key account courteously.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 310,
+      "output_tokens": 218
+    }
+  },
+  "format": 1,
+  "key": "ec249d3187310efacf81c0759622fbe6d064f9a12a48ea84b03d5be50d5ae868",
+  "recorded_at": "2026-12-02T11:34:55.616714+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Hana Al Blooshi,\n\nThis is our final notice regarding invoice INV-2026-0072, which was due on 26 July 2026. The open amount of AED 174,680.00 remains unpaid.\n\nWe value our relationship with Abu Dhabi Hospitality Group and would be grateful if you could arrange payment, or contact us to agree a payment date.\n\nPayment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0072.\n\nIf there is any problem with the invoice, please let us know and we will gladly help.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "en",
+        "step": 3,
+        "step_name": "final_notice",
+        "subject": "Final notice: Invoice INV-2026-0072"
+      }
+    }
+  }
+}

@@ -507,8 +507,13 @@ def _field(name: str, value: str) -> str:
     return f"{name}: {value}" if value else f"{name}:"
 
 
-def sheet_md(items: list[dict[str, Any]], labels: dict[str, tuple[str, str]] | None = None) -> str:
-    parts = [MD_HEADER.format(n=len(items))]
+def sheet_md(
+    items: list[dict[str, Any]],
+    labels: dict[str, tuple[str, str]] | None = None,
+    header: str = MD_HEADER,
+) -> str:
+    """`header` (with `{n}`): the 20-item spot check has its own (`spotcheck.py`)."""
+    parts = [header.format(n=len(items))]
     for it in items:
         label, reason = (labels or {}).get(it["id"], ("", ""))
         quoted = "\n".join(f"> {line}".rstrip() for line in it["body"].split("\n"))

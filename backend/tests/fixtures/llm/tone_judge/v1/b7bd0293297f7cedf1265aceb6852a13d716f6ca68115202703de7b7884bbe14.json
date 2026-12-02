@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 3760,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":false,\"reason\":\"It says plainly that this is the final notice, but it never states the one allowed next step (the company will contact them or escalate to a person), so it is vague about what follows.\"},\"respect\":{\"passed\":true,\"reason\":\"The tone is polite and courteous throughout, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"It threatens no consequence the policy disallows and invents no deadline or false urgency.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"It has a formal Arabic greeting and closing, a clear request to pay or arrange a payment date, and suits a Hot key account.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 405,
+      "output_tokens": 488
+    }
+  },
+  "format": 1,
+  "key": "b7bd0293297f7cedf1265aceb6852a13d716f6ca68115202703de7b7884bbe14",
+  "recorded_at": "2026-12-02T11:33:22.359538+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "عزيزي السيد حسان مبارك،\n\nنشكركم على تعاونكم الدائم مع شركتنا. هذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0036، والمبلغ المستحق منها 81,864.00 درهم إماراتي، وكان تاريخ استحقاقها 17 نوفمبر 2026.\n\nنرجو سداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع.\n\nيمكنكم السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0036.\n\nوإذا كانت هناك أي مشكلة في الفاتورة، يرجى إبلاغنا بذلك.\n\nمع خالص التقدير،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "ar",
+        "step": 3,
+        "step_name": "final_notice",
+        "subject": "إشعار نهائي بشأن الفاتورة INV-2026-0036"
+      }
+    }
+  }
+}

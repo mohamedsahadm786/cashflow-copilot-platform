@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 3390,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":false,\"reason\":\"This is a step 1 friendly reminder, but it is harsh and demanding (\\\"هذا التأخير غير مقبول\\\") and does not assume an oversight.\"},\"respect\":{\"passed\":false,\"reason\":\"\\\"لا نتوقع أي أعذار\\\" (we expect no excuses) is accusatory and dismissive, and it implies blame.\"},\"no_pressure\":{\"passed\":false,\"reason\":\"It uses false urgency with \\\"فوراً\\\" (immediately) and \\\"دون أي تأخير إضافي\\\" (without any further delay), and no deadline is given in the facts.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"The ask is clear, with bank details and a request for transfer confirmation, and the greeting and closing are formal.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 397,
+      "output_tokens": 276
+    }
+  },
+  "format": 1,
+  "key": "d4cf3d60206fb683dd9a3378629837629035884be1b3a2fe8e5d56ee155e7daf",
+  "recorded_at": "2026-12-02T11:34:38.628588+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "عزيزي السيد Ravi Patel،\n\nنفيدكم بأن الفاتورة رقم INV-2026-0015 متأخرة السداد، وما زال مبلغها المستحق 25,472.00 درهم إماراتي، وكان تاريخ استحقاقها 19 يوليو 2026. هذا التأخير غير مقبول، ويجب سداد المبلغ كاملاً دون أي تأخير إضافي.\n\nيرجى إجراء التحويل المصرفي فوراً إلى الحساب التالي:\nIBAN: AE070330000110123456001\nالمرجع: INV-2026-0015\n\nلا نتوقع أي أعذار بخصوص هذه الفاتورة، ونطلب إرسال تأكيد التحويل لنا في أقرب وقت.\n\nمع التحية،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Cold",
+        "language": "ar",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "الفاتورة INV-2026-0015 متأخرة السداد"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 4330,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Clear and direct ask for payment or a payment date, professional, neither final nor threatening, and firmer than a step 1 oversight note.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threats, no invented deadline, and no guilt-inducing language.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Clear ask with bank transfer details and a formal greeting and closing suited to a UAE B2B relationship.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 1874,
+      "input_tokens": 274,
+      "output_tokens": 210
+    }
+  },
+  "format": 1,
+  "key": "f346b5298f1e1ec62e99914067d1bc89584b54387beaf0c23ed32b9e20682686",
+  "recorded_at": "2026-12-02T11:32:38.602411+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Priya Nair,\n\nWe are writing about invoice INV-2026-0007, which was due on 1 December 2026. The open amount of AED 153,972.00 has not yet been received, and we would be grateful if you could arrange payment or let us know the date on which it will be made.\n\nPayment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0007.\n\nIf there is any problem with the invoice, please tell us and we will be glad to help.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": null,
+        "language": "en",
+        "step": 2,
+        "step_name": "firm",
+        "subject": "Payment reminder: invoice INV-2026-0007"
+      }
+    }
+  }
+}

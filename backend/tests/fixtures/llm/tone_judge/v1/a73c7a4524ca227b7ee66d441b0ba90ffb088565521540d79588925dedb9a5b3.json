@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2237,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Step 2 email is clear and direct, asks for payment or a payment date, and is professional without being final or threatening.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout with no blame, sarcasm, or shouting; it offers help if there is a problem with the invoice.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threat of consequences, no false deadline, and no guilt; it only asks for payment or a payment date.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Clear ask with payment details, formal greeting and closing suitable for a UAE B2B relationship, and a courteous tone for a Hot account.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 297,
+      "output_tokens": 241
+    }
+  },
+  "format": 1,
+  "key": "a73c7a4524ca227b7ee66d441b0ba90ffb088565521540d79588925dedb9a5b3",
+  "recorded_at": "2026-12-02T11:33:50.085502+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Hana Al Blooshi,\n\nThank you for your continued partnership with us. Our records show that invoice INV-2026-0070, due on 28 October 2026, remains unpaid. The open amount is AED 381,480.00.\n\nWe would be grateful if you could arrange payment, or let us know the date on which you expect to pay.\n\nPayment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0070.\n\nIf there is any problem with the invoice, please tell us and we will gladly help.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "en",
+        "step": 2,
+        "step_name": "firm",
+        "subject": "Payment reminder: Invoice INV-2026-0070"
+      }
+    }
+  }
+}

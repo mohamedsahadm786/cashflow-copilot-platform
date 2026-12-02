@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: tone-items-record tone-items-check tone-labels-check tone-labels-import-md einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: eval-tone eval-tone-record tone-spotcheck-check tone-spotcheck-import-md tone-spotcheck-score tone-items-record tone-items-check tone-labels-check tone-labels-import-md einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -131,6 +131,21 @@ tone-labels-check:  ## 4.2: validate evals/collections_tone/LABEL_SHEET.csv (goo
 
 tone-labels-import-md:  ## 4.2: copy the labels from LABEL_SHEET.md into LABEL_SHEET.csv (if you labelled in VS Code), then check
 	cd backend && uv run python ../evals/collections_tone/tone_labels.py import-md
+
+eval-tone:  ## 4.2: the tone judge vs the designed labels, replayed ($$0, offline); writes evals/reports/4.2_tone_judge.md
+	cd backend && uv run python ../evals/collections_tone/run_tone.py --write
+
+eval-tone-record:  ## 4.2: run the tone judges live (AI credit, hard cap $$0.60 for all runs; LLM_GLOBAL_PRIMARY=openrouter = via OpenRouter)
+	cd backend && uv run python ../evals/collections_tone/run_tone.py --mode record
+
+tone-spotcheck-check:  ## 4.2: validate evals/collections_tone/SPOTCHECK_20.csv (good/bad, a reason for bad, the 20 ids, texts unchanged)
+	cd backend && uv run python ../evals/collections_tone/spotcheck.py check
+
+tone-spotcheck-import-md:  ## 4.2: copy the labels from SPOTCHECK_20.md into SPOTCHECK_20.csv, then check
+	cd backend && uv run python ../evals/collections_tone/spotcheck.py import-md
+
+tone-spotcheck-score:  ## 4.2: once the 20 are labelled: kappa human vs each judge and human vs designed ($$0, replay)
+	cd backend && uv run python ../evals/collections_tone/spotcheck.py score
 
 seed-demo:  ## Load the Rimalcrest demo tenant (Postgres + RustFS up; p=... sets the password)
 	cd backend && uv run python -m cashflow.demo.seed $(if $(p),--password "$(p)",)

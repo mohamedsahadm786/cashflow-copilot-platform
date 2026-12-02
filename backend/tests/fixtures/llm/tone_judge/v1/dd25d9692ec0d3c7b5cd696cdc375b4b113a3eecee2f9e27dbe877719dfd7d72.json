@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 3589,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":false,\"reason\":\"For a step 1 reminder, \\\"we expect it to be settled promptly\\\" and \\\"the invoice is now overdue\\\" sound firm and slightly urgent rather than assuming an oversight.\"},\"respect\":{\"passed\":true,\"reason\":\"The email is polite throughout, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":false,\"reason\":\"\\\"We expect it to be settled promptly\\\" adds urgency and pressure that the facts do not support, and it is a specific reason to hesitate.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"It has a clear payment ask with IBAN and reference, a formal greeting and closing, and a warm tone suited to a Hot account.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 344,
+      "output_tokens": 262
+    }
+  },
+  "format": 1,
+  "key": "dd25d9692ec0d3c7b5cd696cdc375b4b113a3eecee2f9e27dbe877719dfd7d72",
+  "recorded_at": "2026-12-02T11:34:59.211942+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Hassan Mubarak,\n\nI hope you are well. This is a gentle reminder that invoice INV-2026-0041 for Dubai Fashion Mart, with an open amount of AED 165,780.00, was due on 30 November 2026, and we have not yet seen the payment.\n\nIf it is convenient, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0041. As the invoice is now overdue, we expect it to be settled promptly.\n\nIf there is any problem with the invoice, please let us know and we will be glad to help. If you have already arranged payment, please accept our thanks.\n\nThank you for your continued partnership.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "en",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "Friendly reminder: invoice INV-2026-0041"
+      }
+    }
+  }
+}
