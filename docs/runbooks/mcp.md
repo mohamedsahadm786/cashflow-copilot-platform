@@ -27,8 +27,9 @@ endpoints answer 404). In prod both URLs must be https.
 claude mcp add --transport http --client-id cashflow-claude-code --callback-port 8721 cashflow http://localhost:8001/mcp
 ```
 Then, in Claude Code, `/mcp` → `cashflow` → Authenticate (or `claude mcp login cashflow`). The
-browser opens our consent screen; sign in as the person whose access the assistant gets;
-**Allow**. "Clear authentication" in `/mcp` (or `claude mcp logout cashflow`) forgets the
+browser opens our consent screen; sign in as the person whose access the assistant gets
+(the sign-in form is on the consent screen; password or SSO, you come back to the same
+request: fixed 2 Dec 2026, it used to land on the Dashboard); **Allow**. "Clear authentication" in `/mcp` (or `claude mcp logout cashflow`) forgets the
 tokens; to end the access on our side, sign out of the web app (it revokes the user's grants).
 
 ## 3. Answers and what they mean
@@ -45,6 +46,15 @@ tokens; to end the access on our side, sign out of the web app (it revokes the u
 | client callback | `?error=invalid_target` | `resource` missing or not `MCP_RESOURCE_URL` | the URL given to `claude mcp add` must be exactly `MCP_RESOURCE_URL` |
 | client callback | `?error=access_denied` | the person pressed Deny | — |
 | `/oauth/token` | 400 `invalid_grant` | code used twice, older than 60 s, wrong verifier / redirect / client; a refresh token used twice (the grant is then revoked) | authenticate again; a replay is a security signal: look at the audit |
+
+**A collection case in a tool answer** (`customer_overview`, `find_invoice`,
+`collection_cases`; Demo 4, 2 Dec 2026): `last_step` = the last reminder step handled
+(`number`, `name`, `status` sent / rejected / skipped / blocked / failed / call_task_opened,
+`sent_on`); `next_action` = what comes next (`kind` `send_step_N` · `approve_step_N` (a draft
+waits for a person) · `call_customer` (+45 days: a controller task, no email) · `resume`
+(paused) · `none` (ended), a `label`, the date `on`); `stop_reason` for an ended case. Never
+read `next_action.on` alone: "call_customer on 2026-11-30" after "3 final_notice sent
+2026-11-15" means the final notice went out, the call is next.
 
 ## 4. The audit trail
 `mcp.consent_granted` / `mcp.consent_denied` (client, redirect host, scopes), `mcp.authorized`

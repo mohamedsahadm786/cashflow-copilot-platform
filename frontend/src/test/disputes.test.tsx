@@ -467,6 +467,28 @@ describe("the reply", () => {
     expect((save?.body as { body: string }).body).toMatch(/Collection on Monday\.$/);
   });
 
+  it("shows the approver the edit as a word diff in the dispute reply too (Demo 4 finding 4)", async () => {
+    const edited = {
+      ...draft,
+      body: draft.body.replace(
+        "We have issued a credit note.",
+        "We have issued a credit note today.",
+      ),
+      edited_by: "someone",
+      edited_by_name: "Priya Nair",
+      original_subject: draft.subject,
+      original_body: draft.body,
+    };
+    fakeApi({
+      [`GET /api/v1/disputes/${D}`]: { body: detail({ status: "resolved", messages: [edited] }) },
+    });
+    wrap(<DisputeDetail disputeId={D} />);
+    const diff = await screen.findByTestId("edit-diff");
+    expect(diff).toHaveTextContent("What Priya Nair changed");
+    expect(screen.getByTestId("diff-removed")).toHaveTextContent("note.");
+    expect(screen.getByTestId("diff-added")).toHaveTextContent("note today.");
+  });
+
   it("another person approves it with an idempotency key", async () => {
     const { calls } = fakeApi({
       [`GET /api/v1/disputes/${D}`]: {

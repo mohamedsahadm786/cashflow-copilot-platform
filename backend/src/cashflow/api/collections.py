@@ -65,7 +65,12 @@ class CollectionCaseOut(BaseModel):
     open_amount: str
     currency: str
     due_date: dt.date
-    days_overdue: int
+    days_overdue: int  # to today (the production rule, unchanged)
+    # Demo 4 finding 6: the case's own "as of": the UAE date it was last evaluated (the
+    # scan's today, which a demo may set) and the days overdue on that date. Before the
+    # first evaluation: today and `days_overdue`.
+    as_of: dt.date
+    days_overdue_as_of: int
     step: int | None
     step_name: str | None
     status: CollectionStatus
@@ -144,6 +149,8 @@ def _row(c: CollectionCase, inv: Invoice, customer: str, today: dt.date) -> dict
         "currency": inv.currency,
         "due_date": inv.due_date,
         "days_overdue": days_overdue(inv.due_date, today),
+        "as_of": c.evaluated_on or today,
+        "days_overdue_as_of": days_overdue(inv.due_date, c.evaluated_on or today),
         "step": c.step,
         "step_name": None if c.step is None else STEP_NAMES[Step(c.step)],
         "status": c.status,

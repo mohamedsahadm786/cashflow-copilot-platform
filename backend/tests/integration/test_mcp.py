@@ -403,6 +403,9 @@ async def test_read_tools_match_the_database(world: World) -> None:
         assert (await _call(c, "dispute_status", {"ref": "D-NOPE"}))["found"] is False
         cases = await _call(c, "collection_cases", {})
         assert isinstance(cases["cases"], list)
+        for row in cases["cases"]:  # Demo 4 finding 2: what comes next is named, not a date
+            assert row["next_action"]["kind"] and row["next_action"]["label"], row
+            assert "next_action_on" not in row
 
 
 async def test_ambiguous_names_ask_which_one(world: World) -> None:

@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 
 import { api, isSignedIn, refresh, unwrap } from "./api/client";
+import { afterSignIn, safeReturnPath } from "./returnPath";
 import { AppLayout } from "./pages/AppLayout";
 import { AuditPage } from "./pages/AuditPage";
 import { CollectionDetail, CollectionsPage } from "./pages/CollectionsPage";
@@ -27,21 +28,23 @@ export const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
-/** Signed in, or able to become signed in from the refresh cookie (a page reload). */
-async function requireSession(): Promise<void> {
+/** Signed in, or able to become signed in from the refresh cookie (a page reload). Else the
+ *  login page, which comes back to this page afterwards (`?next=`, Demo 4 finding 1). */
+async function requireSession({ location }: { location: { href: string } }): Promise<void> {
   if (isSignedIn() || (await refresh())) return;
   // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's redirect API
-  throw redirect({ to: "/login" });
+  throw redirect({ to: "/login", search: { next: safeReturnPath(location.href) } });
 }
 
 function LoginRoute() {
   const router = useRouter();
-  const { sso_error } = login.useSearch();
+  const { sso_error, next } = login.useSearch();
   return (
     <LoginPage
       ssoError={sso_error}
+      next={next}
       onSignedIn={() => {
-        void router.navigate({ to: "/" });
+        void router.navigate({ href: afterSignIn(next) });
       }}
     />
   );
@@ -69,9 +72,11 @@ const login = createRoute({
   getParentRoute: () => root,
   path: "/login",
   component: LoginRoute,
-  // The SSO callback comes back here with ?sso_error=<code> when a login didn't work (2.7).
-  validateSearch: (search: Record<string, unknown>): { sso_error?: string } => ({
+  // The SSO callback comes back here with ?sso_error=<code> when a login didn't work (2.7);
+  // `next` = the page to return to after sign-in, only if it is one of ours (Demo 4 #1).
+  validateSearch: (search: Record<string, unknown>): { sso_error?: string; next?: string } => ({
     sso_error: typeof search.sso_error === "string" ? search.sso_error : undefined,
+    next: safeReturnPath(search.next),
   }),
 });
 // 4.4: an MCP client (e.g. Claude Code) asks for access; the API sends the browser here.

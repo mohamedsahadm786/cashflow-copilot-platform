@@ -11,7 +11,11 @@ Rules for every answer:
   bidi/zero-width characters shown as `[U+202E]`, control characters removed);
 - lists are **paginated** (`limit` ≤ 50, an opaque `cursor`), newest or most urgent first;
 - a customer is found by code, name or alias; several matches answer `ambiguous` with the
-  candidates (never a guess), and nothing outside the tenant can match (RLS).
+  candidates (never a guess), and nothing outside the tenant can match (RLS);
+- a collection case **names what happened and what comes next** (Demo 4 finding 2, 2 Dec
+  2026): `last_step` {number, name, status, sent_on}, `next_action` {kind, label, on} and,
+  for an ended case, `stop_reason`. A bare "next action 2026-11-30" made an assistant claim
+  "the final notice is late" when it had been sent and the next move was the call.
 """
 
 from __future__ import annotations
@@ -29,11 +33,16 @@ from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from cashflow.collections.cadence import STEP_NAMES, Step, days_overdue
-from cashflow.collections.case import DISPUTE_CLOSED, OPEN_INVOICE, uae_date
+from cashflow.collections.cadence import STEP_NAMES, Cadence, Step, days_overdue, next_step
+from cashflow.collections.case import DISPUTE_CLOSED, OPEN_INVOICE, load_cadence, uae_date
 from cashflow.crm.holds import is_on_sales_hold
-from cashflow.db.enums import CollectionStatus
-from cashflow.db.models.collections import CollectionCase
+from cashflow.db.enums import (
+    CollectionDraftStatus,
+    CollectionOutcome,
+    CollectionPause,
+    CollectionStatus,
+)
+from cashflow.db.models.collections import CollectionCase, CollectionDraft
 from cashflow.db.models.customers import Customer, Invoice
 from cashflow.db.models.einvoice import EInvoiceSubmission
 from cashflow.db.models.search import Dispute
@@ -62,12 +71,34 @@ class McpCustomerRef(BaseModel):
     name: str  # customer-controlled: capped, invisible characters shown
 
 
+LastStepStatus = Literal["sent", "rejected", "skipped", "blocked", "failed", "call_task_opened"]
+
+
+class McpLastStep(BaseModel):
+    """The last reminder step the case handled."""
+
+    number: int  # 0 pre-due, 1 friendly, 2 firm, 3 final notice, 4 the call
+    name: str  # pre_due | friendly | firm | final_notice | call
+    status: LastStepStatus
+    sent_on: dt.date | None  # status sent: the UAE date it went out
+
+
+class McpNextAction(BaseModel):
+    """What the case does next. `kind`: send_step_N (draft or send reminder N), approve_step_N
+    (a draft waits for a person in the app), call_customer (reminders end: a controller task
+    to call), resume (paused until the reason clears), none (the case has ended)."""
+
+    kind: str
+    label: str
+    on: dt.date | None  # the UAE date it is due (None: when a person acts / the pause ends)
+
+
 class McpCaseLine(BaseModel):
     status: str
-    step: int | None
-    step_name: str | None
+    last_step: McpLastStep | None  # None: no step handled yet
+    next_action: McpNextAction
     paused_reason: str | None
-    next_action_on: dt.date | None
+    stop_reason: str | None  # closed or stopped: paid, credited, cancelled, call_customer, …
 
 
 class McpInvoiceLine(BaseModel):
@@ -160,11 +191,11 @@ class McpCaseRow(BaseModel):
     invoice_number: str
     customer: McpCustomerRef
     status: str
-    step: int | None
-    step_name: str | None
+    last_step: McpLastStep | None
+    next_action: McpNextAction
     paused_reason: str | None
-    next_action_on: dt.date | None
-    last_sent_on: dt.date | None
+    stop_reason: str | None
+    last_sent_on: dt.date | None  # the last reminder sent (any step)
     open: McpMoney
     days_overdue: int
 
@@ -279,21 +310,160 @@ async def find_customers(s: AsyncSession, query: str) -> list[Customer]:
 # ---------------------------------------------------------------- invoices
 
 
-async def _cases(s: AsyncSession, invoice_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, McpCaseLine]:
-    if not invoice_ids:
+# ---------------------------------------------------------------- collection cases
+_DRAFT_TO_LAST: dict[CollectionDraftStatus, LastStepStatus] = {
+    CollectionDraftStatus.SENT: "sent",
+    CollectionDraftStatus.REJECTED: "rejected",
+    CollectionDraftStatus.BLOCKED: "blocked",
+    CollectionDraftStatus.FAILED: "failed",
+}
+_LIVE = (CollectionDraftStatus.PENDING, CollectionDraftStatus.APPROVED)
+STOP_LABELS: dict[CollectionOutcome, str] = {
+    CollectionOutcome.PAID: "the invoice is paid: the case is closed",
+    CollectionOutcome.CREDITED: "the invoice was credited: the case is closed",
+    CollectionOutcome.CANCELLED: "the invoice was cancelled: the case is closed",
+    CollectionOutcome.CALL_CUSTOMER: (
+        "reminders have ended (the last step): a controller task asks to call the customer"
+    ),
+    CollectionOutcome.STOPPED_BY_PERSON: "a person stopped this case: no more reminders",
+}
+PAUSE_LABELS: dict[CollectionPause, str] = {
+    CollectionPause.DISPUTE: "an open dispute on the invoice",
+    CollectionPause.SALES_HOLD: "a sales hold on the customer",
+    CollectionPause.PROMISE_TO_PAY: "a promise to pay",
+    CollectionPause.NO_CONTACT: "no allowlisted contact to write to",
+    CollectionPause.EINVOICE_REJECTED: "the e-invoice was rejected",
+}
+
+
+def _step_name(step: int) -> str:
+    return STEP_NAMES[Step(step)]
+
+
+def describe_case(
+    c: CollectionCase,
+    drafts: dict[int, CollectionDraftStatus],
+    due_date: dt.date,
+    cadence: Cadence,
+    today: dt.date,
+) -> tuple[McpLastStep | None, McpNextAction, str | None]:
+    """The case's last handled step, its next action and (ended) why it stopped: explicit, so
+    nobody reads a bare date as "the reminder is late". `drafts` = the case's drafts by step
+    (the newest per step; a withdrawn one doesn't count)."""
+    last = None
+    if c.step is not None:
+        status: LastStepStatus
+        if c.step == int(Step.CALL):
+            status = "call_task_opened"
+        else:
+            handled = drafts.get(c.step)
+            status = "skipped" if handled is None else _DRAFT_TO_LAST.get(handled, "skipped")
+        last = McpLastStep(
+            number=c.step,
+            name=_step_name(c.step),
+            status=status,
+            sent_on=uae_date(c.last_sent_at) if status == "sent" else None,
+        )
+    if c.outcome is not None:  # closed or stopped
+        label = f"none: {STOP_LABELS[c.outcome]}"
+        return last, McpNextAction(kind="none", label=label, on=None), c.outcome.value
+    if c.status is CollectionStatus.PAUSED and c.paused_reason is not None:
+        why = PAUSE_LABELS[c.paused_reason]
+        again = "" if c.next_action_on is None else f"; looks again on {c.next_action_on}"
+        label = f"paused for {why}: reminders resume when it clears{again}"
+        return last, McpNextAction(kind="resume", label=label, on=c.next_action_on), None
+    live = sorted((step, st) for step, st in drafts.items() if st in _LIVE)
+    if live:
+        step, st = live[-1]
+        name = _step_name(step)
+        if st is CollectionDraftStatus.PENDING:
+            label = (
+                f"a person approves or rejects the {name} reminder (step {step}) in Cashflow"
+                " Copilot; nothing is sent before"
+            )
+            return last, McpNextAction(kind=f"approve_step_{step}", label=label, on=None), None
+        label = f"send the approved {name} reminder (step {step})"
+        on = c.next_action_on or today
+        return last, McpNextAction(kind=f"send_step_{step}", label=label, on=on), None
+    when = c.next_action_on or today
+    upcoming = next_step(cadence, due_date, when, c.step, uae_date(c.last_sent_at))
+    if upcoming is None:
+        return last, McpNextAction(kind="none", label="none: every step is handled", on=None), None
+    on = c.next_action_on or upcoming.on
+    if upcoming.step is Step.CALL:
+        label = "reminders end: a controller task opens to call the customer (no email is sent)"
+        return last, McpNextAction(kind="call_customer", label=label, on=on), None
+    n = int(upcoming.step)
+    label = f"draft the {_step_name(n)} reminder (step {n}); a person approves it before it is sent"
+    return last, McpNextAction(kind=f"send_step_{n}", label=label, on=on), None
+
+
+async def _drafts(
+    s: AsyncSession, case_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, dict[int, CollectionDraftStatus]]:
+    out: dict[uuid.UUID, dict[int, CollectionDraftStatus]] = defaultdict(dict)
+    if not case_ids:
+        return out
+    rows = await s.execute(
+        select(CollectionDraft.case_id, CollectionDraft.step, CollectionDraft.status)
+        .where(
+            CollectionDraft.case_id.in_(case_ids),
+            CollectionDraft.status != CollectionDraftStatus.WITHDRAWN,
+        )
+        .order_by(CollectionDraft.created_at, CollectionDraft.id)
+    )
+    for case_id, step, status in rows:
+        out[case_id][step] = status  # the newest per step wins
+    return out
+
+
+async def _cases(
+    s: AsyncSession, invoices: Sequence[Invoice], today: dt.date
+) -> dict[uuid.UUID, McpCaseLine]:
+    if not invoices:
         return {}
-    rows = await s.scalars(select(CollectionCase).where(CollectionCase.invoice_id.in_(invoice_ids)))
-    return {c.invoice_id: case_line(c) for c in rows}
+    due = {inv.id: inv.due_date for inv in invoices}
+    rows = list(
+        await s.scalars(select(CollectionCase).where(CollectionCase.invoice_id.in_(list(due))))
+    )
+    if not rows:
+        return {}
+    cadence = await load_cadence(s)
+    drafts = await _drafts(s, [c.id for c in rows])
+    return {
+        c.invoice_id: case_line(c, drafts.get(c.id, {}), due[c.invoice_id], cadence, today)
+        for c in rows
+    }
 
 
-def case_line(c: CollectionCase) -> McpCaseLine:
+def case_line(
+    c: CollectionCase,
+    drafts: dict[int, CollectionDraftStatus],
+    due_date: dt.date,
+    cadence: Cadence,
+    today: dt.date,
+) -> McpCaseLine:
+    last, action, stop = describe_case(c, drafts, due_date, cadence, today)
     return McpCaseLine(
         status=c.status.value,
-        step=c.step,
-        step_name=None if c.step is None else STEP_NAMES[Step(c.step)],
+        last_step=last,
+        next_action=action,
         paused_reason=None if c.paused_reason is None else c.paused_reason.value,
-        next_action_on=c.next_action_on,
+        stop_reason=stop,
     )
+
+
+def case_summary(line: McpCaseLine | McpCaseRow) -> str:
+    """One short phrase for a tool's text summary: what happened, what comes next."""
+    if line.last_step is None:
+        done = "no reminder step handled yet"
+    else:
+        ls = line.last_step
+        sent = f" on {ls.sent_on}" if ls.sent_on else ""
+        done = f"last step {ls.number} ({ls.name}) {ls.status}{sent}"
+    a = line.next_action
+    when = f" on {a.on}" if a.on else ""
+    return f"case {line.status}; {done}; next action {a.kind}{when}: {a.label}"
 
 
 async def _open_disputes(
@@ -319,7 +489,7 @@ async def invoice_lines(
     pairs = list(rows)
     ids = [inv.id for inv, _ in pairs]
     einv = await latest_by_invoice(s, ids)
-    cases = await _cases(s, ids)
+    cases = await _cases(s, [inv for inv, _ in pairs], today)
     disputes = await _open_disputes(s, ids)
     out: list[McpInvoiceLine] = []
     for inv, cust in pairs:
@@ -591,23 +761,28 @@ async def collection_cases(
             .limit(size)
         )
     ).all()
-    return McpCases(
-        as_of=today,
-        status=None if status is None else status.value,
-        cases=[
+    cadence = await load_cadence(s) if rows else Cadence()
+    drafts = await _drafts(s, [c.id for c, _, _ in rows])
+    cases: list[McpCaseRow] = []
+    for c, inv, cust in rows:
+        line = case_line(c, drafts.get(c.id, {}), inv.due_date, cadence, today)
+        cases.append(
             McpCaseRow(
                 invoice_number=inv.number,
                 customer=customer_ref(cust),
-                status=c.status.value,
-                step=c.step,
-                step_name=None if c.step is None else STEP_NAMES[Step(c.step)],
-                paused_reason=None if c.paused_reason is None else c.paused_reason.value,
-                next_action_on=c.next_action_on,
+                status=line.status,
+                last_step=line.last_step,
+                next_action=line.next_action,
+                paused_reason=line.paused_reason,
+                stop_reason=line.stop_reason,
                 last_sent_on=uae_date(c.last_sent_at),
                 open=money(inv.open_amount, inv.currency),
                 days_overdue=days_overdue(inv.due_date, today),
             )
-            for c, inv, cust in rows
-        ],
+        )
+    return McpCases(
+        as_of=today,
+        status=None if status is None else status.value,
+        cases=cases,
         next_cursor=_next(offset, size, int(total)),
     )

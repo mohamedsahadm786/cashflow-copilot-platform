@@ -889,6 +889,11 @@
       },
       "CollectionCaseDetail": {
         "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
           "currency": {
             "title": "Currency",
             "type": "string"
@@ -904,6 +909,10 @@
           },
           "days_overdue": {
             "title": "Days Overdue",
+            "type": "integer"
+          },
+          "days_overdue_as_of": {
+            "title": "Days Overdue As Of",
             "type": "integer"
           },
           "drafts": {
@@ -1049,6 +1058,8 @@
           "currency",
           "due_date",
           "days_overdue",
+          "as_of",
+          "days_overdue_as_of",
           "step",
           "step_name",
           "status",
@@ -1069,6 +1080,11 @@
       },
       "CollectionCaseOut": {
         "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
           "currency": {
             "title": "Currency",
             "type": "string"
@@ -1084,6 +1100,10 @@
           },
           "days_overdue": {
             "title": "Days Overdue",
+            "type": "integer"
+          },
+          "days_overdue_as_of": {
+            "title": "Days Overdue As Of",
             "type": "integer"
           },
           "due_date": {
@@ -1195,6 +1215,8 @@
           "currency",
           "due_date",
           "days_overdue",
+          "as_of",
+          "days_overdue_as_of",
           "step",
           "step_name",
           "status",
@@ -3399,6 +3421,29 @@
         "title": "EInvoiceWebhookAck",
         "type": "object"
       },
+      "EditIssueOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail",
+          "text"
+        ],
+        "title": "EditIssueOut",
+        "type": "object"
+      },
       "EmailCaps": {
         "description": "Outbound email caps per day, in the tenant's time zone (defence layer 6, 3.7).",
         "properties": {
@@ -4221,6 +4266,13 @@
             ],
             "title": "Dispute Id"
           },
+          "edit_issues": {
+            "items": {
+              "$ref": "#/components/schemas/EditIssueOut"
+            },
+            "title": "Edit Issues",
+            "type": "array"
+          },
           "edited_by": {
             "anyOf": [
               {
@@ -4257,6 +4309,39 @@
           "language": {
             "title": "Language",
             "type": "string"
+          },
+          "original_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Body"
+          },
+          "original_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Subject"
+          },
+          "reject_blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reject Blocked Reason"
           },
           "required_role": {
             "anyOf": [
@@ -5716,6 +5801,25 @@
               "minLength": 2,
               "title": "Tenant",
               "type": "string"
+            }
+          },
+          {
+            "description": "Our own page to return to after sign-in (relative path); else ignored",
+            "in": "query",
+            "name": "next",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Our own page to return to after sign-in (relative path); else ignored",
+              "title": "Next"
             }
           }
         ],

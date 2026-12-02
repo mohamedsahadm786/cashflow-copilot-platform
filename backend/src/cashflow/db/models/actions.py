@@ -120,6 +120,18 @@ class OutboundMessage(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
         CheckConstraint("length(subject) BETWEEN 1 AND 300", name="subject_length"),
         CheckConstraint("length(body) BETWEEN 1 AND 20000", name="body_length"),
         CheckConstraint("length(template) BETWEEN 1 AND 100", name="template_length"),
+        # Demo 4 finding 4 (0025): the drafted text the first edit replaced.
+        CheckConstraint(
+            "(original_subject IS NULL) = (original_body IS NULL)", name="original_both_or_neither"
+        ),
+        CheckConstraint(
+            "original_body IS NULL OR edited_by IS NOT NULL", name="original_only_if_edited"
+        ),
+        CheckConstraint(
+            "original_body IS NULL OR (length(original_subject) BETWEEN 1 AND 300"
+            " AND length(original_body) BETWEEN 1 AND 20000)",
+            name="original_length",
+        ),
         CheckConstraint(
             "status NOT IN ('approved', 'sending', 'sent') OR approved_by IS NOT NULL",
             name="approved_has_approver",
@@ -155,6 +167,9 @@ class OutboundMessage(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     approved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     # A person who changed the drafted text is its maker: someone else must approve it.
     edited_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # The text as drafted, kept by the first edit (the approver's before/after diff).
+    original_subject: Mapped[str | None] = mapped_column(Text)
+    original_body: Mapped[str | None] = mapped_column(Text)
     send_started_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     sent_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     provider_message_id: Mapped[str | None] = mapped_column(Text)

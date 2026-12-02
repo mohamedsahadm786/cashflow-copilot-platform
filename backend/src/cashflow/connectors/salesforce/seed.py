@@ -264,8 +264,17 @@ async def detect_currency(api: AdminApi, report: SeedReport) -> None:
         is not None
     )
     rows = await api.query("SELECT DefaultCurrencyIsoCode FROM Organization")
-    report.currency = str(rows[0]["DefaultCurrencyIsoCode"]) if rows else None
-    if report.currency != "AED":
+    value = rows[0].get("DefaultCurrencyIsoCode") if rows else None
+    report.currency = str(value) if value else None
+    if report.currency is None and not report.multi_currency:
+        # 4.0 open finding (Demo 4, 2 Dec 2026): "unknown, not AED" read as if the org were
+        # in another currency; the API just doesn't say. The connector's CURRENCY covers it.
+        report.warnings.append(
+            "this org has one currency and the API can't report it: connect with CURRENCY=AED"
+            " (make crm-connect TENANT=... DOMAIN=... CURRENCY=AED) if that currency is AED;"
+            " otherwise every deal will be a 'check the deal currency' task"
+        )
+    elif report.currency != "AED":
         report.warnings.append(
             f"the org's currency is {report.currency or 'unknown'}, not AED: every deal will be "
             "a 'check the deal currency' task. Setup -> Company Information -> Edit -> "

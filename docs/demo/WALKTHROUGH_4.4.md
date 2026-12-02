@@ -1,7 +1,17 @@
 # Walkthrough 4.4: Claude Code asks Cashflow Copilot over MCP — notes for the live run
 
-**Status:** written with the build (1 Dec 2026), **not rehearsed yet**. The first live run
-fixes these notes to what the screens really show. **$0** in our system (no model call; the
+**Status:** written with the build (1 Dec 2026); **rehearsed live on 2 Dec 2026** (Demo 4
+walkthrough). Findings, fixed on `fix/demo4-findings`:
+- **The consent redirect (the big one):** signed out, the consent page's failed refresh made
+  the session listener jump to `/login`, and sign-in landed on the **Dashboard**: the
+  `?request=` was lost and the user had to start `/mcp` → Authenticate again (the
+  workaround). Fixed: the consent page keeps its own sign-in form, every sign-in (password
+  or SSO) returns to the page that sent you there (`?next=`, our own pages only). The
+  walkthrough now passes **without the workaround**.
+- **Tool answers name the next action:** `customer_overview` / `collection_cases` said only
+  "next action 2026-11-30", and Claude claimed "the final notice is late" though it had
+  been sent. They now return `last_step` (e.g. 3 final_notice **sent** 2026-11-15),
+  `next_action` (e.g. `call_customer` on 2026-11-30, with a label) and `stop_reason`. **$0** in our system (no model call; the
 questions themselves use the user's own Claude Code session).
 
 **The story:** Omar Haddad (controller at Rimalcrest) connects Claude Code to Cashflow Copilot.
@@ -62,7 +72,8 @@ and 0081 + 0082 (36,680.00 + 53,270.00), so after `make demo` Al Noor owes betwe
    - Expect: "Added HTTP MCP server cashflow …".
 2. Start `claude`, type `/mcp` → `cashflow` → **Authenticate**.
    - Expect: the browser opens `http://localhost:5173/oauth/consent?request=…`; not signed
-     in → the sign-in form → `omar@…` / the demo password.
+     in → the sign-in form **on the consent page itself** → `omar@…` / the demo password →
+     straight on to the consent screen (fixed 2 Dec: it used to land on the Dashboard).
 3. The consent screen: "**Claude Code wants to access your receivables** — As **Omar Haddad**
    (controller) at **Rimalcrest Distribution LLC**", two scopes (`mcp:read`, `mcp:propose`),
    "The answer goes to **localhost:8721**", the amber localhost warning. **Allow**.

@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { ApiError, api, newIdempotencyKey, unwrap, type Schemas } from "../api/client";
 import { dateTime, statusLabel } from "../format";
+import { wordDiff } from "../wordDiff";
 
 type Message = Schemas["MessageOut"];
 
@@ -23,6 +24,37 @@ export function Paragraphs({ text, testId }: { text: string; testId?: string }) 
           {p}
         </p>
       ))}
+    </div>
+  );
+}
+
+/** Demo 4 finding 4: what the editor changed, word by word (plain text: React text nodes,
+ *  never HTML). Removed words are struck through in red, added ones underlined in green. */
+export function EditDiff({
+  before,
+  after,
+  label,
+}: {
+  before: string;
+  after: string;
+  label: string;
+}) {
+  const parts = wordDiff(before, after);
+  return (
+    <div aria-label={label} className="whitespace-pre-wrap" dir="auto">
+      {parts.map((p, i) =>
+        p.kind === "same" ? (
+          <span key={i}>{p.text}</span>
+        ) : p.kind === "added" ? (
+          <ins key={i} data-testid="diff-added" className="bg-emerald-100 text-emerald-900">
+            {p.text}
+          </ins>
+        ) : (
+          <del key={i} data-testid="diff-removed" className="bg-red-100 text-red-800">
+            {p.text}
+          </del>
+        ),
+      )}
     </div>
   );
 }
@@ -117,6 +149,16 @@ export function ReplyPanel({
   const isDraft = message.status === "draft";
   const busy = decide.isPending || save.isPending;
   const blocked = message.approve_blocked_reason ?? null;
+  // Demo 4 finding 3: the API refuses Reject too (an analyst on a final notice): say so.
+  const rejectBlocked = message.reject_blocked_reason ?? null;
+  const issues = message.edit_issues ?? [];
+  const edited =
+    message.original_body !== null &&
+    message.original_body !== undefined &&
+    message.original_subject !== null &&
+    message.original_subject !== undefined
+      ? { subject: message.original_subject, body: message.original_body }
+      : null;
   const tooLong = subject.length > 300 || body.length > 20000;
   const empty = subject.trim() === "" || body.trim() === "";
 
@@ -155,6 +197,34 @@ export function ReplyPanel({
           Not sent: {message.blocked_reason ?? "blocked"}. A person must handle it (see Needs a
           person).
         </p>
+      )}
+
+      {edited && isDraft && !editing && (
+        // Demo 4 finding 4: the approver sees exactly what the editor changed.
+        <div
+          data-testid="edit-diff"
+          className="space-y-1 rounded bg-white p-3 text-xs ring-1 ring-amber-300"
+        >
+          <p className="font-semibold text-amber-900">
+            What {message.edited_by_name ?? "the editor"} changed (the draft → the edit)
+          </p>
+          {edited.subject !== message.subject && (
+            <EditDiff before={edited.subject} after={message.subject} label="Subject changes" />
+          )}
+          <EditDiff before={edited.body} after={message.body} label="Body changes" />
+        </div>
+      )}
+      {issues.length > 0 && isDraft && (
+        <div role="alert" className="rounded bg-red-50 px-3 py-2 text-red-700">
+          <p className="font-medium">
+            The edited text fails the checks every draft passes; it can&apos;t be approved:
+          </p>
+          <ul className="list-disc pl-5">
+            {issues.map((i) => (
+              <li key={`${i.code}:${i.detail}`}>{i.text}</li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {editing ? (
@@ -254,7 +324,8 @@ export function ReplyPanel({
               Edit
             </button>
             <button
-              disabled={busy}
+              disabled={busy || rejectBlocked !== null}
+              title={rejectBlocked ?? undefined}
               onClick={() => {
                 decide.mutate("reject");
               }}
@@ -266,6 +337,11 @@ export function ReplyPanel({
           {blocked && (
             <p role="note" className="text-xs text-slate-500">
               {blocked}
+            </p>
+          )}
+          {rejectBlocked && rejectBlocked !== blocked && (
+            <p role="note" className="text-xs text-slate-500">
+              {rejectBlocked}
             </p>
           )}
         </div>

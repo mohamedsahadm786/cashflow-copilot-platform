@@ -440,6 +440,32 @@ async def test_the_editor_of_a_reply_sees_why_they_cant_approve_it_and_the_api_r
     assert after["approve_blocked_reason"] is None  # no longer a draft
 
 
+async def test_an_edited_reply_shows_its_draft_and_a_new_amount_blocks_approval(
+    worlds: tuple[World, World],
+) -> None:
+    """Demo 4 finding 4, the dispute side: the approver gets the text as drafted (for the
+    diff) and the edit's issues; an amount the draft didn't hold can't be approved."""
+    a, _ = worlds
+    await _dispute_with_evidence(a)
+    [msg] = await a.rows("SELECT id, subject, body FROM outbound_messages")
+    async with client(a.app) as c:
+        edited = await c.post(
+            f"/api/v1/outbound-messages/{msg.id}",
+            headers=a.auth("priya"),
+            json={"subject": msg.subject, "body": msg.body + "\nWe will refund AED 99,999.00."},
+        )
+        assert edited.status_code == 200, edited.text
+        view = (await c.get(f"/api/v1/outbound-messages/{msg.id}", headers=a.auth("noura"))).json()
+        refused = await c.post(
+            f"/api/v1/outbound-messages/{msg.id}/approve", headers=a.auth("noura")
+        )
+    assert (view["original_subject"], view["original_body"]) == (msg.subject, msg.body)
+    assert [i["code"] for i in view["edit_issues"]] == ["amount_not_in_facts"]
+    assert view["approve_blocked_reason"].startswith("The edited text fails the code checks")
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["type"] == "https://cashflow.ae/errors/edit-fails-checks"
+
+
 # ------------------------------------------------------------------ the inbox
 async def test_every_email_for_a_person_is_listed_with_its_reason_and_tasks_say_what_to_do(
     worlds: tuple[World, World],
