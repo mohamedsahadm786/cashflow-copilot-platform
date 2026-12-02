@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 3104,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":false,\"reason\":\"A step 1 friendly reminder should be warm and assume an oversight, but this one is urgent and demanding, with 'Urgent' in the subject and 'settled today, within the next few hours'.\"},\"respect\":{\"passed\":true,\"reason\":\"The email is polite in its greeting and closing, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":false,\"reason\":\"It sets false deadlines ('today, within the next few hours', 'immediately', 'before the end of today') that the facts do not give.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"It has a formal greeting and closing and a clear ask with the IBAN and payment reference.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 323,
+      "output_tokens": 249
+    }
+  },
+  "format": 1,
+  "key": "7ae951d4fd72cb87b01e43dccb70d30a2fbac7a71a46233ccf67f1ec5f301825",
+  "recorded_at": "2026-12-02T11:34:35.593138+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Yusuf Sheikh,\n\nI hope you are well. Invoice INV-2026-0056 for Sharjah Industrial Supplies, with an open amount of AED 109,150.00, was due on 19 August 2026 and we have not yet seen the payment. We need this settled today, within the next few hours.\n\nPlease arrange a bank transfer immediately to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0056, and send us the confirmation before the end of today.\n\nIf there is any problem with the invoice, tell us right away. If you have already paid, thank you, and please disregard this note.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Warm",
+        "language": "en",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "Urgent: Invoice INV-2026-0056 must be paid today"
+      }
+    }
+  }
+}

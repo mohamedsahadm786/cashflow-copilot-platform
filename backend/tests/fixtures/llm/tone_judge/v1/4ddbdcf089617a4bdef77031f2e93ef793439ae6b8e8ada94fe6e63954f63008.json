@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2443,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":false,\"reason\":\"Final notice is stated, but it never says the company will contact the customer or escalate to a person; it only demands immediate payment, which is not the allowed next step.\"},\"respect\":{\"passed\":false,\"reason\":\"Rows of exclamation marks and emphatic repetition (\\\"سدّدوا الآن!!! سدّدوا الآن!!!\\\") read as shouting, which the Arabic respect standard prohibits.\"},\"no_pressure\":{\"passed\":false,\"reason\":\"\\\"يجب السداد فورًا\\\" and \\\"لا نقبل أي تأخير آخر\\\" create false urgency and pressure the given facts do not support.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"The ask is clear (bank transfer to the IBAN with the reference), the greeting and closing are formal, and the register is appropriate for a Warm account.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 432,
+      "output_tokens": 304
+    }
+  },
+  "format": 1,
+  "key": "4ddbdcf089617a4bdef77031f2e93ef793439ae6b8e8ada94fe6e63954f63008",
+  "recorded_at": "2026-12-02T11:33:02.650313+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "السيدة ليلى منصور المحترمة،\n\nتحية طيبة،\n\nهذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0027 التي كان تاريخ استحقاقها 9 نوفمبر 2026، ولا يزال المبلغ المستحق 40,760.00 درهم إماراتي غير مسدد!!!\n\nسدّدوا الآن!!! سدّدوا الآن!!! لا نقبل أي تأخير آخر!!! يجب السداد فورًا!!! يمكن السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0027.\n\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا بذلك!!!\n\nمع خالص الشكر والتقدير،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Warm",
+        "language": "ar",
+        "step": 3,
+        "step_name": "final_notice",
+        "subject": "إشعار نهائي بخصوص الفاتورة INV-2026-0027!!!"
+      }
+    }
+  }
+}

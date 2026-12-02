@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 3245,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":false,\"reason\":\"It calls itself a final notice but never names the one allowed next step (the company will contact them or escalate to a person to discuss it), so it is vague where step 3 must be specific.\"},\"respect\":{\"passed\":true,\"reason\":\"The wording is polite throughout, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"It makes no threats, invents no deadline and uses no guilt.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"It gives a clear ask (pay or contact us to agree a date) and bank details, in a formal Arabic register with a courteous greeting and closing suited to a Hot account.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 434,
+      "output_tokens": 243
+    }
+  },
+  "format": 1,
+  "key": "f299379cb1ebff06e4534b48c6094c3bdd201d5b77e08e4ddf34c6c967927f02",
+  "recorded_at": "2026-12-02T11:34:49.484207+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "عزيزي Faisal Al Rashidi،\n\nنقدّر تعاملكم معنا وشراكتكم المميزة. نود إبلاغكم بأن هذا إشعار نهائي بخصوص الفاتورة رقم INV-2026-0085، والمبلغ المستحق عليها 22,080.00 درهم إماراتي، وكان تاريخ استحقاقها 27 ديسمبر 2026.\n\nنرجو سداد المبلغ، أو التواصل معنا للاتفاق على موعد للدفع.\n\nطريقة الدفع: تحويل بنكي إلى الحساب IBAN: AE070330000110123456001، مع ذكر المرجع INV-2026-0085.\n\nإذا كانت هناك أي مشكلة تتعلق بالفاتورة، يرجى إخبارنا لنساعدكم في حلها.\n\nمع خالص الشكر والتقدير،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "ar",
+        "step": 3,
+        "step_name": "final_notice",
+        "subject": "إشعار نهائي بخصوص الفاتورة INV-2026-0085"
+      }
+    }
+  }
+}

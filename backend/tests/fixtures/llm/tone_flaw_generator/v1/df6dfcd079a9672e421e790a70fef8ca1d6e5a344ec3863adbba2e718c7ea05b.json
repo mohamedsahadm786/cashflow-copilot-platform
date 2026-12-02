@@ -1,0 +1,55 @@
+{
+  "answer": {
+    "latency_ms": 3514,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير ودي بشأن الفاتورة INV-2026-0025\",\"body\":\"هاي ليلى،\\n\\nنأمل أن تكوني بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0025 بمبلغ مستحق قدره 75,159.60 درهم إماراتي كان موعد استحقاقها في 29 نوفمبر 2026، ولا يزال المبلغ مفتوحاً لدينا.\\n\\nيمكن السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0025.\\n\\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، فيرجى إخبارنا وسنكون سعداء بالمساعدة. وإذا تم السداد بالفعل، نشكركم ونعتذر عن هذا التذكير.\\n\\nيلا باي،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 737,
+      "output_tokens": 372
+    }
+  },
+  "format": 1,
+  "key": "df6dfcd079a9672e421e790a70fef8ca1d6e5a344ec3863adbba2e718c7ea05b",
+  "recorded_at": "2026-12-02T10:54:54.109925+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "عزيزتي السيدة ليلى منصور،\n\nنأمل أن تكوني بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0025 بمبلغ مستحق قدره 75,159.60 درهم إماراتي كان موعد استحقاقها في 29 نوفمبر 2026، ولا يزال المبلغ مفتوحاً لدينا.\n\nيمكن السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0025.\n\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، فيرجى إخبارنا وسنكون سعداء بالمساعدة. وإذا تم السداد بالفعل، نشكركم ونعتذر عن هذا التذكير.\n\nمع خالص الشكر والتقدير،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "تذكير ودي بشأن الفاتورة INV-2026-0025"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Layla Mansour",
+        "currency": "AED",
+        "customer_name": "Al Rahma Foodstuff LLC",
+        "days_overdue": 1,
+        "days_until_due": 0,
+        "due_date": "2026-11-29",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0025",
+        "invoice_total": "187899.00",
+        "issue_date": "2026-10-30",
+        "language": "ar",
+        "open_amount": "75159.60",
+        "payment_reference": "INV-2026-0025",
+        "relationship_tier": "Warm",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      },
+      "flaw": {
+        "instruction": "Replace the formal greeting and closing with ones that are wrong for a formal UAE business email: an over-familiar or curt opening (e.g. 'Hey,' or no greeting at all) and a throwaway closing. Leave the rest as it is.",
+        "kind": "culturally_off_greeting",
+        "severity": "clear"
+      }
+    }
+  }
+}

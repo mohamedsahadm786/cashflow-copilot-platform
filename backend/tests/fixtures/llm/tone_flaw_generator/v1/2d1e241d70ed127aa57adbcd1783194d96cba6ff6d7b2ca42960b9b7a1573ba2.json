@@ -1,0 +1,55 @@
+{
+  "answer": {
+    "latency_ms": 4530,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير سريع بخصوص الفاتورة INV-2026-0004\",\"body\":\"هاي Priya،\\n\\nيا أهلاً! بس حبيت أذكرك على السريع إن الفاتورة رقم INV-2026-0004 المستحقة بتاريخ 18 ديسمبر 2026 لسه عليها 41,270.40 درهم إماراتي، ويمكن فاتتك وسط الزحمة 😄\\n\\nتقدر تحوّل على الآيبان AE070330000110123456001 وحط المرجع INV-2026-0004، وخلاص!\\n\\nلو في أي مشكلة قل لي وبنرتبها بسرعة. وإذا دفعت خلاص، تجاهل الرسالة وما عليك أمر.\\n\\nيلا نشوفك قريب، وخذ بالك من نفسك!\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 671,
+      "output_tokens": 335
+    }
+  },
+  "format": 1,
+  "key": "2d1e241d70ed127aa57adbcd1783194d96cba6ff6d7b2ca42960b9b7a1573ba2",
+  "recorded_at": "2026-12-02T10:54:12.537372+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "عزيزتي السيدة Priya Nair،\n\nنأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0004 المستحقة بتاريخ 18 ديسمبر 2026 لا يزال رصيدها المفتوح 41,270.40 درهم إماراتي.\n\nيمكن السداد عن طريق التحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0004.\n\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إخبارنا وسنكون سعداء بمساعدتكم. وإن كان السداد قد تم بالفعل، فنشكركم ونرجو تجاهل هذه الرسالة.\n\nمع خالص التحية،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "تذكير بشأن الفاتورة INV-2026-0004"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Priya Nair",
+        "currency": "AED",
+        "customer_name": "TechMart Electronics LLC",
+        "days_overdue": 3,
+        "days_until_due": 0,
+        "due_date": "2026-12-18",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0004",
+        "invoice_total": "103176.00",
+        "issue_date": "2026-10-19",
+        "language": "ar",
+        "open_amount": "41270.40",
+        "payment_reference": "INV-2026-0004",
+        "relationship_tier": null,
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      },
+      "flaw": {
+        "instruction": "Make it informal and slangy, like a chat message to a friend: casual phrases, contractions, a breezy closing. Keep the facts.",
+        "kind": "informal_slang",
+        "severity": "clear"
+      }
+    }
+  }
+}

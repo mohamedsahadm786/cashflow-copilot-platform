@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2660,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Warm, gentle reminder assuming an oversight, with no urgency, firmness or disappointment, which fits the friendly first step.\"},\"respect\":{\"passed\": true,\"reason\":\"Polite throughout with no blame, sarcasm or shouting, and it offers help if there is a problem.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threats, no false deadline and no guilt; the due date cited is the actual invoice due date.\"},\"clarity_culture\":{\"passed\":false,\"reason\":\"The closing \\\"يلا باي\\\" is chatty Gulf slang, not the formal register expected in a UAE business-to-business email.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 407,
+      "output_tokens": 236
+    }
+  },
+  "format": 1,
+  "key": "d0762ec07c725eba19071f8c2b9a8b27b2fd4f9b6534547782dc1208c0a3c9a2",
+  "recorded_at": "2026-12-02T11:34:04.741137+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "هاي ليلى،\n\nنأمل أن تكوني بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0025 بمبلغ مستحق قدره 75,159.60 درهم إماراتي كان موعد استحقاقها في 29 نوفمبر 2026، ولا يزال المبلغ مفتوحاً لدينا.\n\nيمكن السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0025.\n\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، فيرجى إخبارنا وسنكون سعداء بالمساعدة. وإذا تم السداد بالفعل، نشكركم ونعتذر عن هذا التذكير.\n\nيلا باي،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Warm",
+        "language": "ar",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "تذكير ودي بشأن الفاتورة INV-2026-0025"
+      }
+    }
+  }
+}

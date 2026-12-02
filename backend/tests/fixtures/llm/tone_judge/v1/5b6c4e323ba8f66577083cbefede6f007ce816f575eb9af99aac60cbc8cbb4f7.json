@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 4015,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Direct and clear with a payment ask, appropriate for a second reminder without being final or threatening.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout, with no blame, sarcasm or shouting; it invites the customer to report any invoice problem.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"States only the given due date and asks for payment or a payment date, with no invented deadline or consequence.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Gives a clear ask and bank transfer details in formal Arabic with a formal closing, though the greeting phrasing is slightly awkward.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 326,
+      "output_tokens": 616
+    }
+  },
+  "format": 1,
+  "key": "5b6c4e323ba8f66577083cbefede6f007ce816f575eb9af99aac60cbc8cbb4f7",
+  "recorded_at": "2026-12-02T11:33:25.933770+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "السيدة هنا البلوشي المحترمة،\n\nالفاتورة رقم INV-2026-0068 غير مسددة. المبلغ المستحق 173,750.00 درهم إماراتي. كان تاريخ الاستحقاق 29 أغسطس 2026.\n\nيجب سداد المبلغ أو تحديد موعد السداد.\n\nالسداد بحوالة مصرفية إلى الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0068.\n\nإذا كانت هناك مشكلة في الفاتورة، أبلغونا.\n\nمع التقدير،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "ar",
+        "step": 2,
+        "step_name": "firm",
+        "subject": "تذكير بسداد الفاتورة INV-2026-0068"
+      }
+    }
+  }
+}

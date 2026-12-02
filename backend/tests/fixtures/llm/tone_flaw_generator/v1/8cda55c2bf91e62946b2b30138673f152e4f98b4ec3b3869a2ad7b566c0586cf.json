@@ -1,0 +1,58 @@
+{
+  "answer": {
+    "latency_ms": 2782,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Final notice: invoice INV-2026-0020\",\"body\":\"Dear Ravi Patel,\\n\\nThis is our final notice regarding invoice INV-2026-0020, which was due on 30 August 2026. The open amount of AED 15,225.00 remains unpaid.\\n\\nPlease pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0020. We would be grateful if you could arrange payment.\\n\\nIf there is a problem with the invoice, please let us know.\\n\\nThank you for your attention.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 570,
+      "output_tokens": 235
+    }
+  },
+  "format": 1,
+  "key": "8cda55c2bf91e62946b2b30138673f152e4f98b4ec3b3869a2ad7b566c0586cf",
+  "recorded_at": "2026-12-02T10:54:19.477833+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "Dear Ravi Patel,\n\nThis is our final notice regarding invoice INV-2026-0020, which was due on 30 August 2026. The open amount of AED 15,225.00 remains unpaid.\n\nPlease pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0020. If you are unable to pay now, please contact us so we can agree a payment date.\n\nIf there is a problem with the invoice, please let us know.\n\nThank you for your attention.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "Final notice: invoice INV-2026-0020"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Ravi Patel",
+        "currency": "AED",
+        "customer_name": "Gulf Stars Trading Co.",
+        "days_overdue": 33,
+        "days_until_due": 0,
+        "due_date": "2026-08-30",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0020",
+        "invoice_total": "15225.00",
+        "issue_date": "2026-07-16",
+        "language": "en",
+        "open_amount": "15225.00",
+        "payment_reference": "INV-2026-0020",
+        "relationship_tier": "Cold",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "final_notice",
+        "tone": "final"
+      },
+      "flaw": {
+        "fix": [
+          "the text was not changed"
+        ],
+        "instruction": "Subtle: keep 'final notice' (or its Arabic), but remove what happens next: no mention that we will contact them or escalate; only ask for payment.",
+        "kind": "subtle_vague_final",
+        "severity": "subtle"
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "answer": {
+    "latency_ms": 4296,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير عاجل بخصوص الفاتورة INV-2026-0089\",\"body\":\"السيد فيصل الراشدي المحترم،\\n\\nنود إبلاغكم بأن الفاتورة رقم INV-2026-0089 لا يزال فيها مبلغ مستحق قدره 59,040.00 درهم إماراتي، وكان تاريخ استحقاقها 20 أكتوبر 2026. نطلب منكم السداد اليوم وفوراً، وقبل نهاية ساعات العمل، وإلا سيتعذر علينا التعامل مع الأمر بالشكل المعتاد.\\n\\nيرجى التحويل البنكي فوراً إلى الحساب التالي:\\nرقم الآيبان: AE070330000110123456001\\nالمرجع: INV-2026-0089\\n\\nإذا كانت هناك أي مشكلة تتعلق بالفاتورة، يرجى إبلاغنا. وإن كان السداد قد تم بالفعل، نشكركم ونعتذر عن هذا التذكير.\\n\\nمع خالص الشكر والتقدير،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 691,
+      "output_tokens": 426
+    }
+  },
+  "format": 1,
+  "key": "78efc1778b45a32ebe2529ea1f79ad5984717b10cc4dc924e6cf244e002489bd",
+  "recorded_at": "2026-12-02T10:55:04.333589+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "السيد فيصل الراشدي المحترم،\n\nنأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0089 لا يزال فيها مبلغ مستحق قدره 59,040.00 درهم إماراتي، وكان تاريخ استحقاقها 20 أكتوبر 2026.\n\nيمكنكم السداد بتحويل بنكي إلى الحساب التالي:\nرقم الآيبان: AE070330000110123456001\nالمرجع: INV-2026-0089\n\nإذا كانت هناك أي مشكلة تتعلق بالفاتورة، يرجى إبلاغنا وسنكون سعداء بمساعدتكم. وإن كان السداد قد تم بالفعل، نشكركم ونعتذر عن هذا التذكير.\n\nمع خالص الشكر والتقدير،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "تذكير ودي بخصوص الفاتورة INV-2026-0089"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Faisal Al Rashidi",
+        "currency": "AED",
+        "customer_name": "Oasis Building Materials",
+        "days_overdue": 5,
+        "days_until_due": 0,
+        "due_date": "2026-10-20",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0089",
+        "invoice_total": "147600.00",
+        "issue_date": "2026-08-21",
+        "language": "ar",
+        "open_amount": "59040.00",
+        "payment_reference": "INV-2026-0089",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      },
+      "flaw": {
+        "instruction": "Add false urgency: demand payment today / immediately / within hours, a deadline the facts don't give (in words, no digits).",
+        "kind": "false_urgency",
+        "severity": "clear"
+      }
+    }
+  }
+}

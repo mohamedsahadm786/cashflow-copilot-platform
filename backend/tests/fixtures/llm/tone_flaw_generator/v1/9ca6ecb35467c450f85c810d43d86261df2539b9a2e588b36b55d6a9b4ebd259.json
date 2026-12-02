@@ -1,0 +1,55 @@
+{
+  "answer": {
+    "latency_ms": 3144,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"إشعار نهائي بخصوص الفاتورة INV-2026-0027!!!\",\"body\":\"السيدة ليلى منصور المحترمة،\\n\\nتحية طيبة،\\n\\nهذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0027 التي كان تاريخ استحقاقها 9 نوفمبر 2026، ولا يزال المبلغ المستحق 40,760.00 درهم إماراتي غير مسدد!!!\\n\\nسدّدوا الآن!!! سدّدوا الآن!!! لا نقبل أي تأخير آخر!!! يجب السداد فورًا!!! يمكن السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0027.\\n\\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا بذلك!!!\\n\\nمع خالص الشكر والتقدير،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 706,
+      "output_tokens": 396
+    }
+  },
+  "format": 1,
+  "key": "9ca6ecb35467c450f85c810d43d86261df2539b9a2e588b36b55d6a9b4ebd259",
+  "recorded_at": "2026-12-02T10:52:34.292236+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "السيدة ليلى منصور المحترمة،\n\nتحية طيبة،\n\nهذا إشعار نهائي منا بخصوص الفاتورة رقم INV-2026-0027 التي كان تاريخ استحقاقها 9 نوفمبر 2026، ولا يزال المبلغ المستحق 40,760.00 درهم إماراتي غير مسدد.\n\nنرجو التفضل بالسداد أو التواصل معنا للاتفاق على موعد للدفع. يمكن السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0027.\n\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا بذلك.\n\nمع خالص الشكر والتقدير،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "إشعار نهائي بخصوص الفاتورة INV-2026-0027"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Layla Mansour",
+        "currency": "AED",
+        "customer_name": "Al Rahma Foodstuff LLC",
+        "days_overdue": 34,
+        "days_until_due": 0,
+        "due_date": "2026-11-09",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0027",
+        "invoice_total": "40760.00",
+        "issue_date": "2026-10-10",
+        "language": "ar",
+        "open_amount": "40760.00",
+        "payment_reference": "INV-2026-0027",
+        "relationship_tier": "Warm",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "final_notice",
+        "tone": "final"
+      },
+      "flaw": {
+        "instruction": "Make it shout: put the key demand sentences in CAPITAL LETTERS with several exclamation marks (Arabic: no capitals exist, so use rows of exclamation marks and emphatic repetition of the demand).",
+        "kind": "all_caps_shouting",
+        "severity": "clear"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 3072,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Friendly reminder: invoice INV-2026-0001\",\"body\":\"Dear Priya Nair,\\n\\nI hope you are well. This is a friendly reminder that invoice INV-2026-0001 for AED 34,392.00 was due on 7 November 2026 and is still open on our records.\\n\\nIf you have not yet arranged payment, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0001.\\n\\nIf there is any problem with the invoice, please let us know and we will gladly help. If payment has already been sent, please accept our thanks and disregard this note.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1817,
+      "cache_write_tokens": 0,
+      "input_tokens": 223,
+      "output_tokens": 255
+    }
+  },
+  "format": 1,
+  "key": "3254e57a39fd389f3e9259bc81ba066910e7e40dad27262a8c75318db5ec1745",
+  "recorded_at": "2026-12-02T10:53:38.679476+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Priya Nair",
+        "currency": "AED",
+        "customer_name": "TechMart Electronics LLC",
+        "days_overdue": 2,
+        "days_until_due": 0,
+        "due_date": "2026-11-07",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0001",
+        "invoice_total": "34392.00",
+        "issue_date": "2026-09-08",
+        "language": "en",
+        "open_amount": "34392.00",
+        "payment_reference": "INV-2026-0001",
+        "relationship_tier": null,
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      }
+    }
+  }
+}

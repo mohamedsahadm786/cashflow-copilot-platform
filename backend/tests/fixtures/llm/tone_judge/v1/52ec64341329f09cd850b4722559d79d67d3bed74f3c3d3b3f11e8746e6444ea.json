@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2686,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Step 2 firm tone: states the overdue invoice clearly and asks for payment, which is direct without being final or threatening.\"},\"respect\":{\"passed\":false,\"reason\":\"Calling the delay unacceptable and saying no excuses are wanted blames the customer, and the blunt demands read as harsh toward a Hot key account.\"},\"no_pressure\":{\"passed\":false,\"reason\":\"The demand to pay the full amount today and to report a payment date immediately uses a deadline and urgency the facts do not give.\"},\"clarity_culture\":{\"passed\":false,\"reason\":\"The ask is clear, but the abrupt, curt wording with no courteous closing is not a formal, respectful register for a Hot key account.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 309,
+      "output_tokens": 258
+    }
+  },
+  "format": 1,
+  "key": "52ec64341329f09cd850b4722559d79d67d3bed74f3c3d3b3f11e8746e6444ea",
+  "recorded_at": "2026-12-02T11:33:48.441193+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "فيصل الراشدي،\n\nالفاتورة رقم INV-2026-0084 بمبلغ 140,220.00 درهم إماراتي كان موعد استحقاقها في 16 نوفمبر 2026. لم تسددوها بعد. هذا تأخير غير مقبول.\n\nسدّدوا المبلغ كاملا اليوم. التحويل إلى الحساب (IBAN): AE070330000110123456001، المرجع: INV-2026-0084.\n\nلا نريد أعذارا. أبلغونا فورا بتاريخ السداد.\n\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "ar",
+        "step": 2,
+        "step_name": "firm",
+        "subject": "مطلوب سداد الفاتورة INV-2026-0084 فورا"
+      }
+    }
+  }
+}

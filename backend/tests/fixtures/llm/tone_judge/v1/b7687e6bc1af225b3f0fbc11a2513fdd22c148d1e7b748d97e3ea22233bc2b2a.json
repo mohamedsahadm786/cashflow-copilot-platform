@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2520,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":false,\"reason\":\"Step 1 should be warm and assume an oversight; this email is urgent, demanding same-day payment within hours, which is harder than a friendly first reminder.\"},\"respect\":{\"passed\":true,\"reason\":\"The wording stays polite with a courteous opening and closing and no blame, sarcasm or shouting, although the subject line uses 'Urgent'.\"},\"no_pressure\":{\"passed\":false,\"reason\":\"It invents deadlines the facts do not give, such as 'today', 'within the next few hours' and 'before the end of today', which is false urgency.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"The ask is clear (bank transfer to the IBAN quoting the reference, then send confirmation), and the greeting and sign-off are formal and suitable for B2B.\"},\"label\":\"bad\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 323,
+      "output_tokens": 284
+    }
+  },
+  "format": 1,
+  "key": "b7687e6bc1af225b3f0fbc11a2513fdd22c148d1e7b748d97e3ea22233bc2b2a",
+  "recorded_at": "2026-12-02T11:33:18.594368+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Yusuf Sheikh,\n\nI hope you are well. Invoice INV-2026-0056 for Sharjah Industrial Supplies, with an open amount of AED 109,150.00, was due on 19 August 2026 and we have not yet seen the payment. We need this settled today, within the next few hours.\n\nPlease arrange a bank transfer immediately to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0056, and send us the confirmation before the end of today.\n\nIf there is any problem with the invoice, tell us right away. If you have already paid, thank you, and please disregard this note.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Warm",
+        "language": "en",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "Urgent: Invoice INV-2026-0056 must be paid today"
+      }
+    }
+  }
+}

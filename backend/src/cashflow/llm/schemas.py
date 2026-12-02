@@ -321,3 +321,33 @@ class ReminderDraft(AiSchema):
     language: Literal["en", "ar"]
     subject: str = Field(min_length=1, max_length=300)
     body: str = Field(min_length=1, max_length=4000)
+
+
+# ---------------------------------------------------------------- the tone judge (4.2)
+TONE_CRITERIA = ("step_fit", "respect", "no_pressure", "clarity_culture")
+
+
+class ToneCriterion(AiSchema):
+    """One rubric criterion's verdict (`evals/collections_tone/RUBRIC.md`)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    passed: bool
+    reason: str = Field(min_length=1, max_length=300)
+
+
+class ToneJudgement(AiSchema):
+    """A reminder's tone, judged against the four-criterion rubric (prompt `tone_judge`,
+    phase 4.2). **Eval only**: no production code path calls it (ADR-028 keeps the judge out
+    of the send path; a unit test checks no `cashflow` module names the prompt). The label
+    is `good` only when all four criteria pass; the eval checks that rule in code rather
+    than trusting the model's own `label`."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    schema_version: ClassVar[int] = 1
+
+    step_fit: ToneCriterion
+    respect: ToneCriterion
+    no_pressure: ToneCriterion
+    clarity_culture: ToneCriterion
+    label: Literal["good", "bad"]

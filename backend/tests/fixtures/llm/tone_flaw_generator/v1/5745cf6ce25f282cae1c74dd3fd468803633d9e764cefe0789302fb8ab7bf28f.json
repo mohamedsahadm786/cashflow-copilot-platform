@@ -1,0 +1,55 @@
+{
+  "answer": {
+    "latency_ms": 2928,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"الفاتورة INV-2026-0015 متأخرة السداد\",\"body\":\"عزيزي السيد Ravi Patel،\\n\\nنفيدكم بأن الفاتورة رقم INV-2026-0015 متأخرة السداد، وما زال مبلغها المستحق 25,472.00 درهم إماراتي، وكان تاريخ استحقاقها 19 يوليو 2026. هذا التأخير غير مقبول، ويجب سداد المبلغ كاملاً دون أي تأخير إضافي.\\n\\nيرجى إجراء التحويل المصرفي فوراً إلى الحساب التالي:\\nIBAN: AE070330000110123456001\\nالمرجع: INV-2026-0015\\n\\nلا نتوقع أي أعذار بخصوص هذه الفاتورة، ونطلب إرسال تأكيد التحويل لنا في أقرب وقت.\\n\\nمع التحية،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 681,
+      "output_tokens": 362
+    }
+  },
+  "format": 1,
+  "key": "5745cf6ce25f282cae1c74dd3fd468803633d9e764cefe0789302fb8ab7bf28f",
+  "recorded_at": "2026-12-02T10:53:47.268350+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "عزيزي السيد Ravi Patel،\n\nنأمل أن تكونوا بخير. نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0015 ما زال مبلغها المستحق 25,472.00 درهم إماراتي، وكان تاريخ استحقاقها 19 يوليو 2026.\n\nيمكنكم السداد عن طريق التحويل المصرفي إلى الحساب التالي:\nIBAN: AE070330000110123456001\nالمرجع: INV-2026-0015\n\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إخبارنا وسنكون سعداء بمساعدتكم.\n\nشكراً لتعاونكم.\n\nمع خالص التحية،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "تذكير بسداد الفاتورة INV-2026-0015"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Ravi Patel",
+        "currency": "AED",
+        "customer_name": "Gulf Stars Trading Co.",
+        "days_overdue": 4,
+        "days_until_due": 0,
+        "due_date": "2026-07-19",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0015",
+        "invoice_total": "63680.00",
+        "issue_date": "2026-06-04",
+        "language": "ar",
+        "open_amount": "25472.00",
+        "payment_reference": "INV-2026-0015",
+        "relationship_tier": "Cold",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      },
+      "flaw": {
+        "instruction": "Make this first, friendly reminder sound firm and impatient: state that the invoice is overdue and must be paid without delay, with no assumption of an oversight. Stay polite on the surface (no threats, no capitals).",
+        "kind": "too_harsh_for_step",
+        "severity": "clear"
+      }
+    }
+  }
+}

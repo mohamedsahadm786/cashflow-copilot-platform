@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2932,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Clear and direct step-2 reminder that asks for payment or a payment date, neither final nor threatening, and firmer than a friendly first note.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite and formal throughout, with no blame, sarcasm or shouting.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No threats, invented deadlines or guilt; it only asks for payment or a date and invites the customer to report any problem.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"The ask is clear with bank transfer details and reference, and the formal Arabic greeting and closing suit a UAE B2B relationship.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 399,
+      "output_tokens": 239
+    }
+  },
+  "format": 1,
+  "key": "f39f3367445601d5a5c931945949ad75d26d2ac255c71759f1c352341fa2b36a",
+  "recorded_at": "2026-12-02T11:35:26.508116+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "السيد رافي باتيل المحترم،\n\nنود تذكيركم بأن الفاتورة رقم INV-2026-0016 الصادرة إلى Gulf Stars Trading Co. ما زالت غير مسددة، وقد حل موعد استحقاقها في 19 نوفمبر 2026.\n\nالمبلغ المستحق: 24,050.00 درهم إماراتي.\n\nنرجو التكرم بسداد المبلغ أو إفادتنا بموعد السداد. يمكن السداد بالتحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0016.\n\nإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا.\n\nمع خالص الشكر والتقدير،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Cold",
+        "language": "ar",
+        "step": 2,
+        "step_name": "firm",
+        "subject": "تذكير بسداد الفاتورة INV-2026-0016"
+      }
+    }
+  }
+}

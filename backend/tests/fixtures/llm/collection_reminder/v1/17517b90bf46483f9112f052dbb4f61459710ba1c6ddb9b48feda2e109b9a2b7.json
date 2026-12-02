@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 3250,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Final notice: Invoice INV-2026-0072\",\"body\":\"Dear Hana Al Blooshi,\\n\\nThis is our final notice regarding invoice INV-2026-0072, which was due on 26 July 2026. The open amount of AED 174,680.00 remains unpaid.\\n\\nWe value our relationship with Abu Dhabi Hospitality Group and would be grateful if you could arrange payment, or contact us to agree a payment date.\\n\\nPayment can be made by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0072.\\n\\nIf there is any problem with the invoice, please let us know and we will gladly help.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1817,
+      "cache_write_tokens": 0,
+      "input_tokens": 232,
+      "output_tokens": 274
+    }
+  },
+  "format": 1,
+  "key": "17517b90bf46483f9112f052dbb4f61459710ba1c6ddb9b48feda2e109b9a2b7",
+  "recorded_at": "2026-12-02T10:54:19.523681+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Hana Al Blooshi",
+        "currency": "AED",
+        "customer_name": "Abu Dhabi Hospitality Group",
+        "days_overdue": 34,
+        "days_until_due": 0,
+        "due_date": "2026-07-26",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0072",
+        "invoice_total": "174680.00",
+        "issue_date": "2026-05-27",
+        "language": "en",
+        "open_amount": "174680.00",
+        "payment_reference": "INV-2026-0072",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "final_notice",
+        "tone": "final"
+      }
+    }
+  }
+}

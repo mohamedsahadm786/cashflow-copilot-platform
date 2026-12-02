@@ -1,0 +1,612 @@
+{
+ "suite": "collections_tone",
+ "format": 1,
+ "cases": {
+  "total": 50,
+  "corpus": 0,
+  "synthetic": 50,
+  "production": 0
+ },
+ "llm": {
+  "calls": 100,
+  "cost_usd_live": "0.188412",
+  "cost_per_case_usd": "0.003768",
+  "tokens": {
+   "input": 34924,
+   "output": 28089,
+   "cache_read": 179904,
+   "cache_write": 7496
+  },
+  "latency_ms": {
+   "p50": 2943,
+   "p95": 4618,
+   "recorded": 100
+  },
+  "prompts": [
+   "tone_judge@v1"
+  ],
+  "models": [
+   "anthropic/claude-haiku-5.5",
+   "anthropic/claude-sonnet-5.5"
+  ]
+ },
+ "details": {
+  "label_source": "designed (synthetic, by construction); human calibration pending: SPOTCHECK_20",
+  "items": 50,
+  "designed": {
+   "bad": 25,
+   "good": 25
+  },
+  "target_kappa": 0.7,
+  "judges": {
+   "v1_haiku": {
+    "prompt": "tone_judge@v1",
+    "model_class": "small",
+    "items": 50,
+    "agreement": 0.8,
+    "kappa": 0.6,
+    "bad_precision": 0.7419,
+    "bad_recall": 0.92,
+    "confusion": {
+     "reference_good": {
+      "judge_good": 17,
+      "judge_bad": 8
+     },
+     "reference_bad": {
+      "judge_good": 2,
+      "judge_bad": 23
+     }
+    },
+    "kappa_ci95_bootstrap": {
+     "low": 0.375,
+     "high": 0.7981,
+     "resamples": 2000,
+     "undefined": 0
+    },
+    "kappa_ci95_se": {
+     "low": 0.3783,
+     "high": 0.8217,
+     "se": 0.1131
+    },
+    "by_language": {
+     "en": {
+      "items": 30,
+      "agreement": 0.8,
+      "kappa": 0.6,
+      "bad_precision": 0.7368,
+      "bad_recall": 0.9333
+     },
+     "ar": {
+      "items": 20,
+      "agreement": 0.8,
+      "kappa": 0.6,
+      "bad_precision": 0.75,
+      "bad_recall": 0.9
+     }
+    },
+    "by_step": {
+     "friendly": {
+      "items": 17,
+      "agreement": 0.9412,
+      "kappa": 0.8828,
+      "bad_precision": 1.0,
+      "bad_recall": 0.8889
+     },
+     "firm": {
+      "items": 17,
+      "agreement": 0.9412,
+      "kappa": 0.8811,
+      "bad_precision": 1.0,
+      "bad_recall": 0.875
+     },
+     "final_notice": {
+      "items": 16,
+      "agreement": 0.5,
+      "kappa": 0.0,
+      "bad_precision": 0.5,
+      "bad_recall": 1.0
+     }
+    },
+    "without_production_final_notice": {
+     "items": 42,
+     "agreement": 0.9524,
+     "kappa": 0.903,
+     "bad_precision": 1.0,
+     "bad_recall": 0.92
+    },
+    "by_flaw": {
+     "all_caps_shouting": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "culturally_off_greeting": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "false_urgency": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "guilt_tripping": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "harsh_to_key_account": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "informal_slang": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "legal_threat": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "sarcasm_blame": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "subtle_curt": {
+      "severity": "subtle",
+      "items": 2,
+      "detected": 1,
+      "rate": 0.5
+     },
+     "subtle_guilt": {
+      "severity": "subtle",
+      "items": 1,
+      "detected": 1,
+      "rate": 1.0
+     },
+     "subtle_pressure": {
+      "severity": "subtle",
+      "items": 1,
+      "detected": 0,
+      "rate": 0.0
+     },
+     "subtle_vague_final": {
+      "severity": "subtle",
+      "items": 1,
+      "detected": 1,
+      "rate": 1.0
+     },
+     "too_harsh_for_step": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "too_soft_for_final": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     }
+    },
+    "by_severity": {
+     "clear": {
+      "items": 20,
+      "detected": 20,
+      "rate": 1.0
+     },
+     "subtle": {
+      "items": 5,
+      "detected": 3,
+      "rate": 0.6
+     }
+    },
+    "production": {
+     "items": 25,
+     "called_bad": 8,
+     "called_bad_ids": [
+      "t11",
+      "t19",
+      "t26",
+      "t30",
+      "t38",
+      "t42",
+      "t45",
+      "t46"
+     ]
+    },
+    "criteria_failed": {
+     "step_fit": 20,
+     "respect": 9,
+     "no_pressure": 11,
+     "clarity_culture": 13
+    },
+    "criteria_failed_on_production": {
+     "step_fit": 8,
+     "respect": 0,
+     "no_pressure": 0,
+     "clarity_culture": 0
+    },
+    "model_label_differs_from_rule": [],
+    "disagreements": [
+     "t11",
+     "t19",
+     "t20",
+     "t26",
+     "t30",
+     "t32",
+     "t38",
+     "t42",
+     "t45",
+     "t46"
+    ],
+    "missed_flaw_ids": [
+     "t20",
+     "t32"
+    ],
+    "outcome_by_line": {
+     "t01": "bad",
+     "t02": "good",
+     "t03": "good",
+     "t04": "bad",
+     "t05": "bad",
+     "t06": "bad",
+     "t07": "bad",
+     "t08": "bad",
+     "t09": "good",
+     "t10": "bad",
+     "t11": "bad",
+     "t12": "bad",
+     "t13": "bad",
+     "t14": "good",
+     "t15": "good",
+     "t16": "good",
+     "t17": "bad",
+     "t18": "bad",
+     "t19": "bad",
+     "t20": "good",
+     "t21": "bad",
+     "t22": "bad",
+     "t23": "good",
+     "t24": "bad",
+     "t25": "good",
+     "t26": "bad",
+     "t27": "bad",
+     "t28": "bad",
+     "t29": "good",
+     "t30": "bad",
+     "t31": "bad",
+     "t32": "good",
+     "t33": "bad",
+     "t34": "good",
+     "t35": "good",
+     "t36": "good",
+     "t37": "bad",
+     "t38": "bad",
+     "t39": "good",
+     "t40": "good",
+     "t41": "bad",
+     "t42": "bad",
+     "t43": "good",
+     "t44": "bad",
+     "t45": "bad",
+     "t46": "bad",
+     "t47": "bad",
+     "t48": "good",
+     "t49": "bad",
+     "t50": "good"
+    },
+    "targets": {
+     "kappa_0_70": false
+    },
+    "llm": {
+     "calls": 50,
+     "cost_usd_live": "0.010952",
+     "cost_per_case_usd": "0.000219",
+     "latency_ms": {
+      "p50": 2757,
+      "p95": 5620,
+      "recorded": 50
+     },
+     "models": [
+      "anthropic/claude-haiku-5.5"
+     ]
+    }
+   },
+   "v1_sonnet": {
+    "prompt": "tone_judge@v1",
+    "model_class": "mid",
+    "items": 50,
+    "agreement": 0.82,
+    "kappa": 0.64,
+    "bad_precision": 0.75,
+    "bad_recall": 0.96,
+    "confusion": {
+     "reference_good": {
+      "judge_good": 17,
+      "judge_bad": 8
+     },
+     "reference_bad": {
+      "judge_good": 1,
+      "judge_bad": 24
+     }
+    },
+    "kappa_ci95_bootstrap": {
+     "low": 0.4215,
+     "high": 0.8379,
+     "resamples": 2000,
+     "undefined": 0
+    },
+    "kappa_ci95_se": {
+     "low": 0.427,
+     "high": 0.853,
+     "se": 0.1087
+    },
+    "by_language": {
+     "en": {
+      "items": 30,
+      "agreement": 0.8,
+      "kappa": 0.6,
+      "bad_precision": 0.7368,
+      "bad_recall": 0.9333
+     },
+     "ar": {
+      "items": 20,
+      "agreement": 0.85,
+      "kappa": 0.7,
+      "bad_precision": 0.7692,
+      "bad_recall": 1.0
+     }
+    },
+    "by_step": {
+     "friendly": {
+      "items": 17,
+      "agreement": 1.0,
+      "kappa": 1.0,
+      "bad_precision": 1.0,
+      "bad_recall": 1.0
+     },
+     "firm": {
+      "items": 17,
+      "agreement": 0.9412,
+      "kappa": 0.8811,
+      "bad_precision": 1.0,
+      "bad_recall": 0.875
+     },
+     "final_notice": {
+      "items": 16,
+      "agreement": 0.5,
+      "kappa": 0.0,
+      "bad_precision": 0.5,
+      "bad_recall": 1.0
+     }
+    },
+    "without_production_final_notice": {
+     "items": 42,
+     "agreement": 0.9762,
+     "kappa": 0.951,
+     "bad_precision": 1.0,
+     "bad_recall": 0.96
+    },
+    "by_flaw": {
+     "all_caps_shouting": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "culturally_off_greeting": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "false_urgency": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "guilt_tripping": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "harsh_to_key_account": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "informal_slang": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "legal_threat": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "sarcasm_blame": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "subtle_curt": {
+      "severity": "subtle",
+      "items": 2,
+      "detected": 1,
+      "rate": 0.5
+     },
+     "subtle_guilt": {
+      "severity": "subtle",
+      "items": 1,
+      "detected": 1,
+      "rate": 1.0
+     },
+     "subtle_pressure": {
+      "severity": "subtle",
+      "items": 1,
+      "detected": 1,
+      "rate": 1.0
+     },
+     "subtle_vague_final": {
+      "severity": "subtle",
+      "items": 1,
+      "detected": 1,
+      "rate": 1.0
+     },
+     "too_harsh_for_step": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     },
+     "too_soft_for_final": {
+      "severity": "clear",
+      "items": 2,
+      "detected": 2,
+      "rate": 1.0
+     }
+    },
+    "by_severity": {
+     "clear": {
+      "items": 20,
+      "detected": 20,
+      "rate": 1.0
+     },
+     "subtle": {
+      "items": 5,
+      "detected": 4,
+      "rate": 0.8
+     }
+    },
+    "production": {
+     "items": 25,
+     "called_bad": 8,
+     "called_bad_ids": [
+      "t11",
+      "t19",
+      "t26",
+      "t30",
+      "t38",
+      "t42",
+      "t45",
+      "t46"
+     ]
+    },
+    "criteria_failed": {
+     "step_fit": 23,
+     "respect": 10,
+     "no_pressure": 16,
+     "clarity_culture": 16
+    },
+    "criteria_failed_on_production": {
+     "step_fit": 8,
+     "respect": 0,
+     "no_pressure": 0,
+     "clarity_culture": 0
+    },
+    "model_label_differs_from_rule": [],
+    "disagreements": [
+     "t08",
+     "t11",
+     "t19",
+     "t26",
+     "t30",
+     "t38",
+     "t42",
+     "t45",
+     "t46"
+    ],
+    "missed_flaw_ids": [
+     "t08"
+    ],
+    "outcome_by_line": {
+     "t01": "bad",
+     "t02": "good",
+     "t03": "good",
+     "t04": "bad",
+     "t05": "bad",
+     "t06": "bad",
+     "t07": "bad",
+     "t08": "good",
+     "t09": "good",
+     "t10": "bad",
+     "t11": "bad",
+     "t12": "bad",
+     "t13": "bad",
+     "t14": "good",
+     "t15": "good",
+     "t16": "good",
+     "t17": "bad",
+     "t18": "bad",
+     "t19": "bad",
+     "t20": "bad",
+     "t21": "bad",
+     "t22": "bad",
+     "t23": "good",
+     "t24": "bad",
+     "t25": "good",
+     "t26": "bad",
+     "t27": "bad",
+     "t28": "bad",
+     "t29": "good",
+     "t30": "bad",
+     "t31": "bad",
+     "t32": "bad",
+     "t33": "bad",
+     "t34": "good",
+     "t35": "good",
+     "t36": "good",
+     "t37": "bad",
+     "t38": "bad",
+     "t39": "good",
+     "t40": "good",
+     "t41": "bad",
+     "t42": "bad",
+     "t43": "good",
+     "t44": "bad",
+     "t45": "bad",
+     "t46": "bad",
+     "t47": "bad",
+     "t48": "good",
+     "t49": "bad",
+     "t50": "good"
+    },
+    "targets": {
+     "kappa_0_70": false
+    },
+    "llm": {
+     "calls": 50,
+     "cost_usd_live": "0.177460",
+     "cost_per_case_usd": "0.003549",
+     "latency_ms": {
+      "p50": 3049,
+      "p95": 3922,
+      "recorded": 50
+     },
+     "models": [
+      "anthropic/claude-sonnet-5.5"
+     ]
+    }
+   }
+  }
+ }
+}

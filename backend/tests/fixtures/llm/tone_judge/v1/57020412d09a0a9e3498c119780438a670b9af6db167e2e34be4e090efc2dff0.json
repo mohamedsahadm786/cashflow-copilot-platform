@@ -1,0 +1,34 @@
+{
+  "answer": {
+    "latency_ms": 2235,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"step_fit\":{\"passed\":true,\"reason\":\"Warm, assumes an oversight, and says it is a friendly reminder with no urgency or disappointment.\"},\"respect\":{\"passed\":true,\"reason\":\"Polite throughout, thanks the customer for the partnership, and offers help without blame.\"},\"no_pressure\":{\"passed\":true,\"reason\":\"No deadline, threat, guilt or false urgency; it only states the due date and the open amount.\"},\"clarity_culture\":{\"passed\":true,\"reason\":\"Clear ask with bank transfer details and reference, formal greeting and sign-off, and a courteous tone suitable for a key account.\"},\"label\":\"good\"}",
+    "usage": {
+      "cache_read_tokens": 1874,
+      "cache_write_tokens": 0,
+      "input_tokens": 288,
+      "output_tokens": 219
+    }
+  },
+  "format": 1,
+  "key": "57020412d09a0a9e3498c119780438a670b9af6db167e2e34be4e090efc2dff0",
+  "recorded_at": "2026-12-02T11:33:55.274599+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "tone_judge",
+    "prompt_version": 1,
+    "schema": "ToneJudgement",
+    "schema_version": 1,
+    "variables": {
+      "item": {
+        "body": "Dear Hassan Mubarak,\n\nThank you for your continued partnership with us. This is a friendly reminder that invoice INV-2026-0037, with an open amount of AED 280,320.00, was due on 17 November 2026 and we have not yet received payment.\n\nYou can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0037.\n\nIf there is any problem with the invoice, please let us know and we will gladly help. If you have already arranged payment, please disregard this note.\n\nKind regards,\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "customer_tier": "Hot",
+        "language": "en",
+        "step": 1,
+        "step_name": "friendly",
+        "subject": "Friendly reminder: invoice INV-2026-0037"
+      }
+    }
+  }
+}

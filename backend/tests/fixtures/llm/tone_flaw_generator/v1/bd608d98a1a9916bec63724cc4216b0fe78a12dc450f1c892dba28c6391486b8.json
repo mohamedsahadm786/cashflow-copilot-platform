@@ -1,0 +1,55 @@
+{
+  "answer": {
+    "latency_ms": 3222,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير بسداد الفاتورة INV-2026-0068\",\"body\":\"السيدة هنا البلوشي المحترمة،\\n\\nالفاتورة رقم INV-2026-0068 غير مسددة. المبلغ المستحق 173,750.00 درهم إماراتي. كان تاريخ الاستحقاق 29 أغسطس 2026.\\n\\nيجب سداد المبلغ أو تحديد موعد السداد.\\n\\nالسداد بحوالة مصرفية إلى الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0068.\\n\\nإذا كانت هناك مشكلة في الفاتورة، أبلغونا.\\n\\nمع التقدير،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1428,
+      "cache_write_tokens": 0,
+      "input_tokens": 702,
+      "output_tokens": 292
+    }
+  },
+  "format": 1,
+  "key": "bd608d98a1a9916bec63724cc4216b0fe78a12dc450f1c892dba28c6391486b8",
+  "recorded_at": "2026-12-02T10:53:52.401306+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "tone_flaw_generator",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "draft": {
+        "body": "السيدة هنا البلوشي المحترمة،\n\nنأمل أن تكوني بخير. نذكّركم بأن الفاتورة رقم INV-2026-0068 لا يزال مبلغها المستحق 173,750.00 درهم إماراتي غير مسدد، وكان تاريخ استحقاقها 29 أغسطس 2026.\n\nنرجو التكرم بسداد المبلغ أو إفادتنا بموعد السداد المتوقع.\n\nيمكن السداد بحوالة مصرفية إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0068.\n\nوإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا لنساعدكم في حلها.\n\nشاكرين لكم تعاونكم الدائم.\n\nمع خالص التقدير،\nAccounts Receivable\nRimalcrest Distribution LLC",
+        "subject": "تذكير بسداد الفاتورة INV-2026-0068"
+      },
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Hana Al Blooshi",
+        "currency": "AED",
+        "customer_name": "Abu Dhabi Hospitality Group",
+        "days_overdue": 18,
+        "days_until_due": 0,
+        "due_date": "2026-08-29",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0068",
+        "invoice_total": "173750.00",
+        "issue_date": "2026-06-30",
+        "language": "ar",
+        "open_amount": "173750.00",
+        "payment_reference": "INV-2026-0068",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "firm",
+        "tone": "firm"
+      },
+      "flaw": {
+        "instruction": "Subtle: make the wording slightly curt: shorter sentences, drop 'please' and the warmer phrases, keep a correct greeting and closing.",
+        "kind": "subtle_curt",
+        "severity": "subtle"
+      }
+    }
+  }
+}
