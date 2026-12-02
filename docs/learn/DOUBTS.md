@@ -2431,3 +2431,146 @@ Tested: `test_a_single_currency_org_takes_the_declared_currency` (local + CI). L
 ```
 Company Information (screen) = AED · API field only in multi-currency orgs → declare at connect (CURRENCY=AED) → stored "declared" → holds compare AED
 ```
+
+## Doubt 67 (1 Dec 2026): "Credit exhausted? What happened?" (phase 4.1)
+
+**Short answer:** the Anthropic API account is **prepaid**. We bought credit once; every live model call took a little from it; on 1 Dec the balance reached the floor and the API answered **HTTP 400 "credit balance is too low"** for every call. Nothing was broken in our code: the gateway did what it should (an error → the template fallback, never a loop). In total ≈ **$5.30** was spent over the whole build.
+
+### The cast
+| Name | Value | Where it lives |
+|---|---|---|
+| The prepaid balance | ≈ $5.30 used, ≈ $0 left | the Anthropic Console → Billing |
+| Our record of every call | one row per call with its cost | `llm_usage.cost_usd` |
+| The failing call | `make collections-record` (4.1 eval) | `evals/collections/run_collections.py` |
+| The answer | HTTP 400 "credit balance is too low" | the gateway logs it as a permanent provider error |
+
+### Where the ≈ $5.30 went
+| Phase | What | Cost |
+|---|---|---|
+| 2.4a, 2.4b, 2.4d | AI matching + the two 300-line calibration recordings | $0.029 + $1.07 + $1.75 |
+| 2.5–2.8 | tracing proof, eval gate, Demo 2 rehearsals | ≈ $0.036 |
+| 3.6 | the dispute agent eval (28 disputes, Sonnet) | $1.16 |
+| 3.8 | the red team recording (162 attacks) | ≈ $1.00 |
+| 3.2–3.10 (rest) | classifier, extractor, PageIndex, 3.9 recording, Demo 3 | ≈ $0.24 |
+| **Total** | | **≈ $5.3** |
+
+The big ones were the **recordings** (calibration, agent eval, red team): they run hundreds of calls once, then CI replays them for free.
+
+### What if
+| Situation | Result |
+|---|---|
+| A live demo runs with no credit | every draft → the reviewed template, labelled "the model's draft was not used: model_error" |
+| CI runs with no credit | ✅ unaffected: CI replays recordings, no key needed |
+| We top up later | set `LLM_GLOBAL_PRIMARY=anthropic` (the default) and the direct path is back |
+
+### Mind map
+```
+prepaid balance → each live call subtracts (llm_usage) → balance ≈ 0 → HTTP 400 → template fallback · CI replays = $0
+```
+
+## Doubt 68 (2 Dec 2026): "Can we continue without Anthropic credit? Can we add OpenRouter to the gateway?" (ADR-031)
+
+**Short answer:** yes, and we did. **OpenRouter** is a company that resells many AI models through one OpenAI-style API with one prepaid balance. It forwards our request to the model's maker (or another cloud that hosts it) and charges us the same token price; the fee is 5.5% when buying credit. We added it as a **third provider adapter** in the gateway, **pinned to Anthropic's own endpoint**, for the **global tier only**.
+
+### The cast
+| Name | Value | Where it lives |
+|---|---|---|
+| The adapter | `providers/openrouter.py` | `backend/src/cashflow/llm/providers/` |
+| The model id | `anthropic/claude-sonnet-5.5` | `models.toml` (the `openrouter` entries) |
+| The pin | `provider = {only: ["anthropic"], allow_fallbacks: false, require_parameters: true, data_collection: "deny"}` | sent with every request |
+| The switch | `LLM_GLOBAL_PRIMARY=openrouter` (default `anthropic`) | `.env` |
+| The key | `OPENROUTER_API_KEY` (fake: `or-xxxx…`) | `.env` only, never in the repo |
+| The tier rule | `global = [anthropic, openai, openrouter]`; `uae_*` never | `models.toml` + `GLOBAL_ONLY_PROVIDERS` |
+
+### The story (one reminder draft, 2 Dec)
+1. Collections asks the gateway: `collection_reminder@v1`, tenant `rimalcrest` (tier `global`).
+2. Gateway → the global list, reordered by `LLM_GLOBAL_PRIMARY=openrouter` → `[openrouter, anthropic, openai]`.
+3. `openrouter.py` → `POST https://openrouter.ai/api/v1/chat/completions` with the pin → OpenRouter → **Anthropic's API** → Sonnet 5.5.
+4. Answer → we check `provider == "Anthropic"` (anything else is refused) → the draft → **our code checks** as always.
+5. Cost: OpenRouter reports `usage.cost` (e.g. $0.0038) → `llm_usage.cost_usd`.
+
+### What if
+| Situation | Result |
+|---|---|
+| Anthropic's own endpoint on OpenRouter is down | ❌ an error (no fallback to Bedrock / Vertex / Azure: pinned) → template |
+| A `uae_managed` tenant | never reaches OpenRouter, even as the primary (tested) |
+| We ask for zero data retention (`zdr: true`) | nothing to route to: Anthropic's own endpoint isn't on OpenRouter's ZDR list, so we don't set it |
+| The answer came from another provider | refused, not used |
+| CI | replays the recordings; the recording key has no provider, so OpenRouter recordings replay like Anthropic ones |
+
+### Why this and not…
+- **Wait for credit:** would block 4.1 and the demo.
+- **OpenRouter unpinned:** it could pick another cloud or an endpoint that ignores our JSON schema.
+- **OpenAI as primary:** different models: every recording and eval would change.
+
+### Mind map
+```
+gateway → global tier [openrouter first] → OpenRouter → pinned to Anthropic → Sonnet → our code checks · UAE tier ✗ · cost = usage.cost
+```
+
+## Doubt 69 (2 Dec 2026): "How does the Claude API credit affect Claude Code? Isn't it separate billing?" (phase 4.4)
+
+**Short answer:** yes, they're separate, and the credit has **no effect on Claude Code**. There are two different "Claudes" in the Demo 4 MCP scene:
+1. **Our product's gateway** calls the Claude **API** with the project's API key → billed to the **API account** (the one that ran out). Only collections drafts, disputes, classification and so on use it.
+2. **Your Claude Code** (the assistant you talk to in the terminal) runs on **your own Claude plan**. When it asks our MCP server "What does Al Noor owe us?", **our system makes no model call at all**: the MCP tools are plain SQL over the ledger. Cost in our system: **$0**.
+
+In an earlier session the assistant warned that the empty API credit might stop the Claude Code part of the demo. **That warning was wrong.** The MCP walkthrough ran fine with the API account at $0.
+
+### The cast
+| Name | Who pays | Used for |
+|---|---|---|
+| Anthropic API account (key in `.env`) | the project's prepaid credit (≈ $0 now) | our gateway's model calls (drafts, agent…) |
+| OpenRouter account (key in `.env`) | its prepaid credit | the same calls while `LLM_GLOBAL_PRIMARY=openrouter` |
+| Your Claude Code | your own Claude plan | the chat, its reasoning, calling our MCP tools |
+| Our MCP server | nobody: no model inside | `customer_overview`, `aging_summary`… = SQL |
+
+### The story ("What does Al Noor owe us?", 2 Dec)
+1. You type the question in Claude Code → **your plan** pays for Claude thinking.
+2. Claude Code → `POST http://localhost:8001/mcp` `customer_overview {"customer": "Al Noor"}` with Omar's MCP token.
+3. Our MCP server → SQL as Omar, in Rimalcrest → `AED 287,285.00, 7 invoices` → **$0**, no gateway call.
+4. Claude Code writes the answer → **your plan**.
+
+### What if
+| Situation | Result |
+|---|---|
+| API credit $0, you ask via MCP | ✅ works (no API call in our system) |
+| Your Claude plan hits its limit | Claude Code stops; our product is unaffected |
+| `propose_reminder` via MCP | our system may later draft a reminder → **that** draft uses the gateway (API or OpenRouter credit) |
+
+### Mind map
+```
+Claude Code = your plan · our gateway = API / OpenRouter credit · MCP tools = SQL = $0
+```
+
+## Doubt 70 (2 Dec 2026): "Why did the stacked PRs conflict after the first merge?" (phase 4.7)
+
+**Short answer:** because a **squash merge rewrites history**. It takes all of a PR's commits and writes **one new commit** with the same content but a **new id**. The next branch in the stack still carries the **old** commits, and git compares commits by id, not by content. So it thinks those changes were made twice, in two different ways → conflict.
+
+### The cast (commit ids shortened and fake, except the merged ones)
+| Name | Value | Where |
+|---|---|---|
+| 4.1 branch commits | `c1 c2 c3` | `feat/4.1-collections` (#78) |
+| 4.3 branch | `c1 c2 c3` + `e1 e2` | `feat/4.3-einvoicing` (#79), built on 4.1 |
+| The squash of #78 | `a54ba67` (same content as `c1+c2+c3`, new id) | `main` |
+| The CI-tested tree of #79 | tree `T79` | what CI ran green |
+
+### The story
+1. Before: `main` ← `c1 c2 c3` (#78) ← `e1 e2` (#79) ← … ← #83.
+2. Squash-merge #78 → `main` gets `a54ba67`. `c1 c2 c3` are **not** in main by id.
+3. #79 vs main: git sees `c1 c2 c3` (branch) and `a54ba67` (main) touching the same lines → **conflict**, though the content is identical.
+4. Fix: `git merge main` into #79, conflicts resolved **taking the branch side** (the branch already has everything main has, plus 4.3).
+5. **Proof:** compare the new tree with `T79` → differs **only in `CHECKPOINT.md`** (merged separately in #82) → push → CI → merge. Repeat for #80, #81, #83.
+6. End: `main` = the CI-tested #83 tree byte for byte, except `CHECKPOINT.md`.
+
+### What if
+| Situation | Result |
+|---|---|
+| Resolve by taking main's side | ❌ you'd drop the branch's own phase |
+| Merge without comparing to the tested tree | risky: the merged code might not be what CI tested |
+| Use merge commits instead of squash for a stack | no conflict (the old ids stay in main), but a messier history |
+| Rebase each branch onto main after each squash (`git rebase --onto main <old 4.1 tip>`) | the cleanest alternative: only the branch's own commits are replayed |
+
+### Mind map
+```
+squash = same content, new id → later branch carries old ids → "changed twice" conflict → merge main, take branch side → prove tree = CI-tested tree
+```

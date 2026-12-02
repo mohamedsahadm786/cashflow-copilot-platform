@@ -14,7 +14,7 @@ We are continuing the Cashflow Copilot project in this repo (a new chat; the las
    or suggest a PC restart because it looks low: free RAM rises once work starts (my rule, 28 Nov).
 1. Read START_HERE.md and follow its read order: CHECKPOINT.md (incl. the 📌 PINNED list and the
    "Session hand-off" section: what the last session did, how to run things, gotchas),
-   CLAUDE.md, docs/learn/HOW_TO_TEACH_ME.md, the last 4 entries of docs/BUILD_LOG.md (#044–#047),
+   CLAUDE.md, docs/learn/HOW_TO_TEACH_ME.md, the last 4 entries of docs/BUILD_LOG.md (#051–#054),
    BUILD_GUIDE Part A + the next phase's steps, and the BLUEPRINT sections that phase touches.
 2. Check CHECKPOINT.md against the repo (git log -10, git status, the folders). If they
    disagree, the repo wins: tell me and fix the checkpoint.

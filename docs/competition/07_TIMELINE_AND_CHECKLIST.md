@@ -8,6 +8,7 @@ Official dates from the Submission Guide (17 Nov 2026).
 | 17 Nov 2026 | Official Submission Guide read → [00_OFFICIAL_GUIDE.md](00_OFFICIAL_GUIDE.md) + [08_SUBMISSION_PLAN.md](08_SUBMISSION_PLAN.md) | ✅ |
 | 29 Nov 2026 | **M3 done** (3.10: Demo 3 rehearsed live, the first article `docs/case-study/01_…`); tag `m3-done` after the docs PR | ✅ |
 | 30 Nov 2026 | **4.0 done**: Salesforce CRM connector + sales hold, live on a real Developer Edition org (BUILD_LOG #048) | ✅ |
+| 2 Dec 2026 | **4.1, 4.3, 4.4, 4.6 merged + Demo 4 live** (collections with AI drafts + controller final notice, e-invoice rejection pauses collections, Claude via MCP, dashboard); 7 findings fixed (#84); AI via OpenRouter → Anthropic (Anthropic credit exhausted) (BUILD_LOG #050–#054) | ✅ |
 | Before 4 Dec 2026 | Read the IP terms + check the employment contract | ⬜ the user |
 | **4 Dec 2026** | Submission portal opens (Canvas answers ready). **Our target:** be ready by 4 Dec and submit that day if the portal allows edits afterwards; otherwise submit when everything meets the bar, before the deadline (08 §6) | ⬜ |
 | 21 Dec 2026 | Feature freeze; hosted judge demo live | ⬜ |
@@ -27,10 +28,10 @@ The week-by-week calendar is in [08_SUBMISSION_PLAN.md](08_SUBMISSION_PLAN.md) �
 | M1 | Bank files in, rules matching, review queue, approvals, audit | ✅ 17 Nov 2026 (`m1-done`) |
 | M2 | AI matching with explanations + eval numbers | ✅ 24 Nov 2026 (`m2-done`; live SSO login pending) |
 | M3 | Dispute agent, prompt-injection defence, credit-note flow (Demo 3 live; the agent on an Arabic dispute is still ⬜) | ✅ 29 Nov 2026: **the competition prototype** |
-| M4 | Collections (CRM connector 4.0 first), e-invoicing, real Gmail sending, sender authentication (SPF/DKIM/DMARC), MCP, observability | In progress: **4.0 ✅ 30 Nov 2026** (Salesforce connector + sales hold, proven live on a real Developer Edition org; tracker row "CRM-aware collections guard"); next 4.1 collections. Whatever is ✅ on the submission day goes in |
+| M4 | Collections (CRM connector 4.0 first), e-invoicing, real Gmail sending, sender authentication (SPF/DKIM/DMARC), MCP, observability | In progress: **4.0 ✅ 30 Nov** (Salesforce + sales hold, live); **4.1 ✅ 4.3 ✅ 4.4 ✅ 4.6 ✅ 4.7 ✅ 2 Dec** (Demo 4 live: collections, e-invoice pause, Claude via MCP, dashboard; tracker rows added). **Left:** 4.2 (reminder tone judge; needs the user's 50 hand labels) and 4.5 (observability stack; postponed for the 8 GB laptop, or a recorded decision to defer). **Not built yet:** real Gmail sending, SPF/DKIM/DMARC, a real ASP. Whatever is ✅ on the submission day goes in |
 
 ## Submission checklist
-- [ ] Prototype runs end to end on the demo data (04_DEMO_VIDEO_SCRIPT scenes all work) — the Demo 3 scenes ran live on 29 Nov
+- [ ] Prototype runs end to end on the demo data (04_DEMO_VIDEO_SCRIPT scenes all work) — the Demo 3 scenes ran live on 29 Nov, the Demo 4 scenes on 2 Dec
 - [ ] A dedicated demo Gmail account for the recording (no personal address on screen; contact registered with a plain name)
 - [ ] Demo video recorded (≤ the official length)
 - [ ] Pitch deck (03_PITCH_DECK_OUTLINE), every number in 06_PROOF_TRACKER ✅

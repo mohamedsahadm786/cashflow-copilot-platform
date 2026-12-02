@@ -232,6 +232,13 @@ Last updated: 10 Nov 2026
 - Live findings: `Organization.DefaultCurrencyIsoCode` exists only in multi-currency orgs (the docs research said otherwise) → fix #76 `CURRENCY=AED`; the Contacts permission wasn't saved (`INVALID_TYPE`, found by probing each object); the runbook's screens were wrong in five places (corrected). Open: badge on paid invoices, sf-seed currency warning, the admin as account owner, CRM retention after disconnect, log in every 30 days.
 - Docs PR #77: BUILD_LOG #048, runbook, ADR-021 live corrections, proof tracker row, INTERVIEW_PREP ×2, Doubts 63–66. Next: plan 4.1 CollectionCase.
 
+### Session 1–2 Dec 2026: M4 (4.1, 4.3, 4.4, 4.6, OpenRouter, Demo 4)
+- 4.1 collections (#78), 4.3 e-invoicing with a mock ASP (#79), 4.4 MCP + our OAuth 2.1 AS (#80) and 4.6 dashboard (#81) built by helpers from written specs, stacked, all CI green on 1 Dec (#81 needed a close/reopen: GitHub missed the event).
+- Blocker: the Anthropic credit ran out (≈ $5.30 used since the start). The user chose OpenRouter (#83, ADR-031: global tier only, pinned to Anthropic); the 4.1 eval recorded through it: 36 synthetic cases, facts 36/36, injected 0/6, 1 template fallback (c09's wrong cents caught), $0.137; gated.
+- Merged 2 Dec; the squash of #78 made every later branch conflict → merged main taking the branch side, proved each tree = the CI-tested tree (only CHECKPOINT differed).
+- **Demo 4 live** in the user's browser: AI final notice → analyst blocked → Omar edited → Sara approved → .eml; e-invoice RE → case paused → AP → resumed (accepted ≠ paid); dashboard DSO 207.4 d, auto-apply 35.5% (11 of 31); Claude Code via MCP: Al Noor AED 287,285.00 / 7 invoices, other tenant not found. 7 findings fixed the same day (#84). $0.0885.
+- Docs (#85, local): BUILD_LOG #050–#054, 5 tracker rows, competition 04/05/07, INTERVIEW_PREP ×4, Doubts 67–70. Spend 1–2 Dec ≈ $0.23 (OpenRouter). Next: plan 4.2 (needs 50 hand labels) or decide 4.5.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

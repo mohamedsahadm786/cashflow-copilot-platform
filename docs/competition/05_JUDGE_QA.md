@@ -49,3 +49,15 @@ Measured live on 29 Nov: about two cents. The dispute took five paid model calls
 
 **Q: What's fake in the demo?**
 The ERP and the sending. The credit note is written to a fake ERP built from our demo data (a live Odoo credit note hasn't been run yet), and "sent" means the reply is written as an email file: the real inbox is connected read-only, and Gmail sending is the next milestone. The customer, invoices and contracts are synthetic. What's real: the Gmail inbox, Google's push, the workers, the live models, the approvals and the trace.
+
+**Q: Can Claude move money or send emails through your MCP connection?** (4.4, tracker row "Ask Claude")
+No. The person signs in on our own consent screen, and the token works only on our MCP server, with that person's role, in their company. Five tools only read; the sixth can only ask a collection case to look again when a reminder is already due. The draft still waits for a person's approval in the app, and a final notice needs a controller. Live on 2 Dec, Claude Code answered "Al Noor owes AED 287,285.00 across 7 invoices", the same as the dashboard, and the other company's customer came back "not found". Honest limit: it runs on localhost with one pre-registered client today.
+
+**Q: What if the AI invents an amount in a reminder?** (4.1, tracker rows "AI-drafted payment reminders", "Reminder drafts measured")
+Code compares every amount, invoice number, date and link in the draft with the checked facts. One wrong character and the draft is thrown away and the reviewed template for that step is used instead. In our 36-case eval the model once wrote AED 76,404.00 for 76,404.80; the check caught it and the template went out. And a person approves every reminder before it's sent. Since 2 Dec, a person's own edit has to pass the same checks too.
+
+**Q: Why do your AI calls go through OpenRouter?** (ADR-031)
+Honestly, because our Anthropic API credit ran out mid-build and the OpenRouter account had credit. It's the same Claude models. Every request is pinned to Anthropic's own endpoint, with no fallback to other clouds and no data collection. It's allowed only for global-tier customers, and a test proves a UAE-tier tenant never reaches it. The trade-off: one more processor sees the prompts, and there's a 5.5% fee when buying credit. One setting switches the primary back to Anthropic direct.
+
+**Q: What's fake in Demo 4?**
+The e-invoicing provider is our mock ASP (it signs webhooks the way a real one does), "sent" is an `.eml` file, and the customers and invoices are synthetic. Real: the API, the web app, the MCP server with OAuth, the live model drafts, the approvals, and Claude Code itself.

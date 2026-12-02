@@ -1,4 +1,4 @@
-# Demo video script (Demo 3 scenes ready; the full 2-minute storyboard is rewritten in W5)
+# Demo video script (Demo 3 + Demo 4 scenes ready; the full 2-minute storyboard is rewritten in W5)
 
 > **24 Nov 2026 (2.8):** the cash-matching scene is rehearsed live in `docs/demo/DEMO_M2.md` (typo'd reference → AI suggestion at 0.70 with reasons → approve; VAT refund → "not a customer payment" warning; the trace's cost). Use it, with its exact numbers, when this script is rewritten. The Arabic remittance-email match below is **not built** (needs M3 email intake): don't say it.
 
@@ -16,6 +16,19 @@ The dispute flow is the strongest material we have. Budget inside the 2-minute v
 | D. The attack stops; trace + cost | 10 | Needs a person → email 2 tagged **Unknown sender** (Disputes: nothing new) → Jaeger span `chat claude-sonnet-5-5` → `make demo-cost`: **$0.020** | "The same request 'approved by phone, no review needed', from an address that isn't the customer's: it stops for a person. Every step is traced, without customer text. That dispute cost two cents." |
 
 **Don't say:** "real ERP" (it's the fake ERP in the demo), "the email was sent from Gmail" (sent = an `.eml` file; real Gmail send is M4), "the agent ignored the injection live" (email 3 was caught by the classifier first; the agent-isolation layer is proven by tests and the red team, not this run), anything about Arabic disputes handled by the agent (⬜ in the tracker).
+
+## Demo 4 scenes (rehearsed live 2 Dec 2026; BUILD_LOG #054, screenshots `docs/proofs/4.7/`)
+
+Options for the 2-minute video, strongest first. Pick one or two (≈ 20–30 s in total); every line is ✅ in [06_PROOF_TRACKER.md](06_PROOF_TRACKER.md) (rows "AI-drafted payment reminders", "rejected e-invoice", "Ask Claude", "AR dashboard"). Re-record live with the **dedicated demo Gmail** as the AR contact's address (the 2 Dec run showed the presenter's real address as the recipient) and after #84 (the sign-in now goes straight to the consent screen: no workaround on camera).
+
+| Option | ~s | On screen | Voice-over |
+|---|---|---|---|
+| **1. Ask Claude (strongest)** | 15 | Claude Code: `/mcp` → Authenticate → our consent screen "As Omar Haddad (controller) at Rimalcrest… Nothing is ever sent or paid through this access" → Allow → ask "What does Al Noor owe us?" → **AED 287,285.00 across 7 invoices** → cut to the dashboard tile showing the same | "Any AI assistant can ask our ledger, but only as a signed-in person, only what that person may see, and it can't send or pay anything. Same number as the dashboard, because it's the same query." |
+| 2. The final notice | 12 | Collections → Al Noor final notice drafted by the AI → Priya: Approve greyed "A final notice needs a controller's approval" → Sara approves | "The AI only writes the wording. Code checks every amount and date; a final notice needs a controller." |
+| 3. E-invoice rejection | 8 | Invoices: e-invoice **rejected** "Buyer TRN does not match the FTA register" → the collection case "Paused: e-invoice rejected" | "From 2027 a rejected e-invoice isn't a valid tax invoice. We stop chasing it the same moment, and an accepted one still isn't paid until the bank says so." |
+| 4. Dashboard | 5 | DSO, overdue AR, auto-apply **35.5% (11 of 31)** | "Every percentage comes with its count." |
+
+**Don't say:** "real ASP" (mock ASP), "sent by email" (an `.eml` file), "the sales hold paused reminders live" (CI only), "auto-apply rate in production" (31 demo payments), "Claude connected to a hosted server" (localhost, pre-registered client), "it runs on our Anthropic account" (the 2 Dec run went through OpenRouter, pinned to Anthropic).
 
 Everything shown must run for real on the prototype (M3). Demo data = the fictional Rimalcrest Distribution LLC.
 
