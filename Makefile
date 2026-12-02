@@ -7,7 +7,7 @@ RUFF_CFG := --config backend/pyproject.toml
 # Corpus tools are stand-alone scripts with their own dependencies (no backend venv).
 CORPUS_RUN := uv run --no-project --with pypdf==6.* --with mypy==2.4.1 --with pytest==9.2.0
 
-.PHONY: schema-check chaos-drill outbox-backfill kafka-consumers dlq-list dlq-replay events-consumers-proof events-up events-down debezium-register kafka-topics kafka-tail events-kafka-proof eval-tone eval-tone-record tone-spotcheck-check tone-spotcheck-import-md tone-spotcheck-score tone-items-record tone-items-check tone-labels-check tone-labels-import-md einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
+.PHONY: schema-check chaos-drill outbox-backfill kafka-consumers dlq-list dlq-replay events-consumers-proof events-up events-down debezium-register kafka-topics kafka-tail events-kafka-proof eval-tone eval-tone-record tone-spotcheck-check tone-spotcheck-import-md tone-spotcheck-score tone-items-record tone-items-check tone-labels-check tone-labels-import-md einvoice-submit einvoice-rotate collections-scan collections-record crm-connect crm-sync crm-disconnect sf-seed test-salesforce corpus-crm demo-live demo-contact demo-contact-remove demo-cost demo-disputes demo-saga redteam-generate redteam-record index-documents embed-install embed-backfill gmail-connect gmail-disconnect mail-sync eval eval-gate prompt-lock sso-config invite obs-up obs-down help install hooks lint format typecheck test demo seed-demo openapi fe-install fe-check web eval-cash llm-smoke worker agents workflow-proof events events-proof schedules intake-proof test-int temporal-test-server keys api db-upgrade db-downgrade db-revision db-sql corpus-check corpus-repair check env up up-lite down ps logs reset erp-up erp-down odoo-init odoo-seed odoo-init-test test-odoo
 
 help:  ## List the available commands
 	@echo "install    Create backend/.venv with all dev tools"
@@ -253,6 +253,9 @@ llm-smoke:  ## Real model calls through the gateway: record a fixture, then chec
 
 test-int:  ## Tests against the real Compose stack (make up first)
 	cd backend && uv run pytest -m "integration and not odoo and not salesforce"
+
+temporal-test-server:  ## Download the Temporal test server once (bounded, retried); CI runs it before test-int
+	$(UV) python scripts/temporal_test_server.py
 
 keys:  ## Create the laptop JWT signing keys in var/keys/ (once; git-ignored)
 	cd backend && uv run python -m cashflow.auth.keys

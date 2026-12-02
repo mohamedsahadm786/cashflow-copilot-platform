@@ -81,6 +81,12 @@ jobs:
       - name: JWT signing keys (throwaway, for this run only)
         run: make keys
 
+      # The SDK downloads this binary on first use with no timeout; inside a test, a stalled
+      # download hung the job silently for 15 min (2 Dec 2026). Here: 120 s per try, 3 tries.
+      - name: Temporal test server (download once, bounded)
+        timeout-minutes: 7
+        run: make temporal-test-server
+
       - name: Integration tests (migrations, RLS, auth flows, /readyz, bank files)
         run: make test-int
 

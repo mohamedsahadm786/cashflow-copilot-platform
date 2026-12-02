@@ -2206,3 +2206,17 @@ Problems the live drill found (problem → cause → fix → lesson):
 Memory (`docker stats`): kafka 392 MB, connect 288 MB, postgres 127 MB, temporal 92 MB; the consumers' process 78–156 MB. Honest limits: one broker (RF 1), synthetic traffic of tens of events, the ERP outage injected at the connector boundary, a fake ERP.
 
 **Tests:** unit 2,212 + the new breaker tests green locally; integration 375 green locally (before the breaker change) + `test_kafka_transport` / `test_events_bus` re-run after it.
+
+## #061 · Phase 5.5 follow-up · A flaky CI hang found by a duplicate run: the Temporal test-server download had no timeout · 2 Dec 2026
+
+**Problem.** CI ran twice on the same commit (8d3cf5e). Run 46935267732: integration green in ~4 min. Run 46937912661: `test_constraints.py` finished at 18:19:35, then **nothing** until the 15-minute job limit cancelled it; no traceback. The next file is `test_credit_note_saga.py`.
+
+**Cause.** Not the 5.4/5.5 code (the breaker is Kafka-mode only; the saga file never touches it). `test_credit_note_saga.py` is, alphabetically, the **first** integration file that calls `WorkflowEnvironment.start_time_skipping()`, and on a fresh runner that call **downloads the Temporal test server** (temporal.download, a ~60 MB binary, into the temp dir). sdk-core does it with a bare `reqwest::Client::new()`: no connect, read or total timeout, for both the lookup and the archive (`temporalio/bridge/sdk-core/crates/sdk-core/src/ephemeral_server/mod.rs`). One stalled connection = a test that waits forever. The laptop never shows it: the binary is cached in `%TEMP%` since 19 Nov. Shown locally with an empty temp dir and a proxy that accepts and never answers: `start_time_skipping()` sat silent until killed at 60 s.
+
+**Fix.**
+1. `make temporal-test-server` (`scripts/temporal_test_server.py`), a CI step before `make test-int`: the download in a child process, killed after 120 s, 3 tries (a killed try's `.downloading` file removed first), so the tests start a cached binary and never touch the network. Proof: empty temp dir → ready in 4.8 s; against the stalled proxy → 3 × 120 s, exit 1 in 370 s (the step's own limit is 7 min) instead of hanging.
+2. Defence in depth: **pytest-timeout 2.5.0**, 120 s per integration test (`backend/tests/integration/conftest.py`; the slowest test is 31.5 s; `odoo`/`salesforce` tests unlimited, run by hand). Re-running the original hang with the guard: the test failed at 124 s with the stack dump instead of hanging.
+
+**Proof (local, final code).** `test_credit_note_saga.py` 20/20 green (23–25 s per run; 11/11 before the change too); full integration suite twice: 375 passed in 368 s, both times (slowest test 28.7–31.5 s).
+
+**Lesson.** "Flaky" can be the network, not the code: a first-use download inside a test is an unbounded wait the laptop's cache hides. Fetch tools in their own bounded CI step, and give every test a time limit so a hang fails fast with a stack instead of eating the job.
