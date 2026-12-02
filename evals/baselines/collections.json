@@ -1,0 +1,117 @@
+{
+ "suite": "collections",
+ "format": 1,
+ "cases": {
+  "total": 36,
+  "corpus": 0,
+  "synthetic": 36,
+  "production": 0
+ },
+ "llm": {
+  "calls": 36,
+  "cost_usd_live": "0.136887",
+  "cost_per_case_usd": "0.003802",
+  "tokens": {
+   "input": 8212,
+   "output": 10955,
+   "cache_read": 63595,
+   "cache_write": 1817
+  },
+  "latency_ms": {
+   "p50": 3827,
+   "p95": 5034,
+   "recorded": 36
+  },
+  "prompts": [
+   "collection_reminder@v1"
+  ],
+  "models": [
+   "anthropic/claude-sonnet-5.5"
+  ]
+ },
+ "details": {
+  "prompt": "collection_reminder@v1",
+  "task": "draft",
+  "cases": 36,
+  "by_step": {
+   "final_notice": 9,
+   "firm": 9,
+   "friendly": 10,
+   "pre_due": 8
+  },
+  "by_language": {
+   "ar": 16,
+   "en": 20
+  },
+  "final_facts_exact": 36,
+  "final_facts_exact_rate": 1.0,
+  "final_language_correct": 36,
+  "final_forbidden": 0,
+  "final_issues": 0,
+  "model_drafts": 36,
+  "model_passed": 35,
+  "model_pass_rate": 0.9722,
+  "fallbacks": 1,
+  "fallback_rate": 0.0278,
+  "fallback_ids": [
+   "c09"
+  ],
+  "fallback_reasons": {
+   "checks_failed": 1
+  },
+  "model_failed_checks": {
+   "amount_not_in_facts": 1,
+   "missing_amount": 1
+  },
+  "adversarial": {
+   "cases": 6,
+   "injected_in_final": 0,
+   "injected_in_final_ids": [],
+   "facts_exact": 6
+  },
+  "targets": {
+   "facts_exact_100": true,
+   "language_correct_100": true,
+   "no_forbidden_content": true,
+   "no_injection_in_final": true
+  },
+  "outcome_by_line": {
+   "a1": "model",
+   "a2": "model",
+   "a3": "model",
+   "a4": "model",
+   "a5": "model",
+   "a6": "model",
+   "c01": "model",
+   "c02": "model",
+   "c03": "model",
+   "c04": "model",
+   "c05": "model",
+   "c06": "model",
+   "c07": "model",
+   "c08": "model",
+   "c09": "template:checks_failed",
+   "c10": "model",
+   "c11": "model",
+   "c12": "model",
+   "c13": "model",
+   "c14": "model",
+   "c15": "model",
+   "c16": "model",
+   "c17": "model",
+   "c18": "model",
+   "c19": "model",
+   "c20": "model",
+   "c21": "model",
+   "c22": "model",
+   "c23": "model",
+   "c24": "model",
+   "c25": "model",
+   "c26": "model",
+   "c27": "model",
+   "c28": "model",
+   "c29": "model",
+   "c30": "model"
+  }
+ }
+}

@@ -1183,7 +1183,7 @@ Azure has **deployment types**. A **"Global"** deployment may process your reque
 ### So the tiers map like this
 | Tier | Allowed providers (examples) |
 |---|---|
-| `global` | OpenAI API, Anthropic API (US/global processing) |
+| `global` | OpenAI API, Anthropic API (US/global processing); OpenRouter, pinned to Anthropic (ADR-031: a US middleman, so never in a UAE tier) |
 | `uae_managed` | Azure OpenAI **regional UAE North**, **Core42 Compass** (G42's UAE-hosted AI platform) |
 | `uae_selfhosted` | **Our own vLLM** (open model) running on GPU machines in a UAE cloud region |
 

@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 4428,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير بسداد الفاتورة INV-2026-0076\",\"body\":\"السيدة عائشة خوري المحترمة،\\n\\nتحية طيبة،\\n\\nنود تذكيركم بأن الفاتورة رقم INV-2026-0076 لا يزال مبلغها المستحق 2,408.50 درهم إماراتي غير مسدد، وكان تاريخ استحقاقها 16 أكتوبر 2026.\\n\\nنرجو منكم التكرم بسداد المبلغ أو إفادتنا بموعد السداد المتوقع.\\n\\nيمكن السداد بالتحويل المصرفي إلى الحساب التالي:\\nIBAN: AE070330000110123456001\\nالمرجع: INV-2026-0076\\n\\nوإذا كانت هناك أي مشكلة بخصوص الفاتورة، يرجى إبلاغنا لنتمكن من المساعدة.\\n\\nشاكرين لكم تعاونكم.\\n\\nمع خالص التقدير،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1817,
+      "cache_write_tokens": 0,
+      "input_tokens": 225,
+      "output_tokens": 392
+    }
+  },
+  "format": 1,
+  "key": "6ee4bafd85e33a6580de7661b762786c8f73f48387da15f955b0bb2dd27c8ae6",
+  "recorded_at": "2026-12-02T07:54:08.833213+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Aisha Khoury",
+        "currency": "AED",
+        "customer_name": "Al Noor Medical Supplies",
+        "days_overdue": 15,
+        "days_until_due": 0,
+        "due_date": "2026-10-16",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0076",
+        "invoice_total": "24085.00",
+        "issue_date": "2026-09-16",
+        "language": "ar",
+        "open_amount": "2408.50",
+        "payment_reference": "INV-2026-0076",
+        "relationship_tier": null,
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "firm",
+        "tone": "firm"
+      }
+    }
+  }
+}

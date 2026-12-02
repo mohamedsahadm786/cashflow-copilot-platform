@@ -10,6 +10,7 @@ from cashflow.config import Settings
 from cashflow.llm.providers import Provider
 from cashflow.llm.providers.anthropic import AnthropicProvider
 from cashflow.llm.providers.openai import OpenAIProvider
+from cashflow.llm.providers.openrouter import OpenRouterProvider
 
 
 def providers_from_settings(settings: Settings) -> dict[str, Provider]:
@@ -18,4 +19,7 @@ def providers_from_settings(settings: Settings) -> dict[str, Provider]:
         providers["anthropic"] = AnthropicProvider(settings.anthropic_api_key.get_secret_value())
     if settings.openai_api_key is not None:
         providers["openai"] = OpenAIProvider(settings.openai_api_key.get_secret_value())
+    if settings.openrouter_api_key is not None:
+        # ADR-031: used only where models.toml lists it (the `global` tier).
+        providers["openrouter"] = OpenRouterProvider(settings.openrouter_api_key.get_secret_value())
     return providers

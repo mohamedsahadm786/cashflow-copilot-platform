@@ -8,7 +8,7 @@ isn't a positive decimal.
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from enum import StrEnum
 from pathlib import Path
@@ -22,6 +22,10 @@ DEFAULT_CATALOG = Path(__file__).with_name("models.toml")
 MILLION = Decimal(1_000_000)
 MICRO = Decimal("0.000001")  # cost precision: NUMERIC(12, 6) in llm_usage
 EFFORT_LEVELS = frozenset({"low", "medium", "high"})  # the levels both providers accept
+# ADR-031: providers that may only ever serve the `global` tier, whatever models.toml says.
+# OpenRouter is a US routing layer in front of the model (data passes through it), so a
+# `uae_*` tier listing it is a catalog error at start, not a tenant's data leaving the UAE.
+GLOBAL_ONLY_PROVIDERS = frozenset({"openrouter"})
 
 
 class ModelClass(StrEnum):
@@ -95,6 +99,16 @@ class Catalog:
     def model(self, provider: str, model_class: ModelClass) -> ModelSpec:
         return self.models[(provider, model_class)]
 
+    def with_global_primary(self, provider: str) -> Catalog:
+        """The same catalog with `provider` moved to the front of the `global` tier (ADR-031,
+        `LLM_GLOBAL_PRIMARY`). Only a provider already in that tier can be moved: the setting
+        reorders the tier, it can never add a provider to it, nor touch another tier."""
+        listed = self.tiers[ResidencyTier.GLOBAL]
+        if provider not in listed:
+            raise CatalogError(f"LLM_GLOBAL_PRIMARY={provider!r} is not in tiers.global")
+        reordered = (provider, *(p for p in listed if p != provider))
+        return replace(self, tiers=self.tiers | {ResidencyTier.GLOBAL: reordered})
+
 
 class CatalogError(ValueError):
     pass
@@ -145,6 +159,9 @@ def load_catalog(path: Path = DEFAULT_CATALOG) -> Catalog:
             raise CatalogError(f"tiers.{tier.value}: no [providers.*] entry for {unknown}")
         if len(set(listed)) != len(listed):
             raise CatalogError(f"tiers.{tier.value}: a provider is listed twice")
+        outside = sorted(set(listed) & GLOBAL_ONLY_PROVIDERS)
+        if tier is not ResidencyTier.GLOBAL and outside:
+            raise CatalogError(f"tiers.{tier.value}: {outside} may only serve the global tier")
         tiers[tier] = tuple(listed)
 
     tasks: dict[LlmTask, TaskSpec] = {}

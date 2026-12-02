@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Any, ClassVar
 
 import httpx2
@@ -25,6 +26,7 @@ from cashflow.llm.providers import (
 )
 from cashflow.llm.providers.anthropic import AnthropicProvider
 from cashflow.llm.providers.openai import OpenAIProvider, strict_schema
+from cashflow.llm.providers.openrouter import BASE_URL, OpenRouterProvider
 from cashflow.llm.providers.registry import providers_from_settings
 from cashflow.llm.types import AiSchema, ProviderError, Usage
 from tests.conftest import make_settings
@@ -376,14 +378,324 @@ def test_strict_schema_closes_every_object_and_requires_every_field() -> None:
     assert "required" not in schema  # the input is not changed
 
 
+# ---------------------------------------------------------------- OpenRouter (ADR-031)
+OR_MODEL = "anthropic/claude-sonnet-5.5"
+OR_ROUTING = {
+    "only": ["anthropic"],
+    "allow_fallbacks": False,
+    "require_parameters": True,
+    "data_collection": "deny",
+}
+
+
+def openrouter_completion(
+    *,
+    content: str | None = ANSWER,
+    finish: str = "stop",
+    native: str = "end_turn",
+    tool_calls: list[dict[str, Any]] | None = None,
+    upstream: str = "Anthropic",
+    model: str = OR_MODEL,
+) -> httpx2.Response:
+    """The shape OpenRouter answered with on 2 Dec 2026 (the live smoke calls), trimmed."""
+    message: dict[str, Any] = {"role": "assistant", "content": content, "refusal": None}
+    if tool_calls is not None:
+        message["tool_calls"] = tool_calls
+    return httpx2.Response(
+        200,
+        json={
+            "id": "gen-1764662400-abc",
+            "object": "chat.completion",
+            "created": 1764662400,
+            "model": model,
+            "provider": upstream,
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": finish,
+                    "native_finish_reason": native,
+                    "message": message,
+                }
+            ],
+            "usage": {
+                "prompt_tokens": 2051,  # includes the cached and the written tokens
+                "completion_tokens": 247,
+                "total_tokens": 2298,
+                "cost": 0.0074805,
+                "is_byok": False,
+                "prompt_tokens_details": {"cached_tokens": 1500, "cache_write_tokens": 317},
+                "completion_tokens_details": {"reasoning_tokens": 0},
+            },
+        },
+    )
+
+
+def openrouter(handler: Handler, retries: int = 0) -> OpenRouterProvider:
+    return OpenRouterProvider("k", max_retries=retries, http_client=client(handler))
+
+
+async def test_openrouter_pins_anthropic_denies_data_collection_and_sends_the_schema() -> None:
+    urls: list[str] = []
+    seen, inner = capture(openrouter_completion())
+
+    def handler(req: httpx2.Request) -> httpx2.Response:
+        urls.append(str(req.url))
+        assert req.headers["authorization"] == "Bearer k"
+        assert "http-referer" not in req.headers and "x-openrouter-title" not in req.headers
+        return inner(req)
+
+    response = await openrouter(handler).complete(request(OR_MODEL))
+
+    assert urls == [f"{BASE_URL}/chat/completions"]
+    [body] = seen
+    assert body["provider"] == OR_ROUTING  # Anthropic or nothing; no data collection
+    assert "zdr" not in body["provider"]  # ZDR excludes Anthropic's own endpoint (ADR-031)
+    assert body["model"] == OR_MODEL and body["max_tokens"] == 8192
+    assert body["reasoning"] == {"effort": "medium"}
+    assert body["messages"] == [
+        {
+            "role": "system",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "You match bank payments to invoices.",
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
+        },
+        {"role": "user", "content": "Bank line: TECHMART PMT 1043"},
+    ]
+    fmt = body["response_format"]
+    assert fmt["type"] == "json_schema"
+    assert (fmt["json_schema"]["name"], fmt["json_schema"]["strict"]) == ("Verdict", True)
+    schema = fmt["json_schema"]["schema"]
+    assert schema["additionalProperties"] is False
+    assert set(schema["properties"]) == {"invoice_ids", "confidence", "note"}
+
+    assert response.text == ANSWER and response.model == OR_MODEL
+    # 2,051 prompt tokens = 234 plain + 1,500 read + 317 written
+    assert response.usage == Usage(234, 247, 1500, 317)
+    assert response.cost_usd == Decimal("0.0074805")  # what OpenRouter charged
+    assert response.request_id == "gen-1764662400-abc"
+
+
+async def test_openrouter_names_a_dated_snapshot_by_the_catalog_id() -> None:
+    _, handler = capture(openrouter_completion(model=OR_MODEL + "-20260928"))
+    assert (await openrouter(handler).complete(request(OR_MODEL))).model == OR_MODEL
+
+
+async def test_openrouter_without_a_reported_cost_leaves_pricing_to_the_catalog() -> None:
+    body = json.loads(openrouter_completion().content)
+    del body["usage"]["cost"]
+    _, handler = capture(httpx2.Response(200, json=body))
+    assert (await openrouter(handler).complete(request(OR_MODEL))).cost_usd is None
+
+
+async def test_openrouter_answer_from_another_upstream_is_never_used() -> None:
+    _, handler = capture(openrouter_completion(upstream="Amazon Bedrock"))
+    with pytest.raises(ProviderError, match="not anthropic") as err:
+        await openrouter(handler).complete(request(OR_MODEL))
+    assert err.value.retryable is False
+
+
+@pytest.mark.parametrize(
+    ("reply", "message", "retryable", "refusal"),
+    [
+        (openrouter_completion(finish="length", native="max_tokens"), "cut at", False, False),
+        (openrouter_completion(finish="stop", native="refusal"), "declined", False, True),
+        (openrouter_completion(finish="content_filter"), "declined", False, True),
+        (openrouter_completion(content=None), "no text", False, False),
+        (openrouter_completion(finish="error"), "mid-answer", True, False),
+        # a 200 whose body is an error: the upstream failed after accepting the request
+        (
+            httpx2.Response(200, json={"error": {"code": 502, "message": "upstream down"}}),
+            "HTTP 502",
+            True,
+            False,
+        ),
+        (
+            httpx2.Response(200, json={"error": {"code": 400, "message": "bad schema"}}),
+            "HTTP 400",
+            False,
+            False,
+        ),
+        (httpx2.Response(200, json={"id": "gen-2", "choices": []}), "no choice", True, False),
+    ],
+)
+async def test_openrouter_unusable_answers_map_to_our_error_types(
+    reply: httpx2.Response, message: str, retryable: bool, refusal: bool
+) -> None:
+    _, handler = capture(reply)
+    with pytest.raises(ProviderError, match=message) as err:
+        await openrouter(handler).complete(request(OR_MODEL))
+    assert (err.value.retryable, err.value.refusal) == (retryable, refusal)
+    assert err.value.provider == "openrouter"
+
+
+@pytest.mark.parametrize(
+    ("status", "retryable", "attempts"),
+    [
+        (402, False, 1),  # no credit: permanent, never retried
+        (401, False, 1),
+        (400, False, 1),
+        (403, False, 1),
+        (429, True, 3),  # the SDK's 2 retries, then our retryable error
+        (502, True, 3),
+        (503, True, 3),
+    ],
+)
+async def test_openrouter_http_errors_retry_only_when_it_can_help(
+    status: int, retryable: bool, attempts: int
+) -> None:
+    calls: list[int] = []
+
+    def handler(req: httpx2.Request) -> httpx2.Response:
+        calls.append(1)
+        body = {"error": {"code": status, "message": "Insufficient credits", "metadata": {}}}
+        return httpx2.Response(status, headers={"retry-after-ms": "1"}, json=body)
+
+    with pytest.raises(ProviderError, match=f"HTTP {status}") as err:
+        await openrouter(handler, retries=2).complete(request(OR_MODEL))
+    assert err.value.retryable is retryable and err.value.provider == "openrouter"
+    assert len(calls) == attempts
+
+
+async def test_openrouter_timeout_is_a_retryable_connection_error() -> None:
+    def handler(req: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout("slow", request=req)
+
+    with pytest.raises(ProviderError, match="connection") as err:
+        await openrouter(handler).complete(request(OR_MODEL))
+    assert err.value.retryable is True
+
+
+def or_turn_request(transcript: tuple[Any, ...] = ()) -> ToolTurnRequest:
+    return ToolTurnRequest(
+        model=OR_MODEL,
+        system="You prepare a recommendation.",
+        first_user="The case: {}",
+        transcript=transcript,
+        tools=(
+            ToolSpec(
+                "get_invoice",
+                "Read one invoice.",
+                {
+                    "type": "object",
+                    "properties": {"invoice_ref": {"type": "string"}},
+                    "required": ["invoice_ref"],
+                    "additionalProperties": False,
+                },
+            ),
+        ),
+        json_schema=Verdict.model_json_schema(),
+        schema_name="Verdict",
+        max_output_tokens=8192,
+        timeout_s=60.0,
+        effort="medium",
+    )
+
+
+async def test_openrouter_tool_turn_returns_anthropic_shaped_blocks() -> None:
+    """3.6 via OpenRouter: strict function tools, the answer's schema, the conversation
+    cached; the model's tool call comes back as an Anthropic `tool_use` block, so the
+    gateway's fixture key and the agent read it the same whichever provider answered."""
+    details = [{"type": "reasoning.text", "text": "", "signature": "sig", "index": 0}]
+    call = {
+        "id": "toolu_1",
+        "type": "function",
+        "function": {"name": "get_invoice", "arguments": '{"invoice_ref":"INV-2026-0076"}'},
+    }
+    reply = openrouter_completion(
+        content=None, finish="tool_calls", native="tool_use", tool_calls=[call]
+    )
+    body = json.loads(reply.content)
+    body["choices"][0]["message"]["reasoning_details"] = details
+    seen, handler = capture(httpx2.Response(200, json=body))
+    response = await openrouter(handler).complete_turn(or_turn_request())
+
+    [sent] = seen
+    assert sent["provider"] == OR_ROUTING and sent["cache_control"] == {"type": "ephemeral"}
+    tool = sent["tools"][0]
+    assert tool["type"] == "function" and tool["function"]["strict"] is True
+    assert tool["function"]["name"] == "get_invoice" and "tool_choice" not in sent
+    assert sent["response_format"]["json_schema"]["name"] == "Verdict"
+
+    turn = json.loads(response.text)
+    assert turn["stop"] == "tool_use" and turn["text"] is None
+    assert turn["blocks"] == [
+        {"type": "reasoning_details", "details": details},
+        {
+            "type": "tool_use",
+            "id": "toolu_1",
+            "name": "get_invoice",
+            "input": {"invoice_ref": "INV-2026-0076"},
+        },
+    ]
+    assert response.cost_usd == Decimal("0.0074805")
+
+
+async def test_openrouter_tool_turn_sends_the_transcript_back_in_chat_shape() -> None:
+    earlier = AssistantTurn(
+        (
+            {"type": "reasoning_details", "details": [{"type": "reasoning.text", "index": 0}]},
+            {"type": "text", "text": "Looking."},
+            {"type": "tool_use", "id": "toolu_0", "name": "get_invoice", "input": {"x": "é"}},
+        )
+    )
+    results = ToolResults(
+        (ToolResult("toolu_0", '{"ok": 1}'), ToolResult("toolu_9", '"no"', is_error=True))
+    )
+    seen, handler = capture(openrouter_completion())
+    response = await openrouter(handler).complete_turn(
+        or_turn_request((earlier, results, UserNote("Reply again.")))
+    )
+
+    [sent] = seen
+    roles = [m["role"] for m in sent["messages"]]
+    assert roles == ["system", "user", "assistant", "tool", "tool", "user"]
+    assistant = sent["messages"][2]
+    assert assistant["content"] == "Looking."
+    assert assistant["tool_calls"] == [
+        {
+            "id": "toolu_0",
+            "type": "function",
+            "function": {"name": "get_invoice", "arguments": '{"x": "é"}'},
+        }
+    ]
+    assert assistant["reasoning_details"] == [{"type": "reasoning.text", "index": 0}]
+    assert sent["messages"][3] == {
+        "role": "tool",
+        "tool_call_id": "toolu_0",
+        "content": '{"ok": 1}',
+    }
+    assert sent["messages"][4]["content"] == 'ERROR: "no"'
+    assert sent["messages"][5] == {"role": "user", "content": "Reply again."}
+
+    turn = json.loads(response.text)
+    assert (turn["stop"], turn["text"]) == ("final", ANSWER)
+    assert turn["blocks"] == [{"type": "text", "text": ANSWER}]
+
+
+async def test_openrouter_tool_call_with_broken_arguments_is_an_error() -> None:
+    call = {"id": "t", "type": "function", "function": {"name": "get_invoice", "arguments": "{"}}
+    reply = openrouter_completion(content=None, finish="tool_calls", tool_calls=[call])
+    _, handler = capture(reply)
+    with pytest.raises(ProviderError, match="not JSON") as err:
+        await openrouter(handler).complete_turn(or_turn_request())
+    assert err.value.retryable is False
+
+
 # ---------------------------------------------------------------- registry
 def test_unit_test_settings_never_carry_real_provider_keys() -> None:
     settings = make_settings()
     assert settings.anthropic_api_key is None and settings.openai_api_key is None
+    assert settings.openrouter_api_key is None
 
 
 def test_only_providers_with_a_key_are_built() -> None:
     assert providers_from_settings(make_settings()) == {}
-    built = providers_from_settings(make_settings(anthropic_api_key="a", openai_api_key="o"))
-    assert set(built) == {"anthropic", "openai"}
+    built = providers_from_settings(
+        make_settings(anthropic_api_key="a", openai_api_key="o", openrouter_api_key="r")
+    )
+    assert set(built) == {"anthropic", "openai", "openrouter"}
     assert all(name == p.name for name, p in built.items())

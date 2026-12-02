@@ -51,7 +51,7 @@ import time
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from functools import partial
 from typing import Any, Literal, Protocol
 
@@ -65,7 +65,7 @@ from cashflow.config import Settings
 from cashflow.db.enums import LlmCallStatus, LlmMode, LlmTask, ResidencyTier
 from cashflow.llm.breaker import CircuitBreaker
 from cashflow.llm.budget import RedisSpendCounter, SpendCounter
-from cashflow.llm.catalog import Catalog, ModelClass, ModelSpec, TaskSpec, load_catalog
+from cashflow.llm.catalog import MICRO, Catalog, ModelClass, ModelSpec, TaskSpec, load_catalog
 from cashflow.llm.fixtures import (
     FixtureKey,
     FixtureStore,
@@ -720,7 +720,13 @@ class LlmGateway:
             # The usage row is written by the caller: it may still fall back.
             await self._spend.settle(call.tenant_id, day, reserved, Decimal(0))
             raise
-        cost = spec.cost(response.usage)
+        # The provider's own charge when it reports one (OpenRouter, ADR-031), else the
+        # catalog's price for the usage.
+        cost = (
+            response.cost_usd.quantize(MICRO, rounding=ROUND_HALF_UP)
+            if response.cost_usd is not None
+            else spec.cost(response.usage)
+        )
         await self._spend.settle(call.tenant_id, day, reserved, cost)
         call.usage += response.usage
         call.cost += cost
@@ -874,7 +880,9 @@ def build_gateway(
     answers earlier phases' evals are scored on."""
     usage = UsageStore(sessionmaker)
     parts: dict[str, Any] = {
-        "catalog": load_catalog(),
+        # ADR-031: the global tier's first provider is a setting (LLM_GLOBAL_PRIMARY); the
+        # rest of the tier keeps its fallback order, and no other tier changes.
+        "catalog": load_catalog().with_global_primary(settings.llm_global_primary.value),
         "prompts": prompts or PromptStore(),
         "fixtures": FixtureStore(settings.llm_fixtures_dir),
         "policies": TenantPolicySource(sessionmaker, redis),

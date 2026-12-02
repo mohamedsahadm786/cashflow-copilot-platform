@@ -117,7 +117,7 @@ einvoice-submit:  ## 4.3 (dev only): our invoice as PINT AE to the mock ASP, whi
 einvoice-rotate:  ## 4.3 (dev only): a new webhook secret for the tenant's ASP connection; the previous one still verifies: TENANT=…
 	cd backend && uv run python -m cashflow.einvoice.run rotate --tenant "$(or $(TENANT),rimalcrest)"
 
-collections-record:  ## 4.1: record the collections eval live (AI credit; capped at $$1.50), then make eval w=1
+collections-record:  ## 4.1: record the collections eval live (AI credit; capped at $$1.50; LLM_GLOBAL_PRIMARY=openrouter in the environment = via OpenRouter, ADR-031), then make eval w=1
 	cd backend && uv run python ../evals/collections/run_collections.py --mode record
 
 seed-demo:  ## Load the Rimalcrest demo tenant (Postgres + RustFS up; p=... sets the password)

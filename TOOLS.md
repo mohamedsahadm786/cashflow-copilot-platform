@@ -94,6 +94,7 @@
 |---|---|---|---|
 | Own LLM gateway (`llm/gateway.py`) | Residency tiers, task routing, caching, metering, breakers | 007 | M2 |
 | Anthropic API (Haiku 5.5 / Sonnet 5.5) and OpenAI API | `global` tier | 007 | M2 |
+| OpenRouter (the same Claude models, pinned to Anthropic as the only upstream; no new package: the pinned `openai` SDK with OpenRouter's base URL) | `global` tier only: a second paid path when the Anthropic account can't be used (`LLM_GLOBAL_PRIMARY=openrouter`) | 031 | M4 |
 | Azure OpenAI UAE North (Regional), Core42 Compass, OCI GenAI Abu Dhabi | `uae_managed` tier | 007 | M8 |
 | vLLM production-stack | `uae_selfhosted` tier, on GPU only | 014 | M8 |
 | Own bounded tool loop (`disputes/agent.py`, ~300 lines on the gateway's `complete_turn`) | The dispute agent inside one Temporal activity: ≤ 8 tool calls, ≤ 60 s. **Not LangGraph** (decided 26 Nov 2026): Temporal is the durable state machine, the gateway owns every model call, no new dependency | 008, 026 | M3 |

@@ -18,6 +18,7 @@ from typing import ClassVar
 
 import pytest
 
+from cashflow.config import GlobalPrimary, Settings
 from cashflow.db.enums import LlmCallStatus, LlmMode, LlmTask, ResidencyTier
 from cashflow.llm.breaker import BreakerState
 from cashflow.llm.budget import from_micros, to_micros
@@ -583,3 +584,94 @@ async def test_a_bad_request_is_never_recorded(tmp_path: Path, prompts_dir: Path
     with pytest.raises(ProviderError):
         await ask(rig)
     assert not (rig.fixtures / "match_test").exists()
+
+
+# ---------------------------------------------------------------- OpenRouter (ADR-031)
+@dataclass
+class ReportingProvider(ScriptedProvider):
+    """A provider that reports its own charge, as OpenRouter does (`usage.cost`)."""
+
+    cost: Decimal = Decimal("0.0012345")
+
+    async def complete(self, request: ProviderRequest) -> ProviderResponse:
+        self.requests.append(request)
+        step = self.script.popleft()
+        if isinstance(step, Exception):
+            raise step
+        return ProviderResponse(text=step, model=request.model, usage=USAGE, cost_usd=self.cost)
+
+
+@dataclass
+class PrimaryRig:
+    gateway: LlmGateway
+    anthropic: ScriptedProvider
+    openrouter: ReportingProvider
+    usage: FakeUsage
+    policies: FakePolicies
+
+
+def openrouter_primary(
+    tmp_path: Path,
+    prompts_dir: Path,
+    anthropic: list[str | Exception],
+    openrouter: list[str | Exception],
+) -> PrimaryRig:
+    a = ScriptedProvider("anthropic", deque(anthropic))
+    o = ReportingProvider("openrouter", deque(openrouter))
+    usage, policies = FakeUsage(), FakePolicies()
+    gateway = LlmGateway(
+        mode=LlmMode.LIVE,
+        catalog=load_catalog().with_global_primary("openrouter"),
+        prompts=PromptStore(prompts_dir),
+        fixtures=FixtureStore(tmp_path / "fixtures"),
+        policies=policies,
+        spend=FakeSpend(),
+        usage=usage,
+        providers={"anthropic": a, "openrouter": o},
+        clock=lambda: NOW,
+    )
+    return PrimaryRig(gateway, a, o, usage, policies)
+
+
+async def test_openrouter_as_primary_answers_first_and_books_the_cost_it_reports(
+    tmp_path: Path, prompts_dir: Path
+) -> None:
+    rig = openrouter_primary(tmp_path, prompts_dir, [GOOD], [GOOD])
+    result = await ask_gateway(rig.gateway)
+
+    assert (result.provider, result.model) == ("openrouter", "anthropic/claude-sonnet-5.5")
+    assert rig.anthropic.requests == []
+    # OpenRouter's own charge (rounded to the micro-dollar), not the catalog's price
+    assert result.cost_usd == Decimal("0.001235")
+    [row] = rig.usage.rows
+    assert (row.provider, row.cost_usd) == ("openrouter", Decimal("0.001235"))
+
+
+async def test_openrouter_primary_falls_back_to_anthropic_inside_the_global_tier(
+    tmp_path: Path, prompts_dir: Path
+) -> None:
+    rig = openrouter_primary(tmp_path, prompts_dir, [GOOD], outage(1))
+    result = await ask_gateway(rig.gateway)
+    assert result.provider == "anthropic" and len(rig.openrouter.requests) == 1
+
+
+async def test_a_uae_tenant_is_never_sent_to_openrouter_even_when_it_is_the_primary(
+    tmp_path: Path, prompts_dir: Path
+) -> None:
+    rig = openrouter_primary(tmp_path, prompts_dir, [GOOD], [GOOD])
+    for tier in (ResidencyTier.UAE_MANAGED, ResidencyTier.UAE_SELFHOSTED):
+        rig.policies.tier = tier
+        with pytest.raises(ProviderUnavailable):
+            await ask_gateway(rig.gateway)
+    assert rig.openrouter.requests == [] and rig.anthropic.requests == []
+    assert [r.tier for r in rig.usage.rows] == [
+        ResidencyTier.UAE_MANAGED,
+        ResidencyTier.UAE_SELFHOSTED,
+    ]
+
+
+def test_the_default_primary_is_anthropic_directly() -> None:
+    """Config default unchanged by ADR-031: OpenRouter is first only when chosen."""
+    assert Settings.model_fields["llm_global_primary"].default is GlobalPrimary.ANTHROPIC
+    assert make_settings().llm_global_primary is GlobalPrimary.ANTHROPIC
+    assert make_settings().openrouter_api_key is None

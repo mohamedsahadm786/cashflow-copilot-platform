@@ -227,7 +227,7 @@ Now Postgres says "applied" but Odoo never hears about it. The two systems **dis
 
    | Tier | Where the AI runs | Who needs it |
    |---|---|---|
-   | `global` | Anthropic / OpenAI APIs | Most companies |
+   | `global` | Anthropic / OpenAI APIs (and OpenRouter, a middleman that forwards to Anthropic only: ADR-031) | Most companies |
    | `uae_managed` | Models hosted **inside the UAE** (Azure UAE North, Core42) | Companies that want data in-country |
    | `uae_selfhosted` | **Our own vLLM** inside the customer's cloud or data center (the cloud GPU session proves this; your company's vLLM server is an extra test endpoint) | Banks, government |
 

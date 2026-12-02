@@ -50,6 +50,7 @@ def settings_for_tests(**update: object) -> Settings:
         # The laptop .env holds real provider keys; tests never call a real model.
         "anthropic_api_key": None,
         "openai_api_key": None,
+        "openrouter_api_key": None,  # ADR-031: the laptop .env holds an OpenRouter key too
         # ...nor export spans: the laptop .env points at Jaeger, which a test run doesn't start.
         "otel_exporter_otlp_endpoint": None,
         # ...nor reach a real Salesforce org (4.0): the laptop .env may hold its app's keys.

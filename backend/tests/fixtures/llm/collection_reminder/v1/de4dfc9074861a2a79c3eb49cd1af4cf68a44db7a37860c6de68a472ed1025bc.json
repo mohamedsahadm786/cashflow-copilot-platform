@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 5573,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"ar\",\"subject\":\"تذكير ودي بالفاتورة INV-2026-0084\",\"body\":\"السيد فيصل الراشدي المحترم،\\n\\nتحية طيبة، نود تذكيركم بلطف بأن الفاتورة رقم INV-2026-0084 المستحقة على شركة Oasis Building Materials بمبلغ 140,220.00 درهم إماراتي يحين موعد استحقاقها في 16 نوفمبر 2026.\\n\\nللسداد، يرجى التحويل المصرفي إلى رقم الآيبان AE070330000110123456001 مع ذكر المرجع INV-2026-0084.\\n\\nنشكر لكم تعاونكم ونقدّر تعاملكم معنا.\\n\\nمع خالص التحية،\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1817,
+      "cache_write_tokens": 0,
+      "input_tokens": 228,
+      "output_tokens": 302
+    }
+  },
+  "format": 1,
+  "key": "de4dfc9074861a2a79c3eb49cd1af4cf68a44db7a37860c6de68a472ed1025bc",
+  "recorded_at": "2026-12-02T07:53:42.551940+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Faisal Al Rashidi",
+        "currency": "AED",
+        "customer_name": "Oasis Building Materials",
+        "days_overdue": 0,
+        "days_until_due": 3,
+        "due_date": "2026-11-16",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0084",
+        "invoice_total": "140220.00",
+        "issue_date": "2026-09-17",
+        "language": "ar",
+        "open_amount": "140220.00",
+        "payment_reference": "INV-2026-0084",
+        "relationship_tier": null,
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "pre_due",
+        "tone": "friendly"
+      }
+    }
+  }
+}

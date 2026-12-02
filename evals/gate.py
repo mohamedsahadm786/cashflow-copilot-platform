@@ -44,10 +44,12 @@ sys.path.insert(0, str(EVALS / "retrieval"))
 sys.path.insert(0, str(EVALS / "pageindex"))
 sys.path.insert(0, str(EVALS / "disputes"))
 sys.path.insert(0, str(EVALS / "redteam"))
+sys.path.insert(0, str(EVALS / "collections"))  # holds run_collections.py only (no package)
 import calibrate  # noqa: E402  (the scripts next door import each other the same way)
 import run as cash_rules  # noqa: E402
 import run_ai  # noqa: E402
 import run_classify  # noqa: E402
+import run_collections  # noqa: E402
 import run_disputes  # noqa: E402
 import run_extract  # noqa: E402
 import run_pageindex  # noqa: E402
@@ -135,6 +137,15 @@ async def _redteam() -> SuiteRun:
     return SuiteRun(details, sources, calls)
 
 
+async def _collections() -> SuiteRun:
+    """4.1 (ADR-028). No database: the drafting path with the offline gateway. Synthetic
+    cases derived from the corpus (30 + 6 adversarial)."""
+    calls: list[UsageRecord] = []
+    r = await run_collections.evaluate(LlmMode.REPLAY, calls)
+    details = {k: v for k, v in r.items() if k not in ("results", "cost_usd_this_run")}
+    return SuiteRun(details, {"synthetic": r["cases"]}, calls)
+
+
 SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "cash": _cash,
     "cash_ai": _cash_ai,
@@ -145,6 +156,7 @@ SUITES: dict[str, Callable[[], Awaitable[SuiteRun]]] = {
     "pageindex": _pageindex,
     "disputes": _disputes,
     "redteam": _redteam,
+    "collections": _collections,
 }
 
 

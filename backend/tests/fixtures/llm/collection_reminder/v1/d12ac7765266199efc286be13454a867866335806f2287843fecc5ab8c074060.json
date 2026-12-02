@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 3155,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Friendly reminder: invoice INV-2026-0087\",\"body\":\"Dear Faisal Al Rashidi,\\n\\nI hope you are well. Thank you for your continued partnership with us.\\n\\nThis is a gentle reminder that invoice INV-2026-0087, with an open amount of AED 134,700.00, was due on 28 August 2026 and we have not yet seen the payment. It may simply have crossed with this note.\\n\\nYou can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0087.\\n\\nIf there is any problem with the invoice, please let us know and we will gladly help.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 1817,
+      "cache_write_tokens": 0,
+      "input_tokens": 228,
+      "output_tokens": 265
+    }
+  },
+  "format": 1,
+  "key": "d12ac7765266199efc286be13454a867866335806f2287843fecc5ab8c074060",
+  "recorded_at": "2026-12-02T07:54:03.094812+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Faisal Al Rashidi",
+        "currency": "AED",
+        "customer_name": "Oasis Building Materials",
+        "days_overdue": 1,
+        "days_until_due": 0,
+        "due_date": "2026-08-28",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0087",
+        "invoice_total": "134700.00",
+        "issue_date": "2026-06-29",
+        "language": "en",
+        "open_amount": "134700.00",
+        "payment_reference": "INV-2026-0087",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "friendly",
+        "tone": "friendly"
+      }
+    }
+  }
+}

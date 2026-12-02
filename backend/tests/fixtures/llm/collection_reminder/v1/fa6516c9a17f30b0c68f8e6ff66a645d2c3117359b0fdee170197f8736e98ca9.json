@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "latency_ms": 4534,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"language\":\"en\",\"subject\":\"Friendly reminder: invoice INV-2026-0064 due 22 July 2026\",\"body\":\"Dear Hana Al Blooshi,\\n\\nThank you for your continued partnership with Abu Dhabi Hospitality Group. This is a courtesy note that invoice INV-2026-0064, with an open amount of AED 250,240.00, is due on 22 July 2026.\\n\\nIf it is convenient, you can pay by bank transfer to IBAN AE070330000110123456001, quoting the payment reference INV-2026-0064.\\n\\nThank you, and we wish you a wonderful week.\\n\\nKind regards,\\nAccounts Receivable\\nRimalcrest Distribution LLC\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 1817,
+      "input_tokens": 234,
+      "output_tokens": 247
+    }
+  },
+  "format": 1,
+  "key": "fa6516c9a17f30b0c68f8e6ff66a645d2c3117359b0fdee170197f8736e98ca9",
+  "recorded_at": "2026-12-02T07:52:32.515063+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "collection_reminder",
+    "prompt_version": 1,
+    "schema": "ReminderDraft",
+    "schema_version": 1,
+    "variables": {
+      "facts": {
+        "bank_label": null,
+        "contact_name": "Hana Al Blooshi",
+        "currency": "AED",
+        "customer_name": "Abu Dhabi Hospitality Group",
+        "days_overdue": 0,
+        "days_until_due": 3,
+        "due_date": "2026-07-22",
+        "iban": "AE070330000110123456001",
+        "invoice_number": "INV-2026-0064",
+        "invoice_total": "250240.00",
+        "issue_date": "2026-05-23",
+        "language": "en",
+        "open_amount": "250240.00",
+        "payment_reference": "INV-2026-0064",
+        "relationship_tier": "Hot",
+        "seller_name": "Rimalcrest Distribution LLC",
+        "step": "pre_due",
+        "tone": "friendly"
+      }
+    }
+  }
+}

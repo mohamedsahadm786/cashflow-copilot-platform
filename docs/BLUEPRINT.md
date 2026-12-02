@@ -1033,7 +1033,7 @@ async def complete(
 ### 13.3 Providers per tier (model names live in config, not in code)
 | Tier | Providers, in fallback order |
 |---|---|
-| `global` | Anthropic (Haiku-class small, Sonnet-class mid) → OpenAI |
+| `global` | Anthropic (Haiku-class small, Sonnet-class mid) → OpenAI → OpenRouter (pinned to Anthropic; ADR-031). `LLM_GLOBAL_PRIMARY=openrouter` puts OpenRouter first |
 | `uae_managed` | Azure OpenAI UAE North (**Regional** deployment, not Global) → Core42 Compass |
 | `uae_selfhosted` | vLLM in the tenant's or our UAE cluster → `onprem_vllm` (benchmarks only, synthetic data) |
 | BYOK | The tenant's own key from `connections` (kind `llm_byok`), **only if** that provider is allowed in the tenant's tier |
@@ -1050,6 +1050,21 @@ async def complete(
 | Retries | SDK, 2, with backoff | SDK, 2, with backoff |
 
 Errors map to `ProviderError(retryable)`: 408/409/429/5xx and connection errors retry; 400/401/403, a refusal, and an answer cut at the cap do not. Usage: OpenAI's `input_tokens` includes cached ones, so the adapter subtracts them. Measured (19 Nov, `make llm-smoke`): the `bank_reference` v1 prefix is 1,711 tokens on Haiku; call 1 wrote it ($0.000262), call 2 read it ($0.000056).
+
+**As built (ADR-031, 2 Dec 2026): a third adapter, `providers/openrouter.py`**: the same Claude models through OpenRouter's OpenAI-compatible Chat Completions API (`https://openrouter.ai/api/v1`, the pinned `openai` SDK with its base URL changed; no new package).
+
+| | OpenRouter → Anthropic |
+|---|---|
+| Models | small `anthropic/claude-haiku-5.5`, mid `anthropic/claude-sonnet-5.5` (same prices as Anthropic; Sonnet cache read $0.10 / 1M on OpenRouter's list) |
+| Routing (every request) | `provider: {only: ["anthropic"], allow_fallbacks: false, require_parameters: true, data_collection: "deny"}`; no `zdr` (OpenRouter's ZDR list has no Anthropic first-party endpoint); an answer whose `provider` isn't Anthropic is a permanent error |
+| Structured output | `response_format` json_schema, `strict: true`, schema through Anthropic's `transform_schema` |
+| Effort | `reasoning.effort` |
+| Caching | `cache_control: ephemeral` on the system block; tool turns also the top-level `cache_control`. `prompt_tokens` includes cached + written tokens: the adapter subtracts them |
+| Cost | OpenRouter's `usage.cost` (the real charge) is what `llm_usage` records; none reported → the catalog price |
+| Tool turn | yes: OpenAI-format strict tools; the answer converted to Anthropic's block shape (`text`, `tool_use`), `reasoning_details` kept and sent back |
+| Errors | as above; **402 (no credit) permanent, never retried**; a 200 with an `error` body read as that code; `finish_reason` `length` → cut, `content_filter`/`refusal` → refusal, `error` → retryable |
+
+**Tiers:** OpenRouter is **`global` only**: `catalog.GLOBAL_ONLY_PROVIDERS` makes listing it in a `uae_*` tier a start-up error. **Primary switch:** `LLM_GLOBAL_PRIMARY=anthropic|openrouter` (default `anthropic`) moves that provider to the front of `global` (`Catalog.with_global_primary`, used by `build_gateway` and the eval recorders that pass it); the rest of the tier keeps its order and the breaker fallback stays inside the tier. Runbook: `docs/runbooks/llm-providers.md`.
 
 **Circuit breaker (per provider, v1):** opens after 5 failures in a row or more than 50% errors over 30 s; after 60 s, one trial call (half-open); success closes it. State is kept in the pod's memory (simple; each pod learns on its own).
 
