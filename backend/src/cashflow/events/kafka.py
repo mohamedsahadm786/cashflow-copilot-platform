@@ -102,12 +102,23 @@ def check_connector(connector: dict[str, Any]) -> list[str]:
     want("tasks.max", "1")
     want(f"{ROUTER}type", "io.debezium.transforms.outbox.EventRouter")
     want(f"{ROUTER}table.expand.json.payload", "true")  # payload is JSONB: emit real JSON
+    # Keep a null field as null (the default drops it: found by the 5.2 proof, `needs_role`).
+    want(f"{ROUTER}table.json.payload.null.behavior", "optional_bytes")
     want(f"{ROUTER}route.topic.replacement", TOPIC_PREFIX + "${routedByValue}")
     want("value.converter.schemas.enable", "false")
     if not c.get("database.password", "").startswith("${env:"):
         problems.append("database.password must be a ${env:…} reference, never a value")
     if int(c.get("heartbeat.interval.ms", "0")) <= 0:
         problems.append("heartbeat.interval.ms must be > 0 (lets the slot advance when idle)")
+    # 5.2 proof: a heartbeat alone did NOT free WAL written by another database (40 MB stayed
+    # pinned). A tiny transactional message in OUR database gives Debezium a position to
+    # confirm; it is excluded, so it never becomes a Kafka message. No heartbeat table needed.
+    if "pg_logical_emit_message(true, 'cashflow.heartbeat'" not in c.get(
+        "heartbeat.action.query", ""
+    ):
+        problems.append("heartbeat.action.query must emit the cashflow.heartbeat message")
+    if c.get("message.prefix.exclude.list") != r"cashflow\.heartbeat":
+        problems.append("message.prefix.exclude.list must drop the heartbeat message")
     for key in ("id", "key", "payload"):
         column = c.get(f"{ROUTER}table.field.event.{key}")
         if column not in columns:
@@ -147,6 +158,8 @@ def _http(method: str, url: str, body: dict[str, Any] | None = None) -> tuple[in
             return e.code, json.loads(raw)
         except ValueError:
             return e.code, raw.decode(errors="replace")
+    except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+        return 0, str(e)  # Connect is down or still starting
 
 
 def status(settings: Settings, name: str) -> dict[str, Any] | None:
@@ -189,6 +202,7 @@ class Message:
     headers: dict[str, str]
     key: str
     value: dict[str, Any]
+    timestamp_ms: int | None = None  # when the producer (Debezium) wrote it to Kafka
 
 
 def _tool(*args: str, timeout: float = 120.0) -> str:
@@ -212,7 +226,12 @@ def describe_topics() -> str:
 
 
 def parse_line(line: str) -> Message:
-    """One kafka-console-consumer line: Partition:p, Offset:o, headers, key, value (tabs)."""
+    """One kafka-console-consumer line, tab-separated: [CreateTime:ms,] Partition:p,
+    Offset:o, headers, key, value."""
+    stamp = None
+    if line.startswith("CreateTime:"):
+        first, line = line.split("\t", 1)
+        stamp = int(first.removeprefix("CreateTime:"))
     partition, offset, headers, key, value = line.split("\t", 4)
     pairs = {}
     if headers != "NO_HEADERS":
@@ -225,6 +244,7 @@ def parse_line(line: str) -> Message:
         pairs,
         key,
         json.loads(value),
+        stamp,
     )
 
 
@@ -240,6 +260,8 @@ def read_topic(topic: str, idle_ms: int = 8000) -> list[Message]:
         "--timeout-ms",
         str(idle_ms),
         "--property",
+        "print.timestamp=true",
+        "--property",
         "print.partition=true",
         "--property",
         "print.offset=true",
@@ -248,7 +270,11 @@ def read_topic(topic: str, idle_ms: int = 8000) -> list[Message]:
         "--property",
         "print.key=true",
     )
-    return [parse_line(line) for line in out.splitlines() if line.startswith("Partition:")]
+    return [
+        parse_line(line)
+        for line in out.splitlines()
+        if line.startswith(("CreateTime:", "Partition:"))
+    ]
 
 
 def main() -> None:

@@ -166,7 +166,7 @@ async def one_change(p: Proof, amount: str = "1000.00") -> dict[uuid.UUID, dict[
             await s.execute(
                 text(
                     "SELECT id, tenant_id, event_type, schema_version, aggregate_type,"
-                    " aggregate_id, partition_key, payload FROM outbox"
+                    " aggregate_id, partition_key, payload, occurred_at FROM outbox"
                     " WHERE aggregate_id IN (:p, :i)"
                 ),
                 {"p": proposal_id, "i": invoice_id},
@@ -214,6 +214,16 @@ def matches(m: kafka.Message, row: dict[str, Any]) -> bool:
         and bool(v.get("occurred_at"))
         and v.get("payload") == row["payload"]
     )
+
+
+def latency_ms(events: dict[uuid.UUID, dict[str, Any]], seen: dict[str, list[Any]]) -> int:
+    """The slowest event: Kafka's write time minus the outbox row's commit-time stamp."""
+    worst = 0
+    for e, row in events.items():
+        for m in seen.get(str(e), []):
+            if m.timestamp_ms is not None:
+                worst = max(worst, m.timestamp_ms - int(row["occurred_at"].timestamp() * 1000))
+    return worst
 
 
 def exactly_once(events: dict[uuid.UUID, dict[str, Any]], seen: dict[str, list[Any]]) -> bool:
@@ -271,7 +281,11 @@ async def main() -> None:
         for e in first.values():
             print(f"   {e['event_type']:<22} -> {kafka.topic_for(e['aggregate_type'])}  {e['id']}")
         check(len(first) == 2, f"the change wrote 2 outbox rows ({len(first)})")
-        check(exactly_once(first, seen), f"each event on its topic exactly once ({took:.1f} s)")
+        check(
+            exactly_once(first, seen),
+            f"each event on its topic exactly once (in Kafka {latency_ms(first, seen)} ms after"
+            f" the commit; read back by the tool in {took:.1f} s)",
+        )
         check(
             all(any(matches(m, first[e]) for m in seen.get(str(e), [])) for e in first),
             "key = partition_key; headers id/tenant_id/event_type/schema_version; envelope +"
@@ -289,11 +303,13 @@ async def main() -> None:
             later |= await one_change(p)
         psql(  # unrelated WAL in another database: the slot must not keep it forever
             "CREATE TABLE IF NOT EXISTS kafka_proof_wal (x text);"
-            " INSERT INTO kafka_proof_wal SELECT repeat('x', 1000) FROM generate_series(1, 8000);"
+            " INSERT INTO kafka_proof_wal SELECT repeat('x', 1000) FROM generate_series(1, 40000);"
             " DROP TABLE kafka_proof_wal;",
             db="postgres",
         )
         down = slot()
+        burst = int(down["behind"]) - int(before["behind"])
+        print(f"   ~{mb(burst)} of WAL written while down (40,000 rows in another database)")
         print(
             f"   while down: slot active={down.get('active')}, retained {mb(down['retained'])}"
             f" (before {mb(before['retained'])})"
@@ -307,10 +323,14 @@ async def main() -> None:
             if time.monotonic() - down_at > ARRIVAL_S:
                 break
             time.sleep(2)
+        print(f"   connector RUNNING again {time.monotonic() - down_at:.1f} s after the stop")
         seen, took = wait_for(later, time.monotonic())
-        print(f"   Connect back after {time.monotonic() - down_at:.1f} s")
         check(len(later) == 6, f"the 3 changes wrote 6 outbox rows ({len(later)})")
-        check(exactly_once(later, seen), f"all 6 arrived, none twice ({took:.1f} s after restart)")
+        check(
+            exactly_once(later, seen),
+            f"all 6 arrived, none twice (in Kafka {latency_ms(later, seen) / 1000:.1f} s after their"
+            " commits, Connect's downtime included)",
+        )
         again = on_topics(topics_of(first))
         check(exactly_once(first, again), "step 1's events were not re-published")
 
@@ -332,8 +352,8 @@ async def main() -> None:
         )
         check(now["wal_status"] in ("reserved", "extended"), f"slot not lost ({now['wal_status']})")
         check(
-            int(now["behind"]) < SEGMENT,
-            f"the slot caught up: {mb(now['behind'])} behind"
+            burst >= 2 * SEGMENT and int(now["behind"]) < SEGMENT,
+            f"the slot moved past the {mb(burst)} of unrelated WAL: {mb(now['behind'])} behind"
             f" ({time.monotonic() - caught:.0f} s after the check began)",
         )
     finally:

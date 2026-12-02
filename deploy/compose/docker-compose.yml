@@ -235,8 +235,9 @@ services:
       # instead of 60 s, so the slot frees WAL sooner (a laptop value; the cost is a few
       # tiny writes to _connect_offsets).
       OFFSET_FLUSH_INTERVAL_MS: 10000
-      # Only the Postgres connector's plugin is loaded (the image ships every connector).
-      CONNECT_PLUGIN_PATH: /kafka/connect/debezium-connector-postgres
+      # Every Debezium plugin ships a ServiceLoader manifest (Connect says so at start), so
+      # skip the reflective scan of all 13 connectors: faster start, less metaspace (KIP-898).
+      CONNECT_PLUGIN_DISCOVERY: service_load
       # Secrets stay out of the connector JSON and the REST API: "${env:NAME}" is resolved
       # inside this container (KIP-887 EnvVarConfigProvider).
       CONNECT_CONFIG_PROVIDERS: env

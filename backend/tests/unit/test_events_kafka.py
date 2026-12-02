@@ -94,8 +94,11 @@ def test_laptop_topics_have_3_partitions_and_one_copy(connector: dict[str, dict[
         ("transforms.outbox.table.field.event.payload", "body", "not an outbox column"),
         ("database.password", "hunter2", "${env:"),
         ("snapshot.mode", "initial", "snapshot.mode"),
+        ("transforms.outbox.table.json.payload.null.behavior", "ignore", "null.behavior"),
         ("publication.autocreate.mode", "all_tables", "publication.autocreate.mode"),
         ("heartbeat.interval.ms", "0", "heartbeat"),
+        ("heartbeat.action.query", "", "heartbeat.action.query"),
+        ("message.prefix.exclude.list", "", "message.prefix.exclude.list"),
         ("transforms.outbox.route.by.field", "event_type", "route.by.field"),
         (
             "transforms.outbox.table.fields.additional.placement",
@@ -197,3 +200,16 @@ def test_the_relay_refuses_before_claiming_anything() -> None:
     )
     with pytest.raises(WrongBackend):
         asyncio.run(run(settings, poller=True, consumers=["signaller"], stop=asyncio.Event()))
+
+
+def test_a_line_with_its_kafka_timestamp_is_parsed() -> None:
+    line = "CreateTime:1764684000123	Partition:0	Offset:1	NO_HEADERS	k	{}"
+    m = kafka.parse_line(line)
+    assert (m.timestamp_ms, m.partition, m.offset, m.headers, m.key, m.value) == (
+        1764684000123,
+        0,
+        1,
+        {},
+        "k",
+        {},
+    )

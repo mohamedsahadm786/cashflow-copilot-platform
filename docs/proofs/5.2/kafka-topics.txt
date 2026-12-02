@@ -1,0 +1,8 @@
+Topic: cashflow.payment_proposal	TopicId: JlT7S7ZqSxu-j-pY7aTq-A	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1
+	Topic: cashflow.payment_proposal	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr:
+	Topic: cashflow.payment_proposal	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr:
+	Topic: cashflow.payment_proposal	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr:
+Topic: cashflow.invoice	TopicId: KwS0TRQVRION1TTM9skmbw	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1
+	Topic: cashflow.invoice	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr:
+	Topic: cashflow.invoice	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr:
+	Topic: cashflow.invoice	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr:
