@@ -99,6 +99,10 @@ class Proposal:
 class NoMatch:
     reason: str
     candidates: tuple[InvoiceFacts, ...]
+    # 4.6: the AI step found the credit is not a customer's payment (`refund`, `bank_or_loan`,
+    # `internal_transfer`, `other_non_customer`): kept on the line's task as a code, so the
+    # dashboard leaves it out of the auto-apply rate's denominator. Rules: always None.
+    payment_kind: str | None = None
 
 
 def _aed(amount: Decimal) -> str:

@@ -224,6 +224,7 @@ async def test_a_credit_that_is_not_a_customer_payment_never_reaches_the_matcher
     [extract] = gw.calls  # one call: the matcher was never asked
     assert extract["task"] is LlmTask.EXTRACT
     assert isinstance(got, NoMatch) and "not a customer payment" in got.reason
+    assert got.payment_kind == kind  # 4.6: the code the dashboard's cash block excludes on
 
 
 async def test_without_the_extractor_only_the_matcher_is_called() -> None:

@@ -38,6 +38,7 @@ from cashflow.db.models.customers import Customer, Invoice
 from cashflow.db.models.einvoice import EInvoiceSubmission
 from cashflow.db.models.search import Dispute
 from cashflow.einvoice.service import latest_by_invoice
+from cashflow.metrics.aging import Buckets, load_aging
 from cashflow.security.untrusted import data_text
 
 NAME_CHARS = 120  # a customer's or a deal's name
@@ -187,9 +188,11 @@ def money(amount: Decimal, currency: str) -> McpMoney:
 
 
 def customer_ref(c: Customer) -> McpCustomerRef:
-    return McpCustomerRef(
-        code=data_text(c.code, 50), name=data_text(c.name, NAME_CHARS) or "(no name)"
-    )
+    return customer_ref_of(c.code, c.name)
+
+
+def customer_ref_of(code: str | None, name: str | None) -> McpCustomerRef:
+    return McpCustomerRef(code=data_text(code, 50), name=data_text(name, NAME_CHARS) or "(no name)")
 
 
 def clamp_limit(limit: int | None) -> int:
@@ -366,35 +369,23 @@ async def find_invoice(s: AsyncSession, number: str, today: dt.date) -> McpInvoi
 
 
 # ---------------------------------------------------------------- aging
+# One implementation for this tool and the dashboard (4.6): `cashflow.metrics.aging`.
 
 
-def _bucket(days: int) -> int:
-    """0 current, 1: 1-30, 2: 31-60, 3: 61-90, 4: over 90."""
-    if days <= 0:
-        return 0
-    if days <= 30:
-        return 1
-    if days <= 60:
-        return 2
-    if days <= 90:
-        return 3
-    return 4
-
-
-def _aging_row(customer: McpCustomerRef | None, currency: str, b: list[Decimal]) -> McpAgingRow:
+def _aging_row(customer: McpCustomerRef | None, currency: str, b: Buckets) -> McpAgingRow:
     def f(x: Decimal) -> str:
         return f"{x:.2f}"
 
     return McpAgingRow(
         customer=customer,
         currency=currency,
-        current=f(b[0]),
-        days_1_30=f(b[1]),
-        days_31_60=f(b[2]),
-        days_61_90=f(b[3]),
-        days_over_90=f(b[4]),
-        total_open=f(sum(b, Decimal(0))),
-        total_overdue=f(sum(b[1:], Decimal(0))),
+        current=f(b.amounts[0]),
+        days_1_30=f(b.amounts[1]),
+        days_31_60=f(b.amounts[2]),
+        days_61_90=f(b.amounts[3]),
+        days_over_90=f(b.amounts[4]),
+        total_open=f(b.total_open),
+        total_overdue=f(b.total_overdue),
     )
 
 
@@ -406,36 +397,21 @@ async def aging(
     cursor: str | None,
 ) -> McpAging:
     size, offset = clamp_limit(limit), decode_cursor(cursor)
-    rows = (
-        await s.execute(
-            select(Invoice, Customer)
-            .join(Customer, Customer.id == Invoice.customer_id)
-            .where(Invoice.status.in_(OPEN_INVOICE), Invoice.open_amount > 0)
-        )
-    ).all()
-    totals: dict[str, list[Decimal]] = {}
-    per: dict[tuple[uuid.UUID, str], list[Decimal]] = {}
-    who: dict[uuid.UUID, Customer] = {}
-    for inv, cust in rows:
-        b = _bucket(days_overdue(inv.due_date, today))
-        totals.setdefault(inv.currency, [Decimal(0)] * 5)[b] += inv.open_amount
-        per.setdefault((cust.id, inv.currency), [Decimal(0)] * 5)[b] += inv.open_amount
-        who[cust.id] = cust
+    result = await load_aging(s, today)
     customers: list[McpAgingRow] = []
     next_cursor = None
     if group_by == "customer":
-        # Most overdue first (what a controller looks at), then the name.
-        keys = sorted(
-            per,
-            key=lambda k: (-sum(per[k][1:], Decimal(0)), who[k[0]].name, str(k[0]), k[1]),
-        )
+        keys = result.most_overdue()
         page = keys[offset : offset + size]
-        customers = [_aging_row(customer_ref(who[cid]), cur, per[(cid, cur)]) for cid, cur in page]
+        customers = [
+            _aging_row(customer_ref_of(*result.who[cid]), cur, result.customers[(cid, cur)])
+            for cid, cur in page
+        ]
         next_cursor = _next(offset, size, len(keys))
     return McpAging(
         as_of=today,
         group_by=group_by,
-        totals=[_aging_row(None, cur, b) for cur, b in sorted(totals.items())],
+        totals=[_aging_row(None, cur, b) for cur, b in sorted(result.totals.items())],
         customers=customers,
         next_cursor=next_cursor,
     )

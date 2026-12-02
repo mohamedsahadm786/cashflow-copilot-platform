@@ -387,6 +387,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Dashboard */
+    get: operations["dashboard_api_v1_dashboard_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/disputes": {
     parameters: {
       query?: never;
@@ -1476,6 +1493,266 @@ export interface components {
       | "accepted"
       | "rejected"
       | "cancelled";
+    /** DashAging */
+    DashAging: {
+      /**
+       * As Of
+       * Format: date
+       */
+      as_of: string;
+      /** Buckets */
+      buckets: components["schemas"]["DashBucket"][];
+      /** Currency */
+      currency: string;
+      /** Definition */
+      definition: string;
+      /** Other Currencies */
+      other_currencies: string[];
+      /** Top Overdue */
+      top_overdue: components["schemas"]["DashCustomerAging"][];
+      /** Total */
+      total: string;
+      /** Total Count */
+      total_count: number;
+    };
+    /** DashAr */
+    DashAr: {
+      /**
+       * As Of
+       * Format: date
+       */
+      as_of: string;
+      /** Currency */
+      currency: string;
+      /** Definition */
+      definition: string;
+      /** Open Count */
+      open_count: number;
+      /** Overdue */
+      overdue: string;
+      /** Overdue Count */
+      overdue_count: number;
+      /** Total Open */
+      total_open: string;
+    };
+    /** DashBucket */
+    DashBucket: {
+      /** Amount */
+      amount: string;
+      /** Count */
+      count: number;
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+    };
+    /** DashCaseCount */
+    DashCaseCount: {
+      /** Count */
+      count: number;
+      /** Paused Reason */
+      paused_reason: string | null;
+      /** Status */
+      status: string;
+      /** Step */
+      step: number | null;
+      /** Step Name */
+      step_name: string | null;
+    };
+    /** DashCash */
+    DashCash: {
+      approved_suggestion: components["schemas"]["DashCount"];
+      /**
+       * As Of
+       * Format: date
+       */
+      as_of: string;
+      auto_applied_other: components["schemas"]["DashCount"];
+      auto_applied_r1: components["schemas"]["DashCount"];
+      /** Auto Apply Rate */
+      auto_apply_rate: string | null;
+      /** Definition */
+      definition: string;
+      /** Excluded Not Customer */
+      excluded_not_customer: number;
+      /** Label */
+      label: string;
+      matched_by_hand: components["schemas"]["DashCount"];
+      not_yet_matched: components["schemas"]["DashCount"];
+      /** Reason */
+      reason: string | null;
+      /** Total */
+      total: number;
+      unmatched: components["schemas"]["DashCount"];
+      waiting_review: components["schemas"]["DashCount"];
+      /**
+       * Window From
+       * Format: date
+       */
+      window_from: string;
+      /**
+       * Window To
+       * Format: date
+       */
+      window_to: string;
+    };
+    /** DashCount */
+    DashCount: {
+      /** Count */
+      count: number;
+      /** Pct */
+      pct: string | null;
+    };
+    /** DashCustomerAging */
+    DashCustomerAging: {
+      /** Code */
+      code: string | null;
+      /**
+       * Customer Id
+       * Format: uuid
+       */
+      customer_id: string;
+      /** Name */
+      name: string;
+      /** Over 90 */
+      over_90: string;
+      /** Overdue */
+      overdue: string;
+      /** Overdue Count */
+      overdue_count: number;
+      /** Total Open */
+      total_open: string;
+    };
+    /** DashDso */
+    DashDso: {
+      /** Ar Open */
+      ar_open: string;
+      /**
+       * As Of
+       * Format: date
+       */
+      as_of: string;
+      /** Currency */
+      currency: string;
+      /** Days */
+      days: string | null;
+      /** Definition */
+      definition: string;
+      /** Invoiced */
+      invoiced: string;
+      /** Invoiced Count */
+      invoiced_count: number;
+      /** Period Days */
+      period_days: number;
+      /** Reason */
+      reason: string | null;
+      /** Source */
+      source: string;
+      /**
+       * Window From
+       * Format: date
+       */
+      window_from: string;
+      /**
+       * Window To
+       * Format: date
+       */
+      window_to: string;
+    };
+    /** DashEinvoice */
+    DashEinvoice: {
+      /**
+       * As Of
+       * Format: date
+       */
+      as_of: string;
+      /** By Status */
+      by_status: components["schemas"]["DashStatusCount"][];
+      /** Definition */
+      definition: string;
+      /** Total */
+      total: number;
+      /**
+       * Window From
+       * Format: date
+       */
+      window_from: string;
+      /**
+       * Window To
+       * Format: date
+       */
+      window_to: string;
+    };
+    /** DashQueueItem */
+    DashQueueItem: {
+      /** Count */
+      count: number;
+      /** Kind */
+      kind: string;
+      /** Label */
+      label: string;
+      /** Oldest Hours */
+      oldest_hours: number | null;
+    };
+    /** DashQueues */
+    DashQueues: {
+      /**
+       * As Of
+       * Format: date
+       */
+      as_of: string;
+      /** Collections */
+      collections: components["schemas"]["DashCaseCount"][];
+      /** Definition */
+      definition: string;
+      /** Disputes */
+      disputes: components["schemas"]["DashStatusCount"][];
+      einvoice: components["schemas"]["DashEinvoice"];
+      /**
+       * Now
+       * Format: date-time
+       */
+      now: string;
+      /** Tasks */
+      tasks: components["schemas"]["DashTaskCount"][];
+      /** Tasks Total */
+      tasks_total: number;
+      /** Waiting */
+      waiting: components["schemas"]["DashQueueItem"][];
+    };
+    /** DashStatusCount */
+    DashStatusCount: {
+      /** Count */
+      count: number;
+      /** Status */
+      status: string;
+    };
+    /** DashTaskCount */
+    DashTaskCount: {
+      /** Count */
+      count: number;
+      /** Kind */
+      kind: string;
+      /** Oldest Hours */
+      oldest_hours: number | null;
+      /** Reason */
+      reason: string;
+    };
+    /** DashboardOut */
+    DashboardOut: {
+      aging: components["schemas"]["DashAging"];
+      ar: components["schemas"]["DashAr"];
+      /**
+       * As Of
+       * Format: date
+       */
+      as_of: string;
+      cash: components["schemas"]["DashCash"];
+      /** Currency */
+      currency: string;
+      dso: components["schemas"]["DashDso"];
+      queues: components["schemas"]["DashQueues"];
+    };
     /**
      * DecidedAction
      * @description What a person decided on a dispute (3.7): the agent's action words, minus `escalate`
@@ -3194,6 +3471,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CollectionCaseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  dashboard_api_v1_dashboard_get: {
+    parameters: {
+      query?: {
+        as_of?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DashboardOut"];
         };
       };
       /** @description Validation Error */
