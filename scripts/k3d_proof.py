@@ -517,19 +517,59 @@ def proof_memory() -> None:
     for ns, pod, m in sorted(rows, key=lambda r: (r[0], -r[2])):
         print(f"  {ns:16} {pod:48} {m:7.0f} Mi")
     pods_total = sum(m for _, _, m in rows)
-    _, nodes = kc("top", "nodes", "--no-headers")
-    nodes_total = sum(
-        mib(line.split()[3]) for line in nodes.strip().splitlines() if len(line.split()) >= 4
-    )
+    stack = k3d_containers_mib()
     print(
-        f"  pods total {pods_total:.0f} Mi; nodes total (k3s + every pod) {nodes_total:.0f} Mi; budget {BUDGET_MIB:.0f} Mi\n"
+        f"  pods total (kubectl top) {pods_total:.0f} Mi; the k3d containers (docker stats: "
+        f"k3s + containerd + every pod) {sum(stack.values()):.0f} Mi "
+        f"({', '.join(f'{k} {v:.0f}' for k, v in sorted(stack.items()))}); "
+        f"budget {BUDGET_MIB:.0f} Mi\n"
     )
     check(bool(rows), "kubectl top reports every pod (metrics-server)")
     check(
-        0 < nodes_total <= BUDGET_MIB,
-        "the whole k3d core stack fits the 4.5 GB budget",
-        f"{nodes_total:.0f} Mi measured on the nodes, {pods_total:.0f} Mi in pods",
+        pods_total <= BUDGET_MIB, "the running pods fit the 4.5 GB budget", f"{pods_total:.0f} Mi"
     )
+    # The whole stack as the host sees it. (kubectl top nodes is not used for the gate: a k3d
+    # node may report its host's memory, and two nodes would count it twice.)
+    total = sum(stack.values())
+    check(
+        0 < total <= BUDGET_MIB,
+        "the whole k3d core stack fits the 4.5 GB budget",
+        f"{total:.0f} Mi",
+    )
+
+
+def k3d_containers_mib() -> dict[str, float]:
+    """Memory of each k3d container (server, agent, load balancer) from `docker stats`."""
+    r = k3d.run(
+        ["docker", "stats", "--no-stream", "--format", "{{.Name}} {{.MemUsage}}"],
+        capture=True,
+        check=False,
+        timeout=60,
+        echo=False,
+    )
+    usage: dict[str, float] = {}
+    for line in (r.stdout or "").splitlines():
+        name, _, rest = line.partition(" ")
+        if name.startswith(f"k3d-{k3d.CLUSTER}-"):
+            usage[name] = docker_mib(rest.split("/")[0].strip())
+    return usage
+
+
+def docker_mib(q: str) -> float:
+    """`1.234GiB`, `512.5MiB`, `900kB` (docker's units) in MiB."""
+    units = {
+        "KiB": 1 / 1024,
+        "MiB": 1,
+        "GiB": 1024,
+        "kB": 1 / 1048.576,
+        "MB": 1 / 1.048576,
+        "GB": 953.674,
+        "B": 1 / 1048576,
+    }
+    for unit, factor in units.items():
+        if q.endswith(unit):
+            return float(q[: -len(unit)]) * factor
+    return 0.0
 
 
 # ------------------------------------------------------------------ 8
