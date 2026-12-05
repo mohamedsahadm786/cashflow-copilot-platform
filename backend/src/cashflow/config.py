@@ -13,6 +13,7 @@ Rules:
 from __future__ import annotations
 
 import datetime as dt
+import os
 import sys
 from enum import StrEnum
 from pathlib import Path
@@ -24,7 +25,22 @@ from sqlalchemy.engine import make_url
 
 from cashflow.db.enums import LlmMode
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+
+def _repo_root() -> Path:
+    """Where repo-relative paths start (`.env`, `var/`, `corpus/`, the LLM recordings).
+
+    Laptop and CI: the checkout (the package is installed editable from `backend/src`).
+    Container image (6.1, ADR-036): the package lives in site-packages, so `__file__` says
+    nothing about a checkout; the image sets CASHFLOW_HOME=/app. Nothing under it is baked
+    in: every runtime file the app needs (prompts, models.toml, event schemas, migrations,
+    calibrations) is package data, and the dev-only extras (corpus for the fake connectors,
+    recordings for replay) are mounted there when wanted."""
+    if home := os.environ.get("CASHFLOW_HOME"):
+        return Path(home)
+    return Path(__file__).resolve().parents[3]
+
+
+REPO_ROOT = _repo_root()
 
 # Roles that must never be used by the running application (BLUEPRINT §4.1).
 FORBIDDEN_APP_DB_USERS = frozenset({"postgres", "cashflow_migrator", "cashflow_debezium"})
