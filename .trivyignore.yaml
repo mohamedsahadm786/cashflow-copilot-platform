@@ -33,7 +33,11 @@ secrets:
   # matches that literal (quoting it here would trip the rule on this file too). No key or credential is in these files. Scoped to that
   # rule and that package only; expires so a new SDK version is looked at again.
   - id: gcp-service-account
+    # Trivy matches each pattern with doublestar against the path exactly as the scan reports
+    # it (pkg/result/ignore.go): an image scan reports "/app/..." (leading slash), a fs or
+    # rootfs scan "app/...". Both forms, the same single package (6.1 CI lesson).
     paths:
+      - "/app/.venv/lib/python3.13/site-packages/anthropic/**"
       - "app/.venv/lib/python3.13/site-packages/anthropic/**"
     statement: "False positive: an example JSON value in Anthropic SDK docstrings; no credential"
     expired_at: 2027-03-31
