@@ -61,6 +61,8 @@ help:  ## List the available commands
 	@echo "up / down  Start / stop the core Docker profile (Postgres, Redis, Temporal, S3)"
 	@echo "ps / logs  Container status / follow logs"
 	@echo "reset      Stop and DELETE the local Docker data volumes"
+	@echo "images     6.1: build the production images; images-scan (hadolint + Trivy); images-smoke (the proof); images-size"
+	@echo "app-up / app-down   6.1: run the built images against core (http://localhost:8080)"
 
 install:  ## Create the virtual environment from the lockfile
 	uv sync --project backend --frozen
@@ -412,3 +414,52 @@ odoo-init-test: env  ## The same, as the separate contract-test database rimalcr
 
 test-odoo:  ## Connector contract tests against the real Odoo (make erp-up first)
 	cd backend && uv run pytest -m odoo
+
+# ------------------------------------------------------------------ production images (6.1, ADR-036)
+# docs/runbooks/images.md. Tags: cashflow-backend:dev, cashflow-backend-embed:dev, cashflow-web:dev.
+# Scanners run from their own images, pinned by version and digest (nothing to install).
+IMAGE_TAG ?= dev
+IMAGE_ARGS = --build-arg VERSION=$(IMAGE_TAG) --build-arg REVISION=$(shell git rev-parse HEAD) --build-arg CREATED=$(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+TRIVY_IMAGE := aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+HADOLINT_IMAGE := hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+# MSYS_NO_PATHCONV: Git Bash on Windows would rewrite the container paths below.
+TRIVY := MSYS_NO_PATHCONV=1 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v cashflow-trivy-cache:/root/.cache/ -v "$(CURDIR):/work:ro" -w /work $(TRIVY_IMAGE)
+# The repo scan skips what is git-ignored and local-only (.env, var/ keys, installed deps, builds).
+TRIVY_REPO_SKIPS := --skip-dirs .git,var,backend/.venv,backend/.mypy_cache,backend/.hypothesis,frontend/node_modules,frontend/dist --skip-files .env
+APP_COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.app.yml --profile core --profile app
+
+.PHONY: images images-keys images-scan images-smoke images-size app-up app-down
+
+images:  ## 6.1: build the three production images (backend, backend-embed, web)
+	docker build $(IMAGE_ARGS) --target runtime -t cashflow-backend:$(IMAGE_TAG) backend
+	docker build $(IMAGE_ARGS) --target runtime-embed -t cashflow-backend-embed:$(IMAGE_TAG) backend
+	docker build $(IMAGE_ARGS) -t cashflow-web:$(IMAGE_TAG) frontend
+
+images-keys:  ## 6.1: the JWT key pair for the containers in var/app-keys/ (a copy of var/keys/, else a new pair), readable by uid 10001
+	@mkdir -p var/app-keys
+	@if [ -f var/keys/jwt.pem ] && [ -f var/keys/jwt.pub ]; then cp -f var/keys/jwt.pem var/keys/jwt.pub var/app-keys/; \
+	elif [ ! -f var/app-keys/jwt.pem ]; then openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out var/app-keys/jwt.pem && openssl pkey -in var/app-keys/jwt.pem -pubout -out var/app-keys/jwt.pub; fi
+	@chmod 0444 var/app-keys/jwt.pem var/app-keys/jwt.pub
+	@echo "var/app-keys: jwt.pem + jwt.pub (dev only; mounted read-only at /run/secrets/cashflow)"
+
+images-scan:  ## 6.1: hadolint both Dockerfiles; Trivy: repo misconfig + secrets, then the three images (HIGH/CRITICAL with a fix = fail)
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$(CURDIR):/work:ro" -w /work $(HADOLINT_IMAGE) hadolint --config .hadolint.yaml backend/Dockerfile frontend/Dockerfile
+	$(TRIVY) fs --config trivy.yaml --scanners misconfig,secret $(TRIVY_REPO_SKIPS) .
+	$(TRIVY) image --config trivy.yaml --scanners vuln,secret cashflow-backend:$(IMAGE_TAG)
+	$(TRIVY) image --config trivy.yaml --scanners vuln,secret cashflow-backend-embed:$(IMAGE_TAG)
+	$(TRIVY) image --config trivy.yaml --scanners vuln,secret cashflow-web:$(IMAGE_TAG)
+
+images-smoke: env images-keys  ## 6.1 proof: image checks + the app stack from the images (make images first; stops what it started)
+	uv run --no-project python scripts/images_smoke.py
+
+images-size:  ## 6.1: the three images' sizes (uncompressed as stored by Docker)
+	docker image ls --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" | grep -E "REPOSITORY|cashflow-(backend|backend-embed|web):$(IMAGE_TAG)"
+
+app-up: env images-keys  ## 6.1: core + migrations + api + worker-workflows + web from the images: http://localhost:8080
+	$(APP_COMPOSE) up -d --wait --wait-timeout 300 postgres redis temporal s3
+	$(APP_COMPOSE) run --rm --no-deps migrate
+	$(APP_COMPOSE) up -d --wait --wait-timeout 300 api worker-workflows web
+	@echo "web: http://localhost:8080 (make app-down stops the app services; make down stops core)"
+
+app-down:  ## 6.1: stop and remove the app containers (core keeps running)
+	$(APP_COMPOSE) --profile app-embed rm --stop --force api worker-workflows web worker-agents migrate

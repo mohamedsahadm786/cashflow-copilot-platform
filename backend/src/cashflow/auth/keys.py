@@ -94,8 +94,9 @@ def load_signing_key(private_path: Path, public_path: Path) -> SigningKey:
         public = serialization.load_pem_public_key(public_path.read_bytes())
     except (OSError, ValueError) as exc:
         raise KeyLoadError(
-            f"can't load the JWT keys ({private_path.name}, {public_path.name}): "
-            f"{type(exc).__name__}. On the laptop, run `make keys`"
+            f"can't load the JWT keys ({private_path}, {public_path}): "
+            f"{type(exc).__name__}. On the laptop, run `make keys`; in a container, mount the "
+            "key files and set JWT_PRIVATE_KEY_PATH / JWT_PUBLIC_KEY_PATH"
         ) from exc
     if not (
         isinstance(private, ec.EllipticCurvePrivateKey)

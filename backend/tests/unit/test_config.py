@@ -86,3 +86,16 @@ def test_prod_with_kms_is_valid() -> None:
 def test_cors_origins_come_from_a_comma_list(env: pytest.MonkeyPatch) -> None:
     env.setenv("CORS_ORIGINS", "http://localhost:5173, https://app.example.com")
     assert load_settings().cors_origins == ["http://localhost:5173", "https://app.example.com"]
+
+
+def test_cashflow_home_moves_the_repo_root(monkeypatch: pytest.MonkeyPatch) -> None:
+    """6.1: in the image the package is in site-packages; CASHFLOW_HOME says where `.env`,
+    `var/` and the mounted dev extras live. Unset (laptop, CI): the checkout."""
+    from pathlib import Path
+
+    from cashflow import config
+
+    monkeypatch.setenv("CASHFLOW_HOME", "/app")
+    assert config._repo_root() == Path("/app")
+    monkeypatch.delenv("CASHFLOW_HOME")
+    assert (config._repo_root() / "backend" / "pyproject.toml").is_file()

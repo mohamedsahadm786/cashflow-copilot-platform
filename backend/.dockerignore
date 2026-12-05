@@ -1,0 +1,17 @@
+# Build context of backend/Dockerfile (6.1, ADR-036). Allowlist: only what the build reads.
+# Everything else (tests, .venv, caches, .env, keys, corpus, evals, docs) never enters it.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!alembic.ini
+!src/
+
+# Inside the allowed folders, still never these.
+**/__pycache__
+**/*.py[cod]
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/var

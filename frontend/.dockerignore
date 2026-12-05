@@ -1,0 +1,21 @@
+# Build context of frontend/Dockerfile (6.1, ADR-036). Allowlist: the sources and configs the
+# Vite build reads; node_modules and dist are rebuilt inside the image, never copied in.
+*
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!public/
+!src/
+!nginx/
+
+# Inside the allowed folders, still never these.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.pem
+src/test/
+**/*.test.ts
+**/*.test.tsx

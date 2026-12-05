@@ -69,15 +69,18 @@
 ## 2. Components, processes and ports
 
 ### 2.1 Our processes (one codebase, one Docker image, different start commands)
-| Process | Start command (planned) | Does | Talks to |
+**As built 6.1 (ADR-036):** one image `cashflow-backend` runs every Python process below (the commands are the container commands; on the laptop the same modules run from the venv through `make`). `cashflow-backend-embed` is the same image plus the local embedding model's packages, for `worker-agents`. `web` is its own image (`cashflow-web`, nginx). Runbook: `docs/runbooks/images.md`.
+
+| Process | Start command (as built) | Does | Talks to |
 |---|---|---|---|
-| `api` | `uvicorn --factory cashflow.main:create_app` (laptop: `make api`) | REST, SSE, webhooks, auth | Postgres, Redis, Temporal (start workflows only), S3 |
-| `mcp` | `python -m cashflow.mcp` (laptop: `make mcp`, 127.0.0.1:8001, endpoint `/mcp`) | MCP server for AI assistants (**as built 4.4**, ADR-030: Streamable HTTP, the official SDK stateless + JSON; a gate checks Origin, the MCP token, the grant, A6; §12.5) | Postgres (RLS from the token), Redis (limits). Its OAuth authorization server is the `api` |
-| `worker-workflows` | `python -m cashflow.workflows.worker --queues wf,io` | Runs workflow code and I/O activities | Temporal, Postgres, S3, connectors |
-| `worker-agents` | `python -m cashflow.workflows.worker --queues llm` | Runs activities that call the LLM gateway | Temporal, Postgres, gateway → providers |
-| `consumer-<name>` | `python -m cashflow.events.consume --consumer <name>` | One event consumer (§10.5) | Kafka **or** Postgres poller, Postgres, Odoo, Temporal |
-| `outbox-poller` | `python -m cashflow.events.poller` | Only when `EVENTS_BACKEND=postgres` | Postgres |
-| `web` | static files (Vite build) | The React app | — (the browser calls `api`) |
+| `api` | the image's default CMD: `uvicorn --factory cashflow.main:create_app --host 0.0.0.0 --port 8000 --proxy-headers --no-access-log --timeout-graceful-shutdown 20` (laptop: `make api`) | REST, webhooks, auth (no SSE endpoint yet) | Postgres, Redis, Temporal (start workflows only), S3 |
+| `migrate` (one-shot) | `alembic -c /app/alembic.ini upgrade head` with `DATABASE_MIGRATOR_URL` (laptop: `make db-upgrade`) | The schema, as `cashflow_migrator` | Postgres |
+| `mcp` | `python -m cashflow.mcp` (laptop: `make mcp`, 127.0.0.1:8001, endpoint `/mcp`; in a container set `MCP_HOST=0.0.0.0`) | MCP server for AI assistants (**as built 4.4**, ADR-030: Streamable HTTP, the official SDK stateless + JSON; a gate checks Origin, the MCP token, the grant, A6; §12.5) | Postgres (RLS from the token), Redis (limits). Its OAuth authorization server is the `api` |
+| `worker-workflows` | `python -m cashflow.workflows.worker` (task queues `wf` + `io` in one process) | Runs workflow code and I/O activities | Temporal, Postgres, S3, connectors |
+| `worker-agents` | `python -m cashflow.workflows.agents_worker` (task queue `llm`; the embed image's default CMD) | Runs activities that call the LLM gateway; embeds with the local model when `LOCAL_EMBEDDINGS=true` | Temporal, Postgres, gateway → providers |
+| `consumer-<name>` | Postgres mode: `python -m cashflow.events.run --consumer <name>`; Kafka mode: `python -m cashflow.events.kafka_run --consumer <name>` | One event consumer (§10.5) | Kafka **or** Postgres poller, Postgres, Odoo, Temporal |
+| `outbox-poller` | `python -m cashflow.events.run --poller` | Only when `EVENTS_BACKEND=postgres` | Postgres |
+| `web` | the `cashflow-web` image (nginx-unprivileged, :8080): the Vite build + `/api/`, `/webhooks/`, `/.well-known/` proxied to `API_UPSTREAM` | The React app, same origin as the API | `api` |
 
 ### 2.2 Laptop ports (proposed; confirmed in phase 0.6 and written to `.env.example`)
 | Service | Host port | Compose profile | Notes |
@@ -89,6 +92,7 @@
 | `api` | 8000 | run from the venv while developing | |
 | `web` (Vite dev) | 5173 | run from `frontend/` | |
 | `mcp` | 8001 | | |
+| `web` (the built image, 6.1) | 8080 (127.0.0.1) | `app` (`deploy/compose/docker-compose.app.yml`, `make app-up`) | the API has no host port there: it is reached through `web` |
 | Odoo | 8069 | `erp` | Its own Postgres stays inside Compose (no host port) |
 | Kafka (KRaft, 1 broker) | 9092 | `events` | |
 | Kafka Connect + Debezium | 8083 | `events` | |
@@ -141,6 +145,10 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `GMAIL_PUSH_AUDIENCE` / `GMAIL_PUSH_SERVICE_ACCOUNT` | `https://<tunnel>/webhooks/gmail` / the push subscription's service account (3.1a) | api (`POST /webhooks/gmail`) |
 | `LLM_MODE` | `replay` (tests), `record`, `live` | gateway |
 | `LOCAL_EMBEDDINGS` | `true` (default); `false` = the worker-agents process never loads the local embedding model (3.10, the 8 GB laptop's live demo: embedding steps fail fast, best effort) | worker-agents |
+| `CASHFLOW_HOME` (6.1) | unset on the laptop and in CI (= the checkout); `/app` in the images | all: where repo-relative paths start (`.env`, `var/`, a mounted `corpus/` for the dev fakes, recordings for replay). Nothing is baked under it; prompts, models.toml, event schemas, calibrations and migrations are package data |
+| `FORWARDED_ALLOW_IPS` (6.1, uvicorn's own) | `127.0.0.1` (default); Compose: the `edge` subnet | api: the proxies trusted for `X-Forwarded-For` / `-Proto` (client IP for the per-IP limits) |
+| `HF_HOME` / `HF_HUB_OFFLINE` (6.1, Hugging Face's own) | `/models` (a writable volume) / `1` once the volume is filled (`python -m cashflow.llm.prefetch`) | worker-agents (embed image): the model cache; the revision stays pinned in `llm/models.toml` |
+| `API_UPSTREAM` (6.1) | `http://api:8000` | web image: where nginx proxies `/api/`, `/webhooks/`, `/.well-known/` (scheme + host + port, no path) |
 | `DEMO_SENDER_EMAIL` | (empty; the presenter's own address, only in `.env`) | `make demo-contact` (3.10) |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | | gateway (`global` tier) |
 | `AZURE_OPENAI_ENDPOINT` / `AZURE_OPENAI_API_KEY` | | gateway (`uae_managed`) |

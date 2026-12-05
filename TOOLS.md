@@ -61,6 +61,13 @@
 | Apache Kafka, KRaft combined mode (Compose `events` only, ADR-033): `apache/kafka`, https://kafka.apache.org/community/downloads/ | **4.3.2** (23 Oct 2026; 4.4.0 of 22 Oct not taken: Debezium 3.7's Connect is 4.3.1) | 5.2 |
 | Debezium Connect (Postgres connector + outbox event router; quay.io only), https://debezium.io/releases/3.7/ | **`quay.io/debezium/connect:3.7.1.Final`** (6 Nov 2026; Kafka Connect 4.3.1 inside) | 5.2 |
 | **confluent-kafka** (Python client on librdkafka 2.16.0; `confluent_kafka.aio.AIOConsumer` for the consumers, plain `Producer` for the DLQ; ADR-034), https://pypi.org/project/confluent-kafka/ | **2.16.2** (18 Nov 2026, 14 days when pinned; code = 2.16.1; Windows cp313 wheel; no GitHub advisory on 2 Dec 2026) | 5.3 |
+| **Container base: Python** `python:3.13.18-slim-trixie` by digest `sha256:168d3a5d…04e82a7` (both backend runtime targets and the builder; ADR-036) | **3.13.18** (25 Oct 2026; tag re-pushed 28 Nov 2026, the digest pinned) | 6.1 |
+| **uv in the image** `ghcr.io/astral-sh/uv:0.13.9` by digest `sha256:d3b601f0…4db79a7d` (the laptop and CI keep 0.13.7) | **0.13.9** (17 Nov 2026) | 6.1 |
+| **Container base: Node (build stage only)** `node:22.23.5-trixie-slim` by index digest `sha256:f0960f8d…62fb9e6` (Docker Hub API, 5 Dec 2026); npm 11.21.1 installed in the stage (the bundled npm 10 crashes on this tree) | **22.23.5** (11 Nov 2026) | 6.1 |
+| **Container base: nginx** `nginx/nginx-unprivileged:1.30.7-alpine` by digest `sha256:0c53a1f2…5ec7bd` (uid 101, :8080; the old `nginxinc/` name misses the 1.30.7 fixes) | **1.30.7** (18 Nov 2026) | 6.1 |
+| **Trivy** (CI: `aquasecurity/trivy-action` v0.36.0 @ `ed142fd0…`, `version: v0.76.2` set explicitly; laptop: `aquasec/trivy:0.76.2@sha256:8f6bb947…`) | **v0.76.2** (5 Nov 2026) | 6.1 |
+| **hadolint** (CI: `hadolint/hadolint-action` v3.5.0 @ `06be81ba…`; laptop: `hadolint/hadolint:v2.15.1@sha256:32dac941…`) | **v2.15.1** (31 Jul 2026) | 6.1 |
+| docker/setup-buildx-action / docker/build-push-action / actions/upload-artifact (SHA-pinned) | v4.4.1 @ `f87e5991…` / v7.4.0 @ `c3c9e263…` / v7.0.2 @ `cf430e03…` | 6.1 |
 
 ## Application
 | Tool | Why | ADR | Milestone |

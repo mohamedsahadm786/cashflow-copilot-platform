@@ -1,0 +1,173 @@
+# Cashflow Copilot: the BUILT images against the `core` services (6.1, ADR-036). This is how
+# the processes run in production (read-only root, non-root, no capabilities), on the laptop.
+#
+#   make images          build cashflow-backend:dev, cashflow-backend-embed:dev, cashflow-web:dev
+#   make app-up          core + migrations (one-shot) + api + worker-workflows + web
+#   make app-down        stop the app services (core keeps running)
+#   make images-smoke    the 6.1 proof (scripts/images_smoke.py), also run by CI
+#
+# Always together with docker-compose.yml (same project `cashflow`, same network):
+#   docker compose --env-file .env -f deploy/compose/docker-compose.yml \
+#       -f deploy/compose/docker-compose.app.yml --profile core --profile app ...
+#
+# RAM (8 GB laptop): core ~1.6 GB + app ~1 GB. The embedding worker (profile app-embed,
+# ~2.7 GB once the model is loaded) only with nothing else optional running.
+#
+# APP_ENV is `test`, not `prod`: prod requires KMS_KEY_ID and the AWS KMS / Key Vault adapters
+# arrive later in M6 (security/envelope.py); until then LocalKms (LOCAL_MASTER_KEY) is the only
+# key service, and it is refused in prod. Everything else is the production setup.
+
+x-hardening: &hardening
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  pids_limit: 256
+  restart: unless-stopped
+
+x-backend: &backend
+  <<: *hardening
+  image: cashflow-backend:${IMAGE_TAG:-dev}
+  user: "10001:10001"
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  # The JWT key pair, read-only. `make images-keys` copies the laptop's var/keys/ here with
+  # read permission for the container user (the originals are 0600, owned by you).
+  volumes:
+    - ../../var/app-keys:/run/secrets/cashflow:ro
+  environment: &backend-env
+    APP_ENV: ${APP_STACK_ENV:-test}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    DATABASE_URL: postgresql+asyncpg://cashflow_app:${CASHFLOW_APP_PASSWORD:?set it in .env}@postgres:5432/cashflow
+    REDIS_URL: redis://redis:6379/0
+    TEMPORAL_ADDRESS: temporal:7233
+    TEMPORAL_NAMESPACE: default
+    WORKFLOWS_BACKEND: temporal
+    S3_ENDPOINT_URL: http://s3:9000
+    S3_REGION: us-east-1
+    S3_BUCKET: ${S3_BUCKET:-cashflow-dev}
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set it in .env}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:?set it in .env}
+    LOCAL_MASTER_KEY: ${LOCAL_MASTER_KEY:?set it in .env (make env)}
+    SSO_FLOW_KEY: ${SSO_FLOW_KEY:-}
+    JWT_PRIVATE_KEY_PATH: /run/secrets/cashflow/jwt.pem
+    JWT_PUBLIC_KEY_PATH: /run/secrets/cashflow/jwt.pub
+    JWT_ISSUER: ${JWT_ISSUER:-https://app.cashflow.local}
+    PUBLIC_WEB_URL: http://localhost:${WEB_PORT:-8080}
+    LLM_MODE: ${LLM_MODE:-replay}
+
+services:
+  # One-shot: the schema, as cashflow_migrator (never the app role). Run before the app
+  # services (`make app-up` does; in Kubernetes a Job / Helm hook, 6.2).
+  migrate:
+    <<: *backend
+    profiles: [app]
+    restart: "no"
+    volumes: []
+    environment:
+      DATABASE_MIGRATOR_URL: postgresql+psycopg://cashflow_migrator:${CASHFLOW_MIGRATOR_PASSWORD:?set it in .env}@postgres:5432/cashflow
+    command: ["alembic", "-c", "/app/alembic.ini", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 256m
+
+  api:
+    <<: *backend
+    profiles: [app]
+    networks: [default, edge]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: api
+      # Only the web proxy (the edge network) may set X-Forwarded-For / -Proto.
+      FORWARDED_ALLOW_IPS: ${CASHFLOW_EDGE_SUBNET:-10.249.71.0/24}
+    # No host port: the browser reaches the API through web (same origin), as in production.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 384m
+
+  worker-workflows:
+    <<: *backend
+    profiles: [app]
+    command: ["python", "-m", "cashflow.workflows.worker"]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: worker-workflows
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+    mem_limit: 512m
+
+  # The `llm` queue with the local embedding model. Optional: ~2.7 GB once bge-m3 is loaded.
+  # The weights live in the `models` volume (fetched on first use or by
+  # `python -m cashflow.llm.prefetch`); with a filled volume set HF_HUB_OFFLINE=1.
+  worker-agents:
+    <<: *backend
+    profiles: [app-embed]
+    image: cashflow-backend-embed:${IMAGE_TAG:-dev}
+    command: ["python", "-m", "cashflow.workflows.agents_worker"]
+    volumes:
+      - ../../var/app-keys:/run/secrets/cashflow:ro
+      - models:/models
+      # replay / record use the committed recordings (dev and CI only).
+      - ../../backend/tests/fixtures/llm:/app/backend/tests/fixtures/llm:ro
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: worker-agents
+      LOCAL_EMBEDDINGS: ${LOCAL_EMBEDDINGS:-true}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      LLM_GLOBAL_PRIMARY: ${LLM_GLOBAL_PRIMARY:-anthropic}
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+    mem_limit: 3584m
+
+  web:
+    <<: *hardening
+    profiles: [app]
+    image: cashflow-web:${IMAGE_TAG:-dev}
+    user: "101:101"
+    networks: [edge]
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    environment:
+      API_UPSTREAM: http://api:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 64m
+
+networks:
+  # The web proxy's network. A fixed subnet so the API can trust X-Forwarded-* from it only.
+  edge:
+    ipam:
+      config:
+        - subnet: ${CASHFLOW_EDGE_SUBNET:-10.249.71.0/24}
+
+volumes:
+  models:
