@@ -1,0 +1,803 @@
+# ruff: noqa: T201, S603, E501  (a command-line tool: it prints, runs the pinned tools it downloaded)
+"""The k3d cluster and the Helm releases, step by step (6.2a, ADR-037).
+
+    make helm-check      lint + helm-unittest + kubeconform of every chart and values file (no cluster)
+    make k3d-up          the cluster (deploy/k3d/cluster.yaml, k3s v1.37.2 by digest)
+    make k3d-images      build the 6.1 images and import them into the cluster
+    make k3d-tls         a local CA + certificate for cashflow.localhost (var/k3d-tls/, never committed)
+    make k3d-secrets     the Secrets from .env + the dev JWT keys (nothing written to the repo)
+    make k3d-deps        CloudNativePG operator, platform-dev (Postgres, Redis, RustFS), Temporal
+    make k3d-install     the app chart (migrations hook first)
+    make k3d-test        helm test, then the test pods are removed
+    make k3d-down        delete the cluster
+
+Every step waits with a timeout and stops at the first failure; the order is explicit
+(operator -> its CRDs -> the database -> its bootstrap -> Temporal -> the app), never luck.
+Tools come from var/tools/ (`make k8s-tools`, checksums verified). Secret values never pass
+through a command line: Secrets are applied from a manifest on stdin. Standard library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from collections.abc import Sequence
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import k8s_tools  # noqa: E402
+
+CLUSTER = "cashflow"
+CONTEXT = f"k3d-{CLUSTER}"
+K3S_IMAGE = "rancher/k3s:v1.37.2-k3s1@sha256:21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332"
+APP_NS, DATA_NS, TEMPORAL_NS, CNPG_NS = "cashflow", "cashflow-data", "temporal", "cnpg-system"
+HOST = "cashflow.localhost"
+HTTPS_PORT = 8443
+
+CHART = ROOT / "deploy/helm/cashflow"
+PLATFORM_CHART = ROOT / "deploy/helm/platform-dev"
+TEMPORAL_VALUES = ROOT / "deploy/helm/values/temporal-k3d.yaml"
+CNPG_VALUES = ROOT / "deploy/helm/values/cnpg-k3d.yaml"
+TLS_DIR = ROOT / "var/k3d-tls"
+
+# Upstream charts: exact version + the SHA-256 of the .tgz (downloaded 5 Dec 2026), so a
+# re-published tag can't change what we install. Fetched with our own bounded download.
+UPSTREAM_CHARTS = {
+    "cloudnative-pg": (
+        "https://github.com/cloudnative-pg/charts/releases/download/cloudnative-pg-v0.29.2/cloudnative-pg-0.29.2.tgz",
+        "9df3f074ecaa8af10277ad155899470618ea9a565d7c7c48187bdc7887655960",
+    ),
+    "temporal": (
+        "https://github.com/temporalio/helm-charts/releases/download/temporal-1.8.0/temporal-1.8.0.tgz",
+        "e65b454d620129f3d7da2c16611a7f754e2d89b20b7a135dc5f0916a062f3a9e",
+    ),
+}
+
+# kubeconform: Kubernetes 1.37.2 schemas and the CRD catalog, both pinned by commit.
+K8S_SCHEMAS = (
+    "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/"
+    "88b0235585da4efb0e4bc6cc00baccf0e327e54d/"
+    "{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/{{.ResourceKind}}{{.KindSuffix}}.json"
+)
+CRD_SCHEMAS = (
+    "https://raw.githubusercontent.com/datreeio/CRDs-catalog/"
+    "784ec895547a36e548e6810b41f27baade3a0890/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+)
+
+OS = k8s_tools.os_name()
+
+
+# ------------------------------------------------------------------ running things
+def tool(name: str) -> str:
+    path = k8s_tools.exe(OS, name)
+    if not path.exists():
+        sys.exit(f"{name} is not in var/tools/{OS}: run `make k8s-tools` first")
+    return str(path)
+
+
+def env() -> dict[str, str]:
+    e = os.environ | k8s_tools.helm_env(OS)
+    e["PATH"] = str(k8s_tools.tools_dir(OS)) + os.pathsep + e.get("PATH", "")
+    return e
+
+
+def run(
+    cmd: Sequence[str],
+    *,
+    timeout: float = 300,
+    check: bool = True,
+    capture: bool = False,
+    stdin: str | None = None,
+) -> subprocess.CompletedProcess[str]:
+    shown = " ".join(cmd)
+    print(f"$ {shown}", flush=True)
+    try:
+        result = subprocess.run(
+            list(cmd),
+            env=env(),
+            text=True,
+            input=stdin,
+            capture_output=capture,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        sys.exit(f"timed out after {timeout:.0f} s: {shown}")
+    if check and result.returncode != 0:
+        if capture:
+            sys.stderr.write(result.stdout + result.stderr)
+        sys.exit(f"failed ({result.returncode}): {shown}")
+    return result
+
+
+def kubectl(*args: str, **kw: object) -> subprocess.CompletedProcess[str]:
+    return run([tool("kubectl"), "--context", CONTEXT, *args], **kw)  # type: ignore[arg-type]
+
+
+def helm(*args: str, **kw: object) -> subprocess.CompletedProcess[str]:
+    return run([tool("helm"), "--kube-context", CONTEXT, *args], **kw)  # type: ignore[arg-type]
+
+
+def wait_until(what: str, probe: object, timeout: float, every: float = 5.0) -> None:
+    """Poll `probe()` (truthy = done) until `timeout`; never an unbounded wait."""
+    deadline = time.monotonic() + timeout
+    while True:
+        if probe():  # type: ignore[operator]
+            print(f"ok: {what}", flush=True)
+            return
+        if time.monotonic() > deadline:
+            sys.exit(f"timed out after {timeout:.0f} s waiting for: {what}")
+        time.sleep(every)
+
+
+def apply_manifest(manifest: dict[str, object] | list[dict[str, object]]) -> None:
+    """kubectl apply from stdin (server-side): values never appear in a command line."""
+    docs = manifest if isinstance(manifest, list) else [manifest]
+    text = "\n---\n".join(json.dumps(d) for d in docs)
+    kubectl("apply", "--server-side", "--force-conflicts", "-f", "-", stdin=text, capture=True)
+
+
+# ------------------------------------------------------------------ helm-check (offline)
+def upstream_chart(name: str) -> Path:
+    """The pinned upstream chart .tgz in var/tools/charts/, verified by SHA-256."""
+    url, sha = UPSTREAM_CHARTS[name]
+    out = ROOT / "var/tools/charts" / Path(url).name
+    if out.exists() and hashlib.sha256(out.read_bytes()).hexdigest() == sha:
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    data = k8s_tools.verified(k8s_tools.Asset(name, url, sha, "bin", ""))
+    out.write_bytes(data)
+    return out
+
+
+def kubeconform(manifests: str, label: str, skip: str = "") -> None:
+    """Strict: unknown fields fail. `skip`: kinds with no published schema (the upstream
+    CRDs themselves: kubernetes-json-schema has none for apiextensions; the API server
+    validates a CRD when it is applied)."""
+    cache = ROOT / "var/tools/kubeconform-cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    result = run(
+        [
+            tool("kubeconform"),
+            "-strict",
+            "-summary",
+            "-kubernetes-version",
+            "1.37.2",
+            "-cache",
+            str(cache),
+            "-schema-location",
+            K8S_SCHEMAS,
+            "-schema-location",
+            CRD_SCHEMAS,
+            *(["-skip", skip] if skip else []),
+            "-output",
+            "text",
+            "-",
+        ],
+        stdin=manifests,
+        capture=True,
+        check=False,
+        timeout=300,
+    )
+    sys.stdout.write(f"[{label}] " + result.stdout)
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr)
+        sys.exit(f"kubeconform failed for {label}")
+
+
+def template(
+    chart: Path, release: str, namespace: str, values: Sequence[Path] = (), sets: Sequence[str] = ()
+) -> str:
+    cmd = [
+        tool("helm"),
+        "template",
+        release,
+        str(chart),
+        "--namespace",
+        namespace,
+        "--kube-version",
+        "1.37.2",
+        "--include-crds",
+    ]
+    for v in values:
+        cmd += ["-f", str(v)]
+    for s in sets:
+        cmd += ["--set", s]
+    return run(cmd, capture=True).stdout
+
+
+def cmd_check(_: argparse.Namespace) -> None:
+    k3d_values = CHART / "values-k3d.yaml"
+    byoc_values = CHART / "values-byoc.yaml"
+    # 1. lint: the app chart with each environment's values (the bare chart refuses to
+    #    render on purpose: its unit tests check that message), and platform-dev.
+    for values in (k3d_values, byoc_values):
+        run([tool("helm"), "lint", "--strict", str(CHART), "-f", str(values)], timeout=120)
+    run([tool("helm"), "lint", "--strict", str(PLATFORM_CHART)], timeout=120)
+    # 2. unit tests (helm-unittest), both charts.
+    run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART)], timeout=300)
+    # 3. schemas: every rendered object against Kubernetes 1.37.2 (+ CRDs), strict.
+    kubeconform(template(CHART, "cashflow", APP_NS, [k3d_values]), "cashflow k3d")
+    kubeconform(template(CHART, "cashflow", APP_NS, [byoc_values]), "cashflow byoc")
+    kubeconform(
+        template(
+            CHART,
+            "cashflow",
+            APP_NS,
+            [k3d_values],
+            [
+                "workerAgents.embed.enabled=true",
+                "app.eventsBackend=kafka",
+                "app.kafkaBootstrapServers=kafka:9092",
+                "gatewayApi.enabled=true",
+                "gatewayApi.parentRefs[0].name=public",
+                "ingress.hsts.enabled=true",
+            ],
+        ),
+        "cashflow every option on",
+    )
+    kubeconform(template(PLATFORM_CHART, "platform-dev", DATA_NS), "platform-dev")
+    kubeconform(
+        template(upstream_chart("temporal"), "temporal", TEMPORAL_NS, [TEMPORAL_VALUES]),
+        "temporal k3d",
+    )
+    kubeconform(
+        template(upstream_chart("cloudnative-pg"), "cnpg", CNPG_NS, [CNPG_VALUES]),
+        "cloudnative-pg k3d",
+        skip="CustomResourceDefinition",
+    )
+    print("helm-check: lint, unit tests and schemas all pass")
+
+
+# ------------------------------------------------------------------ cluster
+def docker_ok() -> None:
+    if shutil.which("docker") is None:
+        sys.exit("docker is not on PATH")
+    if (
+        run(
+            ["docker", "info", "--format", "{{.ServerVersion}}"],
+            capture=True,
+            check=False,
+            timeout=30,
+        ).returncode
+        != 0
+    ):
+        sys.exit("Docker is not running: start Docker Desktop first (runbook docs/runbooks/k3d.md)")
+
+
+def cluster_exists() -> bool:
+    out = run([tool("k3d"), "cluster", "list", "-o", "json"], capture=True, timeout=60).stdout
+    return any(c.get("name") == CLUSTER for c in json.loads(out or "[]"))
+
+
+def cmd_up(_: argparse.Namespace) -> None:
+    docker_ok()
+    if cluster_exists():
+        print(f"cluster {CLUSTER} exists; starting it")
+        run([tool("k3d"), "cluster", "start", CLUSTER, "--wait", "--timeout", "300s"], timeout=360)
+    else:
+        run(
+            [
+                tool("k3d"),
+                "cluster",
+                "create",
+                "--config",
+                str(ROOT / "deploy/k3d/cluster.yaml"),
+                "--image",
+                K3S_IMAGE,
+                "--timeout",
+                "300s",
+                "--wait",
+            ],
+            timeout=420,
+        )
+    wait_until(
+        "both nodes Ready",
+        lambda: (
+            kubectl(
+                "wait",
+                "--for=condition=Ready",
+                "node",
+                "--all",
+                "--timeout=10s",
+                capture=True,
+                check=False,
+            ).returncode
+            == 0
+        ),
+        300,
+    )
+    for name, label in (
+        ("traefik", "app.kubernetes.io/name=traefik"),
+        ("metrics-server", "k8s-app=metrics-server"),
+        ("coredns", "k8s-app=kube-dns"),
+    ):
+        wait_until(
+            f"{name} running",
+            lambda label=label: (
+                kubectl(
+                    "-n",
+                    "kube-system",
+                    "wait",
+                    "--for=condition=Ready",
+                    "pod",
+                    "-l",
+                    label,
+                    "--timeout=10s",
+                    capture=True,
+                    check=False,
+                ).returncode
+                == 0
+            ),
+            300,
+        )
+    # Pod Security Admission: our namespaces, `restricted` enforced (ADR-037). Temporal's
+    # upstream chart is `baseline` (its jobs are not restricted-ready), warned at restricted.
+    for ns, level in (
+        (APP_NS, "restricted"),
+        (DATA_NS, "restricted"),
+        (CNPG_NS, "restricted"),
+        (TEMPORAL_NS, "baseline"),
+    ):
+        apply_manifest(
+            {
+                "apiVersion": "v1",
+                "kind": "Namespace",
+                "metadata": {
+                    "name": ns,
+                    "labels": {
+                        "pod-security.kubernetes.io/enforce": level,
+                        "pod-security.kubernetes.io/enforce-version": "v1.37",
+                        "pod-security.kubernetes.io/warn": "restricted",
+                        "pod-security.kubernetes.io/audit": "restricted",
+                    },
+                },
+            }
+        )
+    print(f"cluster {CLUSTER} ready (context {CONTEXT})")
+
+
+def cmd_down(_: argparse.Namespace) -> None:
+    if not cluster_exists():
+        print(f"no cluster {CLUSTER}")
+        return
+    run([tool("k3d"), "cluster", "delete", CLUSTER], timeout=300)
+
+
+IMAGES = ["cashflow-backend:dev", "cashflow-web:dev"]
+
+
+def cmd_images(args: argparse.Namespace) -> None:
+    docker_ok()
+    if not args.no_build:
+        run(["make", "images-app"], timeout=3600)
+    for image in IMAGES:
+        if (
+            run(
+                ["docker", "image", "inspect", image], capture=True, check=False, timeout=30
+            ).returncode
+            != 0
+        ):
+            sys.exit(f"{image} is not built (make images-app)")
+    run(
+        [tool("k3d"), "image", "import", *IMAGES, "--cluster", CLUSTER, "--mode", "direct"],
+        timeout=900,
+    )
+
+
+# ------------------------------------------------------------------ TLS (laptop only)
+def cmd_tls(_: argparse.Namespace) -> None:
+    """A local CA and a certificate for cashflow.localhost (P-256, 825 days max for the leaf,
+    the CA/Browser Forum's old ceiling; browsers accept it once the CA is trusted). Made at
+    run time in var/k3d-tls/ (git-ignored); the private keys never leave the laptop / runner."""
+    openssl = shutil.which("openssl")
+    if openssl is None:
+        sys.exit("openssl is not on PATH (Git for Windows ships it: run make from Git Bash)")
+    TLS_DIR.mkdir(parents=True, exist_ok=True)
+    ca_key, ca_crt = TLS_DIR / "ca.key", TLS_DIR / "ca.crt"
+    key, csr, crt = TLS_DIR / "tls.key", TLS_DIR / "tls.csr", TLS_DIR / "tls.crt"
+    ext = TLS_DIR / "san.ext"
+    if not ca_crt.exists():
+        run(
+            [
+                openssl,
+                "req",
+                "-x509",
+                "-new",
+                "-newkey",
+                "ec",
+                "-pkeyopt",
+                "ec_paramgen_curve:P-256",
+                "-nodes",
+                "-keyout",
+                str(ca_key),
+                "-out",
+                str(ca_crt),
+                "-days",
+                "825",
+                "-subj",
+                "/CN=Cashflow Copilot local dev CA",
+                "-addext",
+                "basicConstraints=critical,CA:TRUE",
+                "-addext",
+                "keyUsage=critical,keyCertSign,cRLSign",
+            ],
+            timeout=60,
+        )
+    ext.write_text(
+        "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n"
+        f"extendedKeyUsage=serverAuth\nsubjectAltName=DNS:{HOST}\n",
+        encoding="ascii",
+    )
+    run(
+        [
+            openssl,
+            "req",
+            "-new",
+            "-newkey",
+            "ec",
+            "-pkeyopt",
+            "ec_paramgen_curve:P-256",
+            "-nodes",
+            "-keyout",
+            str(key),
+            "-out",
+            str(csr),
+            "-subj",
+            f"/CN={HOST}",
+        ],
+        timeout=60,
+    )
+    run(
+        [
+            openssl,
+            "x509",
+            "-req",
+            "-in",
+            str(csr),
+            "-CA",
+            str(ca_crt),
+            "-CAkey",
+            str(ca_key),
+            "-CAcreateserial",
+            "-out",
+            str(crt),
+            "-days",
+            "397",
+            "-sha256",
+            "-extfile",
+            str(ext),
+        ],
+        timeout=60,
+    )
+    for p in (ca_key, key):
+        p.chmod(0o600)
+    apply_manifest(
+        {
+            "apiVersion": "v1",
+            "kind": "Secret",
+            "type": "kubernetes.io/tls",
+            "metadata": {"name": "cashflow-tls", "namespace": APP_NS},
+            "data": {"tls.crt": b64(crt.read_bytes()), "tls.key": b64(key.read_bytes())},
+        }
+    )
+    print(
+        f"TLS: https://{HOST}:{HTTPS_PORT}/ is served with {crt.relative_to(ROOT)}; "
+        f"trust {ca_crt.relative_to(ROOT)} in the browser (runbook) or accept the warning"
+    )
+
+
+# ------------------------------------------------------------------ Secrets
+def b64(data: bytes | str) -> str:
+    return base64.b64encode(data.encode() if isinstance(data, str) else data).decode()
+
+
+def read_env_file() -> dict[str, str]:
+    path = ROOT / ".env"
+    if not path.exists():
+        sys.exit(".env is missing: run `make env` first")
+    values: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, _, v = line.partition("=")
+            values[k.strip()] = v.strip()
+    return values
+
+
+def need(values: dict[str, str], *keys: str) -> None:
+    missing = [k for k in keys if not values.get(k)]
+    if missing:
+        sys.exit(f".env lacks {', '.join(missing)}: run `make env` (it adds missing keys)")
+
+
+PG_RW = f"cashflow-pg-rw.{DATA_NS}.svc.cluster.local:5432"
+# Optional provider / integration keys copied into the app Secret when set in .env.
+OPTIONAL_APP_KEYS = (
+    "SSO_FLOW_KEY",
+    "ANTHROPIC_API_KEY",
+    "OPENAI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "OIDC_ENTRA_CLIENT_ID",
+    "OIDC_ENTRA_CLIENT_SECRET",
+    "OIDC_GOOGLE_CLIENT_ID",
+    "OIDC_GOOGLE_CLIENT_SECRET",
+    "LANGFUSE_PUBLIC_KEY",
+    "LANGFUSE_SECRET_KEY",
+)
+
+
+def secret(
+    name: str, namespace: str, data: dict[str, str], kind: str = "Opaque"
+) -> dict[str, object]:
+    return {
+        "apiVersion": "v1",
+        "kind": "Secret",
+        "type": kind,
+        "metadata": {
+            "name": name,
+            "namespace": namespace,
+            "labels": {
+                "app.kubernetes.io/part-of": "cashflow-copilot",
+                "cashflow.io/source": "make-k3d-secrets",
+            },
+        },
+        "data": {k: b64(v) for k, v in data.items()},
+    }
+
+
+def cmd_secrets(_: argparse.Namespace) -> None:
+    """The Secrets the charts reference (by name only), from .env and the dev JWT keys.
+    Applied from stdin; 6.6 replaces this with External Secrets (same names, same keys)."""
+    v = read_env_file()
+    need(
+        v,
+        "CASHFLOW_MIGRATOR_PASSWORD",
+        "CASHFLOW_APP_PASSWORD",
+        "CASHFLOW_TEMPORAL_PASSWORD",
+        "S3_ACCESS_KEY",
+        "S3_SECRET_KEY",
+        "LOCAL_MASTER_KEY",
+    )
+    keys = ROOT / "var/keys"
+    if not (keys / "jwt.pem").exists():
+        run(["make", "keys"], timeout=120)
+    app_env = {
+        "DATABASE_URL": f"postgresql+asyncpg://cashflow_app:{v['CASHFLOW_APP_PASSWORD']}@{PG_RW}/cashflow",
+        "REDIS_URL": f"redis://redis.{DATA_NS}.svc.cluster.local:6379/0",
+        "S3_ACCESS_KEY": v["S3_ACCESS_KEY"],
+        "S3_SECRET_KEY": v["S3_SECRET_KEY"],
+        "LOCAL_MASTER_KEY": v["LOCAL_MASTER_KEY"],
+    } | {k: v[k] for k in OPTIONAL_APP_KEYS if v.get(k)}
+    manifests = [
+        # cashflow namespace: what the app chart references.
+        secret("cashflow-app-env", APP_NS, app_env),
+        secret(
+            "cashflow-migrator",
+            APP_NS,
+            {
+                "DATABASE_MIGRATOR_URL": f"postgresql+psycopg://cashflow_migrator:{v['CASHFLOW_MIGRATOR_PASSWORD']}@{PG_RW}/cashflow",
+            },
+        ),
+        secret(
+            "cashflow-jwt",
+            APP_NS,
+            {
+                "jwt.pem": (keys / "jwt.pem").read_text(encoding="ascii"),
+                "jwt.pub": (keys / "jwt.pub").read_text(encoding="ascii"),
+            },
+        ),
+        # cashflow-data: the database roles (CNPG bootstrap + platform-dev's role job) and RustFS.
+        secret(
+            "cashflow-pg-migrator",
+            DATA_NS,
+            {
+                "username": "cashflow_migrator",
+                "password": v["CASHFLOW_MIGRATOR_PASSWORD"],
+            },
+            "kubernetes.io/basic-auth",
+        ),
+        secret(
+            "cashflow-db-roles",
+            DATA_NS,
+            {
+                "app-password": v["CASHFLOW_APP_PASSWORD"],
+                "temporal-password": v["CASHFLOW_TEMPORAL_PASSWORD"],
+            },
+        ),
+        secret(
+            "rustfs-credentials",
+            DATA_NS,
+            {
+                "RUSTFS_ACCESS_KEY": v["S3_ACCESS_KEY"],
+                "RUSTFS_SECRET_KEY": v["S3_SECRET_KEY"],
+            },
+        ),
+        # temporal: its two stores' password (the chart's existingSecret, key `password`).
+        secret("temporal-db", TEMPORAL_NS, {"password": v["CASHFLOW_TEMPORAL_PASSWORD"]}),
+    ]
+    apply_manifest(manifests)
+    print(
+        "secrets applied: "
+        + ", ".join(f"{m['metadata']['namespace']}/{m['metadata']['name']}" for m in manifests)
+    )  # type: ignore[index]
+
+
+# ------------------------------------------------------------------ dependencies
+def rollout_ready(namespace: str, selector: str) -> bool:
+    return (
+        kubectl(
+            "-n",
+            namespace,
+            "wait",
+            "--for=condition=Ready",
+            "pod",
+            "-l",
+            selector,
+            "--timeout=10s",
+            capture=True,
+            check=False,
+        ).returncode
+        == 0
+    )
+
+
+def cmd_deps(_: argparse.Namespace) -> None:
+    # 1. The CloudNativePG operator (its CRDs come with its chart).
+    helm(
+        "upgrade",
+        "--install",
+        "cnpg",
+        str(upstream_chart("cloudnative-pg")),
+        "--namespace",
+        CNPG_NS,
+        "-f",
+        str(CNPG_VALUES),
+        "--wait",
+        "--timeout",
+        "5m",
+        timeout=420,
+    )
+    wait_until(
+        "the CNPG Cluster CRD is established",
+        lambda: (
+            kubectl(
+                "wait",
+                "--for=condition=Established",
+                "crd/clusters.postgresql.cnpg.io",
+                "--timeout=10s",
+                capture=True,
+                check=False,
+            ).returncode
+            == 0
+        ),
+        120,
+    )
+    # 2. platform-dev: the Postgres Cluster, Redis, RustFS; its post-install hook creates the
+    #    roles, databases, grants and extensions once Postgres is up (bounded by the Job).
+    helm(
+        "upgrade",
+        "--install",
+        "platform-dev",
+        str(PLATFORM_CHART),
+        "--namespace",
+        DATA_NS,
+        "--wait",
+        "--timeout",
+        "10m",
+        timeout=720,
+    )
+    wait_until(
+        "Postgres (CNPG cluster) Ready",
+        lambda: (
+            kubectl(
+                "-n",
+                DATA_NS,
+                "wait",
+                "--for=condition=Ready",
+                "cluster.postgresql.cnpg.io/cashflow-pg",
+                "--timeout=10s",
+                capture=True,
+                check=False,
+            ).returncode
+            == 0
+        ),
+        600,
+    )
+    wait_until("Redis Ready", lambda: rollout_ready(DATA_NS, "app.kubernetes.io/name=redis"), 300)
+    wait_until("RustFS Ready", lambda: rollout_ready(DATA_NS, "app.kubernetes.io/name=rustfs"), 300)
+    # 3. Temporal on that Postgres (its schema jobs are pre-install hooks; --wait covers them).
+    helm(
+        "upgrade",
+        "--install",
+        "temporal",
+        str(upstream_chart("temporal")),
+        "--namespace",
+        TEMPORAL_NS,
+        "-f",
+        str(TEMPORAL_VALUES),
+        "--wait",
+        "--timeout",
+        "12m",
+        timeout=780,
+    )
+    wait_until(
+        "Temporal frontend Ready",
+        lambda: rollout_ready(TEMPORAL_NS, "app.kubernetes.io/component=frontend"),
+        300,
+    )
+    print("dependencies ready: cnpg, platform-dev (postgres, redis, rustfs), temporal")
+
+
+def cmd_install(args: argparse.Namespace) -> None:
+    values = ["-f", str(CHART / "values-k3d.yaml")]
+    for extra in args.set or []:
+        values += ["--set", extra]
+    helm(
+        "upgrade",
+        "--install",
+        "cashflow",
+        str(CHART),
+        "--namespace",
+        APP_NS,
+        *values,
+        "--wait",
+        "--timeout",
+        "10m",
+        timeout=720,
+    )
+    kubectl("-n", APP_NS, "get", "pods", "-o", "wide")
+
+
+def cmd_test(_: argparse.Namespace) -> None:
+    try:
+        helm("test", "cashflow", "--namespace", APP_NS, "--logs", "--timeout", "5m", timeout=420)
+    finally:
+        kubectl(
+            "-n",
+            APP_NS,
+            "delete",
+            "pods,serviceaccounts",
+            "-l",
+            "cashflow.io/helm-test=true",
+            "--ignore-not-found",
+            "--wait=true",
+            "--timeout=60s",
+            check=False,
+            timeout=90,
+        )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("check", "up", "down", "tls", "secrets", "deps", "test"):
+        sub.add_parser(name)
+    images = sub.add_parser("images")
+    images.add_argument("--no-build", action="store_true", help="import already built images")
+    install = sub.add_parser("install")
+    install.add_argument("--set", action="append", help="an extra --set for the app chart")
+    args = parser.parse_args()
+    {
+        "check": cmd_check,
+        "up": cmd_up,
+        "down": cmd_down,
+        "images": cmd_images,
+        "tls": cmd_tls,
+        "secrets": cmd_secrets,
+        "deps": cmd_deps,
+        "install": cmd_install,
+        "test": cmd_test,
+    }[args.command](args)
+
+
+if __name__ == "__main__":
+    main()

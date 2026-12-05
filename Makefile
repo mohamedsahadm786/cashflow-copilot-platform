@@ -63,6 +63,8 @@ help:  ## List the available commands
 	@echo "reset      Stop and DELETE the local Docker data volumes"
 	@echo "images     6.1: build the production images; images-scan (hadolint + Trivy); images-smoke (the proof); images-size"
 	@echo "app-up / app-down   6.1: run the built images against core (http://localhost:8080)"
+	@echo "k8s-tools / helm-check   6.2a: pinned tools into var/tools (checksums); lint + unit tests + kubeconform (offline)"
+	@echo "k3d-core   6.2a: k3d-up, k3d-images, k3d-tls, k3d-secrets, k3d-deps, k3d-install, k3d-test (https://cashflow.localhost:8443); k3d-proof; k3d-down"
 
 install:  ## Create the virtual environment from the lockfile
 	uv sync --project backend --frozen
@@ -463,3 +465,50 @@ app-up: env images-keys  ## 6.1: core + migrations + api + worker-workflows + we
 
 app-down:  ## 6.1: stop and remove the app containers (core keeps running)
 	$(APP_COMPOSE) --profile app-embed rm --stop --force api worker-workflows web worker-agents migrate
+
+# ------------------------------------------------------------------ Kubernetes on k3d (6.2a, ADR-037)
+# docs/runbooks/k3d.md. Tools are downloaded into var/tools/ and checked against their official
+# SHA-256 (make k8s-tools); nothing is installed system-wide. RAM: the whole core stack on k3d
+# needs ~4.5 GB: stop Compose first (make down) and give WSL memory=5GB (.wslconfig).
+K3D := uv run --no-project python scripts/k3d.py
+
+.PHONY: images-app k8s-tools helm-check k3d-up k3d-down k3d-images k3d-tls k3d-secrets k3d-deps k3d-install k3d-test k3d-proof k3d-core
+
+images-app:  ## 6.2a: build only the images the k3d core stack runs (backend + web, no embed)
+	docker build $(IMAGE_ARGS) --target runtime -t cashflow-backend:$(IMAGE_TAG) backend
+	docker build $(IMAGE_ARGS) -t cashflow-web:$(IMAGE_TAG) frontend
+
+k8s-tools:  ## 6.2a: helm 4.3.2, kubectl 1.37.2, k3d 5.9.0, kubeconform 0.8.0, helm-unittest 1.2.1 into var/tools/ (checksums verified)
+	uv run --no-project python scripts/k8s_tools.py
+
+helm-check: k8s-tools  ## 6.2a (offline, no cluster): helm lint + helm-unittest + kubeconform (Kubernetes 1.37.2) of every chart and values file
+	$(K3D) check
+
+k3d-up: k8s-tools  ## 6.2a: the k3d cluster (1 server + 1 agent, k3s v1.37.2 by digest) + namespaces with Pod Security labels (Docker running)
+	$(K3D) up
+
+k3d-down:  ## 6.2a: delete the k3d cluster (all its data)
+	$(K3D) down
+
+k3d-images:  ## 6.2a: build backend + web and import them into the cluster (NO_BUILD=1: import only)
+	$(K3D) images $(if $(NO_BUILD),--no-build,)
+
+k3d-tls:  ## 6.2a: a local CA + certificate for cashflow.localhost in var/k3d-tls/ (never committed) and the cashflow-tls Secret
+	$(K3D) tls
+
+k3d-secrets: env  ## 6.2a: the Secrets the charts reference, built from .env + the dev JWT keys at run time (never written to the repo)
+	$(K3D) secrets
+
+k3d-deps:  ## 6.2a: CloudNativePG operator, platform-dev (Postgres 18 + pgvector, Redis, RustFS), Temporal 1.32.2, in order, each waited for
+	$(K3D) deps
+
+k3d-install:  ## 6.2a: the app chart (migrations hook first) with values-k3d.yaml: https://cashflow.localhost:8443
+	$(K3D) install
+
+k3d-test:  ## 6.2a: helm test (api, web + /api proxy, Temporal pollers, migrations at head), then the test pods are removed
+	$(K3D) test
+
+k3d-proof:  ## 6.2a proof: install, helm test, pod loss, NetworkPolicy, PSA, zero-downtime upgrade, RAM vs budget, uninstall (scripts/k3d_proof.py)
+	uv run --no-project python scripts/k3d_proof.py
+
+k3d-core: k3d-up k3d-images k3d-tls k3d-secrets k3d-deps k3d-install k3d-test  ## 6.2a: everything above in order, from nothing to a tested install

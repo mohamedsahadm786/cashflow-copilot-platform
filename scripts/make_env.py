@@ -50,6 +50,7 @@ def main() -> None:
         "CASHFLOW_MIGRATOR_PASSWORD": token(),
         "CASHFLOW_APP_PASSWORD": token(),
         "CASHFLOW_DEBEZIUM_PASSWORD": token(),  # 5.2: the events profile
+        "CASHFLOW_TEMPORAL_PASSWORD": token(),  # 6.2a: Temporal on the k3d Postgres
         "S3_ACCESS_KEY": "cashflow-" + secrets.token_hex(4),
         "S3_SECRET_KEY": token(30),
         "LOCAL_MASTER_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
