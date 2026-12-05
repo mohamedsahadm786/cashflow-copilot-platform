@@ -1021,6 +1021,17 @@
           "$ref": "#/$defs/resources"
         }
       }
+    },
+    "podAnnotations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "minReadySeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 300
     }
   }
 }

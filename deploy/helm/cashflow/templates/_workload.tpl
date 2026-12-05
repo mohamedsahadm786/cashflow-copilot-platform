@@ -34,6 +34,7 @@ spec:
   replicas: {{ $w.replicas }}
   {{- end }}
   revisionHistoryLimit: 5
+  minReadySeconds: {{ $root.Values.minReadySeconds }}
   {{- include "cashflow.strategy" $w | nindent 2 }}
   selector:
     matchLabels:
@@ -46,6 +47,9 @@ spec:
       annotations:
         # A settings change rolls the pods (Secrets: External Secrets + a reloader, 6.6).
         checksum/config: {{ include (print $root.Template.BasePath "/configmap.yaml") $root | sha256sum }}
+        {{- with $root.Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
       serviceAccountName: {{ include "cashflow.componentName" (list $root $component) }}
       automountServiceAccountToken: false

@@ -97,9 +97,11 @@ def run(
     check: bool = True,
     capture: bool = False,
     stdin: str | None = None,
+    echo: bool = True,
 ) -> subprocess.CompletedProcess[str]:
     shown = " ".join(cmd)
-    print(f"$ {shown}", flush=True)
+    if echo:
+        print(f"$ {shown}", flush=True)
     try:
         result = subprocess.run(
             list(cmd),
@@ -625,10 +627,8 @@ def cmd_secrets(_: argparse.Namespace) -> None:
         secret("temporal-db", TEMPORAL_NS, {"password": v["CASHFLOW_TEMPORAL_PASSWORD"]}),
     ]
     apply_manifest(manifests)
-    print(
-        "secrets applied: "
-        + ", ".join(f"{m['metadata']['namespace']}/{m['metadata']['name']}" for m in manifests)
-    )  # type: ignore[index]
+    names = [m["metadata"] for m in manifests]
+    print("secrets applied: " + ", ".join(f"{n['namespace']}/{n['name']}" for n in names))  # type: ignore[index]
 
 
 # ------------------------------------------------------------------ dependencies

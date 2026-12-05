@@ -13,6 +13,7 @@ spec:
   replicas: {{ $w.replicas }}
   {{- end }}
   revisionHistoryLimit: 5
+  minReadySeconds: {{ .Values.minReadySeconds }}
   {{- include "cashflow.strategy" $w | nindent 2 }}
   selector:
     matchLabels:
@@ -23,6 +24,10 @@ spec:
         {{- include "cashflow.componentLabels" (list . "web") | nindent 8 }}
         # web proxies /api/, /webhooks/, /.well-known/ to the api (same origin, 6.1).
         cashflow.io/client-api: "true"
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
       serviceAccountName: {{ include "cashflow.componentName" (list . "web") }}
       automountServiceAccountToken: false

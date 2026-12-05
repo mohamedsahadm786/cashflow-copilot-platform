@@ -86,6 +86,12 @@ topologySpread:
 # The health port of the processes without their own HTTP server (HEALTH_PORT).
 healthPort: 8090
 
+# Annotations on every pod of the chart (e.g. a rollout marker, a mesh or reloader setting).
+podAnnotations: {}
+# A new pod must stay Ready this long before it counts as available (rollouts, PDBs): the
+# ingress controller and the network policy agent see it first.
+minReadySeconds: 5
+
 # ------------------------------------------------------------------ workloads
 api:
   enabled: true
