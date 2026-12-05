@@ -183,9 +183,27 @@ def ready_api_endpoints() -> int:
     )
 
 
-def proof_pod_loss() -> None:
+def ready_api_pods() -> list[str]:
     pods = kjson("-n", APP_NS, "get", "pods", "-l", "app.kubernetes.io/component=api")
-    names = sorted(p["metadata"]["name"] for p in pods.get("items", []))
+    return sorted(
+        p["metadata"]["name"]
+        for p in pods.get("items", [])
+        if not p["metadata"].get("deletionTimestamp")
+        and any(
+            c["type"] == "Ready" and c["status"] == "True"
+            for c in p.get("status", {}).get("conditions", [])
+        )
+    )
+
+
+def proof_pod_loss() -> None:
+    # The HPA (minReplicas 2) owns the replica count: right after an install it may still be
+    # scaling 1 -> 2. Wait for two Ready pods (bounded) before taking one away.
+    deadline = time.monotonic() + 180
+    names = ready_api_pods()
+    while len(names) < 2 and time.monotonic() < deadline:
+        time.sleep(3)
+        names = ready_api_pods()
     if not check(len(names) >= 2, "two api pods before the deletion", str(len(names))):
         return
     seen: list[int] = []

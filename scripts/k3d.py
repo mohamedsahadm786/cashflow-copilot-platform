@@ -409,12 +409,25 @@ def cmd_tls(_: argparse.Namespace) -> None:
     key, csr, crt = TLS_DIR / "tls.key", TLS_DIR / "tls.csr", TLS_DIR / "tls.crt"
     ext = TLS_DIR / "san.ext"
     if not ca_crt.exists():
+        # Our own config (not the system's default one, whose v3_ca section would add a
+        # second basicConstraints next to an -addext one: an invalid CA on OpenSSL 1.1).
+        ca_cnf = TLS_DIR / "ca.cnf"
+        ca_cnf.write_text(
+            "[req]\ndistinguished_name = dn\nprompt = no\nx509_extensions = v3_ca\n"
+            "[dn]\nCN = Cashflow Copilot local dev CA\n"
+            "[v3_ca]\nbasicConstraints = critical,CA:TRUE\n"
+            "keyUsage = critical,keyCertSign,cRLSign\n"
+            "subjectKeyIdentifier = hash\nauthorityKeyIdentifier = keyid:always\n",
+            encoding="ascii",
+        )
         run(
             [
                 openssl,
                 "req",
                 "-x509",
                 "-new",
+                "-config",
+                str(ca_cnf),
                 "-newkey",
                 "ec",
                 "-pkeyopt",
@@ -426,18 +439,14 @@ def cmd_tls(_: argparse.Namespace) -> None:
                 str(ca_crt),
                 "-days",
                 "825",
-                "-subj",
-                "/CN=Cashflow Copilot local dev CA",
-                "-addext",
-                "basicConstraints=critical,CA:TRUE",
-                "-addext",
-                "keyUsage=critical,keyCertSign,cRLSign",
             ],
             timeout=60,
         )
     ext.write_text(
         "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n"
-        f"extendedKeyUsage=serverAuth\nsubjectAltName=DNS:{HOST}\n",
+        f"extendedKeyUsage=serverAuth\nsubjectAltName=DNS:{HOST}\n"
+        # Python 3.13 verifies in X509_STRICT mode: the leaf needs its key identifiers.
+        "subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n",
         encoding="ascii",
     )
     run(
