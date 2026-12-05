@@ -1,0 +1,39 @@
+# Trivy waivers (6.1, ADR-036). Every entry: a reason (statement) and an expiry (expired_at),
+# after which the finding fails the scan again and must be re-decided. Passed with
+# --ignorefile (trivy.yaml `ignorefile`, CI `trivyignores`).
+
+misconfigurations:
+  # Dockerfile without HEALTHCHECK (LOW). The backend image is one image for many processes:
+  # the api, mcp, two workers, the event processes and one-shot migrations. The workers and
+  # the migrator have no HTTP port, so no single HEALTHCHECK is right for all of them, and
+  # Kubernetes ignores HEALTHCHECK anyway (its own liveness/readiness probes come in 6.2:
+  # /healthz, /readyz, Temporal poller checks). Compose sets a healthcheck per service.
+  # The web image does have a HEALTHCHECK. Revisit when 6.2's probes are in place.
+  # The same check under its three ID spellings (Trivy versions differ in which they print).
+  - id: AVD-DS-0026
+    paths:
+      - "backend/Dockerfile"
+    statement: "One image, many commands; workers have no HTTP port; Kubernetes probes replace HEALTHCHECK (ADR-036)"
+    expired_at: 2027-03-31
+  - id: DS026
+    paths:
+      - "backend/Dockerfile"
+    statement: "One image, many commands; workers have no HTTP port; Kubernetes probes replace HEALTHCHECK (ADR-036)"
+    expired_at: 2027-03-31
+  - id: DS-0026
+    paths:
+      - "backend/Dockerfile"
+    statement: "One image, many commands; workers have no HTTP port; Kubernetes probes replace HEALTHCHECK (ADR-036)"
+    expired_at: 2027-03-31
+
+secrets:
+  # False positive (checked 5 Dec 2026): the Anthropic SDK's docstrings (anthropic 2.5.0,
+  # beta agents types) show a one-key JSON object whose key is `type` and whose value is
+  # the words service and account joined by an underscore; the gcp-service-account rule
+  # matches that literal (quoting it here would trip the rule on this file too). No key or credential is in these files. Scoped to that
+  # rule and that package only; expires so a new SDK version is looked at again.
+  - id: gcp-service-account
+    paths:
+      - "app/.venv/lib/python3.13/site-packages/anthropic/**"
+    statement: "False positive: an example JSON value in Anthropic SDK docstrings; no credential"
+    expired_at: 2027-03-31

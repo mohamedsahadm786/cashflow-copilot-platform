@@ -1,0 +1,10 @@
+# hadolint v2.15.1 settings (6.1, ADR-036). `make images-scan` and CI lint both Dockerfiles.
+# Any warning fails; info and style are reported. Every ignore below carries its reason.
+failure-threshold: warning
+
+# No ignores today. Add one only with a reason comment on the line above it.
+ignored: []
+
+trustedRegistries:
+  - docker.io
+  - ghcr.io

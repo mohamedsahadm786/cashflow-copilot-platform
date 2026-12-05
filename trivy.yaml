@@ -1,0 +1,32 @@
+# Trivy settings for the three images and the repo (6.1, ADR-036). Used by `make images-scan`
+# and by CI (.github/workflows/ci.yml, job `images`), which passes the gate values as inputs
+# too (the action's inputs win over this file).
+# Gate: any HIGH or CRITICAL finding that has a fix available fails the scan. Findings with
+# no fix yet cannot be fixed by us, so they don't block; the full report (every severity) is
+# uploaded by CI, and every build re-checks them.
+# Waivers: .trivyignore.yaml, each with a reason and an expiry.
+severity:
+  - HIGH
+  - CRITICAL
+exit-code: 1
+ignorefile: .trivyignore.yaml
+timeout: 15m
+vulnerability:
+  ignore-unfixed: true
+scan:
+  scanners:
+    - vuln
+    - secret
+    - misconfig
+  # Local-only, never committed (git-ignored): the laptop .env, keys and runtime data,
+  # installed dependencies and build output. A repo scan covers what is committed.
+  skip-dirs:
+    - .git
+    - var
+    - backend/.venv
+    - backend/.mypy_cache
+    - backend/.hypothesis
+    - frontend/node_modules
+    - frontend/dist
+  skip-files:
+    - .env
