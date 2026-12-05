@@ -119,7 +119,7 @@ def image_sizes(image: str) -> tuple[int, int]:
     sees it (du, independent of Docker's image store); compressed = `docker save | gzip`,
     about what a registry stores and a node pulls."""
     du = run(
-        ["docker", "run", "--rm", "--entrypoint", "du", image, "-sxk", "/"],
+        ["docker", "run", "--rm", "--user", "0", "--entrypoint", "du", image, "-sxk", "/"],
         timeout=300,
         check_rc=True,
     )
@@ -271,9 +271,7 @@ def backend_checks(image: str, embed: bool) -> None:
     proc = in_image(image, env=prod_wrong, timeout=60)
     out = proc.stdout + proc.stderr
     check(
-        proc.returncode != 0
-        and "KMS_KEY_ID is required in prod" in out
-        and FAKE_KEY not in out,
+        proc.returncode != 0 and "KMS_KEY_ID is required in prod" in out and FAKE_KEY not in out,
         f"{image} in prod refuses the dev key service and needs KMS_KEY_ID (no secret echoed)",
         f"exit {proc.returncode}",
     )
@@ -372,14 +370,22 @@ def stack_checks(web_port: int) -> None:
             p.name.split("_")[0]
             for p in (ROOT / "backend/src/cashflow/db/migrations/versions").glob("0*.py")
         )
-        proc = compose("run", "--rm", "--no-deps", "migrate")
+        proc = compose("run", "--rm", "-T", "--no-deps", "migrate")
         check(
             proc.returncode == 0,
             "migrations ran from the image (alembic upgrade head, as cashflow_migrator)",
             (proc.stderr or proc.stdout).strip()[-300:],
         )
         proc = compose(
-            "run", "--rm", "--no-deps", "migrate", "alembic", "-c", "/app/alembic.ini", "current"
+            "run",
+            "--rm",
+            "-T",
+            "--no-deps",
+            "migrate",
+            "alembic",
+            "-c",
+            "/app/alembic.ini",
+            "current",
         )
         check(
             f"{head} (head)" in proc.stdout,
