@@ -424,6 +424,8 @@ TRIVY_IMAGE := aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a
 HADOLINT_IMAGE := hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
 # MSYS_NO_PATHCONV: Git Bash on Windows would rewrite the container paths below.
 TRIVY := MSYS_NO_PATHCONV=1 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v cashflow-trivy-cache:/root/.cache/ -v "$(CURDIR):/work:ro" -w /work $(TRIVY_IMAGE)
+# The repo scan skips what is git-ignored and local-only (.env, var/ keys, installed deps, builds).
+TRIVY_REPO_SKIPS := --skip-dirs .git,var,backend/.venv,backend/.mypy_cache,backend/.hypothesis,frontend/node_modules,frontend/dist --skip-files .env
 APP_COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.app.yml --profile core --profile app
 
 .PHONY: images images-keys images-scan images-smoke images-size app-up app-down
@@ -442,7 +444,7 @@ images-keys:  ## 6.1: the JWT key pair for the containers in var/app-keys/ (a co
 
 images-scan:  ## 6.1: hadolint both Dockerfiles; Trivy: repo misconfig + secrets, then the three images (HIGH/CRITICAL with a fix = fail)
 	MSYS_NO_PATHCONV=1 docker run --rm -v "$(CURDIR):/work:ro" -w /work $(HADOLINT_IMAGE) hadolint --config .hadolint.yaml backend/Dockerfile frontend/Dockerfile
-	$(TRIVY) fs --config trivy.yaml --scanners misconfig,secret .
+	$(TRIVY) fs --config trivy.yaml --scanners misconfig,secret $(TRIVY_REPO_SKIPS) .
 	$(TRIVY) image --config trivy.yaml --scanners vuln,secret cashflow-backend:$(IMAGE_TAG)
 	$(TRIVY) image --config trivy.yaml --scanners vuln,secret cashflow-backend-embed:$(IMAGE_TAG)
 	$(TRIVY) image --config trivy.yaml --scanners vuln,secret cashflow-web:$(IMAGE_TAG)

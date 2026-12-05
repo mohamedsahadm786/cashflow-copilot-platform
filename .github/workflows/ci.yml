@@ -129,3 +129,229 @@ jobs:
 
       - name: gitleaks (via pre-commit, same version as on the laptop)
         run: uvx --from pre-commit==4.7.0 pre-commit run gitleaks --all-files
+
+  # 6.1 (ADR-036): the three production images, built, scanned and proven. Nothing is
+  # pushed (registry, SBOM and signing are 6.4). Actions pinned by full commit SHA (the
+  # trivy-action tags were hijacked in March 2026, CVE-2026-33634).
+  images:
+    name: images (build · scan · smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # The embed image (CPU torch) is ~1.5-2 GB plus its build layers; the runner starts
+      # with ~20 GB free. Remove toolchains this job never uses.
+      - name: Free disk space
+        timeout-minutes: 5
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Image metadata (build args)
+        id: meta
+        run: echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      # ------------------------------------------------------------ lint before build
+      - name: hadolint backend/Dockerfile
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387  # v3.5.0 (hadolint v2.15.1)
+        timeout-minutes: 5
+        with:
+          dockerfile: backend/Dockerfile
+          config: .hadolint.yaml
+          failure-threshold: warning
+
+      - name: hadolint frontend/Dockerfile
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387  # v3.5.0 (hadolint v2.15.1)
+        timeout-minutes: 5
+        with:
+          dockerfile: frontend/Dockerfile
+          config: .hadolint.yaml
+          failure-threshold: warning
+
+      - name: Trivy repo scan (Dockerfile misconfigurations + committed secrets)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        with:
+          version: v0.76.2
+          scan-type: fs
+          scan-ref: .
+          scanners: misconfig,secret
+          trivy-config: trivy.yaml
+          trivyignores: .trivyignore.yaml
+          skip-dirs: .git
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
+      # ------------------------------------------------------------ build (load, no push)
+      - name: Build cashflow-backend (target runtime)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 15
+        with:
+          context: backend
+          target: runtime
+          tags: cashflow-backend:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+            CREATED=${{ steps.meta.outputs.created }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build cashflow-backend-embed (target runtime-embed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 20
+        with:
+          context: backend
+          target: runtime-embed
+          tags: cashflow-backend-embed:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+            CREATED=${{ steps.meta.outputs.created }}
+          cache-from: type=gha,scope=backend-embed
+          cache-to: type=gha,mode=max,scope=backend-embed
+
+      - name: Build cashflow-web
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 10
+        with:
+          context: frontend
+          tags: cashflow-web:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+            CREATED=${{ steps.meta.outputs.created }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      # ------------------------------------------------------------ image scans
+      # First a full report per image (every severity, never fails; uploaded below), then
+      # the gate: HIGH/CRITICAL with a fix available fails the job.
+      - name: Trivy full reports (all severities)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        with:
+          version: v0.76.2
+          scan-type: image
+          image-ref: cashflow-backend:dev
+          scanners: vuln,secret
+          trivyignores: .trivyignore.yaml
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          format: json
+          output: trivy-backend.json
+          exit-code: "0"
+
+      - name: Trivy full report (embed)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        with:
+          version: v0.76.2
+          skip-setup-trivy: true
+          scan-type: image
+          image-ref: cashflow-backend-embed:dev
+          scanners: vuln,secret
+          trivyignores: .trivyignore.yaml
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          format: json
+          output: trivy-backend-embed.json
+          exit-code: "0"
+
+      - name: Trivy full report (web)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        with:
+          version: v0.76.2
+          skip-setup-trivy: true
+          scan-type: image
+          image-ref: cashflow-web:dev
+          scanners: vuln,secret
+          trivyignores: .trivyignore.yaml
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          format: json
+          output: trivy-web.json
+          exit-code: "0"
+
+      - name: Trivy gate cashflow-backend
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        with:
+          version: v0.76.2
+          skip-setup-trivy: true
+          scan-type: image
+          image-ref: cashflow-backend:dev
+          scanners: vuln,secret
+          trivy-config: trivy.yaml
+          trivyignores: .trivyignore.yaml
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Trivy gate cashflow-backend-embed
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        with:
+          version: v0.76.2
+          skip-setup-trivy: true
+          scan-type: image
+          image-ref: cashflow-backend-embed:dev
+          scanners: vuln,secret
+          trivy-config: trivy.yaml
+          trivyignores: .trivyignore.yaml
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Trivy gate cashflow-web
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        with:
+          version: v0.76.2
+          skip-setup-trivy: true
+          scan-type: image
+          image-ref: cashflow-web:dev
+          scanners: vuln,secret
+          trivy-config: trivy.yaml
+          trivyignores: .trivyignore.yaml
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      # ------------------------------------------------------------ the proof
+      # The same script as `make images-smoke`; throwaway secrets and keys for this run.
+      - name: Smoke test (images + the app stack from the images)
+        timeout-minutes: 25
+        run: |
+          make env
+          make images-keys
+          uv run --no-project python scripts/images_smoke.py
+
+      - name: Compose logs (on failure)
+        if: failure()
+        timeout-minutes: 3
+        run: |
+          docker compose --env-file .env -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.app.yml \
+            --profile core --profile app logs --no-color --tail 200 || true
+
+      - name: Upload Trivy reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        timeout-minutes: 5
+        with:
+          name: trivy-reports
+          path: trivy-*.json
+          if-no-files-found: warn
+          retention-days: 30

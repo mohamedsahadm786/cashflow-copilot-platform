@@ -18,15 +18,6 @@ scan:
     - vuln
     - secret
     - misconfig
-  # Local-only, never committed (git-ignored): the laptop .env, keys and runtime data,
-  # installed dependencies and build output. A repo scan covers what is committed.
-  skip-dirs:
-    - .git
-    - var
-    - backend/.venv
-    - backend/.mypy_cache
-    - backend/.hypothesis
-    - frontend/node_modules
-    - frontend/dist
-  skip-files:
-    - .env
+  # No skip-dirs here on purpose: this file also drives the IMAGE scans, where a skipped
+  # `var` would hide /var/lib/dpkg (every OS package). The repo scan passes its own skips
+  # (Makefile images-scan, CI): .git, var, .env, installed dependencies, build output.
