@@ -35,6 +35,12 @@ from cashflow.llm.gateway import build_gateway
 from cashflow.llm.providers.local_embed import LocalEmbedder
 from cashflow.llm.providers.registry import providers_from_settings
 from cashflow.observability import tracing
+from cashflow.observability.health import (
+    maybe_serve,
+    postgres_check,
+    temporal_check,
+    workers_check,
+)
 from cashflow.observability.logs import configure_logging
 from cashflow.workflows.activities import AiActivities
 from cashflow.workflows.collections_activities import CollectionAiActivities
@@ -85,10 +91,22 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
                 *CollectionAiActivities(sessions, gateway).all(),  # 4.1: reminder drafts
             ],
             max_concurrent_activities=LLM_CONCURRENCY,
-        ):
-            log.info("agents worker started", extra={"queue": LLM_QUEUE, "mode": settings.llm_mode})
-            await stop.wait()
-            log.info("agents worker stopping")
+        ) as worker:
+            # 6.2: /livez = the llm worker still polls; /readyz = + Temporal and Postgres.
+            health = await maybe_serve(
+                settings.health_port,
+                live={"workers": workers_check([worker])},
+                ready={"temporal": temporal_check(client), "postgres": postgres_check(engine)},
+            )
+            try:
+                log.info(
+                    "agents worker started", extra={"queue": LLM_QUEUE, "mode": settings.llm_mode}
+                )
+                await stop.wait()
+                log.info("agents worker stopping")
+            finally:
+                if health is not None:
+                    await health.close()
     finally:
         for p in providers.values():
             await p.aclose()

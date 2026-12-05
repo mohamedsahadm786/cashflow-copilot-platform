@@ -31,6 +31,12 @@ from cashflow.config import AppEnv, Settings, load_settings
 from cashflow.connectors.mail.gmail import gmail_app_from_settings
 from cashflow.events.erp_writer import connection_opener
 from cashflow.observability import tracing
+from cashflow.observability.health import (
+    maybe_serve,
+    postgres_check,
+    temporal_check,
+    workers_check,
+)
 from cashflow.observability.logs import configure_logging
 from cashflow.ratelimit import RateLimiter
 from cashflow.security.envelope import kms_from_settings
@@ -115,7 +121,7 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
             ).all(),
         ]
         async with AsyncExitStack() as stack:
-            await stack.enter_async_context(
+            wf_worker = await stack.enter_async_context(
                 Worker(
                     client,
                     task_queue=WF_QUEUE,
@@ -136,7 +142,7 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
                     ],
                 )
             )
-            await stack.enter_async_context(
+            io_worker = await stack.enter_async_context(
                 Worker(
                     client,
                     task_queue=IO_QUEUE,
@@ -144,6 +150,14 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
                     max_concurrent_activities=IO_CONCURRENCY,
                 )
             )
+            # 6.2: /livez = both workers still poll; /readyz = + Temporal and Postgres.
+            health = await maybe_serve(
+                settings.health_port,
+                live={"workers": workers_check([wf_worker, io_worker])},
+                ready={"temporal": temporal_check(client), "postgres": postgres_check(engine)},
+            )
+            if health is not None:
+                stack.push_async_callback(health.close)
             log.info("worker started", extra={"queues": [WF_QUEUE, IO_QUEUE]})
             await stop.wait()
             log.info("worker stopping")
