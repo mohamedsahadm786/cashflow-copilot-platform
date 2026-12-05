@@ -1,0 +1,33 @@
+{{- if .Values.gatewayApi.enabled }}
+{{- $web := include "cashflow.componentName" (list . "web") }}
+{{- $mcp := include "cashflow.componentName" (list . "mcp") }}
+# Gateway API v1.7.0 (standard channel): the same routes as the Ingress, for a Gateway the
+# platform team owns (parentRefs). TLS and HSTS belong to that Gateway's listener.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "cashflow.fullname" . }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- required "gatewayApi.parentRefs is required when gatewayApi.enabled" .Values.gatewayApi.parentRefs | toYaml | nindent 4 }}
+  {{- with .Values.gatewayApi.hostnames }}
+  hostnames:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- if .Values.mcp.enabled }}
+    - matches:
+        - path: {type: PathPrefix, value: {{ .Values.mcp.path }}}
+        - path: {type: PathPrefix, value: /.well-known/oauth-protected-resource}
+      backendRefs:
+        - name: {{ $mcp }}
+          port: 8001
+    {{- end }}
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      backendRefs:
+        - name: {{ $web }}
+          port: 8080
+{{- end }}

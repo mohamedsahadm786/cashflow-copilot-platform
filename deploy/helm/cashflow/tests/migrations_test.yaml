@@ -1,0 +1,37 @@
+suite: migrations hook
+release:
+  name: cashflow
+  namespace: cashflow
+templates:
+  - templates/migrations-job.yaml
+values:
+  - ../values-k3d.yaml
+tests:
+  - it: runs before install and upgrade, before every other object
+    documentSelector: {path: kind, value: Job}
+    asserts:
+      - equal: {path: "metadata.annotations['helm.sh/hook']", value: "pre-install,pre-upgrade"}
+      - equal: {path: "metadata.annotations['helm.sh/hook-delete-policy']", value: "before-hook-creation,hook-succeeded"}
+      - equal: {path: spec.backoffLimit, value: 2}
+      - equal: {path: spec.activeDeadlineSeconds, value: 600}
+      - equal: {path: spec.template.spec.restartPolicy, value: Never}
+  - it: migrates as cashflow_migrator from its own Secret (never the app's)
+    documentSelector: {path: kind, value: Job}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].command", value: [alembic, -c, /app/alembic.ini, upgrade, head]}
+      - equal:
+          path: "spec.template.spec.containers[0].env[1]"
+          value:
+            name: DATABASE_MIGRATOR_URL
+            valueFrom: {secretKeyRef: {name: cashflow-migrator, key: DATABASE_MIGRATOR_URL}}
+      - notExists: {path: "spec.template.spec.containers[0].envFrom"}
+      - equal: {path: "spec.template.metadata.labels['cashflow.io/egress-postgres']", value: "true"}
+  - it: is restricted like every pod
+    documentSelector: {path: kind, value: Job}
+    asserts:
+      - equal: {path: spec.template.spec.securityContext.runAsNonRoot, value: true}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true}
+  - it: its ServiceAccount is a hook created first
+    documentSelector: {path: kind, value: ServiceAccount}
+    asserts:
+      - equal: {path: "metadata.annotations['helm.sh/hook-weight']", value: "-10"}

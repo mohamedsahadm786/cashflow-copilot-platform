@@ -49,6 +49,7 @@ from cashflow.oauth.resource import (
 )
 from cashflow.oauth.service import grant_is_live
 from cashflow.oauth.tokens import McpTokenIssuer
+from cashflow.observability.health import Check, postgres_check, run_checks
 from cashflow.observability.logs import configure_logging
 from cashflow.ratelimit import RateLimiter, Rules
 
@@ -64,6 +65,13 @@ def allowed_hosts(resource_url: str) -> list[str]:
     if parts.hostname in LOOPBACK and parts.port:
         hosts += [f"{h}:{parts.port}" for h in ("127.0.0.1", "localhost", "[::1]")]
     return sorted(set(hosts))
+
+
+def _redis_ping(redis: Redis) -> Check:
+    async def check() -> None:
+        await redis.ping()
+
+    return check
 
 
 def create_mcp_app(
@@ -137,6 +145,21 @@ def create_mcp_app(
     async def healthz(request: Request) -> JSONResponse:
         return JSONResponse({"status": "ok", "version": __version__})
 
+    async def readyz(request: Request) -> JSONResponse:
+        """6.2: readiness for Kubernetes: Postgres and Redis answer through this process's
+        own clients (the api's /readyz rules: short timeouts, check names only)."""
+        checks = state.get("readiness_checks")
+        if not isinstance(checks, dict):  # before the lifespan, or a test without stores
+            return JSONResponse({"status": "starting"}, status_code=503)
+        results = await run_checks(checks)
+        if all(v == "ok" for v in results.values()):
+            return JSONResponse({"status": "ready", "checks": results})
+        return JSONResponse(
+            {"status": "not ready", "checks": results},
+            status_code=503,
+            headers={"Retry-After": "5"},
+        )
+
     @asynccontextmanager
     async def lifespan(app: Starlette) -> AsyncIterator[None]:
         engine = None
@@ -155,6 +178,13 @@ def create_mcp_app(
                 settings.redis_url.get_secret_value(), socket_connect_timeout=2, socket_timeout=2
             )
             state["limiter"] = RateLimiter(redis)
+        checks: dict[str, Check] = {}
+        if engine is not None:
+            checks["postgres"] = postgres_check(engine)
+        if redis is not None:
+            checks["redis"] = _redis_ping(redis)
+        if checks:
+            state["readiness_checks"] = checks
         async with inner.router.lifespan_context(inner):
             log.info("mcp started", extra={"version": __version__, "path": path})
             try:
@@ -170,7 +200,11 @@ def create_mcp_app(
         Route(p, resource_metadata, methods=["GET"])
         for p in metadata_paths(settings.mcp_resource_url)
     ]
-    routes += [Route("/healthz", healthz, methods=["GET"]), Mount("/", app=gate)]
+    routes += [
+        Route("/healthz", healthz, methods=["GET"]),
+        Route("/readyz", readyz, methods=["GET"]),
+        Mount("/", app=gate),
+    ]
     app = Starlette(routes=routes, lifespan=lifespan)
     app.add_middleware(RequestContextMiddleware)
     return app

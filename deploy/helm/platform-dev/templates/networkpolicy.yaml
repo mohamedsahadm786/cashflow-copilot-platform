@@ -1,0 +1,93 @@
+{{- $c := .Values.clients }}
+# Who may reach the data services (ingress side; ADR-037). Default deny for every pod in this
+# namespace, then: Postgres from the app's labelled pods, Temporal, the CNPG operator and its
+# own instances / jobs; Redis and RustFS from the app's labelled pods only. A pod in any other
+# namespace, or an unlabelled pod in the app's namespace, reaches nothing here.
+# (Egress from this namespace is not restricted: the CNPG instance manager talks to the
+# Kubernetes API, whose address is the node's, not a pod's.)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-clients
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: cashflow-pg
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ $c.appNamespace }}}
+          podSelector:
+            matchLabels: {cashflow.io/egress-postgres: "true"}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ $c.temporalNamespace }}}
+        # this namespace: the bootstrap job and the cluster's own pods (replication, jobs)
+        - podSelector:
+            matchLabels: {cashflow.io/egress-postgres: "true"}
+        - podSelector:
+            matchExpressions:
+              - {key: cnpg.io/cluster, operator: Exists}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ $c.cnpgNamespace }}}
+        - podSelector:
+            matchExpressions:
+              - {key: cnpg.io/cluster, operator: Exists}
+      ports:
+        - {protocol: TCP, port: 8000}   # the instance manager's status endpoint
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-clients
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ $c.appNamespace }}}
+          podSelector:
+            matchLabels: {cashflow.io/egress-redis: "true"}
+      ports:
+        - {protocol: TCP, port: 6379}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rustfs-clients
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rustfs
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ $c.appNamespace }}}
+          podSelector:
+            matchLabels: {cashflow.io/egress-s3: "true"}
+      ports:
+        - {protocol: TCP, port: 9000}

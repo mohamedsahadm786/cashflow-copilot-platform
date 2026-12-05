@@ -71,11 +71,13 @@
 ### 2.1 Our processes (one codebase, one Docker image, different start commands)
 **As built 6.1 (ADR-036):** one image `cashflow-backend` runs every Python process below (the commands are the container commands; on the laptop the same modules run from the venv through `make`). `cashflow-backend-embed` is the same image plus the local embedding model's packages, for `worker-agents`. `web` is its own image (`cashflow-web`, nginx). Runbook: `docs/runbooks/images.md`.
 
+**Kubernetes (6.2a, ADR-037):** the Helm chart `deploy/helm/cashflow` runs these commands as Deployments (`events` = `cashflow.events.run`, the poller + every consumer, or `cashflow.events.kafka_run` in Kafka mode) and `migrate` as a pre-install/pre-upgrade hook Job. Probes: api and mcp `/healthz` (liveness) + `/readyz` (readiness); the workers and event processes serve `/livez` + `/readyz` on `HEALTH_PORT` (8090 in the chart; §3). `helm test` runs `python -m cashflow.ops.checks` (HTTP, Temporal pollers, migrations at head). Runbook: `docs/runbooks/k3d.md`.
+
 | Process | Start command (as built) | Does | Talks to |
 |---|---|---|---|
 | `api` | the image's default CMD: `uvicorn --factory cashflow.main:create_app --host 0.0.0.0 --port 8000 --proxy-headers --no-access-log --timeout-graceful-shutdown 20` (laptop: `make api`) | REST, webhooks, auth (no SSE endpoint yet) | Postgres, Redis, Temporal (start workflows only), S3 |
 | `migrate` (one-shot) | `alembic -c /app/alembic.ini upgrade head` with `DATABASE_MIGRATOR_URL` (laptop: `make db-upgrade`) | The schema, as `cashflow_migrator` | Postgres |
-| `mcp` | `python -m cashflow.mcp` (laptop: `make mcp`, 127.0.0.1:8001, endpoint `/mcp`; in a container set `MCP_HOST=0.0.0.0`) | MCP server for AI assistants (**as built 4.4**, ADR-030: Streamable HTTP, the official SDK stateless + JSON; a gate checks Origin, the MCP token, the grant, A6; §12.5) | Postgres (RLS from the token), Redis (limits). Its OAuth authorization server is the `api` |
+| `mcp` | `python -m cashflow.mcp` (laptop: `make mcp`, 127.0.0.1:8001, endpoint `/mcp`; in a container set `MCP_HOST=0.0.0.0`; `/healthz` + `/readyz` since 6.2a) | MCP server for AI assistants (**as built 4.4**, ADR-030: Streamable HTTP, the official SDK stateless + JSON; a gate checks Origin, the MCP token, the grant, A6; §12.5) | Postgres (RLS from the token), Redis (limits). Its OAuth authorization server is the `api` |
 | `worker-workflows` | `python -m cashflow.workflows.worker` (task queues `wf` + `io` in one process) | Runs workflow code and I/O activities | Temporal, Postgres, S3, connectors |
 | `worker-agents` | `python -m cashflow.workflows.agents_worker` (task queue `llm`; the embed image's default CMD) | Runs activities that call the LLM gateway; embeds with the local model when `LOCAL_EMBEDDINGS=true` | Temporal, Postgres, gateway → providers |
 | `consumer-<name>` | Postgres mode: `python -m cashflow.events.run --consumer <name>`; Kafka mode: `python -m cashflow.events.kafka_run --consumer <name>` | One event consumer (§10.5) | Kafka **or** Postgres poller, Postgres, Odoo, Temporal |
@@ -93,6 +95,7 @@
 | `web` (Vite dev) | 5173 | run from `frontend/` | |
 | `mcp` | 8001 | | |
 | `web` (the built image, 6.1) | 8080 (127.0.0.1) | `app` (`deploy/compose/docker-compose.app.yml`, `make app-up`) | the API has no host port there: it is reached through `web` |
+| k3d ingress (Traefik, 6.2a) | 8080 (http), **8443 (https, `https://cashflow.localhost:8443`)** on 127.0.0.1 | k3d cluster (`make k3d-core`) | the same 8080 as Compose's `app`: run one or the other. In the cluster: api 8000, mcp 8001, web 8080, health 8090 (workers, events) |
 | Odoo | 8069 | `erp` | Its own Postgres stays inside Compose (no host port) |
 | Kafka (KRaft, 1 broker) | 9092 | `events` | |
 | Kafka Connect + Debezium | 8083 | `events` | |
@@ -161,6 +164,8 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `MCP_HOST` / `MCP_PORT` / `MCP_ALLOWED_ORIGINS` (4.4) | `127.0.0.1` / `8001` / (empty) | mcp: bind address; browser origins allowed at `/mcp` (absent Origin is fine) |
 | `MCP_OAUTH_CLIENTS` (4.4) | `cashflow-claude-code=http://localhost:8721/callback` | api: pre-registered public clients, `client_id=exact redirect URI`, comma-separated |
 | `RATE_LIMIT_MCP_PER_MINUTE` (4.4) | `60` | mcp: A6 per user + client |
+| `HEALTH_PORT` (6.2a) | `0` (off; the Helm chart sets `8090`) | worker-workflows, worker-agents, the event processes: `/livez` (the Temporal workers poll / every loop turned within 120 s) and `/readyz` (+ Temporal health, `SELECT 1`, a successful loop step within 60 s) |
+| `CASHFLOW_TEMPORAL_PASSWORD` (6.2a) | random (`make env`) | k3d only: the `temporal` role of the in-cluster Postgres (`make k3d-secrets`); Compose's Temporal dev server needs none |
 
 Rule: **no setting has a secret default.** A missing secret makes the process fail at start with a clear message.
 

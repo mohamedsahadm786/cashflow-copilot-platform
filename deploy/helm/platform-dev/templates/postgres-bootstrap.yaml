@@ -1,0 +1,128 @@
+{{- $pg := .Values.postgres }}
+{{- /*
+Roles, databases, grants and extensions (BLUEPRINT 4.1; the same SQL as
+deploy/compose/postgres/init/01-roles.sh + create-db.sh + create-lookup-role.sh), idempotent:
+it runs after every install and upgrade, and re-applies passwords from the Secret.
+Hooks (post-install, post-upgrade): created after the Cluster object, deleted on success.
+*/}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cashflow-pg-bootstrap
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+data:
+  roles.sql: |
+    -- The passwords come from the environment (the roles Secret), never a command line.
+    \getenv app_pw APP_PASSWORD
+    \getenv temporal_pw TEMPORAL_PASSWORD
+    -- cashflow_migrator exists (CNPG initdb: owner of `cashflow`). Make its attributes explicit.
+    ALTER ROLE cashflow_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+    -- cashflow_app: the application; NO BYPASSRLS, so row-level security always applies.
+    SELECT format('CREATE ROLE cashflow_app LOGIN PASSWORD %L', :'app_pw')
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cashflow_app') \gexec
+    SELECT format('ALTER ROLE cashflow_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'app_pw') \gexec
+    -- cashflow_lookup: NOLOGIN + BYPASSRLS; owns only the SECURITY DEFINER lookups (4.3).
+    -- The migrator may hand functions to it (SET) but never inherits its rights.
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cashflow_lookup') THEN
+        CREATE ROLE cashflow_lookup NOLOGIN BYPASSRLS;
+      END IF;
+    END
+    $$;
+    GRANT cashflow_lookup TO cashflow_migrator WITH INHERIT FALSE, SET TRUE;
+    -- temporal: Temporal's persistence and visibility stores (its own two databases).
+    SELECT format('CREATE ROLE temporal LOGIN PASSWORD %L', :'temporal_pw')
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'temporal') \gexec
+    SELECT format('ALTER ROLE temporal LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'temporal_pw') \gexec
+    SELECT 'CREATE DATABASE temporal OWNER temporal'
+      WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'temporal') \gexec
+    SELECT 'CREATE DATABASE temporal_visibility OWNER temporal'
+      WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'temporal_visibility') \gexec
+  cashflow-db.sql: |
+    -- Nobody gets the default "anyone can create in public" right.
+    REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+    ALTER SCHEMA public OWNER TO cashflow_migrator;
+    GRANT USAGE ON SCHEMA public TO cashflow_app;
+    -- Extensions need a superuser; created here so migrations don't have to.
+    CREATE EXTENSION IF NOT EXISTS vector;
+    CREATE EXTENSION IF NOT EXISTS pg_trgm;
+    -- Whatever the migrator creates later, the app may read/write rows (never DDL).
+    ALTER DEFAULT PRIVILEGES FOR ROLE cashflow_migrator IN SCHEMA public
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cashflow_app;
+    ALTER DEFAULT PRIVILEGES FOR ROLE cashflow_migrator IN SCHEMA public
+      GRANT USAGE, SELECT ON SEQUENCES TO cashflow_app;
+    SELECT 'pgvector ' || extversion FROM pg_extension WHERE extname = 'vector';
+  bootstrap.sh: |
+    #!/bin/sh
+    set -eu
+    export PGHOST=cashflow-pg-rw PGPORT=5432 PGCONNECT_TIMEOUT=5 PGSSLMODE=require
+    i=0
+    until pg_isready -q; do
+      i=$((i + 1))
+      if [ "$i" -ge 100 ]; then echo "postgres is not ready after 300 s" >&2; exit 1; fi
+      sleep 3
+    done
+    psql -v ON_ERROR_STOP=1 -d postgres -f /scripts/roles.sql
+    psql -v ON_ERROR_STOP=1 -d cashflow -f /scripts/cashflow-db.sql
+    echo "cashflow databases and roles ready"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cashflow-pg-bootstrap
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: postgres-bootstrap
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ $pg.bootstrapJob.backoffLimit }}
+  activeDeadlineSeconds: {{ $pg.bootstrapJob.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres-bootstrap
+        app.kubernetes.io/part-of: cashflow-copilot
+        cashflow.io/egress-postgres: "true"
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- include "platform.podSecurityContext" (list 26 26) | nindent 8 }}
+      containers:
+        - name: bootstrap
+          image: {{ $pg.image }}
+          command: ["sh", "/scripts/bootstrap.sh"]
+          env:
+            - name: HOME
+              value: /tmp
+            - name: PGUSER
+              valueFrom: {secretKeyRef: {name: cashflow-pg-superuser, key: username}}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: cashflow-pg-superuser, key: password}}
+            - name: APP_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ $pg.rolesSecret }}, key: app-password}}
+            - name: TEMPORAL_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ $pg.rolesSecret }}, key: temporal-password}}
+          resources:
+            {{- toYaml $pg.bootstrapJob.resources | nindent 12 }}
+          securityContext:
+            {{- include "platform.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: scripts
+          configMap:
+            name: cashflow-pg-bootstrap
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}

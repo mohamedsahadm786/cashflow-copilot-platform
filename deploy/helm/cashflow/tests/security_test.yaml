@@ -1,0 +1,66 @@
+suite: security (PSA restricted on every pod)
+release:
+  name: cashflow
+  namespace: cashflow
+templates:
+  - templates/api.yaml
+  - templates/mcp.yaml
+  - templates/worker-workflows.yaml
+  - templates/worker-agents.yaml
+  - templates/events.yaml
+  - templates/configmap.yaml
+values:
+  - ../values-k3d.yaml
+tests:
+  - it: every backend Deployment runs as uid/gid 10001, non-root, RuntimeDefault seccomp
+    documentSelector: {path: kind, value: Deployment, matchMany: true}
+    asserts:
+      - equal: {path: spec.template.spec.securityContext.runAsNonRoot, value: true}
+      - equal: {path: spec.template.spec.securityContext.runAsUser, value: 10001}
+      - equal: {path: spec.template.spec.securityContext.runAsGroup, value: 10001}
+      - equal: {path: spec.template.spec.securityContext.seccompProfile.type, value: RuntimeDefault}
+  - it: every backend container has a read-only root, no privilege escalation, no capabilities
+    documentSelector: {path: kind, value: Deployment, matchMany: true}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation", value: false}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.capabilities.drop", value: [ALL]}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.privileged", value: false}
+  - it: no pod mounts a ServiceAccount token, and each workload has its own ServiceAccount
+    documentSelector: {path: kind, value: Deployment, matchMany: true}
+    asserts:
+      - equal: {path: spec.template.spec.automountServiceAccountToken, value: false}
+      - matchRegex: {path: spec.template.spec.serviceAccountName, pattern: "^cashflow-(api|mcp|worker-workflows|worker-agents|events)$"}
+  - it: /tmp is a size-limited emptyDir (the root filesystem is read-only)
+    documentSelector: {path: kind, value: Deployment, matchMany: true}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content: {name: tmp, emptyDir: {sizeLimit: 64Mi}}
+  - it: ServiceAccounts never automount a token
+    documentSelector: {path: kind, value: ServiceAccount, matchMany: true}
+    asserts:
+      - equal: {path: automountServiceAccountToken, value: false}
+  - it: every container has CPU and memory requests and limits
+    documentSelector: {path: kind, value: Deployment, matchMany: true}
+    asserts:
+      - exists: {path: "spec.template.spec.containers[0].resources.requests.cpu"}
+      - exists: {path: "spec.template.spec.containers[0].resources.requests.memory"}
+      - exists: {path: "spec.template.spec.containers[0].resources.limits.cpu"}
+      - exists: {path: "spec.template.spec.containers[0].resources.limits.memory"}
+  - it: the JWT key pair is mounted read-only in the api, never as environment variables
+    template: templates/api.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].volumeMounts"
+          content: {name: jwt, mountPath: /run/secrets/cashflow, readOnly: true}
+      - equal: {path: "spec.template.spec.volumes[1].secret.secretName", value: cashflow-jwt}
+      - equal: {path: "spec.template.spec.volumes[1].secret.defaultMode", value: 0440}
+  - it: the workers get no JWT keys
+    template: templates/worker-workflows.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - notContains:
+          path: "spec.template.spec.containers[0].volumeMounts"
+          content: {name: jwt, mountPath: /run/secrets/cashflow, readOnly: true}

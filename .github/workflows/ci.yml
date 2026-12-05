@@ -355,3 +355,119 @@ jobs:
           path: trivy-*.json
           if-no-files-found: warn
           retention-days: 30
+
+  # 6.2a (ADR-037): the Helm charts on a real Kubernetes 1.37.2 (k3d, k3s by digest): offline
+  # checks, then the whole core stack installed, tested and proven. CI is the integration test
+  # of record (the laptop runs the same make targets). Tools are downloaded by
+  # scripts/k8s_tools.py and verified against their official SHA-256 (no third-party k3d
+  # action). The two images are rebuilt here from the images job's build cache (same
+  # Dockerfiles, same cache scopes): no artifact hand-off, and this job can run in parallel.
+  helm:
+    name: helm (k3d · install · test · proof)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # Images for the cluster (backend ~0.5 GB, web, Postgres, Temporal, RustFS, k3s) are
+      # stored twice (Docker + the k3d nodes): make room first.
+      - name: Free disk space
+        timeout-minutes: 5
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - name: Kubernetes tools (helm 4.3.2, kubectl 1.37.2, k3d 5.9.0, kubeconform 0.8.0, helm-unittest 1.2.1; SHA-256 verified)
+        timeout-minutes: 5
+        run: make k8s-tools
+
+      - name: helm-check (lint · helm-unittest · kubeconform 1.37.2, offline)
+        timeout-minutes: 10
+        run: make helm-check
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Build cashflow-backend (target runtime)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 15
+        with:
+          context: backend
+          target: runtime
+          tags: cashflow-backend:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=backend
+
+      - name: Build cashflow-web
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 10
+        with:
+          context: frontend
+          tags: cashflow-web:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=web
+
+      - name: k3d cluster (k3s v1.37.2 by digest, 1 server + 1 agent, PSA namespaces)
+        timeout-minutes: 10
+        run: make k3d-up
+
+      - name: Import the images into the cluster
+        timeout-minutes: 10
+        run: make k3d-images NO_BUILD=1
+
+      # Throwaway values for this run only: .env (random), JWT keys, a local CA.
+      - name: TLS certificate and Secrets (generated at run time)
+        timeout-minutes: 5
+        run: |
+          make env
+          make keys
+          make k3d-tls
+          make k3d-secrets
+
+      - name: Dependencies (CloudNativePG -> Postgres 18 + roles -> Redis, RustFS -> Temporal)
+        timeout-minutes: 25
+        run: make k3d-deps
+
+      - name: Install the app chart (migrations hook, then every Deployment)
+        timeout-minutes: 15
+        run: make k3d-install
+
+      - name: helm test
+        timeout-minutes: 10
+        run: make k3d-test
+
+      - name: The 6.2a proof (pod loss, NetworkPolicy, PSA, zero-downtime upgrade, RAM, uninstall)
+        timeout-minutes: 25
+        run: make k3d-proof
+
+      # Diagnostics only on failure. No Secret is ever printed: events, pod descriptions
+      # (Secret names, never values) and logs (the app logs no secret values).
+      - name: Cluster diagnostics (on failure)
+        if: failure()
+        timeout-minutes: 5
+        run: |
+          K="var/tools/linux/kubectl --context k3d-cashflow"
+          $K get nodes -o wide || true
+          $K get pods -A -o wide || true
+          $K get events -A --sort-by=.lastTimestamp | tail -150 || true
+          for ns in cashflow cashflow-data temporal cnpg-system; do
+            $K -n "$ns" describe pods | grep -v -i -E "token|password|secret_key|api_key" | tail -300 || true
+            for p in $($K -n "$ns" get pods -o name); do
+              echo "----- $ns $p"
+              $K -n "$ns" logs "$p" --all-containers --tail=80 || true
+            done
+          done
+          $K top nodes || true
+          $K top pods -A || true

@@ -1,0 +1,40 @@
+{{- $pg := .Values.postgres }}
+# PostgreSQL 18 managed by CloudNativePG (ADR-037). initdb creates the `cashflow` database
+# owned by cashflow_migrator (its password from the migrator Secret); the post-install hook
+# (postgres-bootstrap.yaml) adds the other roles, the Temporal databases, the grants and the
+# extensions, exactly as deploy/compose/postgres/ does for Compose.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cashflow-pg
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: postgres
+spec:
+  instances: {{ $pg.instances }}
+  imageName: {{ $pg.image }}
+  # The bootstrap hook needs a superuser to create roles with BYPASSRLS and extensions
+  # (dev only; RDS uses its master user the same way).
+  enableSuperuserAccess: true
+  bootstrap:
+    initdb:
+      database: cashflow
+      owner: cashflow_migrator
+      secret:
+        name: {{ $pg.migratorSecret }}
+      encoding: UTF8
+      localeCollate: C.UTF-8
+      localeCType: C.UTF-8
+  postgresql:
+    parameters:
+      {{- toYaml $pg.parameters | nindent 6 }}
+  storage:
+    size: {{ $pg.storageSize }}
+    {{- with $pg.storageClassName }}
+    storageClass: {{ . }}
+    {{- end }}
+  resources:
+    {{- toYaml $pg.resources | nindent 4 }}
+  inheritedMetadata:
+    labels:
+      app.kubernetes.io/part-of: cashflow-copilot

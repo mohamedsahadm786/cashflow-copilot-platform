@@ -1,0 +1,109 @@
+{{- $s := .Values.rustfs }}
+# S3-compatible storage for dev / CI (RustFS, ADR-022; the app speaks only the S3 API).
+# Cloud: S3 / Azure Blob. Image user 10001; data on a PVC, logs and temp files on emptyDirs.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rustfs
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: rustfs
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: rustfs
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - {name: s3, port: 9000, targetPort: s3, protocol: TCP}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rustfs-data
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: rustfs
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $s.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $s.storageSize }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rustfs
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: rustfs
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate              # one writer on a ReadWriteOnce volume
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rustfs
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "platform.labels" . | nindent 8 }}
+        app.kubernetes.io/name: rustfs
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        {{- include "platform.podSecurityContext" (list 10001 10001) | nindent 8 }}
+      initContainers:
+        # The image's /data/.rustfs/{events,audit} (targets of its /opt/rustfs symlinks) exist
+        # in the image, not on a fresh volume: create them there.
+        - name: prepare-data
+          image: {{ $s.image }}
+          command: ["sh", "-c", "mkdir -p /data/.rustfs/events /data/.rustfs/audit"]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+          securityContext:
+            {{- include "platform.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      containers:
+        - name: rustfs
+          image: {{ $s.image }}
+          envFrom:
+            - secretRef:
+                name: {{ $s.credentialsSecret }}
+          env:
+            - {name: RUSTFS_VOLUMES, value: /data}
+            - {name: RUSTFS_ADDRESS, value: ":9000"}
+            - {name: RUSTFS_CONSOLE_ENABLE, value: "false"}
+          ports:
+            - {name: s3, containerPort: 9000, protocol: TCP}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: s3}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket: {port: s3}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml $s.resources | nindent 12 }}
+          securityContext:
+            {{- include "platform.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: logs, mountPath: /logs}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: rustfs-data
+        - name: logs
+          emptyDir: {sizeLimit: 64Mi}
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}

@@ -1,0 +1,44 @@
+suite: web
+release:
+  name: cashflow
+  namespace: cashflow
+templates:
+  - templates/web.yaml
+values:
+  - ../values-k3d.yaml
+tests:
+  - it: runs as nginx's uid 101, read-only root, no capabilities
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: spec.template.spec.securityContext.runAsUser, value: 101}
+      - equal: {path: spec.template.spec.securityContext.runAsNonRoot, value: true}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.capabilities.drop", value: [ALL]}
+  - it: proxies to the api Service and is labelled as an api client (NetworkPolicy)
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: {name: API_UPSTREAM, value: "http://cashflow-api:8000"}
+      - equal: {path: "spec.template.metadata.labels['cashflow.io/client-api']", value: "true"}
+  - it: drains before nginx stops (preStop sleep) and never drops below the wanted count
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].lifecycle.preStop.sleep.seconds", value: 10}
+      - equal: {path: spec.strategy.rollingUpdate.maxUnavailable, value: 0}
+      - notExists: {path: spec.replicas}
+  - it: has startup, liveness and readiness probes on /healthz
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].startupProbe.httpGet.path", value: /healthz}
+      - equal: {path: "spec.template.spec.containers[0].livenessProbe.httpGet.path", value: /healthz}
+      - equal: {path: "spec.template.spec.containers[0].readinessProbe.httpGet.path", value: /healthz}
+  - it: autoscales on CPU from 2 replicas
+    documentSelector: {path: kind, value: HorizontalPodAutoscaler}
+    asserts:
+      - equal: {path: spec.minReplicas, value: 2}
+      - equal: {path: "spec.metrics[0].resource.name", value: cpu}
+  - it: has a PodDisruptionBudget keeping one pod
+    documentSelector: {path: kind, value: PodDisruptionBudget}
+    asserts:
+      - equal: {path: spec.minAvailable, value: 1}

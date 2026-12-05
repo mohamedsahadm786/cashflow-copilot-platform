@@ -1,0 +1,86 @@
+{{- if .Values.migrations.enabled }}
+{{- include "cashflow.validate" . -}}
+{{- $m := .Values.migrations }}
+{{- /*
+The schema, before anything runs on it (BLUEPRINT 2.1 `migrate`, ADR-037): a hook Job on
+pre-install and pre-upgrade, as cashflow_migrator (never the app role). Helm creates or
+changes the Deployments only after it succeeds; if it fails the release fails and the old
+pods keep serving the old schema. Its ServiceAccount is a hook too (it must exist before the
+Job, and the release's own objects don't exist yet on a first install). The NetworkPolicy
+letting it reach Postgres is a normal release object (see networkpolicy.yaml), present on
+every upgrade; on a first install no policy exists yet.
+Delete policy: before-hook-creation (the next run replaces it) + hook-succeeded (no clutter).
+A failed Job stays for its logs until the next attempt or `helm uninstall` + cleanup.
+*/}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "cashflow.componentName" (list . "migrations") }}
+  labels:
+    {{- include "cashflow.componentLabels" (list . "migrations") | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "cashflow.componentName" (list . "migrations") }}
+  labels:
+    {{- include "cashflow.componentLabels" (list . "migrations") | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ $m.backoffLimit }}
+  activeDeadlineSeconds: {{ $m.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: {{ $m.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "cashflow.componentLabels" (list . "migrations") | nindent 8 }}
+        {{- include "cashflow.egressLabels" (dict "postgres" true) | trim | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "cashflow.componentName" (list . "migrations") }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        {{- include "cashflow.podSecurityContext" (list . 10001) | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: migrate
+          image: {{ include "cashflow.image" (list . .Values.image.backend) }}
+          imagePullPolicy: {{ .Values.image.backend.pullPolicy }}
+          command: ["alembic", "-c", "/app/alembic.ini", "upgrade", "head"]
+          env:
+            - name: SERVICE_NAME
+              value: migrations
+            - name: DATABASE_MIGRATOR_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.migrator.existingSecret }}
+                  key: DATABASE_MIGRATOR_URL
+          resources:
+            {{- toYaml $m.resources | nindent 12 }}
+          securityContext:
+            {{- include "cashflow.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            {{- include "cashflow.tmpMount" . | nindent 12 }}
+      volumes:
+        {{- include "cashflow.tmpVolume" "64Mi" | nindent 8 }}
+{{- end }}

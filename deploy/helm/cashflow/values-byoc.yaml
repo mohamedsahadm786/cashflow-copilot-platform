@@ -1,0 +1,38 @@
+# Bring your own cloud (BYOC): the customer's cluster (EKS / AKS) with managed data services
+# (RDS or Azure Database for PostgreSQL, ElastiCache or Azure Cache for Redis, S3 or Blob via
+# its S3 API) and no Kafka: EVENTS_BACKEND=postgres (ADR-006: the Postgres-only mode).
+# Copy this file per customer and set its host names and network ranges (they are not
+# secrets). Secrets still come from existing Secrets (External Secrets, 6.6).
+
+app:
+  env: test                      # prod once the KMS adapters exist (ADR-036); then kmsKeyId
+  llmMode: live
+  publicUrl: https://cashflow.customer.example
+  eventsBackend: postgres        # no Kafka in BYOC by default
+  temporal:
+    # Temporal Cloud or the customer's Temporal (the upstream chart on their Postgres).
+    address: temporal-frontend.temporal.svc.cluster.local:7233
+    namespace: default
+  s3:
+    endpointUrl: ""              # AWS S3 itself (IAM through the app Secret's keys today)
+    region: me-central-1
+    bucket: cashflow-customer
+  # The ingress controller's pod range (VPC CNI: the pods' subnets).
+  forwardedAllowIps: 10.0.0.0/8
+
+ingress:
+  className: traefik             # or the customer's controller; HSTS then via its annotations
+  host: cashflow.customer.example
+
+networkPolicy:
+  egress:
+    # Managed services live outside the cluster: allow their VPC ranges, nothing wider.
+    postgres:
+      to:
+        - ipBlock: {cidr: 10.0.0.0/16}
+    redis:
+      to:
+        - ipBlock: {cidr: 10.0.0.0/16}
+    s3:
+      ports: [443]
+      to: []                     # S3 through a VPC gateway endpoint (public S3 addresses)

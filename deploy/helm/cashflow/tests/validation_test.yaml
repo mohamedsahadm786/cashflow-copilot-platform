@@ -1,0 +1,65 @@
+suite: refuses settings that cannot work
+release:
+  name: cashflow
+  namespace: cashflow
+templates:
+  - templates/configmap.yaml
+tests:
+  - it: a bare install names the missing public URL
+    asserts:
+      - failedTemplate:
+          errorPattern: "app.publicUrl is required"
+  - it: prod without a KMS key is refused (LocalKms is dev/test only)
+    set:
+      app.publicUrl: https://cashflow.example.com
+    asserts:
+      - failedTemplate:
+          errorPattern: "app.env=prod needs app.kmsKeyId"
+  - it: prod must not replay recordings
+    set:
+      app.publicUrl: https://cashflow.example.com
+      app.kmsKeyId: arn:aws:kms:me-central-1:111122223333:key/example
+      app.llmMode: replay
+    asserts:
+      - failedTemplate:
+          errorPattern: "app.env=prod needs app.llmMode=live"
+  - it: prod needs https
+    set:
+      app.publicUrl: http://cashflow.example.com
+      app.kmsKeyId: arn:aws:kms:me-central-1:111122223333:key/example
+    asserts:
+      - failedTemplate:
+          errorPattern: "needs an https:// app.publicUrl"
+  - it: the embedding model on a ReadWriteOnce volume with 2 replicas is refused
+    values:
+      - ../values-k3d.yaml
+    set:
+      workerAgents.embed.enabled: true
+      workerAgents.replicas: 2
+    asserts:
+      - failedTemplate:
+          errorPattern: "ReadWriteMany"
+  - it: a full prod configuration renders
+    set:
+      app.publicUrl: https://cashflow.example.com
+      app.kmsKeyId: arn:aws:kms:me-central-1:111122223333:key/example
+      ingress.host: cashflow.example.com
+    asserts:
+      - equal: {path: data.APP_ENV, value: prod}
+      - equal: {path: data.MCP_RESOURCE_URL, value: "https://cashflow.example.com/mcp"}
+      - equal: {path: data.MCP_AUTH_ISSUER, value: "https://cashflow.example.com"}
+      - equal: {path: data.KMS_KEY_ID, value: "arn:aws:kms:me-central-1:111122223333:key/example"}
+  - it: the values schema rejects a wrong type
+    values:
+      - ../values-k3d.yaml
+    set:
+      api.replicas: two
+    asserts:
+      - failedTemplate: {}
+  - it: the values schema rejects an unknown key (typo guard)
+    values:
+      - ../values-k3d.yaml
+    set:
+      api.replica: 3
+    asserts:
+      - failedTemplate: {}

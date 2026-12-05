@@ -1,0 +1,11 @@
+apiVersion: v2
+name: platform-dev
+description: >-
+  Cashflow Copilot's data services for a dev / CI cluster (k3d): a CloudNativePG Postgres
+  cluster (pgvector) with the app's roles and databases, Redis and RustFS (S3). A separate
+  release from the app chart, so the cloud swaps in RDS / ElastiCache / S3 (ADR-037).
+  Not for production data.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.33.0-0"

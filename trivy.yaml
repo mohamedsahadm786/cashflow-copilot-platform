@@ -21,3 +21,10 @@ scan:
   # No skip-dirs here on purpose: this file also drives the IMAGE scans, where a skipped
   # `var` would hide /var/lib/dpkg (every OS package). The repo scan passes its own skips
   # (Makefile images-scan, CI): .git, var, .env, installed dependencies, build output.
+# 6.2a: the repo scan renders the Helm charts. The app chart refuses to render without its
+# site values (app.publicUrl, ingress.host), so Trivy would skip it: render it with the k3d
+# values instead (the most complete set; platform-dev ignores keys it doesn't have).
+misconfiguration:
+  helm:
+    values:
+      - deploy/helm/cashflow/values-k3d.yaml

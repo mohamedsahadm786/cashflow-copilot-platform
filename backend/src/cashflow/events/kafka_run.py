@@ -54,6 +54,7 @@ from cashflow.events.kafka_consumers import (
 )
 from cashflow.events.run import build_handlers
 from cashflow.observability import tracing
+from cashflow.observability.health import flag_check, maybe_serve, postgres_check
 from cashflow.observability.logs import configure_logging
 from cashflow.security.envelope import kms_from_settings
 
@@ -285,8 +286,9 @@ async def run(settings: Settings, consumers: list[str], stop: asyncio.Event) -> 
     sessions: async_sessionmaker[AsyncSession] = async_sessionmaker(engine, expire_on_commit=False)
     sink = KafkaSink(settings)
     sources: list[KafkaSource] = []
+    health = None
     try:
-        loops = []
+        loops: list[asyncio.Task[None]] = []
         for handler in await build_handlers(settings, consumers, open_erp):
             # Two worker threads: one for poll/commit, one for a commit made from inside a
             # rebalance callback (AIOConsumer admits that re-entrant call).
@@ -298,7 +300,7 @@ async def run(settings: Settings, consumers: list[str], stop: asyncio.Event) -> 
                 handler, CONSUMERS[handler.name], sessions, source, sink, stop, faults=faults
             )
             await source.subscribe(subscriptions[handler.name], loop.revoked, loop.lost)
-            loops.append(loop.run(POLL_S))
+            loops.append(asyncio.create_task(loop.run(POLL_S), name=f"kafka:{handler.name}"))
             log.info(
                 "kafka consumer started",
                 extra={
@@ -308,8 +310,17 @@ async def run(settings: Settings, consumers: list[str], stop: asyncio.Event) -> 
                     "dlq": dlq_topic(handler.name),
                 },
             )
+        # 6.2: /livez = every consumer loop still runs (a paused consumer waiting for its
+        # dependency is alive: its breaker owns that wait); /readyz = + Postgres answers.
+        health = await maybe_serve(
+            settings.health_port,
+            live={"loops": flag_check("a consumer loop", lambda: not any(t.done() for t in loops))},
+            ready={"postgres": postgres_check(engine)},
+        )
         await asyncio.gather(*loops)
     finally:
+        if health is not None:
+            await health.close()
         for source in sources:  # leaving the group runs on_revoke: done offsets committed
             with suppress(Exception):
                 await source.close()

@@ -40,6 +40,7 @@ from cashflow.events.bus import (
 from cashflow.events.erp_writer import ErpWriter, OpenErp, connection_opener
 from cashflow.events.signaller import Signaller
 from cashflow.observability import tracing
+from cashflow.observability.health import Heartbeat, heartbeat_check, maybe_serve
 from cashflow.observability.logs import configure_logging
 from cashflow.security.envelope import kms_from_settings
 
@@ -47,10 +48,19 @@ log = logging.getLogger(__name__)
 
 IDLE_S = 0.5
 ERROR_PAUSE_S = 5.0  # the database or Temporal is down: don't spin
+# 6.2 health (HEALTH_PORT): a loop turns every 0.5-5 s, so a loop silent for LIVE_STALE_S is
+# stuck (restart the pod); one without a successful step for READY_STALE_S can't reach its
+# dependencies (not ready, no restart). Generous: one step may wait on a slow ERP call.
+LIVE_STALE_S = 120.0
+READY_STALE_S = 60.0
 
 
 async def loop(
-    name: str, step: Callable[[], Awaitable[int]], full: int, stop: asyncio.Event
+    name: str,
+    step: Callable[[], Awaitable[int]],
+    full: int,
+    stop: asyncio.Event,
+    beat: Heartbeat | None = None,
 ) -> None:
     """Call `step` until stopped; no pause after a full batch (more is waiting)."""
     while not stop.is_set():
@@ -59,8 +69,12 @@ async def loop(
         except Exception:
             log.exception("event loop step failed", extra={"loop": name})
             n, pause = 0, ERROR_PAUSE_S
+            if beat is not None:
+                beat.beat(ok=False)
         else:
             pause = 0.0 if n >= full else IDLE_S
+            if beat is not None:
+                beat.beat(ok=True)
         if pause:
             with suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), pause)
@@ -116,19 +130,33 @@ async def run(settings: Settings, poller: bool, consumers: list[str], stop: asyn
     )
     tracing.instrument_engine(engine)
     sessions: async_sessionmaker[AsyncSession] = async_sessionmaker(engine, expire_on_commit=False)
+    health = None
     try:
         tasks = []
+        beats: list[Heartbeat] = []
         if poller:
-            tasks.append(loop("poller", lambda: dispatch_once(sessions), DISPATCH_BATCH, stop))
+            beats.append(Heartbeat("poller"))
+            tasks.append(
+                loop("poller", lambda: dispatch_once(sessions), DISPATCH_BATCH, stop, beats[-1])
+            )
         for handler in await build_handlers(settings, consumers):
 
             async def step(h: Handler = handler) -> int:
                 return await consume_once(sessions, h)
 
-            tasks.append(loop(handler.name, step, CLAIM_BATCH, stop))
+            beats.append(Heartbeat(handler.name))
+            tasks.append(loop(handler.name, step, CLAIM_BATCH, stop, beats[-1]))
+        # 6.2: /livez = every loop still turns; /readyz = every loop had a successful step.
+        health = await maybe_serve(
+            settings.health_port,
+            live={"loops": heartbeat_check(beats, LIVE_STALE_S)},
+            ready={"loops_ok": heartbeat_check(beats, READY_STALE_S, ok_only=True)},
+        )
         log.info("event bus started", extra={"poller": poller, "consumers": consumers})
         await asyncio.gather(*tasks)
     finally:
+        if health is not None:
+            await health.close()
         await engine.dispose()
         tracing.shutdown_tracing()
 

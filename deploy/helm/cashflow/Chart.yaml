@@ -1,0 +1,20 @@
+apiVersion: v2
+name: cashflow
+description: >-
+  Cashflow Copilot: e-invoicing-native receivables and cash application. The application
+  chart (api, mcp, workers, event processes, web, migrations). Its data services (Postgres,
+  Redis, S3, Temporal) are separate releases or managed cloud services (ADR-037).
+type: application
+# The chart's own version (SemVer); bump it on every chart change.
+version: 0.1.0
+# The application version the images are built from (backend/pyproject.toml).
+appVersion: "0.1.0"
+kubeVersion: ">=1.33.0-0"
+home: https://github.com/mohamedsahadm786/cashflow-copilot
+keywords:
+  - receivables
+  - e-invoicing
+  - cash-application
+annotations:
+  # Helm 4 (server-side apply); see deploy/helm/cashflow/README.md.
+  cashflow.io/helm-version: ">=4.0.0"

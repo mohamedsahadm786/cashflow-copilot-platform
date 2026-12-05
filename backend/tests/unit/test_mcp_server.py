@@ -420,3 +420,28 @@ async def test_the_official_sdk_client_connects_over_streamable_http(
         async with http, Client(streamable_http_client(RESOURCE, http_client=http)) as mcp:
             listed = await mcp.list_tools()
     assert {t.name for t in listed.tools} == TOOLS
+
+
+# ---------------------------------------------------------------- 6.2: readiness
+
+
+def test_readyz_without_its_own_stores_is_starting(client: TestClient) -> None:
+    """Built with stand-ins (no engine, no Redis of its own): never claims to be ready."""
+    r = client.get("/readyz")
+    assert r.status_code == 503
+    assert r.json() == {"status": "starting"}
+    assert client.get("/healthz").status_code == 200
+
+
+def test_readyz_checks_postgres_and_redis_through_its_own_clients(
+    mcp_settings: Settings, gk: Gatekeeper
+) -> None:
+    """The real lifespan: it checks the clients it opened (here nothing may be listening,
+    so only the check names and the shape are asserted, never the dependency's state)."""
+    app = create_mcp_app(mcp_settings, grant_check=gk.grant_check)  # its own Redis
+    with TestClient(app, base_url="http://localhost:8001") as c:
+        r = c.get("/readyz")
+    assert r.status_code in (200, 503)
+    body = r.json()
+    assert set(body["checks"]) == {"postgres", "redis"}
+    assert "5433" not in r.text  # names and verdicts only, never a host or an error

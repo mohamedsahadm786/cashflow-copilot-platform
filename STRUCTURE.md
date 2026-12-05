@@ -81,9 +81,12 @@ CRM_ERP_Application/
 │
 ├── deploy/
 │   ├── compose/                 ← docker-compose.yml + profiles (laptop)
-│   ├── helm/cashflow/           ← umbrella chart (api, mcp, workers, consumers, web) + values per env
+│   ├── helm/
+│   │   ├── cashflow/            ← 6.2a app chart (ADR-037): api, mcp, worker-workflows, worker-agents, events, web, migrations hook, helm tests; values.yaml (prod defaults), values-k3d.yaml, values-byoc.yaml, values.schema.json, tests/ (helm-unittest), README.md
+│   │   ├── platform-dev/        ← 6.2a dev/CI data services: CloudNativePG Cluster (PG 18 + pgvector) + roles bootstrap hook, Redis, RustFS, their NetworkPolicies, tests/
+│   │   └── values/              ← values for upstream charts: temporal-k3d.yaml, cnpg-k3d.yaml
 │   ├── argocd/                  ← app-of-apps
-│   └── k3d/                     ← local cluster config
+│   └── k3d/                     ← cluster.yaml (6.2a: 1 server + 1 agent, k3s v1.37.2 by digest, 8080/8443)
 │
 ├── infra/terraform/
 │   ├── modules/                 ← aws-network, aws-eks, aws-rds, aws-s3, azure-network, azure-aks, azure-pg, github-oidc, budgets

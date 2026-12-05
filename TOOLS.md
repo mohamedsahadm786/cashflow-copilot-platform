@@ -68,6 +68,15 @@
 | **Trivy** (CI: `aquasecurity/trivy-action` v0.36.0 @ `ed142fd0…`, `version: v0.76.2` set explicitly; laptop: `aquasec/trivy:0.76.2@sha256:8f6bb947…`) | **v0.76.2** (5 Nov 2026) | 6.1 |
 | **hadolint** (CI: `hadolint/hadolint-action` v3.5.0 @ `06be81ba…`; laptop: `hadolint/hadolint:v2.15.1@sha256:32dac941…`) | **v2.15.1** (31 Jul 2026) | 6.1 |
 | docker/setup-buildx-action / docker/build-push-action / actions/upload-artifact (SHA-pinned) | v4.4.1 @ `f87e5991…` / v7.4.0 @ `c3c9e263…` / v7.0.2 @ `cf430e03…` | 6.1 |
+| **Kubernetes** (k3d node image `rancher/k3s:v1.37.2-k3s1` by digest `sha256:21ea6e0f…8c4332`; kubectl v1.37.2, SHA-256 from dl.k8s.io; kubeconform schemas 1.37.2 at kubernetes-json-schema `88b02355…`, CRDs-catalog `784ec895…`) | **1.37.2** (k8s 28 Oct 2026; k3s1 3 Nov 2026) | 6.2a |
+| **Helm** (chart apiVersion v2, server-side apply; `make k8s-tools` into var/tools, SHA-256 from get.helm.sh) | **v4.3.2** (13 Nov 2026) | 6.2a |
+| **k3d** (SHA-256 from the release checksums.txt; always given the k3s image) | **v5.9.0** (2 Jun 2026) | 6.2a |
+| **kubeconform** (strict, offline cache) / **helm-unittest** (Helm plugin unpacked into var/tools) | **v0.8.0** (4 Jun 2026) / **1.2.1** (3 Oct 2026) | 6.2a |
+| **CloudNativePG** operator (image by digest `sha256:f96f6be3…`) via chart `cloudnative-pg` 0.29.2 (.tgz SHA-256 `9df3f074…`) | **1.30.2** (17 Nov 2026) | 6.2a |
+| **PostgreSQL in Kubernetes** `ghcr.io/cloudnative-pg/postgresql:18.7-202611201711-standard-trixie` by digest `sha256:58278290…dc8669d6` (pgvector from PGDG; 0.8.7 in PGDG on 5 Dec 2026, the proof prints the installed version) | **18.7** (image 20 Nov 2026) | 6.2a |
+| **Temporal** chart `temporal-1.8.0` (.tgz SHA-256 `e65b454d…`), server `temporalio/server:1.32.2` by digest `sha256:7bf69188…`, admin-tools 1.32.2 by digest `sha256:4a95866e…`; `postgres12_pgx`, no Elasticsearch | **1.32.2** (server 2 Nov, chart 3 Nov 2026) | 6.2a |
+| Redis `redis:8.10.3-alpine` / RustFS `rustfs/rustfs:1.0.5` in k3d, by digest (`sha256:7958cfbb…` / `sha256:b81d16a9…`), same versions as Compose | 8.10.3 / 1.0.5 | 6.2a |
+| Ingress: k3s's bundled **Traefik** (`ingressClassName: traefik`); optional **Gateway API** `HTTPRoute` (standard channel). ingress-nginx not used (retired March 2026) | k3s 1.37.2's Traefik / Gateway API **v1.7.0** (29 Oct 2026) | 6.2a |
 
 ## Application
 | Tool | Why | ADR | Milestone |
@@ -121,8 +130,8 @@
 | Tool | Why | ADR | Milestone |
 |---|---|---|---|
 | Docker + Compose profiles | Daily dev on 8 GB RAM | 011 | M0 |
-| k3d | Local Kubernetes for Helm and ArgoCD | 011 | M6 |
-| Helm | One chart, every environment | 011 | M6 |
+| k3d | Local Kubernetes for Helm and ArgoCD (6.2a: `make k3d-core`, runbook `docs/runbooks/k3d.md`) | 011, 037 | M6 |
+| Helm 4 | One app chart, every environment; data services as separate releases (CloudNativePG, platform-dev, Temporal chart) | 011, 037 | M6 |
 | ArgoCD | GitOps app-of-apps | 011 | M6 |
 | Kyverno | Admit only signed images; policy checks | 013 | M6 |
 | GitHub Actions + OIDC | CI/CD with no stored cloud keys | 013 | M0/M6 |

@@ -207,6 +207,10 @@ class Settings(BaseSettings):
 
     # --- observability and web
     otel_exporter_otlp_endpoint: str | None = None
+    # 6.2: the /livez + /readyz port of the processes without an HTTP server of their own
+    # (worker-workflows, worker-agents, the event processes); the probes of Kubernetes call
+    # it. 0 = off (the laptop default); the Helm chart sets 8090.
+    health_port: int = Field(default=0, ge=0, lt=65536)
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     @field_validator("cors_origins", "mcp_allowed_origins", "mcp_oauth_clients", mode="before")

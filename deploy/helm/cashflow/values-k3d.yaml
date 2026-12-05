@@ -1,0 +1,104 @@
+# The k3d cluster (laptop and CI; 6.2a). Sized so the whole core stack (k3s + Traefik + CNPG
+# + Postgres + Redis + RustFS + Temporal + this chart) fits in ~4.5 GB: runbook
+# docs/runbooks/k3d.md has the per-pod table. Data services are the platform-dev release
+# (namespace cashflow-data) and the Temporal chart (namespace temporal).
+#
+#   helm upgrade --install cashflow deploy/helm/cashflow -n cashflow \
+#     -f deploy/helm/cashflow/values-k3d.yaml     (make k3d-install)
+
+image:
+  backend: {repository: cashflow-backend, tag: dev, pullPolicy: Never}   # k3d image import
+  backendEmbed: {repository: cashflow-backend-embed, tag: dev, pullPolicy: Never}
+  web: {repository: cashflow-web, tag: dev, pullPolicy: Never}
+
+app:
+  # test, not prod: prod needs a KMS key and the AWS KMS / Key Vault adapters arrive later
+  # (ADR-036); LocalKms reads LOCAL_MASTER_KEY from the app Secret. replay: no model calls.
+  env: test
+  llmMode: replay
+  publicUrl: https://cashflow.localhost:8443
+  temporal:
+    address: temporal-frontend.temporal.svc.cluster.local:7233
+    namespace: default
+  s3:
+    endpointUrl: http://rustfs.cashflow-data.svc.cluster.local:9000
+    region: us-east-1            # RustFS refuses any other region for a new bucket
+    bucket: cashflow-dev
+  # k3s's pod network: Traefik and the web pods are the proxies the api may trust.
+  forwardedAllowIps: 10.42.0.0/16
+
+# Two api and two web pods (the zero-downtime proof needs two); one of everything else.
+api:
+  replicas: 2
+  autoscaling: {enabled: true, minReplicas: 2, maxReplicas: 3, targetCPUUtilizationPercentage: 80}
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 448Mi}
+mcp:
+  replicas: 1
+  allowedOrigins: [https://cashflow.localhost:8443]
+  pdb: {enabled: false}
+  resources:
+    requests: {cpu: 50m, memory: 160Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+workerWorkflows:
+  replicas: 1
+  pdb: {enabled: false}
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 448Mi}
+workerAgents:
+  replicas: 1
+  pdb: {enabled: false}
+  resources:
+    requests: {cpu: 50m, memory: 224Mi}
+    limits: {cpu: 500m, memory: 384Mi}
+events:
+  replicas: 1
+  pdb: {enabled: false}
+  resources:
+    requests: {cpu: 50m, memory: 192Mi}
+    limits: {cpu: 500m, memory: 320Mi}
+web:
+  replicas: 2
+  autoscaling: {enabled: true, minReplicas: 2, maxReplicas: 3, targetCPUUtilizationPercentage: 80}
+  resources:
+    requests: {cpu: 20m, memory: 24Mi}
+    limits: {cpu: 200m, memory: 64Mi}
+migrations:
+  resources:
+    requests: {cpu: 100m, memory: 160Mi}
+    limits: {cpu: "1", memory: 320Mi}
+
+topologySpread:
+  enabled: true
+
+ingress:
+  className: traefik
+  host: cashflow.localhost
+  tls:
+    enabled: true
+    secretName: cashflow-tls     # make k3d-tls: a local CA + certificate, made at run time
+  hsts:
+    enabled: false               # never pin HSTS on a laptop host name
+
+networkPolicy:
+  egress:
+    postgres:
+      to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cashflow-data}}
+          podSelector: {matchLabels: {cnpg.io/cluster: cashflow-pg}}
+    redis:
+      to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cashflow-data}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: redis}}
+    s3:
+      ports: [9000]
+      to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cashflow-data}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: rustfs}}
+    temporal:
+      to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: temporal}}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: temporal, app.kubernetes.io/component: frontend}

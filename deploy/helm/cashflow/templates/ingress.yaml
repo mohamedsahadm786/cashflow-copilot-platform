@@ -1,0 +1,67 @@
+{{- if .Values.ingress.enabled }}
+{{- $ing := .Values.ingress }}
+{{- $host := required "ingress.host is required when ingress.enabled (e.g. cashflow.example.com)" $ing.host }}
+{{- $traefik := eq $ing.className "traefik" }}
+{{- $hsts := and $ing.hsts.enabled $ing.tls.enabled $traefik }}
+{{- $web := include "cashflow.componentName" (list . "web") }}
+{{- $mcp := include "cashflow.componentName" (list . "mcp") }}
+{{- if $hsts }}
+# HSTS where TLS ends (the web image leaves it out on purpose, ADR-036).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ include "cashflow.componentName" (list . "hsts") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  headers:
+    stsSeconds: {{ int64 $ing.hsts.maxAgeSeconds }}
+    stsIncludeSubdomains: true
+---
+{{- end }}
+# / -> web (the React app; it proxies /api/, /webhooks/, /.well-known/ to the api: same
+# origin, so the Secure refresh cookie needs no CORS); the MCP endpoint and its RFC 9728
+# metadata -> mcp. Longest path wins.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "cashflow.fullname" . }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+  annotations:
+    {{- if and $traefik $ing.tls.enabled }}
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    {{- end }}
+    {{- if $hsts }}
+    traefik.ingress.kubernetes.io/router.middlewares: {{ printf "%s-%s@kubernetescrd" .Release.Namespace (include "cashflow.componentName" (list . "hsts")) }}
+    {{- end }}
+    {{- with $ing.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  ingressClassName: {{ $ing.className }}
+  {{- if $ing.tls.enabled }}
+  tls:
+    - hosts: [{{ $host | quote }}]
+      secretName: {{ $ing.tls.secretName }}
+  {{- end }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          {{- if .Values.mcp.enabled }}
+          - path: {{ .Values.mcp.path }}
+            pathType: Prefix
+            backend:
+              service: {name: {{ $mcp }}, port: {name: http}}
+          - path: /.well-known/oauth-protected-resource
+            pathType: Prefix
+            backend:
+              service: {name: {{ $mcp }}, port: {name: http}}
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: {{ $web }}, port: {name: http}}
+{{- end }}
