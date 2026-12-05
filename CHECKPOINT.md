@@ -29,12 +29,12 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | **M5 ✅ tagged `m5-done` (2 Dec 2026)**: 5.1 ✅ outbox review (#90) · 5.2 ✅ Kafka 4.3.2 KRaft + Debezium 3.7.1 outbox router, optional `events` profile (#90, live 11/11, ADR-033) · 5.3 ✅ Kafka consumers, inbox effectively-once, retries, DLQ + replay (#91, live 25/25, ADR-034) · 5.4 ✅ event JSON schemas, BACKWARD_TRANSITIVE, upcasters, `make schema-check` in CI (#92, ADR-035) · 5.5 ✅ chaos drill 19/19 + breaker pause instead of DLQ flood, `incident-001.md` (#92). M1–M4 ✅ (`m1-done`…`m4-done`). **Next milestone: M6** (platform and cloud: Helm, GitOps, supply chain, Terraform, DR; includes 6.6b observability from 4.5) |
-| **Current phase** | **None in progress.** `main` = `5c9d9ae` (#92) + this wind-up; tags `m1-done`…`m5-done`. M6 not started (plan first; it is the first milestone that spends cloud money: AWS $200 credit, Azure account ~8 Dec — every money effect stated before the user clicks) |
-| **Last finished step** | 2 Dec 2026 (late night): #92 merged after a flaky CI hang was traced (Temporal SDK downloads its test server with no timeout → bounded `make temporal-test-server` CI step + `pytest-timeout` 120 s per integration test; BUILD_LOG #061); **tag `m5-done`**; this wind-up |
-| **Next step** | **0. RAM (one line; assume ≥ 3 GB usable, the user's rule).** **1. M6, plan first:** read BUILD_PLAN M6 (6.1–6.9 + 6.6b observability from ADR-032) + BUILD_GUIDE; M6 is the first cloud-money milestone: AWS account ($200 credit, Free plan) and the new Azure account (~8 Dec, pinned 8) — state every money effect exactly before any click (pinned rule), `terraform destroy` after every demo session, never leave nodes running; open items carried in: Kafka Connect liveness probe after a broker kill (incident-001 action), lag / DLQ / paused-consumer alerts, outbox cleanup schedule. Show values + references → OK → build. **2. Optional:** SPOTCHECK_20 tone labels (~10 min). **3.** Competition portal **4 Dec** (pinned 1). **Pinned 1, 7, 13, 15** |
+| **Current milestone** | **M6 🔄** (platform and cloud). 6.1 ✅ production images (#94, ADR-036). M1–M5 ✅ (`m1-done`…`m5-done`) |
+| **Current phase** | **6.2 next (not started):** Helm umbrella chart on k3d + Strimzi + Temporal chart. `main` = `832438c` (#94) + this docs PR. 6.1–6.4 are $0 on the laptop; 6.5+ spends cloud money (state every money effect before any click) |
+| **Last finished step** | 5 Dec 2026: **6.1 merged** (#94): backend 486 MB / web 58 MB / embed 1,916 MB, Trivy 0 fixable HIGH/CRITICAL, smoke test all PASS in CI (BUILD_LOG #062). Built in CI only (Docker Desktop was down on the laptop) |
+| **Next step** | **0. RAM (one line).** **1. 6.2 plan first** (values + references → OK → helper spec): k3d + Helm umbrella chart (api, mcp, worker-workflows, worker-agents, consumers, web, migrate Job), probes (replace the backend's waived HEALTHCHECK), resources sized for 8 GB, Strimzi + Temporal chart versions ≥ 14 days old. Needs **Docker Desktop running** (and likely `.wslconfig` memory raised for k3d: say what to stop first). Carried: slim the backend image (14 MB under its gate) in 6.4; Kafka Connect liveness probe (incident-001); lag / DLQ / paused-consumer alerts; outbox cleanup schedule. **Pinned 1, 3, 7, 13, 15** |
 | **Waiting on** | The user: pinned 1–15 (portal 4 Dec, contract/IP check, live SSO proof ~8 Dec, Anthropic/OpenAI top-ups (optional), Docker update, exams, Google hold (~6 Dec), Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec); optional SPOTCHECK_20 labels |
-| **Last updated** | 2 Dec 2026 (late night), M5 wind-up (context ~62% of 1M). **Environment:** nothing running (all helpers ran `make events-down` / `make down` and dropped the replication slot); the next `make debezium-register` first needs the Connect offsets reset (runbook `events-kafka.md` §4); dev DB holds demo + proof tenants (`kafka-proof`, chaos-drill data): re-seed with `make demo` before a UI demo; volume `cashflow_kafkadata` kept; cloud: none |
+| **Last updated** | 5 Dec 2026, 6.1 docs. **Environment:** nothing running; images built only in CI (none on the laptop yet); `var/app-keys/` holds a read-only copy of the dev JWT keys for the app Compose file (git-ignored); cloud: none |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -65,10 +65,16 @@
 | **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ✅ · 3.10 ✅ |
 | **M4** | 4.0 ✅ · 4.1 ✅ · 4.2 ✅ (designed labels; spot check ⬜) · 4.3 ✅ · 4.4 ✅ · 4.5 → 6.6b (ADR-032) · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) |
 | **M5** | 5.1 ✅ · 5.2 ✅ (#90, live 11/11) · 5.3 ✅ (#91, live 25/25) · 5.4 ✅ (#92) · 5.5 ✅ (#92, chaos drill 19/19, incident-001) — tag `m5-done` |
-| **M6** | 6.1 ⬜ · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ (obs stack, from 4.5) · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
+| **M6** | 6.1 ✅ (#94) · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ (obs stack, from 4.5) · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
+
+## Session hand-off (4–5 Dec 2026): M6 6.1 production images
+
+**In one line:** 6.1 planned with pinned versions (≥ 14 days, official sources) → helper built it from a written spec → PR #94 → the first CI run failed on a Trivy waiver (image scans report `/app/...`, fs scans `app/...`) → fixed and proved → green → merged (`832438c`). Spend $0.
+
+**New lessons (add to every helper brief):** test a scanner waiver in the **same scan mode** CI uses; pin every action by full SHA (trivy-action tag hijack, CVE-2026-33634) and set trivy-action's `version` (its default is old); the old `nginxinc/nginx-unprivileged` name is frozen at 1.30.6, use `nginx/nginx-unprivileged`; `REPO_ROOT` from `__file__` breaks in a non-editable install (use `CASHFLOW_HOME`); the low-memory reaper may kill a background CI watcher: don't restart it, do one-off status checks.
 
 ## Session hand-off (2 Dec 2026, late): M5 built, proven live and tagged
 
