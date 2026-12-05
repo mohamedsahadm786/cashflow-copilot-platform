@@ -1,5 +1,6 @@
-# Not part of the packaged chart: helm-unittest suites and editor files.
-tests/
+# Not part of the packaged chart: the helm-unittest suites (rooted: templates/tests/ holds
+# the helm test pods and must stay) and editor files.
+/tests/
 .DS_Store
 *.swp
 *.bak
