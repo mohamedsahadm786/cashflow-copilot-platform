@@ -59,7 +59,7 @@ the final uninstall). One PASS/FAIL line per check:
 5. PSA: a privileged pod is rejected in `cashflow`;
 6. `helm upgrade` with a changed value rolls every Deployment while requests loop through the
    ingress over https (our CA verified): zero failed requests to `/healthz` and `/api/v1/me`;
-7. memory per pod (`kubectl top`) and the nodes' total vs the 4.5 GB budget;
+7. memory per pod (`kubectl top`), and the whole stack (`docker stats` of the k3d containers: k3s, containerd and every pod) vs the 4.5 GB budget;
 8. `helm uninstall` leaves nothing of the release (Secrets made by `make k3d-secrets` and any
    models PVC are kept on purpose and listed).
 

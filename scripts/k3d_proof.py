@@ -16,7 +16,8 @@ Installs the app chart if it isn't, then proves, printing one PASS / FAIL line e
  5. Pod Security Admission `restricted` is enforced: a privileged pod is rejected;
  6. `helm upgrade` with a changed value rolls every Deployment while requests loop through
     the ingress (https, our CA verified): zero failed requests to /healthz and /api/v1/me;
- 7. memory: every pod (kubectl top) and the nodes' total vs the 4.5 GB budget;
+ 7. memory: every pod (kubectl top) and the whole stack (docker stats of the k3d containers)
+    vs the 4.5 GB budget;
  8. `helm uninstall` leaves no object of the release behind (PVCs by design are reported).
 
 Exit code = the number of failures. Targets are gates: never lower one to pass (rt-027).
