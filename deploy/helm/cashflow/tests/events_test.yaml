@@ -1,0 +1,63 @@
+suite: events and worker-agents modes
+release:
+  name: cashflow
+  namespace: cashflow
+templates:
+  - templates/events.yaml
+  - templates/worker-agents.yaml
+  - templates/configmap.yaml
+values:
+  - ../values-k3d.yaml
+tests:
+  - it: Postgres mode (default) - the poller + every consumer, no Kafka road
+    template: templates/events.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].command", value: [python, -m, cashflow.events.run]}
+      - notExists: {path: "spec.template.metadata.labels['cashflow.io/egress-kafka']"}
+  - it: Postgres mode with chosen consumers keeps the poller in the same Deployment
+    template: templates/events.yaml
+    documentSelector: {path: kind, value: Deployment}
+    set:
+      events.consumers: [signaller]
+    asserts:
+      - equal:
+          path: "spec.template.spec.containers[0].command"
+          value: [python, -m, cashflow.events.run, --consumer, signaller, --poller]
+  - it: Kafka mode - the Kafka consumers and the Kafka road (6.2b)
+    template: templates/events.yaml
+    documentSelector: {path: kind, value: Deployment}
+    set:
+      app.eventsBackend: kafka
+      events.consumers: [erp-writer]
+    asserts:
+      - equal:
+          path: "spec.template.spec.containers[0].command"
+          value: [python, -m, cashflow.events.kafka_run, --consumer, erp-writer]
+      - equal: {path: "spec.template.metadata.labels['cashflow.io/egress-kafka']", value: "true"}
+  - it: worker-agents default - the backend image without the local model
+    template: templates/worker-agents.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].image", value: "cashflow-backend:dev"}
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: {name: LOCAL_EMBEDDINGS, value: "false"}
+      - notExists: {path: spec.template.spec.initContainers}
+  - it: worker-agents embed - the embed image, a /models volume filled by a prefetch init container
+    template: templates/worker-agents.yaml
+    set:
+      workerAgents.embed.enabled: true
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].image", value: "cashflow-backend-embed:dev"}
+        documentSelector: {path: kind, value: Deployment}
+      - equal: {path: "spec.template.spec.initContainers[0].command", value: [python, -m, cashflow.llm.prefetch]}
+        documentSelector: {path: kind, value: Deployment}
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: {name: HF_HUB_OFFLINE, value: "1"}
+        documentSelector: {path: kind, value: Deployment}
+      - equal: {path: "spec.template.spec.containers[0].resources.limits.memory", value: 3584Mi}
+        documentSelector: {path: kind, value: Deployment}
+      - equal: {path: "metadata.annotations['helm.sh/resource-policy']", value: keep}
+        documentSelector: {path: kind, value: PersistentVolumeClaim}

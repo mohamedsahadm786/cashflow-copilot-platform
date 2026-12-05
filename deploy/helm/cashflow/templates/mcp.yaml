@@ -1,0 +1,33 @@
+{{- if .Values.mcp.enabled }}
+{{- $w := .Values.mcp }}
+{{- include "cashflow.serviceAccount" (list . "mcp") }}
+---
+{{/* In the cluster the MCP server listens on every interface (behind the ingress); the
+gate (Origin allowlist, MCP token, live grant, ADR-030) and the SDK's Host check stay on. */}}
+{{- include "cashflow.backendDeployment" (dict
+  "root" . "component" "mcp" "w" $w "image" .Values.image.backend
+  "command" (list "python" "-m" "cashflow.mcp")
+  "port" 8001 "live" "/healthz" "ready" "/readyz" "jwt" true
+  "env" (list (dict "name" "MCP_HOST" "value" "0.0.0.0") (dict "name" "MCP_PORT" "value" "8001"))
+  "egress" (dict "postgres" true "redis" true "internet" $w.egressInternet)
+  "resources" $w.resources) }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cashflow.componentName" (list . "mcp") }}
+  labels:
+    {{- include "cashflow.componentLabels" (list . "mcp") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "cashflow.selectorLabels" (list . "mcp") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8001
+      targetPort: http
+      protocol: TCP
+      appProtocol: http
+---
+{{ include "cashflow.pdb" (list . "mcp" $w.pdb) }}
+{{- end }}

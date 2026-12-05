@@ -1,0 +1,194 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $np := .Values.networkPolicy }}
+{{- $root := . }}
+{{- /*
+Zero trust inside the namespace (ADR-037). Every pod starts with no ingress and no egress;
+each policy below opens one road, selected by labels the Deployments set
+(cashflow.io/egress-<road>, cashflow.io/client-api). An unlabelled pod in this namespace
+can reach nothing but DNS. Enforced by k3s's embedded kube-router on k3d, by the CNI's
+policy engine in the cloud (VPC CNI network policy agent / Azure NPM or Cilium).
+*/}}
+{{- if $np.defaultDeny }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list . "default-deny") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list . "allow-dns") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            {{- toYaml $np.dns.namespaceSelector | nindent 12 }}
+          podSelector:
+            {{- toYaml $np.dns.podSelector | nindent 12 }}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+# The ingress controller reaches web, mcp and api (TLS ends there).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list . "allow-from-ingress") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/instance
+        operator: In
+        values: [{{ .Release.Name | quote }}]
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [web, mcp, api]
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            {{- toYaml $np.ingressController.namespaceSelector | nindent 12 }}
+          podSelector:
+            {{- toYaml $np.ingressController.podSelector | nindent 12 }}
+      ports:
+        - {protocol: TCP, port: 8080}
+        - {protocol: TCP, port: 8001}
+        - {protocol: TCP, port: 8000}
+---
+# In-namespace callers of the api (web's proxy, helm test pods) and of web (helm test).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list . "allow-api-clients") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "cashflow.selectorLabels" (list . "api") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              cashflow.io/client-api: "true"
+      ports:
+        - {protocol: TCP, port: 8000}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list . "allow-web-clients") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "cashflow.selectorLabels" (list . "web") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              cashflow.io/client-web: "true"
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list . "egress-to-api") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cashflow.io/client-api: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "cashflow.selectorLabels" (list . "api") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: 8000}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list . "egress-to-web") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cashflow.io/client-web: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "cashflow.selectorLabels" (list . "web") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: 8080}
+{{- range $road := list "postgres" "redis" "temporal" "s3" "kafka" }}
+{{- $r := index $np.egress $road }}
+---
+# Road {{ $road }}: pods labelled cashflow.io/egress-{{ $road }}=true reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list $root (printf "egress-%s" $road)) }}
+  labels:
+    {{- include "cashflow.labels" $root | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cashflow.io/egress-{{ $road }}: "true"
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        {{- range $r.ports }}
+        - {protocol: TCP, port: {{ . }}}
+        {{- end }}
+      {{- with $r.to }}
+      to:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
+---
+# Road internet: public addresses only (LLM providers, connectors), never private ranges.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list . "egress-internet") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cashflow.io/egress-internet: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- toYaml $np.egress.internet.except | nindent 14 }}
+      ports:
+        {{- range $np.egress.internet.ports }}
+        - {protocol: TCP, port: {{ . }}}
+        {{- end }}
+{{- end }}

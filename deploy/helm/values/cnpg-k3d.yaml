@@ -1,0 +1,13 @@
+# CloudNativePG operator 1.30.2 (chart cloudnative-pg 0.29.2) on k3d (6.2a, ADR-037).
+# The operator image by digest (ghcr.io, 5 Dec 2026); its chart is already PSA-restricted.
+image:
+  repository: ghcr.io/cloudnative-pg/cloudnative-pg
+  tag: "1.30.2@sha256:f96f6be3d81ec93819b443c665c575c609342fca840df90d4d87dae314a5b913"
+config:
+  clusterWide: true
+  maxConcurrentReconciles: 2
+resources:
+  requests: {cpu: 50m, memory: 96Mi}
+  limits: {cpu: 500m, memory: 256Mi}
+monitoring:
+  podMonitorEnabled: false

@@ -1,0 +1,23 @@
+{{- if .Values.events.enabled }}
+{{- $w := .Values.events }}
+{{- $kafka := eq .Values.app.eventsBackend "kafka" }}
+{{- $command := list "python" "-m" (ternary "cashflow.events.kafka_run" "cashflow.events.run" $kafka) }}
+{{- range $w.consumers }}
+{{- $command = append $command "--consumer" }}
+{{- $command = append $command . }}
+{{- end }}
+{{- if and (not $kafka) $w.consumers }}
+{{- /* Postgres mode with a consumer list: the poller must still run somewhere: here. */}}
+{{- $command = append $command "--poller" }}
+{{- end }}
+{{- include "cashflow.serviceAccount" (list . "events") }}
+---
+{{ include "cashflow.backendDeployment" (dict
+  "root" . "component" "events" "w" $w "image" .Values.image.backend
+  "command" $command
+  "port" 0 "live" "/livez" "ready" "/readyz" "jwt" false
+  "egress" (dict "postgres" true "temporal" true "kafka" $kafka "internet" $w.egressInternet)
+  "resources" $w.resources) }}
+---
+{{ include "cashflow.pdb" (list . "events" $w.pdb) }}
+{{- end }}

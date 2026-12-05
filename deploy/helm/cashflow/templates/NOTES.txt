@@ -1,0 +1,17 @@
+Cashflow Copilot {{ .Chart.AppVersion }} (chart {{ .Chart.Version }}) is installed as "{{ .Release.Name }}" in "{{ .Release.Namespace }}".
+
+The schema was migrated by the pre-{{ ternary "install" "upgrade" .Release.IsInstall }} hook before any pod started.
+
+{{- if .Values.ingress.enabled }}
+Open: {{ ternary "https" "http" .Values.ingress.tls.enabled }}://{{ .Values.ingress.host }}/   (configured public URL: {{ .Values.app.publicUrl }})
+MCP:  {{ trimSuffix "/" .Values.app.publicUrl }}{{ .Values.mcp.path }}
+{{- end }}
+
+Check it:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }} --logs
+  kubectl -n {{ .Release.Namespace }} delete pods,serviceaccounts -l cashflow.io/helm-test=true
+
+Settings: ConfigMap {{ include "cashflow.componentName" (list . "config") }}. Secrets are references only:
+  {{ .Values.secrets.app.existingSecret }} (app env), {{ .Values.secrets.migrator.existingSecret }} (migrations), {{ .Values.secrets.jwt.existingSecret }} (JWT keys).
+A Secret change needs a rollout: kubectl -n {{ .Release.Namespace }} rollout restart deployment -l app.kubernetes.io/instance={{ .Release.Name }}

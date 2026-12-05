@@ -1,0 +1,90 @@
+# Temporal server 1.32.2 (chart temporal-1.8.0) on k3d (6.2a, ADR-037): persistence and
+# visibility on the platform-dev Postgres (CNPG, PG 18), no Elasticsearch, no Cassandra.
+#
+# numHistoryShards is PERMANENT for a Temporal cluster (it can't change after the first
+# start without a new cluster and a migration). k3d: 4 (one laptop, a handful of workflows;
+# fewer shards = fewer history-service goroutines and DB rows). The cloud value is decided in
+# 6.5 from the load test's workflow rate (Temporal's guidance: 512 for small production,
+# 4096+ for large; each shard is a unit of history ownership and concurrency).
+#
+# PostgreSQL 18 is newer than the versions Temporal lists as tested; this install (schema
+# setup + update jobs, then the app's own workflows in the proof) is our evidence. Fallback:
+# a separate PG 17 CNPG cluster for Temporal (ADR-037).
+
+server:
+  replicaCount: 1
+  image:
+    repository: temporalio/server
+    tag: "1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670"
+  config:
+    logLevel: "warn"
+    persistence:
+      defaultStore: default
+      visibilityStore: visibility
+      numHistoryShards: 4
+      datastores:
+        default:
+          sql:
+            pluginName: postgres12_pgx
+            databaseName: temporal
+            connectAddr: "cashflow-pg-rw.cashflow-data.svc.cluster.local:5432"
+            connectProtocol: "tcp"
+            user: temporal
+            existingSecret: temporal-db     # `make k3d-secrets`, key `password`
+            secretKey: password
+            createDatabase: false           # platform-dev's bootstrap creates it (owner temporal)
+            manageSchema: true              # setup-schema + update-schema hook jobs
+            maxConns: 10
+            maxIdleConns: 10
+            maxConnLifetime: "1h"
+        visibility:
+          sql:
+            pluginName: postgres12_pgx
+            databaseName: temporal_visibility
+            connectAddr: "cashflow-pg-rw.cashflow-data.svc.cluster.local:5432"
+            connectProtocol: "tcp"
+            user: temporal
+            existingSecret: temporal-db
+            secretKey: password
+            createDatabase: false
+            manageSchema: true
+            maxConns: 5
+            maxIdleConns: 5
+            maxConnLifetime: "1h"
+    namespaces:
+      create: true
+      namespace:
+        - name: default
+          retention: 3d
+  frontend:
+    resources:
+      requests: {cpu: 50m, memory: 96Mi}
+      limits: {cpu: 500m, memory: 256Mi}
+  history:
+    resources:
+      requests: {cpu: 50m, memory: 128Mi}
+      limits: {cpu: 500m, memory: 320Mi}
+  matching:
+    resources:
+      requests: {cpu: 50m, memory: 96Mi}
+      limits: {cpu: 500m, memory: 256Mi}
+  worker:
+    resources:
+      requests: {cpu: 25m, memory: 80Mi}
+      limits: {cpu: 250m, memory: 192Mi}
+
+admintools:
+  enabled: false                      # its image still runs the schema and namespace jobs
+  image:
+    repository: temporalio/admin-tools
+    tag: "1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754"
+
+web:
+  enabled: false                      # optional: --set web.enabled=true (~60 MB)
+
+schema:
+  backoffLimit: 10
+  activeDeadlineSeconds: 600
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}

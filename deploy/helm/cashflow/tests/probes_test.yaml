@@ -1,0 +1,75 @@
+suite: probes, shutdown, rollout
+release:
+  name: cashflow
+  namespace: cashflow
+templates:
+  - templates/api.yaml
+  - templates/mcp.yaml
+  - templates/worker-workflows.yaml
+  - templates/worker-agents.yaml
+  - templates/events.yaml
+  - templates/configmap.yaml
+values:
+  - ../values-k3d.yaml
+tests:
+  - it: api - startup and liveness on /healthz, readiness on /readyz (dependencies)
+    template: templates/api.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].startupProbe.httpGet.path", value: /healthz}
+      - equal: {path: "spec.template.spec.containers[0].livenessProbe.httpGet.path", value: /healthz}
+      - equal: {path: "spec.template.spec.containers[0].readinessProbe.httpGet.path", value: /readyz}
+      - equal: {path: "spec.template.spec.containers[0].readinessProbe.httpGet.port", value: 8000}
+  - it: api - grace period covers preStop (10 s) + uvicorn's graceful stop (20 s)
+    template: templates/api.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: spec.template.spec.terminationGracePeriodSeconds, value: 40}
+      - equal: {path: "spec.template.spec.containers[0].lifecycle.preStop.sleep.seconds", value: 10}
+      - contains:
+          path: "spec.template.spec.containers[0].command"
+          content: "--timeout-graceful-shutdown"
+      - equal: {path: spec.strategy.rollingUpdate.maxUnavailable, value: 0}
+      - equal: {path: spec.strategy.rollingUpdate.maxSurge, value: 1}
+  - it: api - replicas are left to the HPA
+    template: templates/api.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - notExists: {path: spec.replicas}
+  - it: api - without autoscaling the replica count is set
+    template: templates/api.yaml
+    documentSelector: {path: kind, value: Deployment}
+    set:
+      api.autoscaling.enabled: false
+    asserts:
+      - equal: {path: spec.replicas, value: 2}
+  - it: mcp - /healthz and /readyz on 8001, bound to every interface in the pod
+    template: templates/mcp.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].readinessProbe.httpGet.path", value: /readyz}
+      - equal: {path: "spec.template.spec.containers[0].livenessProbe.httpGet.port", value: 8001}
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: {name: MCP_HOST, value: "0.0.0.0"}
+  - it: workers and events - /livez and /readyz on the health port, HEALTH_PORT set
+    documentSelector: {path: "spec.template.spec.containers[0].ports[0].name", value: health, matchMany: true}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].livenessProbe.httpGet.path", value: /livez}
+      - equal: {path: "spec.template.spec.containers[0].startupProbe.httpGet.path", value: /livez}
+      - equal: {path: "spec.template.spec.containers[0].readinessProbe.httpGet.path", value: /readyz}
+      - equal: {path: "spec.template.spec.containers[0].readinessProbe.httpGet.port", value: 8090}
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: {name: HEALTH_PORT, value: "8090"}
+      - equal: {path: spec.template.spec.terminationGracePeriodSeconds, value: 30}
+  - it: a settings change rolls the pods (config checksum on the pod template)
+    template: templates/api.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - exists: {path: "spec.template.metadata.annotations['checksum/config']"}
+  - it: the start commands are the as-built ones (BLUEPRINT 2.1)
+    template: templates/worker-workflows.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].command", value: [python, -m, cashflow.workflows.worker]}

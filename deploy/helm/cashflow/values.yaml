@@ -1,0 +1,310 @@
+# Cashflow Copilot app chart: production defaults (6.2a, ADR-037).
+#
+# Safe by default: 2+ replicas for every serving process, PSA `restricted`, default-deny
+# NetworkPolicies, requests + limits everywhere, no dev services, no secret values (only the
+# NAMES of existing Secrets). A bare install refuses to render until the site-specific values
+# are given (app.publicUrl, ingress.host; app.kmsKeyId when app.env=prod). Overlays:
+#   values-k3d.yaml    the laptop / CI cluster (k3d), sized for 8 GB
+#   values-byoc.yaml   a customer's cluster with managed Postgres / Redis / S3, no Kafka
+# The full list with types is values.schema.json.
+
+nameOverride: ""
+fullnameOverride: ""
+commonLabels: {}
+
+image:
+  backend:
+    repository: cashflow-backend
+    tag: ""          # default: the chart's appVersion
+    digest: ""       # sha256:... ; set it in production (6.4 publishes signed digests)
+    pullPolicy: IfNotPresent
+  backendEmbed:
+    repository: cashflow-backend-embed
+    tag: ""
+    digest: ""
+    pullPolicy: IfNotPresent
+  web:
+    repository: cashflow-web
+    tag: ""
+    digest: ""
+    pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# ------------------------------------------------------------------ settings (ConfigMap)
+# Non-secret settings only (BLUEPRINT 3). Secrets come from secrets.* below.
+app:
+  env: prod                      # APP_ENV: prod needs kmsKeyId and llmMode=live
+  logLevel: INFO
+  llmMode: live                  # LLM_MODE
+  llmGlobalPrimary: anthropic    # LLM_GLOBAL_PRIMARY (ADR-031)
+  publicUrl: ""                  # REQUIRED: the browser's origin, https://... (PUBLIC_WEB_URL)
+  jwtIssuer: https://app.cashflow.local
+  kmsKeyId: ""                   # KMS_KEY_ID (required when env=prod)
+  workflowsBackend: temporal     # WORKFLOWS_BACKEND
+  eventsBackend: postgres        # EVENTS_BACKEND: postgres (poller) | kafka (6.2b)
+  kafkaBootstrapServers: ""      # KAFKA_BOOTSTRAP_SERVERS (kafka mode)
+  temporal:
+    address: temporal-frontend.temporal.svc.cluster.local:7233
+    namespace: default
+  s3:
+    endpointUrl: ""              # empty = AWS S3 itself
+    region: me-central-1
+    bucket: cashflow
+  # uvicorn's FORWARDED_ALLOW_IPS: the proxies whose X-Forwarded-For/-Proto the api trusts
+  # (the ingress controller and the web pods). Empty = 127.0.0.1 only (trust nobody).
+  forwardedAllowIps: ""
+  corsOrigins: ""                # CORS_ORIGINS (same origin through web: none needed)
+  otelExporterOtlpEndpoint: ""
+  mcpOauthClients: ""            # MCP_OAUTH_CLIENTS; empty = the app default
+  extraEnv: {}                   # more non-secret settings, NAME: value
+
+# ------------------------------------------------------------------ secrets (references only)
+# The chart never holds a secret value. These Secrets exist before the install: on k3d
+# `make k3d-secrets` builds them from .env; in the cloud External Secrets does (6.6).
+secrets:
+  app:
+    # Environment for every backend process: DATABASE_URL (the cashflow_app role), REDIS_URL,
+    # S3_ACCESS_KEY, S3_SECRET_KEY, LOCAL_MASTER_KEY (env!=prod), SSO_FLOW_KEY and the
+    # optional provider keys (ANTHROPIC_API_KEY, OPENROUTER_API_KEY, OIDC_*, ...).
+    existingSecret: cashflow-app-env
+  migrator:
+    # DATABASE_MIGRATOR_URL (the cashflow_migrator role); only the migrations Job reads it.
+    existingSecret: cashflow-migrator
+  jwt:
+    # The token signing key pair, mounted as files at /run/secrets/cashflow (api, mcp).
+    existingSecret: cashflow-jwt
+    privateKeyKey: jwt.pem
+    publicKeyKey: jwt.pub
+
+# ------------------------------------------------------------------ scheduling defaults
+priorityClassName: ""
+nodeSelector: {}
+tolerations: []
+topologySpread:
+  enabled: true
+
+# The health port of the processes without their own HTTP server (HEALTH_PORT).
+healthPort: 8090
+
+# ------------------------------------------------------------------ workloads
+api:
+  enabled: true
+  replicas: 2
+  resources:
+    requests: {cpu: 250m, memory: 384Mi}
+    limits: {cpu: "1", memory: 768Mi}
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+  # uvicorn's graceful stop is 20 s (--timeout-graceful-shutdown); preStop waits first so
+  # the endpoint is out of every load balancer before uvicorn stops accepting.
+  preStopSleepSeconds: 10
+  terminationGracePeriodSeconds: 40
+  egressInternet: true           # OIDC discovery, Gmail push keys
+  extraEnv: {}
+  priorityClassName: ""
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+mcp:
+  enabled: true
+  replicas: 2
+  path: /mcp
+  allowedOrigins: []             # MCP_ALLOWED_ORIGINS (browser origins); none = CLI clients only
+  resources:
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {cpu: 500m, memory: 384Mi}
+  pdb:
+    enabled: true
+    minAvailable: 1
+  preStopSleepSeconds: 5
+  terminationGracePeriodSeconds: 30
+  egressInternet: false
+  extraEnv: {}
+  priorityClassName: ""
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+workerWorkflows:
+  enabled: true
+  replicas: 2
+  resources:
+    requests: {cpu: 200m, memory: 320Mi}
+    limits: {cpu: "1", memory: 640Mi}
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+  terminationGracePeriodSeconds: 30
+  egressInternet: true           # connectors: ERP, CRM, mailboxes
+  extraEnv: {}
+  priorityClassName: ""
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+workerAgents:
+  enabled: true
+  replicas: 2
+  resources:
+    requests: {cpu: 200m, memory: 320Mi}
+    limits: {cpu: "1", memory: 640Mi}
+  # The local embedding model (bge-m3, ~2.7 GB of RAM per pod, ADR-025/036). Off by default:
+  # the default image has no torch and LOCAL_EMBEDDINGS=false (embedding steps fail fast).
+  embed:
+    enabled: false
+    storageSize: 5Gi
+    storageClassName: ""
+    accessMode: ReadWriteOnce    # ReadWriteMany (EFS / Azure Files) for more than 1 replica
+    prefetch: true               # an init container fills /models, then HF_HUB_OFFLINE=1
+    resources:
+      requests: {cpu: 500m, memory: 3Gi}
+      limits: {cpu: "2", memory: 3584Mi}
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+  terminationGracePeriodSeconds: 30
+  egressInternet: true           # LLM providers through the gateway
+  extraEnv: {}
+  priorityClassName: ""
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# The event processes. Postgres mode: the outbox poller + every consumer in one process
+# (FOR UPDATE SKIP LOCKED: replicas never take the same rows). Kafka mode (6.2b): the
+# Kafka consumers (Debezium publishes the outbox, so no poller).
+events:
+  enabled: true
+  replicas: 2
+  consumers: []                  # empty = all; else e.g. [erp-writer, signaller]
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+  terminationGracePeriodSeconds: 30
+  egressInternet: true           # erp-writer: the tenant's ERP
+  extraEnv: {}
+  priorityClassName: ""
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+web:
+  enabled: true
+  replicas: 2
+  resources:
+    requests: {cpu: 50m, memory: 32Mi}
+    limits: {cpu: 250m, memory: 64Mi}
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    minAvailable: 1
+  preStopSleepSeconds: 10
+  terminationGracePeriodSeconds: 30
+  priorityClassName: ""
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# The schema migrations: a Helm hook Job (pre-install, pre-upgrade) as cashflow_migrator.
+# The Deployments are only created or changed after it succeeds, so the app never runs
+# against an un-migrated database. A failed Job is kept for its logs (hook-failed is not in
+# the delete policy); the next install/upgrade replaces it.
+migrations:
+  enabled: true
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 3600
+  resources:
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {cpu: 500m, memory: 384Mi}
+
+# ------------------------------------------------------------------ traffic
+ingress:
+  enabled: true
+  className: traefik
+  host: ""                       # REQUIRED when enabled, e.g. cashflow.example.com
+  annotations: {}
+  tls:
+    enabled: true
+    secretName: cashflow-tls     # a kubernetes.io/tls Secret (cert-manager in the cloud)
+  # HSTS where TLS ends. Traefik: a Middleware (traefik.io/v1alpha1); other controllers:
+  # set their own annotation in ingress.annotations.
+  hsts:
+    enabled: true
+    maxAgeSeconds: 31536000
+
+# Gateway API (v1.7.0, gateway.networking.k8s.io/v1): an HTTPRoute instead of / beside the
+# Ingress, for clusters whose controller implements it. Off by default.
+gatewayApi:
+  enabled: false
+  parentRefs: []                 # e.g. [{name: public, namespace: gateway-system, sectionName: https}]
+  hostnames: []
+
+# ------------------------------------------------------------------ network policies
+# Default deny (ingress + egress) for every pod of this release's namespace, then only the
+# roads each component needs. A road's `to` empty = any destination on its ports; set it to
+# the real peers (namespace/pod selectors or the managed service's CIDR) per environment.
+networkPolicy:
+  enabled: true
+  defaultDeny: true
+  # The ingress controller's pods (they reach web, api and mcp).
+  ingressController:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kube-system
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: traefik
+  dns:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kube-system
+    podSelector:
+      matchLabels:
+        k8s-app: kube-dns
+  egress:
+    postgres:
+      ports: [5432]
+      to: []
+    redis:
+      ports: [6379]
+      to: []
+    temporal:
+      ports: [7233]
+      to: []
+    s3:
+      ports: [443]
+      to: []
+    kafka:
+      ports: [9092]
+      to: []
+    internet:
+      ports: [443]
+      # Public addresses only: the private ranges and link-local (cloud metadata) are out.
+      except:
+        - 10.0.0.0/8
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+        - 169.254.0.0/16
+        - 100.64.0.0/10
+
+# ------------------------------------------------------------------ helm test
+tests:
+  enabled: true
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 256Mi}

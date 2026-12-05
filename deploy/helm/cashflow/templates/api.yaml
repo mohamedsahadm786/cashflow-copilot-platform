@@ -1,0 +1,32 @@
+{{- if .Values.api.enabled }}
+{{- $w := .Values.api }}
+{{- include "cashflow.serviceAccount" (list . "api") }}
+---
+{{ include "cashflow.backendDeployment" (dict
+  "root" . "component" "api" "w" $w "image" .Values.image.backend
+  "command" (list "uvicorn" "--factory" "cashflow.main:create_app" "--host" "0.0.0.0" "--port" "8000" "--proxy-headers" "--no-access-log" "--timeout-graceful-shutdown" "20")
+  "port" 8000 "live" "/healthz" "ready" "/readyz" "jwt" true
+  "egress" (dict "postgres" true "redis" true "temporal" true "s3" true "internet" $w.egressInternet)
+  "resources" $w.resources) }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cashflow.componentName" (list . "api") }}
+  labels:
+    {{- include "cashflow.componentLabels" (list . "api") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "cashflow.selectorLabels" (list . "api") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+      appProtocol: http
+---
+{{ include "cashflow.pdb" (list . "api" $w.pdb) }}
+---
+{{ include "cashflow.hpa" (list . "api" $w.autoscaling) }}
+{{- end }}

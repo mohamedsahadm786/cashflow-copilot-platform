@@ -1,0 +1,53 @@
+{{- include "cashflow.validate" . -}}
+{{- $mcpUrl := printf "%s%s" (trimSuffix "/" .Values.app.publicUrl) .Values.mcp.path -}}
+# Non-secret settings for every backend process (BLUEPRINT 3). Secrets: secrets.app.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "cashflow.componentName" (list . "config") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+data:
+  APP_ENV: {{ .Values.app.env | quote }}
+  LOG_LEVEL: {{ .Values.app.logLevel | quote }}
+  LLM_MODE: {{ .Values.app.llmMode | quote }}
+  LLM_GLOBAL_PRIMARY: {{ .Values.app.llmGlobalPrimary | quote }}
+  PUBLIC_WEB_URL: {{ .Values.app.publicUrl | quote }}
+  JWT_ISSUER: {{ .Values.app.jwtIssuer | quote }}
+  JWT_PRIVATE_KEY_PATH: /run/secrets/cashflow/jwt.pem
+  JWT_PUBLIC_KEY_PATH: /run/secrets/cashflow/jwt.pub
+  {{- with .Values.app.kmsKeyId }}
+  KMS_KEY_ID: {{ . | quote }}
+  {{- end }}
+  WORKFLOWS_BACKEND: {{ .Values.app.workflowsBackend | quote }}
+  EVENTS_BACKEND: {{ .Values.app.eventsBackend | quote }}
+  {{- with .Values.app.kafkaBootstrapServers }}
+  KAFKA_BOOTSTRAP_SERVERS: {{ . | quote }}
+  {{- end }}
+  TEMPORAL_ADDRESS: {{ .Values.app.temporal.address | quote }}
+  TEMPORAL_NAMESPACE: {{ .Values.app.temporal.namespace | quote }}
+  {{- with .Values.app.s3.endpointUrl }}
+  S3_ENDPOINT_URL: {{ . | quote }}
+  {{- end }}
+  S3_REGION: {{ .Values.app.s3.region | quote }}
+  S3_BUCKET: {{ .Values.app.s3.bucket | quote }}
+  {{- with .Values.app.forwardedAllowIps }}
+  FORWARDED_ALLOW_IPS: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.app.corsOrigins }}
+  CORS_ORIGINS: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.app.otelExporterOtlpEndpoint }}
+  OTEL_EXPORTER_OTLP_ENDPOINT: {{ . | quote }}
+  {{- end }}
+  # MCP (ADR-030): the resource is served behind the ingress at publicUrl + mcp.path; the
+  # api (same origin) is its OAuth authorization server.
+  MCP_RESOURCE_URL: {{ $mcpUrl | quote }}
+  MCP_AUTH_ISSUER: {{ trimSuffix "/" .Values.app.publicUrl | quote }}
+  MCP_ALLOWED_ORIGINS: {{ join "," .Values.mcp.allowedOrigins | quote }}
+  {{- with .Values.app.mcpOauthClients }}
+  MCP_OAUTH_CLIENTS: {{ . | quote }}
+  {{- end }}
+  {{- range $name, $value := .Values.app.extraEnv }}
+  {{ $name }}: {{ $value | quote }}
+  {{- end }}

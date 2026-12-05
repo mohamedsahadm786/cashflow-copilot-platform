@@ -1,0 +1,60 @@
+{{- if .Values.workerAgents.enabled }}
+{{- $w := .Values.workerAgents }}
+{{- $embed := $w.embed.enabled }}
+{{- $image := ternary .Values.image.backendEmbed .Values.image.backend $embed }}
+{{- $env := list (dict "name" "LOCAL_EMBEDDINGS" "value" (ternary "true" "false" $embed)) }}
+{{- $volumes := list }}
+{{- $mounts := list }}
+{{- $init := list }}
+{{- if $embed }}
+{{- /* bge-m3 at the revision pinned in llm/models.toml, in a volume (never in the image,
+ADR-036). The init container fills it (and embeds one text); the worker then runs offline. */}}
+{{- $env = append $env (dict "name" "HF_HOME" "value" "/models") }}
+{{- $env = append $env (dict "name" "HF_HUB_OFFLINE" "value" (ternary "1" "0" $w.embed.prefetch)) }}
+{{- $volumes = append $volumes (dict "name" "models" "persistentVolumeClaim" (dict "claimName" (include "cashflow.componentName" (list . "models")))) }}
+{{- $mounts = append $mounts (dict "name" "models" "mountPath" "/models") }}
+{{- if $w.embed.prefetch }}
+{{- $init = append $init (dict
+  "name" "prefetch-model"
+  "image" (include "cashflow.image" (list . $image))
+  "imagePullPolicy" $image.pullPolicy
+  "command" (list "python" "-m" "cashflow.llm.prefetch")
+  "envFrom" (list (dict "configMapRef" (dict "name" (include "cashflow.componentName" (list . "config")))) (dict "secretRef" (dict "name" .Values.secrets.app.existingSecret)))
+  "env" (list (dict "name" "HF_HOME" "value" "/models") (dict "name" "LOCAL_EMBEDDINGS" "value" "true"))
+  "resources" $w.embed.resources
+  "securityContext" (include "cashflow.containerSecurityContext" . | fromYaml)
+  "volumeMounts" (list (dict "name" "models" "mountPath" "/models") (dict "name" "tmp" "mountPath" "/tmp"))) }}
+{{- end }}
+{{- end }}
+{{- include "cashflow.serviceAccount" (list . "worker-agents") }}
+---
+{{ include "cashflow.backendDeployment" (dict
+  "root" . "component" "worker-agents" "w" $w "image" $image
+  "command" (list "python" "-m" "cashflow.workflows.agents_worker")
+  "port" 0 "live" "/livez" "ready" "/readyz" "jwt" false
+  "env" $env "volumes" $volumes "mounts" $mounts "initContainers" $init
+  "egress" (dict "postgres" true "redis" true "temporal" true "internet" $w.egressInternet)
+  "resources" (ternary $w.embed.resources $w.resources $embed)) }}
+---
+{{ include "cashflow.pdb" (list . "worker-agents" $w.pdb) }}
+{{- if $embed }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "cashflow.componentName" (list . "models") }}
+  labels:
+    {{- include "cashflow.componentLabels" (list . "worker-agents") | nindent 4 }}
+  annotations:
+    # The model cache outlives an uninstall (2.2 GB to fetch again).
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [{{ $w.embed.accessMode }}]
+  {{- with $w.embed.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $w.embed.storageSize }}
+{{- end }}
+{{- end }}

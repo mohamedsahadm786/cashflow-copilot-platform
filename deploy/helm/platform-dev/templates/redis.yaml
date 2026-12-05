@@ -1,0 +1,67 @@
+{{- $r := .Values.redis }}
+# Redis for dev / CI, the same image and settings as Compose: no persistence (rate limits,
+# caches, locks are rebuilt), maxmemory capped. Cloud: ElastiCache / Azure Cache (TLS + auth).
+# Redis' alpine image: uid 999, gid 1000; run directly (no root entrypoint step).
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: redis
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - {name: redis, port: 6379, targetPort: redis, protocol: TCP}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis
+  labels:
+    {{- include "platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: redis
+spec:
+  serviceName: redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "platform.labels" . | nindent 8 }}
+        app.kubernetes.io/name: redis
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 10
+      securityContext:
+        {{- include "platform.podSecurityContext" (list 999 1000) | nindent 8 }}
+      containers:
+        - name: redis
+          image: {{ $r.image }}
+          command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "{{ $r.maxmemory }}", "--protected-mode", "no", "--dir", "/data"]
+          ports:
+            - {name: redis, containerPort: 6379, protocol: TCP}
+          readinessProbe:
+            exec: {command: ["redis-cli", "ping"]}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket: {port: redis}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml $r.resources | nindent 12 }}
+          securityContext:
+            {{- include "platform.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: data
+          emptyDir: {sizeLimit: 64Mi}

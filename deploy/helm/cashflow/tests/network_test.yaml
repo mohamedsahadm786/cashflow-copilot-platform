@@ -1,0 +1,72 @@
+suite: network policies and ingress
+release:
+  name: cashflow
+  namespace: cashflow
+templates:
+  - templates/networkpolicy.yaml
+  - templates/ingress.yaml
+values:
+  - ../values-k3d.yaml
+tests:
+  - it: denies all ingress and egress by default
+    template: templates/networkpolicy.yaml
+    documentSelector: {path: metadata.name, value: cashflow-default-deny}
+    asserts:
+      - equal: {path: spec.podSelector, value: {}}
+      - equal: {path: spec.policyTypes, value: [Ingress, Egress]}
+  - it: lets every pod resolve names (kube-dns only)
+    template: templates/networkpolicy.yaml
+    documentSelector: {path: metadata.name, value: cashflow-allow-dns}
+    asserts:
+      - equal: {path: "spec.egress[0].to[0].podSelector.matchLabels.k8s-app", value: kube-dns}
+  - it: opens Postgres only to labelled pods, only to the CNPG cluster's pods
+    template: templates/networkpolicy.yaml
+    documentSelector: {path: metadata.name, value: cashflow-egress-postgres}
+    asserts:
+      - equal: {path: "spec.podSelector.matchLabels['cashflow.io/egress-postgres']", value: "true"}
+      - equal: {path: "spec.egress[0].ports[0].port", value: 5432}
+      - equal: {path: "spec.egress[0].to[0].podSelector.matchLabels['cnpg.io/cluster']", value: cashflow-pg}
+  - it: keeps the internet road off private ranges and cloud metadata
+    template: templates/networkpolicy.yaml
+    documentSelector: {path: metadata.name, value: cashflow-egress-internet}
+    asserts:
+      - contains: {path: "spec.egress[0].to[0].ipBlock.except", content: 169.254.0.0/16}
+      - contains: {path: "spec.egress[0].to[0].ipBlock.except", content: 10.0.0.0/8}
+  - it: lets only the ingress controller reach web, mcp and api from outside the namespace
+    template: templates/networkpolicy.yaml
+    documentSelector: {path: metadata.name, value: cashflow-allow-from-ingress}
+    asserts:
+      - equal: {path: "spec.ingress[0].from[0].podSelector.matchLabels['app.kubernetes.io/name']", value: traefik}
+  - it: can be turned off as a whole
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy.enabled: false
+    asserts:
+      - hasDocuments: {count: 0}
+  - it: routes / to web and the MCP endpoint + metadata to mcp, over TLS (websecure)
+    template: templates/ingress.yaml
+    documentSelector: {path: kind, value: Ingress}
+    asserts:
+      - equal: {path: spec.ingressClassName, value: traefik}
+      - equal: {path: "spec.tls[0].secretName", value: cashflow-tls}
+      - equal: {path: "metadata.annotations['traefik.ingress.kubernetes.io/router.entrypoints']", value: websecure}
+      - equal: {path: "spec.rules[0].host", value: cashflow.localhost}
+      - equal: {path: "spec.rules[0].http.paths[0].path", value: /mcp}
+      - equal: {path: "spec.rules[0].http.paths[0].backend.service.name", value: cashflow-mcp}
+      - equal: {path: "spec.rules[0].http.paths[2].backend.service.name", value: cashflow-web}
+  - it: no HSTS on the laptop
+    template: templates/ingress.yaml
+    asserts:
+      - hasDocuments: {count: 1}
+  - it: HSTS through a Traefik Middleware when enabled
+    template: templates/ingress.yaml
+    set:
+      ingress.hsts.enabled: true
+    asserts:
+      - hasDocuments: {count: 2}
+      - equal: {path: spec.headers.stsSeconds, value: 31536000}
+        documentSelector: {path: kind, value: Middleware}
+      - equal:
+          path: "metadata.annotations['traefik.ingress.kubernetes.io/router.middlewares']"
+          value: cashflow-cashflow-hsts@kubernetescrd
+        documentSelector: {path: kind, value: Ingress}

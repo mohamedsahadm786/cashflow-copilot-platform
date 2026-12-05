@@ -1,0 +1,58 @@
+suite: platform-dev (dev data services)
+release:
+  name: platform-dev
+  namespace: cashflow-data
+templates:
+  - templates/postgres.yaml
+  - templates/postgres-bootstrap.yaml
+  - templates/redis.yaml
+  - templates/rustfs.yaml
+  - templates/networkpolicy.yaml
+tests:
+  - it: Postgres 18 with pgvector, by digest; cashflow owned by the migrator
+    template: templates/postgres.yaml
+    asserts:
+      - matchRegex: {path: spec.imageName, pattern: '^ghcr\.io/cloudnative-pg/postgresql:18\.7-[0-9]+-standard-trixie@sha256:[a-f0-9]{64}$'}
+      - equal: {path: spec.bootstrap.initdb.database, value: cashflow}
+      - equal: {path: spec.bootstrap.initdb.owner, value: cashflow_migrator}
+      - equal: {path: spec.bootstrap.initdb.secret.name, value: cashflow-pg-migrator}
+  - it: the bootstrap creates the BLUEPRINT 4.1 roles (app without BYPASSRLS, lookup with it, never inherited)
+    template: templates/postgres-bootstrap.yaml
+    documentSelector: {path: kind, value: ConfigMap}
+    asserts:
+      - matchRegex: {path: "data['roles.sql']", pattern: "ALTER ROLE cashflow_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"}
+      - matchRegex: {path: "data['roles.sql']", pattern: "CREATE ROLE cashflow_lookup NOLOGIN BYPASSRLS"}
+      - matchRegex: {path: "data['roles.sql']", pattern: "GRANT cashflow_lookup TO cashflow_migrator WITH INHERIT FALSE, SET TRUE"}
+      - matchRegex: {path: "data['roles.sql']", pattern: "CREATE DATABASE temporal_visibility OWNER temporal"}
+      - matchRegex: {path: "data['cashflow-db.sql']", pattern: "CREATE EXTENSION IF NOT EXISTS vector"}
+      - matchRegex: {path: "data['cashflow-db.sql']", pattern: "REVOKE CREATE ON SCHEMA public FROM PUBLIC"}
+      - notMatchRegex: {path: "data['bootstrap.sh']", pattern: "PASSWORD"}
+  - it: the bootstrap job is a bounded, restricted post-install/upgrade hook
+    template: templates/postgres-bootstrap.yaml
+    documentSelector: {path: kind, value: Job}
+    asserts:
+      - equal: {path: "metadata.annotations['helm.sh/hook']", value: "post-install,post-upgrade"}
+      - equal: {path: spec.activeDeadlineSeconds, value: 600}
+      - equal: {path: spec.template.spec.securityContext.runAsNonRoot, value: true}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true}
+  - it: Redis and RustFS run restricted, by digest
+    templates: [templates/redis.yaml, templates/rustfs.yaml]
+    documentSelector: {path: spec.template.spec.securityContext.runAsNonRoot, value: true, matchMany: true}
+    asserts:
+      - matchRegex: {path: "spec.template.spec.containers[0].image", pattern: "@sha256:[a-f0-9]{64}$"}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.capabilities.drop", value: [ALL]}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true}
+  - it: only labelled app pods reach Redis
+    template: templates/networkpolicy.yaml
+    documentSelector: {path: metadata.name, value: redis-clients}
+    asserts:
+      - equal:
+          path: "spec.ingress[0].from[0]"
+          value:
+            namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cashflow}}
+            podSelector: {matchLabels: {cashflow.io/egress-redis: "true"}}
+  - it: denies every other ingress in the namespace
+    template: templates/networkpolicy.yaml
+    documentSelector: {path: metadata.name, value: default-deny-ingress}
+    asserts:
+      - equal: {path: spec.policyTypes, value: [Ingress]}

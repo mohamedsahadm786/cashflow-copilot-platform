@@ -1,0 +1,32 @@
+suite: helm test pods
+release:
+  name: cashflow
+  namespace: cashflow
+templates:
+  - templates/tests/tests.yaml
+values:
+  - ../values-k3d.yaml
+tests:
+  - it: renders four test pods and their ServiceAccount, all test hooks
+    asserts:
+      - hasDocuments: {count: 5}
+      - equal: {path: "metadata.annotations['helm.sh/hook']", value: test}
+  - it: checks the api's health and readiness
+    documentSelector: {path: metadata.name, value: cashflow-test-api}
+    asserts:
+      - equal:
+          path: "spec.containers[0].args"
+          value: [http, --wait, "60", "http://cashflow-api:8000/healthz=200", "http://cashflow-api:8000/readyz=200"]
+  - it: checks web, its health, and its /api proxy (401 problem+json without a token)
+    documentSelector: {path: metadata.name, value: cashflow-test-web}
+    asserts:
+      - contains: {path: "spec.containers[0].args", content: "http://cashflow-web:8080/api/v1/me=401:application/problem+json"}
+  - it: checks the pollers on wf, io and llm
+    documentSelector: {path: metadata.name, value: cashflow-test-pollers}
+    asserts:
+      - equal: {path: "spec.containers[0].args", value: [pollers, --wait, "90", "wf:workflow", "io:activity", "llm:activity"]}
+  - it: checks the migrations as the app role
+    documentSelector: {path: metadata.name, value: cashflow-test-migrations}
+    asserts:
+      - equal: {path: "spec.containers[0].env[0].valueFrom.secretKeyRef.key", value: DATABASE_URL}
+      - equal: {path: spec.securityContext.runAsNonRoot, value: true}

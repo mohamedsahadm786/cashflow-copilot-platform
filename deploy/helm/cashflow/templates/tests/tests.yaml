@@ -1,0 +1,53 @@
+{{- if .Values.tests.enabled }}
+{{- $api := printf "http://%s:8000" (include "cashflow.componentName" (list . "api")) }}
+{{- $web := printf "http://%s:8080" (include "cashflow.componentName" (list . "web")) }}
+{{- $config := include "cashflow.componentName" (list . "config") }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "cashflow.componentName" (list . "tests") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+    cashflow.io/helm-test: "true"
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation
+automountServiceAccountToken: false
+{{- if .Values.api.enabled }}
+---
+# api: alive and ready (Postgres + Redis behind it).
+{{ include "cashflow.testPod" (dict "root" . "name" "api"
+  "labels" (dict "cashflow.io/client-api" "true")
+  "args" (list "http" "--wait" "60" (printf "%s/healthz=200" $api) (printf "%s/readyz=200" $api))) }}
+{{- end }}
+{{- if .Values.web.enabled }}
+---
+# web: the app shell, its own health, and the same-origin proxy to the api (no token: 401
+# problem+json from the api itself, not an nginx page).
+{{ include "cashflow.testPod" (dict "root" . "name" "web"
+  "labels" (dict "cashflow.io/client-web" "true")
+  "args" (list "http" "--wait" "60" (printf "%s/=200:text/html" $web) (printf "%s/healthz=200" $web) (printf "%s/api/v1/me=401:application/problem+json" $web))) }}
+{{- end }}
+{{- if or .Values.workerWorkflows.enabled .Values.workerAgents.enabled }}
+---
+# Temporal: a worker really polls each task queue (wf + io: worker-workflows; llm: worker-agents).
+{{- $queues := list }}
+{{- if .Values.workerWorkflows.enabled }}{{ $queues = concat $queues (list "wf:workflow" "io:activity") }}{{ end }}
+{{- if .Values.workerAgents.enabled }}{{ $queues = append $queues "llm:activity" }}{{ end }}
+{{ include "cashflow.testPod" (dict "root" . "name" "pollers"
+  "labels" (dict "cashflow.io/egress-temporal" "true")
+  "env" (list
+    (dict "name" "TEMPORAL_ADDRESS" "valueFrom" (dict "configMapKeyRef" (dict "name" $config "key" "TEMPORAL_ADDRESS")))
+    (dict "name" "TEMPORAL_NAMESPACE" "valueFrom" (dict "configMapKeyRef" (dict "name" $config "key" "TEMPORAL_NAMESPACE"))))
+  "args" (concat (list "pollers" "--wait" "90") $queues)) }}
+{{- end }}
+{{- if .Values.migrations.enabled }}
+---
+# The schema is at the head shipped in this image (read as the app role: no DDL right).
+{{ include "cashflow.testPod" (dict "root" . "name" "migrations"
+  "labels" (dict "cashflow.io/egress-postgres" "true")
+  "env" (list (dict "name" "DATABASE_URL" "valueFrom" (dict "secretKeyRef" (dict "name" .Values.secrets.app.existingSecret "key" "DATABASE_URL"))))
+  "args" (list "migrations" "--wait" "30")) }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,28 @@
+suite: settings ConfigMap (no secrets in it)
+release:
+  name: cashflow
+  namespace: cashflow
+templates:
+  - templates/configmap.yaml
+values:
+  - ../values-k3d.yaml
+tests:
+  - it: holds the k3d settings
+    asserts:
+      - equal: {path: data.APP_ENV, value: test}
+      - equal: {path: data.TEMPORAL_ADDRESS, value: "temporal-frontend.temporal.svc.cluster.local:7233"}
+      - equal: {path: data.S3_ENDPOINT_URL, value: "http://rustfs.cashflow-data.svc.cluster.local:9000"}
+      - equal: {path: data.EVENTS_BACKEND, value: postgres}
+      - equal: {path: data.PUBLIC_WEB_URL, value: "https://cashflow.localhost:8443"}
+      - equal: {path: data.MCP_RESOURCE_URL, value: "https://cashflow.localhost:8443/mcp"}
+      - equal: {path: data.MCP_ALLOWED_ORIGINS, value: "https://cashflow.localhost:8443"}
+      - equal: {path: data.FORWARDED_ALLOW_IPS, value: "10.42.0.0/16"}
+      - equal: {path: data.JWT_PRIVATE_KEY_PATH, value: /run/secrets/cashflow/jwt.pem}
+  - it: never carries a secret setting
+    asserts:
+      - notExists: {path: data.DATABASE_URL}
+      - notExists: {path: data.DATABASE_MIGRATOR_URL}
+      - notExists: {path: data.REDIS_URL}
+      - notExists: {path: data.S3_SECRET_KEY}
+      - notExists: {path: data.LOCAL_MASTER_KEY}
+      - notExists: {path: data.ANTHROPIC_API_KEY}

@@ -1,0 +1,13 @@
+{{- if .Values.workerWorkflows.enabled }}
+{{- $w := .Values.workerWorkflows }}
+{{- include "cashflow.serviceAccount" (list . "worker-workflows") }}
+---
+{{ include "cashflow.backendDeployment" (dict
+  "root" . "component" "worker-workflows" "w" $w "image" .Values.image.backend
+  "command" (list "python" "-m" "cashflow.workflows.worker")
+  "port" 0 "live" "/livez" "ready" "/readyz" "jwt" false
+  "egress" (dict "postgres" true "redis" true "temporal" true "s3" true "internet" $w.egressInternet)
+  "resources" $w.resources) }}
+---
+{{ include "cashflow.pdb" (list . "worker-workflows" $w.pdb) }}
+{{- end }}
