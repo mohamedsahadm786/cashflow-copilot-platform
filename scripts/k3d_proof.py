@@ -80,11 +80,19 @@ def kc(
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
-def kjson(*args: str) -> dict:  # type: ignore[type-arg]
-    rc, out = kc(*args, "-o", "json")
-    if rc != 0:
+def stdout_json(cmd: list[str], timeout: float = 120) -> dict:  # type: ignore[type-arg]
+    """stdout only (warnings on stderr never break the JSON); {} when the command fails."""
+    r = k3d.run(cmd, capture=True, check=False, timeout=timeout, echo=False)
+    if r.returncode != 0 or not r.stdout.strip():
         return {}
-    return json.loads(out[out.index("{") :]) if "{" in out else {}
+    try:
+        return json.loads(r.stdout)  # type: ignore[no-any-return]
+    except json.JSONDecodeError:
+        return {}
+
+
+def kjson(*args: str) -> dict:  # type: ignore[type-arg]
+    return stdout_json([k3d.tool("kubectl"), "--context", k3d.CONTEXT, *args, "-o", "json"])
 
 
 def helm(*args: str, timeout: float = 900) -> tuple[int, str]:
@@ -99,8 +107,11 @@ def helm(*args: str, timeout: float = 900) -> tuple[int, str]:
 
 # ------------------------------------------------------------------ 1 + 2
 def release_deployed() -> bool:
-    rc, out = helm("status", "cashflow", "-n", APP_NS, "-o", "json", timeout=60)
-    return rc == 0 and json.loads(out[out.index("{") :]).get("info", {}).get("status") == "deployed"
+    status = stdout_json(
+        [k3d.tool("helm"), "--kube-context", k3d.CONTEXT, "status", "cashflow", "-n", APP_NS,
+         "-o", "json"], timeout=60,
+    )  # fmt: skip
+    return status.get("info", {}).get("status") == "deployed"
 
 
 def proof_install_and_test() -> None:
