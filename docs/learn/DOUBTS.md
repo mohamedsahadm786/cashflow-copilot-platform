@@ -2574,3 +2574,48 @@ Claude Code = your plan · our gateway = API / OpenRouter credit · MCP tools = 
 ```
 squash = same content, new id → later branch carries old ids → "changed twice" conflict → merge main, take branch side → prove tree = CI-tested tree
 ```
+
+## Doubt 71 (6 Dec 2026): "Is Terraform 'run one command and the app is live on AWS, then change aws to azure and it's live on Azure'?" (phase 6.2a / 6.5)
+
+**Context:** asked while `make k3d-images` ran (that is Docker + Helm on k3d, not Terraform; Terraform is 6.5).
+
+| Your version | The real version |
+|---|---|
+| Terraform = no clicking in the AWS console | ✅ Right: infrastructure written as code, `terraform apply` makes the same API calls the console would |
+| "Within seconds the app is live" | ❌ Minutes: an EKS cluster ~10–15 min, RDS ~10 min |
+| Terraform puts the app live | ❌ Terraform builds the "land and building" (network, cluster, database, storage, keys); Helm / ArgoCD moves the app in. Two layers |
+| "Change aws to azure and run again" | ❌ Each cloud has its own resource types (`aws_eks_cluster` vs `azurerm_kubernetes_cluster`, RDS vs Postgres Flexible, KMS vs Key Vault): a separate `infra/azure/` folder. What is the **same** on both: our images and our Helm chart |
+
+**The cast:** `infra/aws/main.tf` (`resource "aws_eks_cluster" "main" { name = "cf-demo" }`), `infra/azure/main.tf` (`resource "azurerm_kubernetes_cluster" "main" { name = "cf-demo" }`), the state file `terraform.tfstate` (Terraform's memory: "cf-demo exists, id eks-7f3a", fake), the Helm chart `deploy/helm/cashflow` (the same everywhere).
+
+**AWS day:** 1. `terraform plan` → "will create 42 things" (reviewed in a PR) → 2. `terraform apply` (~20 min) → empty cluster + database, no app yet → 3. `helm install cashflow …` (later ArgoCD, ~3 min) → the app is live → 4. demo over → `terraform destroy` → billing stops.
+**Azure day:** a different folder `infra/azure/` → `terraform apply` → the **same** `helm install cashflow` with `values-aks.yaml`.
+
+**Why:** Terraform = repeatable infrastructure reviewed in a PR, created and destroyed by one command (keeps cloud cost near $0). Portability lives in the app layer (images + Helm chart, 6.1–6.2), which is what makes "deploy into the customer's AWS or Azure" a real promise.
+
+**Mind map:**
+```
+Terraform (per cloud: aws/ or azure/) --builds--> cluster + DB + storage
+Helm chart (one, same everywhere)     --installs--> our app onto that cluster
+```
+
+## Doubt 72 (6 Dec 2026): "These `docker build` lines look like what I ran on my EC2 instance with docker compose. Is it the same?" (phase 6.2a)
+
+Same tool (`docker build` prints the same lines everywhere); different **place** the image is built and **way** it reaches the server.
+
+| Step | Old project (EC2 + Compose) | This project |
+|---|---|---|
+| Where the image is built | On the server (SSH into EC2, build there) | In CI (or the laptop), never on a server |
+| What reaches the server | Source code (git pull on EC2) | Only the finished image, from a registry (ECR, 6.5) |
+| Who starts it | You: `docker compose up` | Kubernetes, from the Helm chart |
+| A crash at 3 a.m. | Down until someone SSHs in | Kubernetes restarts it (6.2a CI: a pod killed → a new one Ready, the API never empty) |
+| More users | Resize the box by hand | HPA adds pods |
+| Security | Server holds git, compilers, keys | Server holds only a scanned, signed image (6.4); keys from the cloud secret store (6.6) |
+
+**Traced with real numbers:** CI builds `cashflow-backend:dev` (486 MB, 0 fixable HIGH/CRITICAL, 6.1) → (6.4) signed → (6.5) pushed to ECR as `…/cashflow-backend:sha-d7112e0` → (6.6) EKS pulls it and runs 2 api pods. On the laptop today, `k3d image import` stands in for "push to ECR".
+
+**Mind map:**
+```
+old:  code → SSH into EC2 → docker build + compose up → one server, by hand
+now:  code → CI builds + scans + signs → registry → Kubernetes pulls → many pods, self-healing
+```

@@ -421,7 +421,7 @@ test-odoo:  ## Connector contract tests against the real Odoo (make erp-up first
 # docs/runbooks/images.md. Tags: cashflow-backend:dev, cashflow-backend-embed:dev, cashflow-web:dev.
 # Scanners run from their own images, pinned by version and digest (nothing to install).
 IMAGE_TAG ?= dev
-IMAGE_ARGS = --build-arg VERSION=$(IMAGE_TAG) --build-arg REVISION=$(shell git rev-parse HEAD) --build-arg CREATED=$(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+IMAGE_ARGS = --build-arg VERSION=$(IMAGE_TAG) --build-arg REVISION=$(shell git rev-parse HEAD) --build-arg CREATED=$(shell git log -1 --format=%cI)
 TRIVY_IMAGE := aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
 HADOLINT_IMAGE := hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
 # MSYS_NO_PATHCONV: Git Bash on Windows would rewrite the container paths below.

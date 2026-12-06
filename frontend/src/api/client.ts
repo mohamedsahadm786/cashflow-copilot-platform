@@ -51,6 +51,31 @@ export function isSignedIn(): boolean {
   return accessToken !== null;
 }
 
+const REFRESH_RETRIES = 2;
+const MAX_RETRY_WAIT_MS = 10_000;
+
+function postRefresh(): Promise<Response> {
+  return fetch(`${globalThis.location.origin}/api/v1/auth/refresh`, {
+    method: "POST",
+    credentials: "same-origin",
+  });
+}
+
+function isTransient(status: number): boolean {
+  return status === 429 || status >= 500;
+}
+
+/** Retry-After in seconds (RFC 9110), capped; 1 s when absent or not a number. */
+function retryAfterMs(r: Response): number {
+  const seconds = Number(r.headers.get("Retry-After"));
+  if (!Number.isFinite(seconds) || seconds < 0) return 1000;
+  return Math.min(seconds * 1000, MAX_RETRY_WAIT_MS);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 let refreshing: Promise<boolean> | null = null;
 
 /** Trade the refresh cookie for a new access token. Concurrent callers share one request:
@@ -58,10 +83,15 @@ let refreshing: Promise<boolean> | null = null;
 export function refresh(): Promise<boolean> {
   refreshing ??= (async () => {
     try {
-      const r = await fetch(`${globalThis.location.origin}/api/v1/auth/refresh`, {
-        method: "POST",
-        credentials: "same-origin",
-      });
+      let r = await postRefresh();
+      // A 429 (L4: 10 refreshes a minute per user, e.g. many quick reloads) or a 5xx is
+      // "not now", not "signed out": the cookie is still valid. Wait as the server says
+      // (capped) and try again; only a 401 or repeated failure ends the session. Found in the
+      // 6.2a live run (6 Dec 2026): eleven F5s in five seconds signed the user out.
+      for (let attempt = 0; attempt < REFRESH_RETRIES && isTransient(r.status); attempt++) {
+        await sleep(retryAfterMs(r));
+        r = await postRefresh();
+      }
       if (!r.ok) {
         setAccessToken(null);
         return false;

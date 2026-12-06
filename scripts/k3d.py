@@ -402,8 +402,16 @@ def cmd_tls(_: argparse.Namespace) -> None:
     the CA/Browser Forum's old ceiling; browsers accept it once the CA is trusted). Made at
     run time in var/k3d-tls/ (git-ignored); the private keys never leave the laptop / runner."""
     openssl = shutil.which("openssl")
+    if openssl is None and os.name == "nt":
+        # Git for Windows ships openssl but doesn't put it on PowerShell's PATH (found in the
+        # 6.2a live run, 6 Dec 2026): look in its standard install folders.
+        for base in (os.environ.get("ProgramFiles", r"C:\Program Files"), os.environ.get("LOCALAPPDATA", "")):
+            candidate = Path(base) / "Git" / "usr" / "bin" / "openssl.exe"
+            if base and candidate.is_file():
+                openssl = str(candidate)
+                break
     if openssl is None:
-        sys.exit("openssl is not on PATH (Git for Windows ships it: run make from Git Bash)")
+        sys.exit("openssl not found: install Git for Windows (it ships openssl) or put openssl on PATH")
     TLS_DIR.mkdir(parents=True, exist_ok=True)
     ca_key, ca_crt = TLS_DIR / "ca.key", TLS_DIR / "ca.crt"
     key, csr, crt = TLS_DIR / "tls.key", TLS_DIR / "tls.csr", TLS_DIR / "tls.crt"

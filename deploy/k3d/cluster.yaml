@@ -15,6 +15,14 @@ metadata:
 servers: 1
 agents: 1
 image: rancher/k3s:v1.37.2-k3s1@sha256:21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332
+# The API server on loopback only, at a fixed port. Without this, k3d on Docker Desktop
+# (Windows) writes `host.docker.internal` into the kubeconfig, which resolves to the LAN
+# address, and the Windows firewall drops it (found in the 6.2a live run, 5 Dec 2026).
+# Loopback also keeps the API off the local network.
+kubeAPI:
+  host: "127.0.0.1"
+  hostIP: "127.0.0.1"
+  hostPort: "6550"
 ports:
   - port: 127.0.0.1:8080:80
     nodeFilters: [loadbalancer]
