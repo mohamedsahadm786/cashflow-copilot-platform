@@ -9,6 +9,7 @@ prefix: a consumer can read only its topics + its group and write only its own D
 Debezium can write only the event topics + its heartbeat; nobody can create, delete or alter
 a topic (the Topic Operator does that, as a super user).
 */}}
+{{- if .Values.cluster.enabled }}
 {{- range $consumer, $c := .Values.consumers }}
 ---
 apiVersion: kafka.strimzi.io/v1
@@ -38,6 +39,7 @@ spec:
         operations: [Read]
       - resource: {type: topic, name: {{ include "kp.dlqTopic" (dict "root" $root "consumer" $consumer) }}, patternType: literal}
         operations: [Write, Describe]
+{{- end }}
 {{- end }}
 {{- if .Values.cdc.enabled }}
 ---
@@ -76,7 +78,7 @@ spec:
       - resource: {type: topic, name: {{ $t.heartbeat }}, patternType: literal}
         operations: [Write, Describe]
 {{- end }}
-{{- if .Values.users.ops.enabled }}
+{{- if and .Values.cluster.enabled .Values.users.ops.enabled }}
 ---
 # The ops tools: `make dlq-list` / `dlq-replay` (read a DLQ, re-publish to the original topic),
 # `make outbox-backfill` (publish outbox rows as the router would), the k3d proof (the same

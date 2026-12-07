@@ -1036,6 +1036,11 @@
       "minimum": 0,
       "maximum": 300
     },
+    "progressDeadlineSeconds": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 3600
+    },
     "kafka": {
       "type": "object",
       "additionalProperties": false,

@@ -14,6 +14,7 @@ spec:
   {{- end }}
   revisionHistoryLimit: 5
   minReadySeconds: {{ .Values.minReadySeconds }}
+  progressDeadlineSeconds: {{ .Values.progressDeadlineSeconds }}
   {{- include "cashflow.strategy" $w | nindent 2 }}
   selector:
     matchLabels:

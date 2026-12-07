@@ -6,6 +6,7 @@ them; the brokers never auto-create one. Names, partitions and retention as M5 (
 events cashflow.<aggregate> (partitions per environment), DLQs cashflow.dlq.<consumer> with 1
 partition, Debezium's heartbeat topic, Connect's three internal topics (compacted).
 */}}
+{{- if .Values.cluster.enabled }}
 {{- range $agg := $t.aggregates }}
 {{- $name := printf "%s%s" $t.prefix $agg }}
 ---
@@ -45,6 +46,7 @@ spec:
     retention.ms: {{ $t.retentionMs | int64 }}
     min.insync.replicas: {{ $t.minInsyncReplicas }}
     cleanup.policy: delete
+{{- end }}
 {{- end }}
 {{- if .Values.cdc.enabled }}
 ---

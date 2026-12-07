@@ -7,6 +7,10 @@ templates:
 values:
   - ../values-k3d.yaml
 tests:
+  - it: tests.enabled=false (the Argo CD Application, 6.3) renders no test pod at all
+    set: {tests.enabled: false}
+    asserts:
+      - hasDocuments: {count: 0}
   - it: renders four test pods and their ServiceAccount, all test hooks
     asserts:
       - hasDocuments: {count: 5}

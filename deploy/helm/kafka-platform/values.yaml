@@ -7,6 +7,10 @@
 # cdc.database.passwordSecret.
 
 cluster:
+  # false: only the CDC part (Connect, the connector, its topics and user, the watchdog) is
+  # rendered: Argo CD's `kafka-cdc` Application, synced after the app's migrations (6.3,
+  # ADR-039), while `kafka-platform` (true, cdc off) owns the cluster, topics, users, policies.
+  enabled: true
   name: cashflow
   # Kafka 4.3.2 (ADR-033: the Connect runtime line). The image comes from the operator's
   # image map (deploy/helm/values/strimzi.yaml pins it by digest).

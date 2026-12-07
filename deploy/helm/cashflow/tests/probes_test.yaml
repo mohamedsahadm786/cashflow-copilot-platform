@@ -73,3 +73,15 @@ tests:
     documentSelector: {path: kind, value: Deployment}
     asserts:
       - equal: {path: "spec.template.spec.containers[0].command", value: [python, -m, cashflow.workflows.worker]}
+  - it: a stuck rollout is marked failed after progressDeadlineSeconds (k3d 180 s; 6.3, Argo CD Degraded)
+    template: templates/api.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: spec.progressDeadlineSeconds, value: 180}
+      - equal: {path: spec.strategy.rollingUpdate.maxUnavailable, value: 0}
+  - it: every backend Deployment carries the progress deadline
+    template: templates/worker-workflows.yaml
+    documentSelector: {path: kind, value: Deployment}
+    set: {progressDeadlineSeconds: 600}
+    asserts:
+      - equal: {path: spec.progressDeadlineSeconds, value: 600}
