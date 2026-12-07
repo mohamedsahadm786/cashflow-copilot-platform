@@ -127,7 +127,12 @@ def deployments() -> dict[str, dict[str, Any]]:
 
 
 def all_rolled(before: dict[str, int]) -> bool:
-    for name, d in deployments().items():
+    """Every Deployment named in `before` has a new generation, fully rolled out."""
+    current = deployments()
+    for name in before:
+        d = current.get(name)
+        if d is None:
+            return False
         st = d.get("status") or {}
         if (
             d["metadata"]["generation"] == before.get(name)
@@ -384,7 +389,18 @@ def proof_b(git: Git, base: dict[str, Any]) -> dict[str, Any]:
         "(b) LOG_LEVEL is INFO before the change",
         configmap_value("LOG_LEVEL"),
     )
-    before = {n: d["metadata"]["generation"] for n, d in deployments().items()}
+    # The Deployments that read the settings ConfigMap roll when it changes (their
+    # checksum/config annotation); the web pods (nginx) don't read it.
+    before = {
+        n: d["metadata"]["generation"]
+        for n, d in deployments().items()
+        if "checksum/config" in (d["spec"]["template"]["metadata"].get("annotations") or {})
+    }
+    check(
+        len(before) >= 5,
+        "(b) the backend Deployments read the settings ConfigMap",
+        ", ".join(sorted(before)),
+    )
     loops = start_loops()
     t0 = time.monotonic()
     changed = base | {"app": {"logLevel": "DEBUG"}}
@@ -399,7 +415,7 @@ def proof_b(git: Git, base: dict[str, Any]) -> dict[str, Any]:
         ok, _ = wait_for(lambda: all_rolled(before), 600, every=5)
         check(
             ok,
-            "(b) every Deployment rolled to the new settings (checksum/config)",
+            f"(b) the {len(before)} Deployments reading the settings rolled (checksum/config)",
             f"{time.monotonic() - t0:.0f} s after the push (bound 600 s)",
         )
     time.sleep(5)
