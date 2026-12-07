@@ -260,6 +260,9 @@ Last updated: 10 Nov 2026
 - 6.2a planned (K8s 1.37, Helm 4, CNPG, Temporal chart) and built by a helper; PR #96 green on the first CI run (install, helm test, pod kill, 0/392 failed during upgrade, NetworkPolicy, PSA, 2.9 GB).
 - The user raised WSL memory to 5 GB (click by click); live run on the laptop found 3 Windows-only setup bugs and 2 real sign-in bugs (429 = sign-out; rotation race = false theft alarm) → fixed (Retry-After retry; 30 s rotation grace, user-approved) → live retest 0 sign-outs (PR #97). Doubts 71–72 (Terraform vs Helm; EC2 compose vs Kubernetes). Spend $0. Next: 6.2b (Strimzi + Kafka) plan.
 
+### Session 7–8 Dec 2026: M6 6.2b Kafka on Kubernetes
+- The user chose to keep BUILD_PLAN's order (no skipped phases). 6.2b planned and built by a helper (Strimzi 1.3.1, Kafka 4.3.2, own Debezium image, TLS+SCRAM, ACLs, topics as code, connector watchdog); PR #99 green on the first CI run; broker-kill drill: connector back in 156 s with no person (incident-001 closed). Spend $0. Next: 6.3 ArgoCD plan.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
