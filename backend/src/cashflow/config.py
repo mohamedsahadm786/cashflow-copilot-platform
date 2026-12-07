@@ -57,6 +57,20 @@ class EventsBackend(StrEnum):
     KAFKA = "kafka"
 
 
+class KafkaSecurityProtocol(StrEnum):
+    """librdkafka's `security.protocol` (6.2b, ADR-038)."""
+
+    PLAINTEXT = "PLAINTEXT"
+    SSL = "SSL"
+    SASL_SSL = "SASL_SSL"
+    SASL_PLAINTEXT = "SASL_PLAINTEXT"
+
+
+class KafkaSaslMechanism(StrEnum):
+    SCRAM_SHA_512 = "SCRAM-SHA-512"
+    SCRAM_SHA_256 = "SCRAM-SHA-256"
+
+
 class WorkflowsBackend(StrEnum):
     """Who runs a bank file's matching after the upload (BLUEPRINT 9).
 
@@ -114,6 +128,19 @@ class Settings(BaseSettings):
     # How long a silent (crashed) consumer keeps its partitions: librdkafka's default 45 s;
     # the 5.3 proof sets 10 s so a restart after a kill doesn't wait (broker minimum 6 s).
     kafka_session_timeout_ms: int = 45_000
+    # 6.2b (ADR-038): how every Kafka client of ours authenticates. The laptop's Compose
+    # broker is PLAINTEXT on loopback (the default, unchanged); the Strimzi cluster has one
+    # listener, TLS + SCRAM-SHA-512, so the chart sets SASL_SSL, the user (one KafkaUser per
+    # process, least-privilege ACLs), its password (a Secret) and the cluster CA's file.
+    kafka_security_protocol: KafkaSecurityProtocol = KafkaSecurityProtocol.PLAINTEXT
+    kafka_sasl_mechanism: KafkaSaslMechanism = KafkaSaslMechanism.SCRAM_SHA_512
+    kafka_sasl_username: str | None = None
+    kafka_sasl_password: SecretStr | None = None
+    kafka_ssl_ca_location: Path | None = None  # PEM bundle; None = the system's CAs
+    # 5.3 consumers create missing topics at start (the laptop). With topics as code
+    # (KafkaTopic resources, 6.2b) the chart sets false: a missing topic is then an error that
+    # names it, and the consumer's user needs no CREATE right.
+    kafka_create_topics: bool = True
 
     # --- auth (the key files themselves are created in phase 1.4)
     jwt_private_key_path: Path = Path("var/keys/jwt.pem")
@@ -236,6 +263,7 @@ class Settings(BaseSettings):
             )
         if not url.password:
             problems.append("DATABASE_URL has no password")
+        problems += kafka_auth_problems(self)
         if self.app_env is AppEnv.PROD:
             if self.local_master_key is not None:
                 problems.append("LOCAL_MASTER_KEY must not be set in prod (use KMS_KEY_ID)")
@@ -258,6 +286,38 @@ class MigratorSettings(BaseSettings):
     )
 
     database_migrator_url: SecretStr
+
+
+def kafka_auth_problems(settings: Settings) -> list[str]:
+    """6.2b (ADR-038): Kafka settings that can't work, or aren't safe, named before start.
+
+    - SASL needs a user and a password (never one without the other).
+    - A CA file must exist (a missing mount fails here, not as a TLS error per connection).
+    - In prod, Kafka mode must encrypt and authenticate: SASL_SSL only (no plaintext listener
+      exists on the Strimzi cluster; this stops a wrong value from even trying)."""
+    problems: list[str] = []
+    protocol = settings.kafka_security_protocol
+    sasl = protocol in (KafkaSecurityProtocol.SASL_SSL, KafkaSecurityProtocol.SASL_PLAINTEXT)
+    if sasl and not (settings.kafka_sasl_username and settings.kafka_sasl_password):
+        problems.append(
+            f"KAFKA_SECURITY_PROTOCOL={protocol.value} needs KAFKA_SASL_USERNAME and "
+            "KAFKA_SASL_PASSWORD"
+        )
+    if not sasl and (settings.kafka_sasl_username or settings.kafka_sasl_password):
+        problems.append(
+            f"KAFKA_SASL_USERNAME / KAFKA_SASL_PASSWORD are set but KAFKA_SECURITY_PROTOCOL="
+            f"{protocol.value} would not send them (use SASL_SSL)"
+        )
+    ca = settings.kafka_ssl_ca_location
+    if ca is not None and not ca.is_file():
+        problems.append("KAFKA_SSL_CA_LOCATION does not name a readable file")
+    if (
+        settings.app_env is AppEnv.PROD
+        and settings.events_backend is EventsBackend.KAFKA
+        and protocol is not KafkaSecurityProtocol.SASL_SSL
+    ):
+        problems.append("Kafka mode in prod needs KAFKA_SECURITY_PROTOCOL=SASL_SSL (TLS + SCRAM)")
+    return problems
 
 
 def mcp_https_problem(settings: Settings) -> str | None:
