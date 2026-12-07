@@ -288,6 +288,10 @@ def helm_test_equivalent() -> None:
         d["metadata"]["annotations"] = {
             k: v for k, v in ann.items() if not k.startswith("helm.sh/")
         }
+        # `helm template` leaves metadata.namespace unset and `kubectl apply -f -` would then
+        # use the context's namespace (`default`): pin it (first CI run: the pods went to
+        # `default` and the checks looked for them in `cashflow`).
+        d["metadata"]["namespace"] = APP_NS
         docs.append(d)
     kc(
         "-n",
