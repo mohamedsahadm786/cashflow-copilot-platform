@@ -1,0 +1,86 @@
+{{- $t := .Values.topics }}
+{{- $root := . }}
+{{- /*
+Every topic our code uses, as code (6.2b, ADR-038): the Topic Operator creates and reconciles
+them; the brokers never auto-create one. Names, partitions and retention as M5 (ADR-033/034):
+events cashflow.<aggregate> (partitions per environment), DLQs cashflow.dlq.<consumer> with 1
+partition, Debezium's heartbeat topic, Connect's three internal topics (compacted).
+*/}}
+{{- range $agg := $t.aggregates }}
+{{- $name := printf "%s%s" $t.prefix $agg }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: {{ include "kp.topicObjectName" $name }}
+  labels:
+    {{- include "kp.labels" $root | nindent 4 }}
+    {{- include "kp.clusterLabel" $root | nindent 4 }}
+    cashflow.io/topic-kind: event
+spec:
+  topicName: {{ $name }}
+  partitions: {{ $t.partitions }}
+  replicas: {{ $t.replicas }}
+  config:
+    retention.ms: {{ $t.retentionMs | int64 }}
+    min.insync.replicas: {{ $t.minInsyncReplicas }}
+    cleanup.policy: delete
+{{- end }}
+{{- range $consumer, $_ := .Values.consumers }}
+{{- $name := include "kp.dlqTopic" (dict "root" $root "consumer" $consumer) }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: {{ include "kp.topicObjectName" $name }}
+  labels:
+    {{- include "kp.labels" $root | nindent 4 }}
+    {{- include "kp.clusterLabel" $root | nindent 4 }}
+    cashflow.io/topic-kind: dlq
+spec:
+  topicName: {{ $name }}
+  partitions: {{ $t.dlqPartitions }}
+  replicas: {{ $t.replicas }}
+  config:
+    retention.ms: {{ $t.retentionMs | int64 }}
+    min.insync.replicas: {{ $t.minInsyncReplicas }}
+    cleanup.policy: delete
+{{- end }}
+{{- if .Values.cdc.enabled }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: {{ include "kp.topicObjectName" $t.heartbeat }}
+  labels:
+    {{- include "kp.labels" $root | nindent 4 }}
+    {{- include "kp.clusterLabel" $root | nindent 4 }}
+    cashflow.io/topic-kind: heartbeat
+spec:
+  topicName: {{ $t.heartbeat }}
+  partitions: 1
+  replicas: {{ $t.replicas }}
+  config:
+    retention.ms: {{ $t.heartbeatRetentionMs | int64 }}
+    min.insync.replicas: {{ $t.minInsyncReplicas }}
+{{- range $kind, $name := .Values.cdc.topics }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: {{ include "kp.topicObjectName" $name }}
+  labels:
+    {{- include "kp.labels" $root | nindent 4 }}
+    {{- include "kp.clusterLabel" $root | nindent 4 }}
+    cashflow.io/topic-kind: connect-{{ $kind }}
+spec:
+  topicName: {{ $name }}
+  # Kafka Connect's own defaults for its internal topics: configs 1 partition, offsets 25,
+  # status 5; all compacted (a log of the latest value per key).
+  partitions: {{ get (dict "config" 1 "offset" 25 "status" 5) $kind }}
+  replicas: {{ $t.replicas }}
+  config:
+    cleanup.policy: compact
+    min.insync.replicas: {{ $t.minInsyncReplicas }}
+{{- end }}
+{{- end }}

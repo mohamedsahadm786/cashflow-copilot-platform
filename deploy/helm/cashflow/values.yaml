@@ -42,7 +42,7 @@ app:
   kmsKeyId: ""                   # KMS_KEY_ID (required when env=prod)
   workflowsBackend: temporal     # WORKFLOWS_BACKEND
   eventsBackend: postgres        # EVENTS_BACKEND: postgres (poller) | kafka (6.2b)
-  kafkaBootstrapServers: ""      # KAFKA_BOOTSTRAP_SERVERS (kafka mode)
+  kafkaBootstrapServers: ""      # KAFKA_BOOTSTRAP_SERVERS (kafka mode), e.g. cashflow-kafka-bootstrap.kafka.svc:9093
   temporal:
     address: temporal-frontend.temporal.svc.cluster.local:7233
     namespace: default
@@ -75,6 +75,25 @@ secrets:
     existingSecret: cashflow-jwt
     privateKeyKey: jwt.pem
     publicKeyKey: jwt.pub
+
+# ------------------------------------------------------------------ Kafka mode (6.2b, ADR-038)
+# Used only with app.eventsBackend=kafka. The Strimzi cluster's one listener is TLS +
+# SCRAM-SHA-512; each consumer runs as its own Deployment and its own Kafka user (least
+# privilege: its topics + group, its DLQ). Secrets by reference: `<userSecretPrefix><consumer>`
+# (key `password`) and the cluster CA (`caSecret`), copied into this namespace by
+# `make k3d-kafka` on k3d and by External Secrets / trust-manager in the cloud (6.6).
+kafka:
+  securityProtocol: SASL_SSL     # KAFKA_SECURITY_PROTOCOL; prod refuses anything else
+  saslMechanism: SCRAM-SHA-512
+  usernamePrefix: cashflow-      # KafkaUser cashflow-<consumer>
+  userSecretPrefix: cashflow-kafka-
+  caSecret:
+    name: cashflow-kafka-ca
+    key: ca.crt
+  # Topics are code (KafkaTopic resources): a missing one stops the consumer with its name.
+  createTopics: false
+  # Every consumer of bus.CONSUMERS (one Deployment each when events.consumers is empty).
+  consumers: [erp-writer, signaller, collections]
 
 # ------------------------------------------------------------------ scheduling defaults
 priorityClassName: ""
@@ -198,6 +217,9 @@ events:
     maxUnavailable: 1
   terminationGracePeriodSeconds: 30
   egressInternet: true           # erp-writer: the tenant's ERP
+  # Dev / CI only: a ConfigMap with the demo corpus (master_data.json, invoices.json) for the
+  # fake ERP (`fake://corpus` connections). Never set in production.
+  devCorpusConfigMap: ""
   extraEnv: {}
   priorityClassName: ""
   nodeSelector: {}
@@ -296,7 +318,7 @@ networkPolicy:
       ports: [443]
       to: []
     kafka:
-      ports: [9092]
+      ports: [9093]              # 6.2b: the Strimzi TLS + SCRAM listener (no plaintext one)
       to: []
     internet:
       ports: [443]

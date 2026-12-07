@@ -1,12 +1,14 @@
 {{- if .Values.events.enabled }}
 {{- $w := .Values.events }}
 {{- $kafka := eq .Values.app.eventsBackend "kafka" }}
-{{- $command := list "python" "-m" (ternary "cashflow.events.kafka_run" "cashflow.events.run" $kafka) }}
+{{- if not $kafka }}
+{{- /* Postgres mode (the default): the outbox poller + the consumers in one Deployment. */}}
+{{- $command := list "python" "-m" "cashflow.events.run" }}
 {{- range $w.consumers }}
 {{- $command = append $command "--consumer" }}
 {{- $command = append $command . }}
 {{- end }}
-{{- if and (not $kafka) $w.consumers }}
+{{- if $w.consumers }}
 {{- /* Postgres mode with a consumer list: the poller must still run somewhere: here. */}}
 {{- $command = append $command "--poller" }}
 {{- end }}
@@ -16,8 +18,46 @@
   "root" . "component" "events" "w" $w "image" .Values.image.backend
   "command" $command
   "port" 0 "live" "/livez" "ready" "/readyz" "jwt" false
-  "egress" (dict "postgres" true "temporal" true "kafka" $kafka "internet" $w.egressInternet)
+  "egress" (dict "postgres" true "temporal" true "kafka" false "internet" $w.egressInternet)
   "resources" $w.resources) }}
 ---
 {{ include "cashflow.pdb" (list . "events" $w.pdb) }}
+{{- else }}
+{{- /*
+Kafka mode (6.2b, ADR-038; ADR-034 "production: one Deployment per consumer"): Debezium
+publishes the outbox, so there is no poller. Each consumer is its own Deployment, its own
+consumer group member(s) (replicas up to its topics' partitions) and its own Kafka user, whose
+ACLs allow only its topics, its group and its DLQ. TLS to the brokers, verified with the
+Strimzi cluster CA (mounted file); SCRAM-SHA-512 with the user's password (a Secret).
+*/}}
+{{- $k := .Values.kafka }}
+{{- $consumers := $w.consumers | default $k.consumers }}
+{{- range $i, $consumer := $consumers }}
+{{- $component := printf "events-%s" $consumer }}
+{{- $volumes := list (dict "name" "kafka-ca" "secret" (dict "secretName" $k.caSecret.name "defaultMode" 292 "items" (list (dict "key" $k.caSecret.key "path" "ca.crt")))) }}
+{{- $mounts := list (dict "name" "kafka-ca" "mountPath" "/run/secrets/kafka-ca" "readOnly" true) }}
+{{- if $w.devCorpusConfigMap }}
+{{- $volumes = append $volumes (dict "name" "corpus" "configMap" (dict "name" $w.devCorpusConfigMap "items" (list (dict "key" "master_data.json" "path" "master_data.json") (dict "key" "invoices.json" "path" "odoo_seeds/invoices.json")))) }}
+{{- $mounts = append $mounts (dict "name" "corpus" "mountPath" "/app/corpus" "readOnly" true) }}
+{{- end }}
+{{- if $i }}
+---
+{{- end }}
+{{ include "cashflow.serviceAccount" (list $ $component) }}
+---
+{{ include "cashflow.backendDeployment" (dict
+  "root" $ "component" $component "w" $w "image" $.Values.image.backend
+  "command" (list "python" "-m" "cashflow.events.kafka_run" "--consumer" $consumer)
+  "port" 0 "live" "/livez" "ready" "/readyz" "jwt" false
+  "egress" (dict "postgres" true "temporal" (ne $consumer "erp-writer") "kafka" true "internet" (and $w.egressInternet (eq $consumer "erp-writer")))
+  "env" (list
+    (dict "name" "KAFKA_SASL_USERNAME" "value" (printf "%s%s" $k.usernamePrefix $consumer))
+    (dict "name" "KAFKA_SASL_PASSWORD" "valueFrom" (dict "secretKeyRef" (dict "name" (printf "%s%s" $k.userSecretPrefix $consumer) "key" "password")))
+    (dict "name" "KAFKA_SSL_CA_LOCATION" "value" "/run/secrets/kafka-ca/ca.crt"))
+  "volumes" $volumes "mounts" $mounts
+  "resources" $w.resources) }}
+---
+{{ include "cashflow.pdb" (list $ $component $w.pdb) }}
+{{- end }}
+{{- end }}
 {{- end }}

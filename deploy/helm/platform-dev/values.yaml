@@ -6,6 +6,17 @@ clients:
   appNamespace: cashflow         # pods labelled cashflow.io/egress-<road>=true
   temporalNamespace: temporal    # Temporal's services (Postgres only)
   cnpgNamespace: cnpg-system     # the CloudNativePG operator
+  kafkaNamespace: kafka          # 6.2b: Kafka Connect (Debezium) + its watchdog, when cdc.enabled
+
+# 6.2b (ADR-038): Debezium reads the outbox through logical replication. Off by default (the
+# core stack needs none of it); `make k3d-deps-events` turns it on. The role is declared to
+# CloudNativePG (managed roles: LOGIN + REPLICATION, nothing else); its three grants (CONNECT,
+# USAGE on public, SELECT on outbox) come from migration 0028, made by the tables' owner.
+cdc:
+  enabled: false
+  role: cashflow_debezium
+  passwordSecret: cashflow-pg-debezium   # kubernetes.io/basic-auth (make k3d-secrets)
+  connectionLimit: 5                     # Debezium: 1 replication + 1 query; the watchdog: 1
 
 postgres:
   # CloudNativePG 1.30.2 operand: PostgreSQL 18.7 "standard" (pgvector + pgaudit), Debian
@@ -26,6 +37,14 @@ postgres:
     work_mem: 4MB
     maintenance_work_mem: 64MB
     log_min_duration_statement: "1000"
+    # 6.2b: logical decoding for Debezium (CloudNativePG's default too, stated on purpose:
+    # the outbox publication needs it). A server-start setting.
+    wal_level: logical
+    # The M5 watch-out: a stopped or stuck connector's slot pins WAL until the disk is full
+    # and Postgres stops for everyone. Past this the slot is lost (the database keeps
+    # running; runbook events-kafka.md §5 + make outbox-backfill). Sized to the volume
+    # (storageSize 2Gi = data + max_wal_size 1 GB + this); the watchdog alerts at 512 MB.
+    max_slot_wal_keep_size: 768MB
   resources:
     requests: {cpu: 100m, memory: 384Mi}
     limits: {cpu: "1", memory: 640Mi}

@@ -1,0 +1,80 @@
+suite: topics and users as code (least privilege)
+release: {name: kafka-platform, namespace: kafka}
+templates: [templates/topics.yaml, templates/users.yaml]
+values: [../values-k3d.yaml]
+tests:
+  - it: 10 event topics + 3 DLQs + heartbeat + 3 Connect topics
+    template: templates/topics.yaml
+    asserts:
+      - hasDocuments: {count: 17}
+  - it: an event topic keeps its real name (underscore) and M5's settings on k3d
+    template: templates/topics.yaml
+    documentSelector: {path: spec.topicName, value: cashflow.bank_statement}
+    asserts:
+      - equal: {path: metadata.name, value: cashflow.bank-statement}
+      - equal: {path: spec.partitions, value: 3}
+      - equal: {path: spec.replicas, value: 1}
+      - equal: {path: "spec.config['retention.ms']", value: 604800000}
+  - it: a DLQ has 1 partition (an offset names one message)
+    template: templates/topics.yaml
+    documentSelector: {path: spec.topicName, value: cashflow.dlq.erp-writer}
+    asserts:
+      - equal: {path: spec.partitions, value: 1}
+  - it: production topics - 6 partitions, RF 3, min ISR 2
+    template: templates/topics.yaml
+    values: [../values.yaml]
+    set: {cdc.database.host: db.example}
+    documentSelector: {path: spec.topicName, value: cashflow.invoice}
+    asserts:
+      - equal: {path: spec.partitions, value: 6}
+      - equal: {path: spec.replicas, value: 3}
+      - equal: {path: "spec.config['min.insync.replicas']", value: 2}
+  - it: Connect's offsets topic is compacted
+    template: templates/topics.yaml
+    documentSelector: {path: spec.topicName, value: cashflow-cdc-offsets}
+    asserts:
+      - equal: {path: "spec.config['cleanup.policy']", value: compact}
+      - equal: {path: spec.partitions, value: 25}
+  - it: the erp-writer reads only cashflow.invoice + its group, writes only its DLQ
+    template: templates/users.yaml
+    documentSelector: {path: metadata.name, value: cashflow-erp-writer}
+    asserts:
+      - equal: {path: spec.authentication.type, value: scram-sha-512}
+      - equal: {path: spec.authentication.password.valueFrom.secretKeyRef.name, value: cashflow-kafka-user-erp-writer}
+      - equal:
+          path: spec.authorization.acls
+          value:
+            - {resource: {type: topic, name: cashflow.invoice, patternType: literal}, operations: [Read, Describe]}
+            - {resource: {type: group, name: cashflow.erp-writer, patternType: literal}, operations: [Read]}
+            - {resource: {type: topic, name: cashflow.dlq.erp-writer, patternType: literal}, operations: [Write, Describe]}
+  - it: no user may create, delete or alter a topic outside Connect's own three; nothing uses a wildcard
+    template: templates/users.yaml
+    documentSelector: {path: kind, value: KafkaUser, matchMany: true}
+    asserts:
+      - notContains: {path: spec.authorization.acls, any: true, content: {operations: [All]}}
+      # helm-unittest can't loop over list items with a regex (the first version of this check
+      # asserted a regex on a list and could never run); the rule "no Delete / Alter / All, no
+      # `*` name, Create only on Connect's own topics" is checked on every rendered rule, in
+      # both environments, by `make helm-check` (scripts/k3d.py audit_acls).
+      - notContains: {path: spec.authorization.acls, any: true, content: {resource: {name: "*"}}}
+  - it: Debezium writes the event topics, never a DLQ
+    template: templates/users.yaml
+    documentSelector: {path: metadata.name, value: cashflow-cdc}
+    asserts:
+      - contains:
+          path: spec.authorization.acls
+          content: {resource: {type: topic, name: cashflow.invoice, patternType: literal}, operations: [Write, Describe]}
+      - notContains:
+          path: spec.authorization.acls
+          any: true
+          content: {resource: {type: topic, name: cashflow.dlq.erp-writer, patternType: literal}}
+  - it: the ops tools read DLQs and write event topics, groups only under cashflow.tools.
+    template: templates/users.yaml
+    documentSelector: {path: metadata.name, value: cashflow-ops}
+    asserts:
+      - contains:
+          path: spec.authorization.acls
+          content: {resource: {type: topic, name: cashflow.dlq.signaller, patternType: literal}, operations: [Read, Describe]}
+      - contains:
+          path: spec.authorization.acls
+          content: {resource: {type: group, name: cashflow.tools., patternType: prefix}, operations: [Read]}

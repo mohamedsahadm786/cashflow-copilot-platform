@@ -24,17 +24,75 @@ tests:
       - equal:
           path: "spec.template.spec.containers[0].command"
           value: [python, -m, cashflow.events.run, --consumer, signaller, --poller]
-  - it: Kafka mode - the Kafka consumers and the Kafka road (6.2b)
+  - it: Kafka mode - one Deployment per consumer, each its own Kafka user, TLS CA mounted (6.2b)
     template: templates/events.yaml
-    documentSelector: {path: kind, value: Deployment}
     set:
       app.eventsBackend: kafka
-      events.consumers: [erp-writer]
+      app.kafkaBootstrapServers: cashflow-kafka-bootstrap.kafka.svc:9093
     asserts:
+      - hasDocuments: {count: 6}   # 3 x (ServiceAccount, Deployment); the k3d PDBs are off
+      - matchRegex: {path: metadata.name, pattern: "^cashflow-events-(erp-writer|signaller|collections)$"}
+      - notEqual: {path: metadata.name, value: cashflow-events}
+  - it: Kafka mode - the erp-writer runs only its consumer, as its user, with the Kafka road and no Temporal road
+    template: templates/events.yaml
+    documentSelector: {path: spec.template.spec.serviceAccountName, value: cashflow-events-erp-writer}
+    set:
+      app.eventsBackend: kafka
+      app.kafkaBootstrapServers: cashflow-kafka-bootstrap.kafka.svc:9093
+    asserts:
+      - isKind: {of: Deployment}
       - equal:
           path: "spec.template.spec.containers[0].command"
           value: [python, -m, cashflow.events.kafka_run, --consumer, erp-writer]
       - equal: {path: "spec.template.metadata.labels['cashflow.io/egress-kafka']", value: "true"}
+      - notExists: {path: "spec.template.metadata.labels['cashflow.io/egress-temporal']"}
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: {name: KAFKA_SASL_USERNAME, value: cashflow-erp-writer}
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content:
+            name: KAFKA_SASL_PASSWORD
+            valueFrom: {secretKeyRef: {name: cashflow-kafka-erp-writer, key: password}}
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: {name: KAFKA_SSL_CA_LOCATION, value: /run/secrets/kafka-ca/ca.crt}
+      - contains:
+          path: "spec.template.spec.containers[0].volumeMounts"
+          content: {name: kafka-ca, mountPath: /run/secrets/kafka-ca, readOnly: true}
+      - equal: {path: "spec.template.spec.volumes[1].secret.secretName", value: cashflow-kafka-ca}
+  - it: Kafka mode - a signaller has Temporal but no internet road
+    template: templates/events.yaml
+    documentSelector: {path: spec.template.spec.serviceAccountName, value: cashflow-events-signaller}
+    set:
+      app.eventsBackend: kafka
+      app.kafkaBootstrapServers: cashflow-kafka-bootstrap.kafka.svc:9093
+    asserts:
+      - isKind: {of: Deployment}
+      - equal: {path: "spec.template.metadata.labels['cashflow.io/egress-temporal']", value: "true"}
+      - notExists: {path: "spec.template.metadata.labels['cashflow.io/egress-internet']"}
+  - it: Kafka mode - the settings tell every client to use TLS + SCRAM and never create topics
+    template: templates/configmap.yaml
+    set:
+      app.eventsBackend: kafka
+      app.kafkaBootstrapServers: cashflow-kafka-bootstrap.kafka.svc:9093
+    asserts:
+      - equal: {path: data.KAFKA_SECURITY_PROTOCOL, value: SASL_SSL}
+      - equal: {path: data.KAFKA_SASL_MECHANISM, value: SCRAM-SHA-512}
+      - equal: {path: data.KAFKA_CREATE_TOPICS, value: "false"}
+  - it: Postgres mode sets no Kafka auth settings
+    template: templates/configmap.yaml
+    asserts:
+      - notExists: {path: data.KAFKA_SECURITY_PROTOCOL}
+  - it: Kafka mode with a chosen consumer list renders only those
+    template: templates/events.yaml
+    set:
+      app.eventsBackend: kafka
+      app.kafkaBootstrapServers: k:9093
+      events.consumers: [erp-writer]
+    asserts:
+      - hasDocuments: {count: 2}
+      - equal: {path: metadata.name, value: cashflow-events-erp-writer}
   - it: worker-agents default - the backend image without the local model
     template: templates/worker-agents.yaml
     documentSelector: {path: kind, value: Deployment}

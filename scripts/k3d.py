@@ -11,6 +11,14 @@
     make k3d-test        helm test, then the test pods are removed
     make k3d-down        delete the cluster
 
+6.2b (Kafka on Kubernetes, ADR-038; runbook docs/runbooks/k3d-events.md):
+    make k3d-events      the core steps in Kafka mode: images incl. cashflow-connect, secrets,
+                         deps with CDC on, `kafka`, the app chart in Kafka mode, `cdc`
+    k3d.py kafka         the Strimzi operator + the kafka-platform release (Kafka, node pool,
+                         topics, users; CDC off), the cluster CA copied to the app namespace
+    k3d.py cdc           kafka-platform again with CDC on (Connect, the outbox connector, the
+                         watchdog): after the app's migrations (publication + grants)
+
 Every step waits with a timeout and stops at the first failure; the order is explicit
 (operator -> its CRDs -> the database -> its bootstrap -> Temporal -> the app), never luck.
 Tools come from var/tools/ (`make k8s-tools`, checksums verified). Secret values never pass
@@ -40,6 +48,7 @@ CLUSTER = "cashflow"
 CONTEXT = f"k3d-{CLUSTER}"
 K3S_IMAGE = "rancher/k3s:v1.37.2-k3s1@sha256:21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332"
 APP_NS, DATA_NS, TEMPORAL_NS, CNPG_NS = "cashflow", "cashflow-data", "temporal", "cnpg-system"
+KAFKA_NS = "kafka"
 HOST = "cashflow.localhost"
 HTTPS_PORT = 8443
 
@@ -47,6 +56,20 @@ CHART = ROOT / "deploy/helm/cashflow"
 PLATFORM_CHART = ROOT / "deploy/helm/platform-dev"
 TEMPORAL_VALUES = ROOT / "deploy/helm/values/temporal-k3d.yaml"
 CNPG_VALUES = ROOT / "deploy/helm/values/cnpg-k3d.yaml"
+KAFKA_CHART = ROOT / "deploy/helm/kafka-platform"
+STRIMZI_VALUES = ROOT / "deploy/helm/values/strimzi.yaml"
+EVENTS_VALUES = CHART / "values-k3d-events.yaml"
+KAFKA_CLUSTER = "cashflow"
+CONNECT = "cashflow-cdc"
+CONNECTOR = "cashflow-outbox"
+# The Kafka users (KafkaUser cashflow-<name>) and the .env key holding each SCRAM password.
+KAFKA_USERS = {
+    "erp-writer": "CASHFLOW_KAFKA_ERP_WRITER_PASSWORD",
+    "signaller": "CASHFLOW_KAFKA_SIGNALLER_PASSWORD",
+    "collections": "CASHFLOW_KAFKA_COLLECTIONS_PASSWORD",
+    "cdc": "CASHFLOW_KAFKA_CDC_PASSWORD",
+    "ops": "CASHFLOW_KAFKA_OPS_PASSWORD",
+}
 TLS_DIR = ROOT / "var/k3d-tls"
 
 # Upstream charts: exact version + the SHA-256 of the .tgz (downloaded 5 Dec 2026), so a
@@ -60,6 +83,11 @@ UPSTREAM_CHARTS = {
         "https://github.com/temporalio/helm-charts/releases/download/temporal-1.8.0/temporal-1.8.0.tgz",
         "e65b454d620129f3d7da2c16611a7f754e2d89b20b7a135dc5f0916a062f3a9e",
     ),
+    # Strimzi 1.3.1 (4 Nov 2026): the release asset's SHA-256 as GitHub records it (7 Dec 2026).
+    "strimzi": (
+        "https://github.com/strimzi/strimzi-kafka-operator/releases/download/1.3.1/strimzi-kafka-operator-helm-3-chart-1.3.1.tgz",
+        "a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe",
+    ),
 }
 
 # kubeconform: Kubernetes 1.37.2 schemas and the CRD catalog, both pinned by commit.
@@ -72,6 +100,11 @@ CRD_SCHEMAS = (
     "https://raw.githubusercontent.com/datreeio/CRDs-catalog/"
     "784ec895547a36e548e6810b41f27baade3a0890/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 )
+# 6.2b: schemas made from the CRDs of the exact operator charts we install (Strimzi 1.3.1's
+# kafka.strimzi.io/v1, CloudNativePG 1.30.2's), checked first: a community catalog may lag a
+# new API version (Strimzi's v1 since 1.0) or a new field.
+LOCAL_CRD_DIR = ROOT / "var/tools/kubeconform-crds"
+LOCAL_CRD_SCHEMAS = LOCAL_CRD_DIR.as_posix() + "/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 
 OS = k8s_tools.os_name()
 
@@ -179,6 +212,8 @@ def kubeconform(manifests: str, label: str, skip: str = "") -> None:
             "-schema-location",
             K8S_SCHEMAS,
             "-schema-location",
+            LOCAL_CRD_SCHEMAS,
+            "-schema-location",
             CRD_SCHEMAS,
             *(["-skip", skip] if skip else []),
             "-output",
@@ -217,19 +252,129 @@ def template(
     return run(cmd, capture=True).stdout
 
 
+def openapi_to_jsonschema(node: object, branch: bool = False) -> object:
+    """A CRD's openAPIV3Schema as a strict JSON schema (what kubeconform's own
+    openapi2jsonschema does): objects with `properties` refuse unknown keys unless the CRD says
+    `x-kubernetes-preserve-unknown-fields`; int-or-string becomes either; `nullable` allows null.
+    A `oneOf` / `anyOf` / `allOf` branch only adds constraints to its parent (Strimzi uses
+    `oneOf: [{properties: {value}, required: [value]}, ...]`): it is never closed itself."""
+    if isinstance(node, list):
+        return [openapi_to_jsonschema(n, branch) for n in node]
+    if not isinstance(node, dict):
+        return node
+    out = {
+        k: openapi_to_jsonschema(v, k in ("oneOf", "anyOf", "allOf"))
+        for k, v in node.items()
+    }
+    if out.pop("x-kubernetes-int-or-string", False):
+        out.pop("type", None)
+        out["oneOf"] = [{"type": "string"}, {"type": "integer"}]
+    if out.pop("nullable", False) and isinstance(out.get("type"), str):
+        out["type"] = [out["type"], "null"]
+    if (
+        "properties" in out
+        and not branch
+        and "additionalProperties" not in out
+        and not out.get("x-kubernetes-preserve-unknown-fields")
+    ):
+        out["additionalProperties"] = False
+    return out
+
+
+def write_crd_schemas(rendered: str) -> int:
+    """Every CustomResourceDefinition in `rendered` -> var/tools/kubeconform-crds/<group>/
+    <kind>_<version>.json (kubeconform's layout). Returns how many were written."""
+    import yaml  # helm-check runs with PyYAML (Makefile); the cluster steps don't need it
+
+    count = 0
+    for doc in yaml.safe_load_all(rendered):
+        if not isinstance(doc, dict) or doc.get("kind") != "CustomResourceDefinition":
+            continue
+        spec = doc["spec"]
+        for version in spec["versions"]:
+            schema = (version.get("schema") or {}).get("openAPIV3Schema")
+            if not schema:
+                continue
+            out = LOCAL_CRD_DIR / spec["group"] / f"{spec['names']['kind'].lower()}_{version['name']}.json"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(openapi_to_jsonschema(schema)), encoding="utf-8")
+            count += 1
+    return count
+
+
+ALLOWED_OPERATIONS = {"Read", "Write", "Describe", "DescribeConfigs"}
+
+
+def audit_acls(rendered: str, label: str) -> None:
+    """Least privilege over every KafkaUser rule the chart renders (6.2b, ADR-038):
+    - operations only Read / Write / Describe / DescribeConfigs (+ Create, only for Kafka
+      Connect on its own three internal topics); never Delete, Alter, All;
+    - no `*` resource, no prefix pattern except the ops tools' group prefix;
+    - a DLQ is written only by its own consumer; Debezium writes no DLQ."""
+    import yaml
+
+    problems: list[str] = []
+    users = [
+        d
+        for d in yaml.safe_load_all(rendered)
+        if isinstance(d, dict) and d.get("kind") == "KafkaUser"
+    ]
+    connect_topics = {"cashflow-cdc-configs", "cashflow-cdc-offsets", "cashflow-cdc-status"}
+    for user in users:
+        name = user["metadata"]["name"]
+        for rule in user["spec"]["authorization"]["acls"]:
+            res, ops = rule["resource"], set(rule["operations"])
+            where = f"{name}: {res.get('type')} {res.get('name')}"
+            extra = ops - ALLOWED_OPERATIONS
+            if extra and not (
+                extra == {"Create"} and name == "cashflow-cdc" and res.get("name") in connect_topics
+            ):
+                problems.append(f"{where}: {sorted(extra)} not allowed")
+            if res.get("name") in (None, "", "*"):
+                problems.append(f"{where}: wildcard resource")
+            if res.get("patternType") == "prefix" and not (
+                name == "cashflow-ops" and res.get("type") == "group"
+            ):
+                problems.append(f"{where}: prefix pattern")
+            if (
+                res.get("type") == "topic"
+                and str(res.get("name", "")).startswith("cashflow.dlq.")
+                and "Write" in ops
+                and name != "cashflow-" + str(res["name"]).removeprefix("cashflow.dlq.")
+            ):
+                problems.append(f"{where}: writes another consumer's DLQ")
+    if not users:
+        problems.append("no KafkaUser rendered")
+    if problems:
+        sys.exit(f"ACL audit failed for {label}:\n  " + "\n  ".join(problems))
+    print(f"[{label}] ACL audit: {len(users)} users, every rule least-privilege")
+
+
+KAFKA_CLOUD_SETS = ["cdc.database.host=cashflow.cluster-example.me-central-1.rds.amazonaws.com"]
+
+
 def cmd_check(_: argparse.Namespace) -> None:
     k3d_values = CHART / "values-k3d.yaml"
     byoc_values = CHART / "values-byoc.yaml"
+    kafka_k3d = KAFKA_CHART / "values-k3d.yaml"
+    # 0. Local JSON schemas from the CRDs of the operator charts we pin (Strimzi, CNPG).
+    crds = template(upstream_chart("strimzi"), "strimzi", KAFKA_NS, [STRIMZI_VALUES]) + "\n---\n"
+    crds += template(upstream_chart("cloudnative-pg"), "cnpg", CNPG_NS, [CNPG_VALUES])
+    print(f"CRD schemas written: {write_crd_schemas(crds)} (Strimzi 1.3.1, CloudNativePG 1.30.2)")
     # 1. lint: the app chart with each environment's values (the bare chart refuses to
-    #    render on purpose: its unit tests check that message), and platform-dev.
-    for values in (k3d_values, byoc_values):
-        run([tool("helm"), "lint", "--strict", str(CHART), "-f", str(values)], timeout=120)
+    #    render on purpose: its unit tests check that message), platform-dev, kafka-platform.
+    for values in ([k3d_values], [byoc_values], [k3d_values, EVENTS_VALUES]):
+        run([tool("helm"), "lint", "--strict", str(CHART), *[a for v in values for a in ("-f", str(v))]], timeout=120)
     run([tool("helm"), "lint", "--strict", str(PLATFORM_CHART)], timeout=120)
-    # 2. unit tests (helm-unittest), both charts.
-    run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART)], timeout=300)
+    run([tool("helm"), "lint", "--strict", str(PLATFORM_CHART), "--set", "cdc.enabled=true"], timeout=120)
+    run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), "-f", str(kafka_k3d)], timeout=120)
+    run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), *[a for s in KAFKA_CLOUD_SETS for a in ("--set", s)]], timeout=120)
+    # 2. unit tests (helm-unittest), every chart of ours.
+    run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART), str(KAFKA_CHART)], timeout=300)
     # 3. schemas: every rendered object against Kubernetes 1.37.2 (+ CRDs), strict.
     kubeconform(template(CHART, "cashflow", APP_NS, [k3d_values]), "cashflow k3d")
     kubeconform(template(CHART, "cashflow", APP_NS, [byoc_values]), "cashflow byoc")
+    kubeconform(template(CHART, "cashflow", APP_NS, [k3d_values, EVENTS_VALUES]), "cashflow k3d kafka mode")
     kubeconform(
         template(
             CHART,
@@ -239,7 +384,7 @@ def cmd_check(_: argparse.Namespace) -> None:
             [
                 "workerAgents.embed.enabled=true",
                 "app.eventsBackend=kafka",
-                "app.kafkaBootstrapServers=kafka:9092",
+                "app.kafkaBootstrapServers=kafka:9093",
                 "gatewayApi.enabled=true",
                 "gatewayApi.parentRefs[0].name=public",
                 "ingress.hsts.enabled=true",
@@ -248,6 +393,13 @@ def cmd_check(_: argparse.Namespace) -> None:
         "cashflow every option on",
     )
     kubeconform(template(PLATFORM_CHART, "platform-dev", DATA_NS), "platform-dev")
+    kubeconform(template(PLATFORM_CHART, "platform-dev", DATA_NS, sets=["cdc.enabled=true"]), "platform-dev cdc")
+    for label, rendered in (
+        ("kafka-platform k3d", template(KAFKA_CHART, "kafka-platform", KAFKA_NS, [kafka_k3d])),
+        ("kafka-platform cloud", template(KAFKA_CHART, "kafka-platform", KAFKA_NS, sets=KAFKA_CLOUD_SETS)),
+    ):
+        kubeconform(rendered, label)
+        audit_acls(rendered, label)
     kubeconform(
         template(upstream_chart("temporal"), "temporal", TEMPORAL_NS, [TEMPORAL_VALUES]),
         "temporal k3d",
@@ -255,6 +407,11 @@ def cmd_check(_: argparse.Namespace) -> None:
     kubeconform(
         template(upstream_chart("cloudnative-pg"), "cnpg", CNPG_NS, [CNPG_VALUES]),
         "cloudnative-pg k3d",
+        skip="CustomResourceDefinition",
+    )
+    kubeconform(
+        template(upstream_chart("strimzi"), "strimzi", KAFKA_NS, [STRIMZI_VALUES]),
+        "strimzi operator",
         skip="CustomResourceDefinition",
     )
     print("helm-check: lint, unit tests and schemas all pass")

@@ -1,0 +1,53 @@
+suite: the Kafka cluster (KRaft, one TLS + SCRAM listener, ACLs)
+release: {name: kafka-platform, namespace: kafka}
+templates: [templates/kafka.yaml]
+tests:
+  - it: one listener, TLS with SCRAM-SHA-512, simple authorization (no plaintext road)
+    set: {cdc.database.host: db.example}
+    documentSelector: {path: kind, value: Kafka}
+    asserts:
+      - lengthEqual: {path: spec.kafka.listeners, count: 1}
+      - equal: {path: "spec.kafka.listeners[0].tls", value: true}
+      - equal: {path: "spec.kafka.listeners[0].port", value: 9093}
+      - equal: {path: "spec.kafka.listeners[0].authentication.type", value: scram-sha-512}
+      - equal: {path: spec.kafka.authorization.type, value: simple}
+      - equal: {path: spec.kafka.version, value: "4.3.2"}
+      - notExists: {path: spec.zookeeper}
+  - it: production - RF 3, min ISR 2, racks, no auto-created topics, no unclean election
+    set: {cdc.database.host: db.example}
+    documentSelector: {path: kind, value: Kafka}
+    asserts:
+      - equal: {path: "spec.kafka.config['default.replication.factor']", value: 3}
+      - equal: {path: "spec.kafka.config['min.insync.replicas']", value: 2}
+      - equal: {path: "spec.kafka.config['offsets.topic.replication.factor']", value: 3}
+      - equal: {path: "spec.kafka.config['auto.create.topics.enable']", value: false}
+      - equal: {path: "spec.kafka.config['unclean.leader.election.enable']", value: false}
+      - equal: {path: spec.kafka.rack.topologyKey, value: topology.kubernetes.io/zone}
+      - equal: {path: spec.kafka.template.podDisruptionBudget.maxUnavailable, value: 1}
+  - it: production - 3 dedicated controllers + 3 brokers on persistent volumes
+    set: {cdc.database.host: db.example}
+    documentSelector: {path: kind, value: KafkaNodePool, matchMany: true}
+    asserts:
+      - equal: {path: spec.replicas, value: 3}
+      - equal: {path: spec.storage.type, value: persistent-claim}
+      - equal: {path: spec.storage.deleteClaim, value: false}
+  - it: k3d - one dual-role node, RF 1, min ISR 1, small heap
+    values: [../values-k3d.yaml]
+    documentSelector: {path: kind, value: KafkaNodePool}
+    asserts:
+      - equal: {path: spec.replicas, value: 1}
+      - equal: {path: spec.roles, value: [controller, broker]}
+      - equal: {path: "spec.jvmOptions['-Xmx']", value: 256m}
+  - it: refuses a replication factor larger than the brokers
+    values: [../values-k3d.yaml]
+    set: {topics.replicas: 3}
+    asserts:
+      - failedTemplate: {errorPattern: "is more than the brokers"}
+  - it: refuses min ISR equal to the replicas when RF > 1 (no room for one broker down)
+    set: {cdc.database.host: db.example, topics.minInsyncReplicas: 3}
+    asserts:
+      - failedTemplate: {errorPattern: "must be below topics.replicas"}
+  - it: CDC refuses an empty database host
+    set: {cdc.database.host: ""}
+    asserts:
+      - failedTemplate: {errorPattern: "cdc.database.host is required"}

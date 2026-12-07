@@ -1,0 +1,15 @@
+apiVersion: v2
+name: kafka-platform
+description: >-
+  Cashflow Copilot's event backbone on Kubernetes (6.2b, ADR-038): a Strimzi-managed Kafka
+  cluster (KRaft, node pools, one TLS + SCRAM-SHA-512 listener, simple ACLs), every topic and
+  every user as code (KafkaTopic / KafkaUser), Kafka Connect with our own Debezium image and the
+  outbox connector, and the Connect watchdog. Needs the Strimzi operator (1.3.1) watching this
+  namespace. Off by default for BYOC (EVENTS_BACKEND=postgres needs none of it).
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.33.0-0"
+annotations:
+  cashflow.io/strimzi-version: "1.3.1"
+  cashflow.io/kafka-version: "4.3.2"

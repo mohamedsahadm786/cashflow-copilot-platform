@@ -1,0 +1,253 @@
+# kafka-platform: production defaults (6.2b, ADR-038). The cloud (6.5) sets the storage
+# classes and the database host; values-k3d.yaml is the 8 GB laptop / CI cluster.
+#
+# Install in the `kafka` namespace, after the Strimzi operator (1.3.1) that watches it:
+#   helm upgrade --install kafka-platform deploy/helm/kafka-platform -n kafka -f <values>
+# Secrets are referenced, never held: users.passwordSecretPrefix + <user> (key `password`),
+# cdc.database.passwordSecret.
+
+cluster:
+  name: cashflow
+  # Kafka 4.3.2 (ADR-033: the Connect runtime line). The image comes from the operator's
+  # image map (deploy/helm/values/strimzi.yaml pins it by digest).
+  version: 4.3.2
+  # The only listener: TLS + SCRAM-SHA-512 on 9093. No plaintext listener exists. (Strimzi
+  # also runs its internal replication listener on 9091: TLS with client certificates, for
+  # brokers and its own operators only.)
+  listener:
+    name: tls
+    port: 9093
+  # Who may open the listener besides this namespace: pods carrying the app chart's Kafka
+  # road label in the app's namespace (NetworkPolicy, and Strimzi's networkPolicyPeers).
+  clients:
+    namespace: cashflow
+    podLabel: cashflow.io/egress-kafka
+  # Broker settings. Production: every write on 3 brokers, acknowledged by 2 (acks=all), so
+  # one broker may be lost or drained with no data loss and no stop.
+  config:
+    default.replication.factor: 3
+    min.insync.replicas: 2
+    offsets.topic.replication.factor: 3
+    transaction.state.log.replication.factor: 3
+    transaction.state.log.min.isr: 2
+    share.coordinator.state.topic.replication.factor: 3
+    share.coordinator.state.topic.min.isr: 2
+    auto.create.topics.enable: false      # topics are code (KafkaTopic), never a typo
+    log.retention.hours: 168              # 7 days (BLUEPRINT 10.2)
+    unclean.leader.election.enable: false # never elect a replica that lost writes
+  # Spread replicas over zones (broker.rack from the node's zone label).
+  rack:
+    enabled: true
+    topologyKey: topology.kubernetes.io/zone
+  # Strimzi's PodDisruptionBudget for the brokers: one at a time (node drains, upgrades).
+  pdbMaxUnavailable: 1
+  # KRaft node pools. Production: 3 dedicated controllers + 3 brokers (Kafka's docs: combined
+  # mode is not recommended for critical deployments; a controller quorum of 3 survives one).
+  nodePools:
+    - name: controller
+      roles: [controller]
+      replicas: 3
+      storage: {type: persistent-claim, size: 20Gi, class: "", deleteClaim: false}
+      jvm: {xms: 512m, xmx: 512m}
+      resources:
+        requests: {cpu: 250m, memory: 1Gi}
+        limits: {cpu: "1", memory: 1Gi}
+    - name: broker
+      roles: [broker]
+      replicas: 3
+      storage: {type: persistent-claim, size: 100Gi, class: "", deleteClaim: false}
+      jvm: {xms: 2g, xmx: 2g}
+      resources:
+        requests: {cpu: "1", memory: 4Gi}
+        limits: {cpu: "2", memory: 4Gi}
+  entityOperator:
+    topicOperator:
+      jvm: {xms: 128m, xmx: 256m}
+      resources:
+        requests: {cpu: 100m, memory: 384Mi}
+        limits: {cpu: 500m, memory: 384Mi}
+    userOperator:
+      jvm: {xms: 128m, xmx: 256m}
+      resources:
+        requests: {cpu: 100m, memory: 384Mi}
+        limits: {cpu: 500m, memory: 384Mi}
+
+# ------------------------------------------------------------------ topics (as code)
+# Derived from the code, held to it by backend/tests/unit/test_kafka_platform_values.py:
+# one topic per aggregate type (events/catalog.py: cashflow.<aggregate>, Debezium's outbox
+# router `route.topic.replacement`), one DLQ per consumer (cashflow.dlq.<consumer>, 1
+# partition: an offset names one message, ADR-034), Debezium's heartbeat topic.
+topics:
+  prefix: cashflow.
+  aggregates:
+    - bank_statement
+    - collection_case
+    - credit_note
+    - dispute
+    - einvoice_submission
+    - email
+    - invoice
+    - outbound_message
+    - payment_proposal
+    - sales_hold
+  partitions: 6               # BLUEPRINT 10.2 (the laptop: 3)
+  replicas: 3
+  minInsyncReplicas: 2
+  retentionMs: 604800000      # 7 days, every topic (DLQs too, as M5)
+  dlqPartitions: 1
+  heartbeat: __debezium-heartbeat.cashflow
+  heartbeatRetentionMs: 86400000
+
+# ------------------------------------------------------------------ consumers and users
+# Each consumer: its group (cashflow.<consumer>) and the topics it reads (catalog.topics_for
+# of bus.CONSUMERS; the test above holds this list to the code). Each becomes a KafkaUser
+# cashflow-<consumer> that may read only these topics + its group and write only its DLQ.
+consumers:
+  erp-writer:
+    topics: [cashflow.invoice]
+  signaller:
+    topics: [cashflow.dispute, cashflow.invoice, cashflow.outbound_message]
+  collections:
+    topics:
+      - cashflow.collection_case
+      - cashflow.dispute
+      - cashflow.einvoice_submission
+      - cashflow.email
+      - cashflow.invoice
+      - cashflow.outbound_message
+      - cashflow.sales_hold
+
+users:
+  # Secret `<prefix><user>` (key `password`) in this namespace, for every user below and each
+  # consumer: erp-writer, signaller, collections, cdc, ops.
+  passwordSecretPrefix: cashflow-kafka-user-
+  # The ops tools (make dlq-replay, make outbox-backfill, the k3d proof): write the event
+  # topics (a replay / backfill goes to the original topic), read every DLQ, tool groups only.
+  ops:
+    enabled: true
+    groupPrefix: cashflow.tools.
+
+# ------------------------------------------------------------------ CDC: Connect + Debezium
+cdc:
+  enabled: true
+  name: cashflow-cdc          # KafkaConnect; pods cashflow-cdc-connect-<n>
+  # Our own Connect image (deploy/connect/Dockerfile): Strimzi's Kafka 4.3.2 image + the
+  # Debezium 3.7.1.Final Postgres plugin. 6.4 publishes signed digests; set `digest` then.
+  image:
+    repository: cashflow-connect
+    tag: "0.1.0"
+    digest: ""
+  # 2 workers: the task fails over to the other worker after a rebalance (one task: the
+  # Postgres connector reads one slot). scheduled.rebalance.max.delay.ms bounds the wait.
+  replicas: 2
+  groupId: cashflow-cdc
+  topics:
+    config: cashflow-cdc-configs
+    offset: cashflow-cdc-offsets
+    status: cashflow-cdc-status
+  jvm: {xms: 256m, xmx: 512m}
+  resources:
+    requests: {cpu: 250m, memory: 768Mi}
+    limits: {cpu: "1", memory: 1Gi}
+  config:
+    # Debezium confirms the slot position when Connect commits offsets: every 10 s (ADR-033).
+    offset.flush.interval.ms: 10000
+    # Internal topics: the brokers' default replication factor (-1, KIP-464).
+    config.storage.replication.factor: -1
+    offset.storage.replication.factor: -1
+    status.storage.replication.factor: -1
+    # Topics are code: Connect never creates one (a new aggregate type without its KafkaTopic
+    # fails loudly instead of creating a 1-replica topic).
+    topic.creation.enable: false
+    # A worker that left (crash, node drain) gets its task back within 60 s, not the 5-minute
+    # default (the only task we have is the one that moves the outbox).
+    scheduled.rebalance.max.delay.ms: 60000
+    # The Debezium password is `${env:CASHFLOW_DEBEZIUM_PASSWORD}` in the connector, resolved
+    # inside the worker (KIP-887), never stored in Kafka or shown by the REST API.
+    config.providers: env
+    config.providers.env.class: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+  probes:
+    liveness: {initialDelaySeconds: 60, periodSeconds: 10, timeoutSeconds: 5, failureThreshold: 6}
+    readiness: {initialDelaySeconds: 30, periodSeconds: 10, timeoutSeconds: 5, failureThreshold: 3}
+  database:
+    # The in-cluster CloudNativePG service (platform-dev; a BYOC cluster without a managed
+    # database runs the same). The cloud sets its RDS / Azure Flexible endpoint (6.5).
+    host: cashflow-pg-rw.cashflow-data.svc.cluster.local
+    port: 5432
+    name: cashflow
+    user: cashflow_debezium
+    sslmode: verify-full      # the cloud: the database's CA in the Connect image's trust store
+    passwordSecret: {name: cashflow-debezium-db, key: password}
+  # Strimzi restarts a FAILED connector or task by itself (backoff), forever.
+  autoRestart: true
+  # The connector: deploy/compose/debezium/cashflow-outbox.json (M5, every lesson in it), with
+  # the Kubernetes differences only: the host, sslmode, and no topic.creation.* (topics are
+  # code). backend/tests/unit/test_kafka_platform_values.py holds the two equal.
+  connector:
+    name: cashflow-outbox
+    class: io.debezium.connector.postgresql.PostgresConnector
+    tasksMax: 1
+    config:
+      topic.prefix: cashflow
+      plugin.name: pgoutput
+      slot.name: cashflow_outbox
+      publication.name: cashflow_outbox
+      publication.autocreate.mode: disabled
+      table.include.list: public.outbox
+      snapshot.mode: no_data
+      heartbeat.interval.ms: "10000"
+      heartbeat.action.query: SELECT pg_logical_emit_message(true, 'cashflow.heartbeat', '')
+      message.prefix.exclude.list: cashflow\.heartbeat
+      tombstones.on.delete: "false"
+      key.converter: org.apache.kafka.connect.storage.StringConverter
+      value.converter: org.apache.kafka.connect.json.JsonConverter
+      value.converter.schemas.enable: "false"
+      predicates: isOutbox
+      predicates.isOutbox.type: org.apache.kafka.connect.transforms.predicates.TopicNameMatches
+      predicates.isOutbox.pattern: cashflow\.public\.outbox
+      transforms: outbox
+      transforms.outbox.type: io.debezium.transforms.outbox.EventRouter
+      transforms.outbox.predicate: isOutbox
+      transforms.outbox.table.field.event.id: id
+      transforms.outbox.table.field.event.key: partition_key
+      transforms.outbox.table.field.event.payload: payload
+      transforms.outbox.table.expand.json.payload: "true"
+      transforms.outbox.table.json.payload.null.behavior: optional_bytes
+      transforms.outbox.table.fields.additional.placement: id:envelope:event_id,event_type:envelope:event_type,schema_version:envelope:schema_version,tenant_id:envelope:tenant_id,occurred_at:envelope:occurred_at,partition_key:envelope:partition_key,aggregate_type:envelope:aggregate_type,aggregate_id:envelope:aggregate_id,tenant_id:header:tenant_id,event_type:header:event_type,schema_version:header:schema_version
+      transforms.outbox.route.by.field: aggregate_type
+      transforms.outbox.route.topic.replacement: cashflow.${routedByValue}
+      transforms.outbox.table.op.invalid.behavior: warn
+  # incident-001 action 6: CDC liveness Connect's own probe can't see (connector UNASSIGNED,
+  # slot inactive) -> restart the Connect pods (cashflow.events.connect_watchdog).
+  watchdog:
+    enabled: true
+    image:
+      repository: cashflow-backend
+      tag: "0.1.0"
+      digest: ""
+      pullPolicy: IfNotPresent
+    intervalSeconds: 10
+    graceSeconds: 90
+    failedGraceSeconds: 600
+    cooldownSeconds: 300
+    maxRetainedMb: 512
+    healthPort: 8090
+    resources:
+      requests: {cpu: 20m, memory: 96Mi}
+      limits: {cpu: 200m, memory: 160Mi}
+
+# ------------------------------------------------------------------ network policies
+networkPolicy:
+  enabled: true
+  dns:
+    namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+    podSelector: {matchLabels: {k8s-app: kube-dns}}
+  # The Kubernetes API (the operator, Strimzi's own operands, the watchdog). Its address is the
+  # control plane's, not a pod's: by port, to any address (EKS/AKS: the API endpoint's CIDR).
+  kubeApi:
+    ports: [443, 6443]
+    cidr: 0.0.0.0/0
+  # Connect (Debezium) and the watchdog reach the database, nothing else outside.
+  postgres:
+    ports: [5432]
+    to: []                    # the cloud: [{ipBlock: {cidr: <database subnet>}}]

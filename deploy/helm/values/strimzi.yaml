@@ -1,0 +1,44 @@
+# Strimzi operator 1.3.1 (its own Helm chart, strimzi-kafka-operator-helm-3-chart-1.3.1.tgz,
+# SHA-256 pinned in scripts/k3d.py) for k3d and the cloud (6.2b, ADR-038).
+#
+#   release `strimzi` in namespace `kafka`; it watches only `kafka` (watchNamespaces empty =
+#   the release's namespace), where the Kafka cluster, Connect, topics and users live.
+#
+# Images by digest (quay.io, read 7 Dec 2026): the 1.3.1 tags were rebuilt by Strimzi on
+# 19 Nov 2026 (OS updates); these are the current indexes, 18 days old.
+watchNamespaces: []
+watchAnyNamespace: false
+
+image:
+  digest: sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926
+topicOperator:
+  image:
+    digest: sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926
+userOperator:
+  image:
+    digest: sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926
+kafkaInit:
+  image:
+    digest: sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926
+# Kafka 4.3.2 is the only version we run (ADR-033): every entry of the operator's image map
+# resolves to this digest, so a `version:` other than 4.3.2 would get the wrong broker. The
+# Kafka resource pins 4.3.2; change both together.
+kafka:
+  image:
+    digest: sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013
+
+# The Restricted pod security provider: every pod Strimzi creates (brokers, entity operator,
+# Connect) gets the `restricted` Pod Security Standard's context, so the namespace enforces
+# `restricted` like ours (ADR-037). The operator's own pod already is (chart default).
+extraEnvs:
+  - name: STRIMZI_POD_SECURITY_PROVIDER_CLASS
+    value: restricted
+
+# The chart's default (384 Mi, a JVM): measured in the proof, not guessed down.
+resources:
+  requests: {cpu: 100m, memory: 384Mi}
+  limits: {cpu: "1", memory: 384Mi}
+
+# Our kafka-platform chart owns the namespace's NetworkPolicies (default deny + allows).
+operatorNetworkPolicy:
+  enabled: false

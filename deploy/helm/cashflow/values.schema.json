@@ -740,6 +740,9 @@
               "collections"
             ]
           }
+        },
+        "devCorpusConfigMap": {
+          "type": "string"
         }
       }
     },
@@ -1032,6 +1035,74 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 300
+    },
+    "kafka": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "securityProtocol",
+        "saslMechanism",
+        "usernamePrefix",
+        "userSecretPrefix",
+        "caSecret",
+        "createTopics",
+        "consumers"
+      ],
+      "properties": {
+        "securityProtocol": {
+          "enum": [
+            "PLAINTEXT",
+            "SSL",
+            "SASL_SSL",
+            "SASL_PLAINTEXT"
+          ]
+        },
+        "saslMechanism": {
+          "enum": [
+            "SCRAM-SHA-512",
+            "SCRAM-SHA-256"
+          ]
+        },
+        "usernamePrefix": {
+          "type": "string"
+        },
+        "userSecretPrefix": {
+          "type": "string",
+          "minLength": 1
+        },
+        "caSecret": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "key"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "createTopics": {
+          "type": "boolean"
+        },
+        "consumers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "erp-writer",
+              "signaller",
+              "collections"
+            ]
+          }
+        }
+      }
     }
   }
 }

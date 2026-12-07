@@ -24,6 +24,12 @@ data:
   {{- with .Values.app.kafkaBootstrapServers }}
   KAFKA_BOOTSTRAP_SERVERS: {{ . | quote }}
   {{- end }}
+  {{- if eq .Values.app.eventsBackend "kafka" }}
+  # 6.2b: how every Kafka client authenticates (the user + password are per Deployment).
+  KAFKA_SECURITY_PROTOCOL: {{ .Values.kafka.securityProtocol | quote }}
+  KAFKA_SASL_MECHANISM: {{ .Values.kafka.saslMechanism | quote }}
+  KAFKA_CREATE_TOPICS: {{ .Values.kafka.createTopics | quote }}
+  {{- end }}
   TEMPORAL_ADDRESS: {{ .Values.app.temporal.address | quote }}
   TEMPORAL_NAMESPACE: {{ .Values.app.temporal.namespace | quote }}
   {{- with .Values.app.s3.endpointUrl }}
