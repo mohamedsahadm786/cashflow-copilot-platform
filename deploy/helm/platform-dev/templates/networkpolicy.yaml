@@ -40,6 +40,13 @@ spec:
         - podSelector:
             matchExpressions:
               - {key: cnpg.io/cluster, operator: Exists}
+        {{- if .Values.cdc.enabled }}
+        # 6.2b: Kafka Connect (Debezium) and its watchdog, labelled in the kafka namespace.
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ $c.kafkaNamespace }}}
+          podSelector:
+            matchLabels: {cashflow.io/egress-postgres: "true"}
+        {{- end }}
       ports:
         - {protocol: TCP, port: 5432}
     - from:

@@ -11,6 +11,14 @@
     make k3d-test        helm test, then the test pods are removed
     make k3d-down        delete the cluster
 
+6.2b (Kafka on Kubernetes, ADR-038; runbook docs/runbooks/k3d-events.md):
+    make k3d-events      the core steps in Kafka mode: images incl. cashflow-connect, secrets,
+                         deps with CDC on, `kafka`, the app chart in Kafka mode, `cdc`
+    k3d.py kafka         the Strimzi operator + the kafka-platform release (Kafka, node pool,
+                         topics, users; CDC off), the cluster CA copied to the app namespace
+    k3d.py cdc           kafka-platform again with CDC on (Connect, the outbox connector, the
+                         watchdog): after the app's migrations (publication + grants)
+
 Every step waits with a timeout and stops at the first failure; the order is explicit
 (operator -> its CRDs -> the database -> its bootstrap -> Temporal -> the app), never luck.
 Tools come from var/tools/ (`make k8s-tools`, checksums verified). Secret values never pass
@@ -40,6 +48,7 @@ CLUSTER = "cashflow"
 CONTEXT = f"k3d-{CLUSTER}"
 K3S_IMAGE = "rancher/k3s:v1.37.2-k3s1@sha256:21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332"
 APP_NS, DATA_NS, TEMPORAL_NS, CNPG_NS = "cashflow", "cashflow-data", "temporal", "cnpg-system"
+KAFKA_NS = "kafka"
 HOST = "cashflow.localhost"
 HTTPS_PORT = 8443
 
@@ -47,6 +56,20 @@ CHART = ROOT / "deploy/helm/cashflow"
 PLATFORM_CHART = ROOT / "deploy/helm/platform-dev"
 TEMPORAL_VALUES = ROOT / "deploy/helm/values/temporal-k3d.yaml"
 CNPG_VALUES = ROOT / "deploy/helm/values/cnpg-k3d.yaml"
+KAFKA_CHART = ROOT / "deploy/helm/kafka-platform"
+STRIMZI_VALUES = ROOT / "deploy/helm/values/strimzi.yaml"
+EVENTS_VALUES = CHART / "values-k3d-events.yaml"
+KAFKA_CLUSTER = "cashflow"
+CONNECT = "cashflow-cdc"
+CONNECTOR = "cashflow-outbox"
+# The Kafka users (KafkaUser cashflow-<name>) and the .env key holding each SCRAM password.
+KAFKA_USERS = {
+    "erp-writer": "CASHFLOW_KAFKA_ERP_WRITER_PASSWORD",
+    "signaller": "CASHFLOW_KAFKA_SIGNALLER_PASSWORD",
+    "collections": "CASHFLOW_KAFKA_COLLECTIONS_PASSWORD",
+    "cdc": "CASHFLOW_KAFKA_CDC_PASSWORD",
+    "ops": "CASHFLOW_KAFKA_OPS_PASSWORD",
+}
 TLS_DIR = ROOT / "var/k3d-tls"
 
 # Upstream charts: exact version + the SHA-256 of the .tgz (downloaded 5 Dec 2026), so a
@@ -60,6 +83,11 @@ UPSTREAM_CHARTS = {
         "https://github.com/temporalio/helm-charts/releases/download/temporal-1.8.0/temporal-1.8.0.tgz",
         "e65b454d620129f3d7da2c16611a7f754e2d89b20b7a135dc5f0916a062f3a9e",
     ),
+    # Strimzi 1.3.1 (4 Nov 2026): the release asset's SHA-256 as GitHub records it (7 Dec 2026).
+    "strimzi": (
+        "https://github.com/strimzi/strimzi-kafka-operator/releases/download/1.3.1/strimzi-kafka-operator-helm-3-chart-1.3.1.tgz",
+        "a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe",
+    ),
 }
 
 # kubeconform: Kubernetes 1.37.2 schemas and the CRD catalog, both pinned by commit.
@@ -72,6 +100,11 @@ CRD_SCHEMAS = (
     "https://raw.githubusercontent.com/datreeio/CRDs-catalog/"
     "784ec895547a36e548e6810b41f27baade3a0890/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 )
+# 6.2b: schemas made from the CRDs of the exact operator charts we install (Strimzi 1.3.1's
+# kafka.strimzi.io/v1, CloudNativePG 1.30.2's), checked first: a community catalog may lag a
+# new API version (Strimzi's v1 since 1.0) or a new field.
+LOCAL_CRD_DIR = ROOT / "var/tools/kubeconform-crds"
+LOCAL_CRD_SCHEMAS = LOCAL_CRD_DIR.as_posix() + "/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 
 OS = k8s_tools.os_name()
 
@@ -179,6 +212,8 @@ def kubeconform(manifests: str, label: str, skip: str = "") -> None:
             "-schema-location",
             K8S_SCHEMAS,
             "-schema-location",
+            LOCAL_CRD_SCHEMAS,
+            "-schema-location",
             CRD_SCHEMAS,
             *(["-skip", skip] if skip else []),
             "-output",
@@ -217,19 +252,129 @@ def template(
     return run(cmd, capture=True).stdout
 
 
+def openapi_to_jsonschema(node: object, branch: bool = False) -> object:
+    """A CRD's openAPIV3Schema as a strict JSON schema (what kubeconform's own
+    openapi2jsonschema does): objects with `properties` refuse unknown keys unless the CRD says
+    `x-kubernetes-preserve-unknown-fields`; int-or-string becomes either; `nullable` allows null.
+    A `oneOf` / `anyOf` / `allOf` branch only adds constraints to its parent (Strimzi uses
+    `oneOf: [{properties: {value}, required: [value]}, ...]`): it is never closed itself."""
+    if isinstance(node, list):
+        return [openapi_to_jsonschema(n, branch) for n in node]
+    if not isinstance(node, dict):
+        return node
+    out = {
+        k: openapi_to_jsonschema(v, k in ("oneOf", "anyOf", "allOf"))
+        for k, v in node.items()
+    }
+    if out.pop("x-kubernetes-int-or-string", False):
+        out.pop("type", None)
+        out["oneOf"] = [{"type": "string"}, {"type": "integer"}]
+    if out.pop("nullable", False) and isinstance(out.get("type"), str):
+        out["type"] = [out["type"], "null"]
+    if (
+        "properties" in out
+        and not branch
+        and "additionalProperties" not in out
+        and not out.get("x-kubernetes-preserve-unknown-fields")
+    ):
+        out["additionalProperties"] = False
+    return out
+
+
+def write_crd_schemas(rendered: str) -> int:
+    """Every CustomResourceDefinition in `rendered` -> var/tools/kubeconform-crds/<group>/
+    <kind>_<version>.json (kubeconform's layout). Returns how many were written."""
+    import yaml  # helm-check runs with PyYAML (Makefile); the cluster steps don't need it
+
+    count = 0
+    for doc in yaml.safe_load_all(rendered):
+        if not isinstance(doc, dict) or doc.get("kind") != "CustomResourceDefinition":
+            continue
+        spec = doc["spec"]
+        for version in spec["versions"]:
+            schema = (version.get("schema") or {}).get("openAPIV3Schema")
+            if not schema:
+                continue
+            out = LOCAL_CRD_DIR / spec["group"] / f"{spec['names']['kind'].lower()}_{version['name']}.json"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(openapi_to_jsonschema(schema)), encoding="utf-8")
+            count += 1
+    return count
+
+
+ALLOWED_OPERATIONS = {"Read", "Write", "Describe", "DescribeConfigs"}
+
+
+def audit_acls(rendered: str, label: str) -> None:
+    """Least privilege over every KafkaUser rule the chart renders (6.2b, ADR-038):
+    - operations only Read / Write / Describe / DescribeConfigs (+ Create, only for Kafka
+      Connect on its own three internal topics); never Delete, Alter, All;
+    - no `*` resource, no prefix pattern except the ops tools' group prefix;
+    - a DLQ is written only by its own consumer; Debezium writes no DLQ."""
+    import yaml
+
+    problems: list[str] = []
+    users = [
+        d
+        for d in yaml.safe_load_all(rendered)
+        if isinstance(d, dict) and d.get("kind") == "KafkaUser"
+    ]
+    connect_topics = {"cashflow-cdc-configs", "cashflow-cdc-offsets", "cashflow-cdc-status"}
+    for user in users:
+        name = user["metadata"]["name"]
+        for rule in user["spec"]["authorization"]["acls"]:
+            res, ops = rule["resource"], set(rule["operations"])
+            where = f"{name}: {res.get('type')} {res.get('name')}"
+            extra = ops - ALLOWED_OPERATIONS
+            if extra and not (
+                extra == {"Create"} and name == "cashflow-cdc" and res.get("name") in connect_topics
+            ):
+                problems.append(f"{where}: {sorted(extra)} not allowed")
+            if res.get("name") in (None, "", "*"):
+                problems.append(f"{where}: wildcard resource")
+            if res.get("patternType") == "prefix" and not (
+                name == "cashflow-ops" and res.get("type") == "group"
+            ):
+                problems.append(f"{where}: prefix pattern")
+            if (
+                res.get("type") == "topic"
+                and str(res.get("name", "")).startswith("cashflow.dlq.")
+                and "Write" in ops
+                and name != "cashflow-" + str(res["name"]).removeprefix("cashflow.dlq.")
+            ):
+                problems.append(f"{where}: writes another consumer's DLQ")
+    if not users:
+        problems.append("no KafkaUser rendered")
+    if problems:
+        sys.exit(f"ACL audit failed for {label}:\n  " + "\n  ".join(problems))
+    print(f"[{label}] ACL audit: {len(users)} users, every rule least-privilege")
+
+
+KAFKA_CLOUD_SETS = ["cdc.database.host=cashflow.cluster-example.me-central-1.rds.amazonaws.com"]
+
+
 def cmd_check(_: argparse.Namespace) -> None:
     k3d_values = CHART / "values-k3d.yaml"
     byoc_values = CHART / "values-byoc.yaml"
+    kafka_k3d = KAFKA_CHART / "values-k3d.yaml"
+    # 0. Local JSON schemas from the CRDs of the operator charts we pin (Strimzi, CNPG).
+    crds = template(upstream_chart("strimzi"), "strimzi", KAFKA_NS, [STRIMZI_VALUES]) + "\n---\n"
+    crds += template(upstream_chart("cloudnative-pg"), "cnpg", CNPG_NS, [CNPG_VALUES])
+    print(f"CRD schemas written: {write_crd_schemas(crds)} (Strimzi 1.3.1, CloudNativePG 1.30.2)")
     # 1. lint: the app chart with each environment's values (the bare chart refuses to
-    #    render on purpose: its unit tests check that message), and platform-dev.
-    for values in (k3d_values, byoc_values):
-        run([tool("helm"), "lint", "--strict", str(CHART), "-f", str(values)], timeout=120)
+    #    render on purpose: its unit tests check that message), platform-dev, kafka-platform.
+    for values in ([k3d_values], [byoc_values], [k3d_values, EVENTS_VALUES]):
+        run([tool("helm"), "lint", "--strict", str(CHART), *[a for v in values for a in ("-f", str(v))]], timeout=120)
     run([tool("helm"), "lint", "--strict", str(PLATFORM_CHART)], timeout=120)
-    # 2. unit tests (helm-unittest), both charts.
-    run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART)], timeout=300)
+    run([tool("helm"), "lint", "--strict", str(PLATFORM_CHART), "--set", "cdc.enabled=true"], timeout=120)
+    run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), "-f", str(kafka_k3d)], timeout=120)
+    run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), *[a for s in KAFKA_CLOUD_SETS for a in ("--set", s)]], timeout=120)
+    # 2. unit tests (helm-unittest), every chart of ours.
+    run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART), str(KAFKA_CHART)], timeout=300)
     # 3. schemas: every rendered object against Kubernetes 1.37.2 (+ CRDs), strict.
     kubeconform(template(CHART, "cashflow", APP_NS, [k3d_values]), "cashflow k3d")
     kubeconform(template(CHART, "cashflow", APP_NS, [byoc_values]), "cashflow byoc")
+    kubeconform(template(CHART, "cashflow", APP_NS, [k3d_values, EVENTS_VALUES]), "cashflow k3d kafka mode")
     kubeconform(
         template(
             CHART,
@@ -239,7 +384,7 @@ def cmd_check(_: argparse.Namespace) -> None:
             [
                 "workerAgents.embed.enabled=true",
                 "app.eventsBackend=kafka",
-                "app.kafkaBootstrapServers=kafka:9092",
+                "app.kafkaBootstrapServers=kafka:9093",
                 "gatewayApi.enabled=true",
                 "gatewayApi.parentRefs[0].name=public",
                 "ingress.hsts.enabled=true",
@@ -248,6 +393,13 @@ def cmd_check(_: argparse.Namespace) -> None:
         "cashflow every option on",
     )
     kubeconform(template(PLATFORM_CHART, "platform-dev", DATA_NS), "platform-dev")
+    kubeconform(template(PLATFORM_CHART, "platform-dev", DATA_NS, sets=["cdc.enabled=true"]), "platform-dev cdc")
+    for label, rendered in (
+        ("kafka-platform k3d", template(KAFKA_CHART, "kafka-platform", KAFKA_NS, [kafka_k3d])),
+        ("kafka-platform cloud", template(KAFKA_CHART, "kafka-platform", KAFKA_NS, sets=KAFKA_CLOUD_SETS)),
+    ):
+        kubeconform(rendered, label)
+        audit_acls(rendered, label)
     kubeconform(
         template(upstream_chart("temporal"), "temporal", TEMPORAL_NS, [TEMPORAL_VALUES]),
         "temporal k3d",
@@ -255,6 +407,11 @@ def cmd_check(_: argparse.Namespace) -> None:
     kubeconform(
         template(upstream_chart("cloudnative-pg"), "cnpg", CNPG_NS, [CNPG_VALUES]),
         "cloudnative-pg k3d",
+        skip="CustomResourceDefinition",
+    )
+    kubeconform(
+        template(upstream_chart("strimzi"), "strimzi", KAFKA_NS, [STRIMZI_VALUES]),
+        "strimzi operator",
         skip="CustomResourceDefinition",
     )
     print("helm-check: lint, unit tests and schemas all pass")
@@ -349,6 +506,8 @@ def cmd_up(_: argparse.Namespace) -> None:
         (DATA_NS, "restricted"),
         (CNPG_NS, "restricted"),
         (TEMPORAL_NS, "baseline"),
+        # 6.2b: Strimzi's restricted pod security provider makes its pods restricted-ready.
+        (KAFKA_NS, "restricted"),
     ):
         apply_manifest(
             {
@@ -376,13 +535,17 @@ def cmd_down(_: argparse.Namespace) -> None:
 
 
 IMAGES = ["cashflow-backend:dev", "cashflow-web:dev"]
+CONNECT_IMAGE = "cashflow-connect:dev"
 
 
 def cmd_images(args: argparse.Namespace) -> None:
     docker_ok()
+    images = IMAGES + ([CONNECT_IMAGE] if args.events else [])
     if not args.no_build:
         run(["make", "images-app"], timeout=3600)
-    for image in IMAGES:
+        if args.events:
+            run(["make", "images-connect"], timeout=1800)
+    for image in images:
         if (
             run(
                 ["docker", "image", "inspect", image], capture=True, check=False, timeout=30
@@ -391,7 +554,7 @@ def cmd_images(args: argparse.Namespace) -> None:
         ):
             sys.exit(f"{image} is not built (make images-app)")
     run(
-        [tool("k3d"), "image", "import", *IMAGES, "--cluster", CLUSTER, "--mode", "direct"],
+        [tool("k3d"), "image", "import", *images, "--cluster", CLUSTER, "--mode", "direct"],
         timeout=900,
     )
 
@@ -643,6 +806,27 @@ def cmd_secrets(_: argparse.Namespace) -> None:
         # temporal: its two stores' password (the chart's existingSecret, key `password`).
         secret("temporal-db", TEMPORAL_NS, {"password": v["CASHFLOW_TEMPORAL_PASSWORD"]}),
     ]
+    # 6.2b: the Kafka users' SCRAM passwords (kafka: the KafkaUser's source; cashflow: the
+    # same value for the app's consumers and tools) and Debezium's database login (CNPG's
+    # managed role in cashflow-data; Connect + the watchdog in kafka). Only when .env has them
+    # (make env adds them), so a 6.2a-only .env still works for the core stack.
+    if all(v.get(k) for k in [*KAFKA_USERS.values(), "CASHFLOW_DEBEZIUM_PASSWORD"]):
+        for user, key in KAFKA_USERS.items():
+            manifests.append(secret(f"cashflow-kafka-user-{user}", KAFKA_NS, {"password": v[key]}))
+            if user != "cdc":
+                manifests.append(secret(f"cashflow-kafka-{user}", APP_NS, {"password": v[key]}))
+        dbz = v["CASHFLOW_DEBEZIUM_PASSWORD"]
+        manifests.append(
+            secret(
+                "cashflow-pg-debezium",
+                DATA_NS,
+                {"username": "cashflow_debezium", "password": dbz},
+                "kubernetes.io/basic-auth",
+            )
+        )
+        manifests.append(secret("cashflow-debezium-db", KAFKA_NS, {"password": dbz}))
+    else:
+        print("note: .env has no Kafka user passwords (run `make env`): Kafka Secrets skipped")
     apply_manifest(manifests)
     names = [m["metadata"] for m in manifests]
     print("secrets applied: " + ", ".join(f"{n['namespace']}/{n['name']}" for n in names))  # type: ignore[index]
@@ -667,7 +851,7 @@ def rollout_ready(namespace: str, selector: str) -> bool:
     )
 
 
-def cmd_deps(_: argparse.Namespace) -> None:
+def cmd_deps(args: argparse.Namespace) -> None:
     # 1. The CloudNativePG operator (its CRDs come with its chart).
     helm(
         "upgrade",
@@ -707,6 +891,7 @@ def cmd_deps(_: argparse.Namespace) -> None:
         str(PLATFORM_CHART),
         "--namespace",
         DATA_NS,
+        *(["--set", "cdc.enabled=true"] if args.events else []),
         "--wait",
         "--timeout",
         "10m",
@@ -729,6 +914,10 @@ def cmd_deps(_: argparse.Namespace) -> None:
         ),
         600,
     )
+    if args.events:
+        # CloudNativePG reconciles managed roles after the instance is up: the Debezium login
+        # must exist before the app's migrations run (0028 grants to it only if it exists).
+        wait_until("CNPG reconciled the cashflow_debezium role", debezium_role_ready, 300)
     wait_until("Redis Ready", lambda: rollout_ready(DATA_NS, "app.kubernetes.io/name=redis"), 300)
     wait_until("RustFS Ready", lambda: rollout_ready(DATA_NS, "app.kubernetes.io/name=rustfs"), 300)
     # 3. Temporal on that Postgres (its schema jobs are pre-install hooks; --wait covers them).
@@ -754,8 +943,141 @@ def cmd_deps(_: argparse.Namespace) -> None:
     print("dependencies ready: cnpg, platform-dev (postgres, redis, rustfs), temporal")
 
 
+def debezium_role_ready() -> bool:
+    r = kubectl(
+        "-n", DATA_NS, "exec", "cashflow-pg-1", "-c", "postgres", "--",
+        "psql", "-tAc", "SELECT rolreplication FROM pg_roles WHERE rolname = 'cashflow_debezium'",
+        capture=True, check=False, timeout=60, echo=False,
+    )  # fmt: skip
+    return r.returncode == 0 and r.stdout.strip() == "t"
+
+
+def cr_ready(kind: str, name: str, namespace: str = KAFKA_NS) -> bool:
+    """A Strimzi resource's `Ready` condition is True (the operator's own verdict)."""
+    r = kubectl(
+        "-n", namespace, "get", kind, name, "-o",
+        "jsonpath={.status.conditions[?(@.type=='Ready')].status}",
+        capture=True, check=False, timeout=60, echo=False,
+    )  # fmt: skip
+    return r.returncode == 0 and r.stdout.strip() == "True"
+
+
+def all_ready(kind: str, selector: str, namespace: str = KAFKA_NS) -> bool:
+    r = kubectl("-n", namespace, "get", kind, "-l", selector, "-o", "json",
+                capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+    if r.returncode != 0:
+        return False
+    items = json.loads(r.stdout or "{}").get("items", [])
+    return bool(items) and all(
+        any(c.get("type") == "Ready" and c.get("status") == "True"
+            for c in (i.get("status") or {}).get("conditions") or [])
+        for i in items
+    )  # fmt: skip
+
+
+def kafka_platform(cdc: bool) -> None:
+    helm(
+        "upgrade",
+        "--install",
+        "kafka-platform",
+        str(KAFKA_CHART),
+        "--namespace",
+        KAFKA_NS,
+        "-f",
+        str(KAFKA_CHART / "values-k3d.yaml"),
+        "--set",
+        f"cdc.enabled={'true' if cdc else 'false'}",
+        "--timeout",
+        "10m",
+        timeout=720,
+    )
+
+
+def cmd_kafka(_: argparse.Namespace) -> None:
+    """The Strimzi operator, then the Kafka cluster with its topics and users (CDC off: Connect
+    needs the app's migrations first), then the cluster CA and the dev corpus handed to the
+    app's namespace."""
+    helm(
+        "upgrade", "--install", "strimzi", str(upstream_chart("strimzi")),
+        "--namespace", KAFKA_NS, "-f", str(STRIMZI_VALUES), "--wait", "--timeout", "5m",
+        timeout=420,
+    )  # fmt: skip
+    for crd in ("kafkas", "kafkanodepools", "kafkatopics", "kafkausers", "kafkaconnects", "kafkaconnectors"):
+        wait_until(
+            f"CRD {crd}.kafka.strimzi.io established",
+            lambda crd=crd: kubectl(
+                "wait", "--for=condition=Established", f"crd/{crd}.kafka.strimzi.io",
+                "--timeout=10s", capture=True, check=False, echo=False,
+            ).returncode == 0,
+            120,
+        )  # fmt: skip
+    kafka_platform(cdc=False)
+    wait_until(f"Kafka {KAFKA_CLUSTER} Ready", lambda: cr_ready("kafka", KAFKA_CLUSTER), 900, every=10)
+    wait_until("every KafkaTopic Ready", lambda: all_ready("kafkatopics", f"strimzi.io/cluster={KAFKA_CLUSTER}"), 300)
+    wait_until("every KafkaUser Ready", lambda: all_ready("kafkausers", f"strimzi.io/cluster={KAFKA_CLUSTER}"), 300)
+    # The cluster CA for the app's clients (6.6: trust-manager / External Secrets do this).
+    r = kubectl(
+        "-n", KAFKA_NS, "get", "secret", f"{KAFKA_CLUSTER}-cluster-ca-cert",
+        "-o", "jsonpath={.data.ca\\.crt}", capture=True, echo=False,
+    )  # fmt: skip
+    ca = base64.b64decode(r.stdout.strip()).decode("ascii")
+    if "BEGIN CERTIFICATE" not in ca:
+        sys.exit("the Strimzi cluster CA certificate is not readable")
+    apply_manifest(secret("cashflow-kafka-ca", APP_NS, {"ca.crt": ca}))
+    # The demo corpus for the fake ERP (dev / CI only; the chart refuses it with app.env=prod).
+    corpus = ROOT / "corpus"
+    apply_manifest(
+        {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "metadata": {"name": "cashflow-dev-corpus", "namespace": APP_NS,
+                         "labels": {"cashflow.io/source": "make-k3d-kafka"}},
+            "data": {
+                "master_data.json": (corpus / "master_data.json").read_text(encoding="utf-8"),
+                "invoices.json": (corpus / "odoo_seeds" / "invoices.json").read_text(encoding="utf-8"),
+            },
+        }
+    )  # fmt: skip
+    kubectl("-n", KAFKA_NS, "get", "kafka,kafkanodepools,kafkatopics,kafkausers,pods")
+
+
+def connector_state() -> dict[str, object]:
+    """The connector's status as Strimzi copies it into the KafkaConnector resource."""
+    r = kubectl("-n", KAFKA_NS, "get", "kafkaconnector", CONNECTOR, "-o", "json",
+                capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+    if r.returncode != 0:
+        return {}
+    status = json.loads(r.stdout or "{}").get("status") or {}
+    return status.get("connectorStatus") or {}
+
+
+def connector_running() -> bool:
+    s = connector_state()
+    tasks = s.get("tasks") or []
+    return (s.get("connector") or {}).get("state") == "RUNNING" and bool(tasks) and all(  # type: ignore[union-attr]
+        t.get("state") == "RUNNING" for t in tasks  # type: ignore[union-attr]
+    )
+
+
+def cmd_cdc(_: argparse.Namespace) -> None:
+    """Kafka Connect, the outbox connector and the watchdog: after the app's migrations made
+    the publication (0026) and granted Debezium its reads (0028)."""
+    kafka_platform(cdc=True)
+    wait_until(f"KafkaConnect {CONNECT} Ready", lambda: cr_ready("kafkaconnect", CONNECT), 900, every=10)
+    wait_until(f"KafkaConnector {CONNECTOR} Ready", lambda: cr_ready("kafkaconnector", CONNECTOR), 300)
+    wait_until("the connector and its task RUNNING", connector_running, 300)
+    wait_until(
+        "the Connect watchdog Ready (CDC healthy: connector RUNNING, slot active)",
+        lambda: rollout_ready(KAFKA_NS, "app.kubernetes.io/name=connect-watchdog"),
+        300,
+    )
+    kubectl("-n", KAFKA_NS, "get", "kafkaconnect,kafkaconnector,pods")
+
+
 def cmd_install(args: argparse.Namespace) -> None:
     values = ["-f", str(CHART / "values-k3d.yaml")]
+    if args.events:
+        values += ["-f", str(EVENTS_VALUES)]
     for extra in args.set or []:
         values += ["--set", extra]
     helm(
@@ -796,12 +1118,16 @@ def cmd_test(_: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("check", "up", "down", "tls", "secrets", "deps", "test"):
+    for name in ("check", "up", "down", "tls", "secrets", "test", "kafka", "cdc"):
         sub.add_parser(name)
     images = sub.add_parser("images")
     images.add_argument("--no-build", action="store_true", help="import already built images")
+    images.add_argument("--events", action="store_true", help="also cashflow-connect (6.2b)")
+    deps = sub.add_parser("deps")
+    deps.add_argument("--events", action="store_true", help="Postgres with the Debezium login")
     install = sub.add_parser("install")
     install.add_argument("--set", action="append", help="an extra --set for the app chart")
+    install.add_argument("--events", action="store_true", help="Kafka mode (values-k3d-events)")
     args = parser.parse_args()
     {
         "check": cmd_check,
@@ -813,6 +1139,8 @@ def main() -> None:
         "deps": cmd_deps,
         "install": cmd_install,
         "test": cmd_test,
+        "kafka": cmd_kafka,
+        "cdc": cmd_cdc,
     }[args.command](args)
 
 

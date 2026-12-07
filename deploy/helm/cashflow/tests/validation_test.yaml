@@ -63,3 +63,30 @@ tests:
       api.replica: 3
     asserts:
       - failedTemplate: {}
+  - it: Kafka mode needs the bootstrap address
+    set:
+      app.env: test
+      app.publicUrl: https://cashflow.example.com
+      app.eventsBackend: kafka
+    asserts:
+      - failedTemplate: {errorPattern: "needs app.kafkaBootstrapServers"}
+  - it: Kafka mode in prod refuses anything but TLS + SCRAM
+    set:
+      app.env: prod
+      app.publicUrl: https://cashflow.example.com
+      app.kmsKeyId: arn:aws:kms:me-central-1:111122223333:key/x
+      app.llmMode: live
+      app.eventsBackend: kafka
+      app.kafkaBootstrapServers: k:9093
+      kafka.securityProtocol: PLAINTEXT
+    asserts:
+      - failedTemplate: {errorPattern: "kafka.securityProtocol=SASL_SSL"}
+  - it: the dev corpus (fake ERP) is refused in prod
+    set:
+      app.env: prod
+      app.publicUrl: https://cashflow.example.com
+      app.kmsKeyId: arn:aws:kms:me-central-1:111122223333:key/x
+      app.llmMode: live
+      events.devCorpusConfigMap: cashflow-dev-corpus
+    asserts:
+      - failedTemplate: {errorPattern: "dev / CI only"}

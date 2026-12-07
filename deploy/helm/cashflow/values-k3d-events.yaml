@@ -1,0 +1,34 @@
+# Kafka mode on k3d (6.2b, ADR-038): layered on values-k3d.yaml.
+#
+#   helm upgrade --install cashflow deploy/helm/cashflow -n cashflow \
+#     -f deploy/helm/cashflow/values-k3d.yaml -f deploy/helm/cashflow/values-k3d-events.yaml
+#   (make k3d-install-events, part of make k3d-events)
+#
+# The events Deployment becomes three (one per consumer, one Kafka user each); worker-agents
+# is scaled to 0 for RAM (k3d core + Kafka + Connect must fit ~4.5 GB of pods; it has no part
+# in the event road). Postgres mode stays the default everywhere else; values-byoc keeps it.
+
+app:
+  eventsBackend: kafka
+  kafkaBootstrapServers: cashflow-kafka-bootstrap.kafka.svc.cluster.local:9093
+
+workerAgents:
+  replicas: 0
+
+events:
+  replicas: 1
+  # The fake ERP for the demo / proof tenant (`fake://corpus` connections): make k3d-kafka
+  # creates this ConfigMap from corpus/ (dev / CI only; refused with app.env=prod).
+  devCorpusConfigMap: cashflow-dev-corpus
+  # Each consumer process: ~110-150 MB measured on Compose (5.3), one consumer per pod.
+  resources:
+    requests: {cpu: 50m, memory: 160Mi}
+    limits: {cpu: 500m, memory: 288Mi}
+
+networkPolicy:
+  egress:
+    kafka:
+      ports: [9093]
+      to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kafka}}
+          podSelector: {matchLabels: {strimzi.io/cluster: cashflow, strimzi.io/kind: Kafka}}

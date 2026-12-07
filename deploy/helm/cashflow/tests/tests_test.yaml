@@ -30,3 +30,18 @@ tests:
     asserts:
       - equal: {path: "spec.containers[0].env[0].valueFrom.secretKeyRef.key", value: DATABASE_URL}
       - equal: {path: spec.securityContext.runAsNonRoot, value: true}
+  - it: Kafka mode adds the CDC check (slot active, from the app role) and drops llm when worker-agents is 0
+    values: [../values-k3d.yaml, ../values-k3d-events.yaml]
+    asserts:
+      - hasDocuments: {count: 6}
+  - it: the CDC check reads the slot as the app role, with the Postgres road
+    values: [../values-k3d.yaml, ../values-k3d-events.yaml]
+    documentSelector: {path: metadata.name, value: cashflow-test-cdc}
+    asserts:
+      - equal: {path: "spec.containers[0].args", value: [cdc, --wait, "180"]}
+      - equal: {path: "metadata.labels['cashflow.io/egress-postgres']", value: "true"}
+  - it: no llm poller is expected when worker-agents runs 0 replicas
+    values: [../values-k3d.yaml, ../values-k3d-events.yaml]
+    documentSelector: {path: metadata.name, value: cashflow-test-pollers}
+    asserts:
+      - equal: {path: "spec.containers[0].args", value: [pollers, --wait, "90", "wf:workflow", "io:activity"]}

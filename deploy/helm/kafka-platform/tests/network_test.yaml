@@ -1,0 +1,25 @@
+suite: the kafka namespace's network policies
+release: {name: kafka-platform, namespace: kafka}
+templates: [templates/networkpolicy.yaml]
+values: [../values-k3d.yaml]
+tests:
+  - it: default deny in and out
+    documentSelector: {path: metadata.name, value: default-deny}
+    asserts:
+      - equal: {path: spec.podSelector, value: {}}
+      - equal: {path: spec.policyTypes, value: [Ingress, Egress]}
+  - it: only the app's labelled Kafka clients reach the TLS listener from outside
+    documentSelector: {path: metadata.name, value: allow-app-clients}
+    asserts:
+      - equal:
+          path: "spec.ingress[0]"
+          value:
+            from:
+              - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cashflow}}
+                podSelector: {matchLabels: {cashflow.io/egress-kafka: "true"}}
+            ports: [{protocol: TCP, port: 9093}]
+  - it: Connect and the watchdog reach only the CNPG Postgres on k3d
+    documentSelector: {path: metadata.name, value: allow-postgres}
+    asserts:
+      - equal: {path: "spec.egress[0].ports", value: [{protocol: TCP, port: 5432}]}
+      - equal: {path: "spec.egress[0].to[0].podSelector.matchLabels['cnpg.io/cluster']", value: cashflow-pg}

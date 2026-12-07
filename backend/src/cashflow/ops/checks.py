@@ -4,6 +4,8 @@
         "http://web:8080/api/v1/me=401:application/problem+json"
     python -m cashflow.ops.checks pollers wf:workflow io:activity [--wait 90]
     python -m cashflow.ops.checks migrations [--wait 30]
+    python -m cashflow.ops.checks cdc [--slot cashflow_outbox] [--max-retained-mb 512]
+        [--status-url http://cashflow-connect-watchdog.kafka.svc:8090/status] [--wait 120]
 
 Each prints one line per check (PASS / FAIL) and exits 0 only when every check passes. They
 read only what they need from the environment, never the full app settings: a test pod
@@ -15,6 +17,10 @@ DATABASE_URL, the app role, which may read `alembic_version` but change nothing)
   at least one poller seen in the last minutes, i.e. a worker is really polling.
 - `migrations`: the database's `alembic_version` equals the head of the migrations shipped
   in this image: the app never runs against an un-migrated (or newer) schema.
+- `cdc` (6.2b, incident-001 action 6): the Debezium replication slot, from the app's side
+  (DATABASE_URL; `pg_replication_slots` is a catalog view any role may read): it exists, is
+  `active`, isn't `lost`, holds less than `--max-retained-mb` of WAL. With `--status-url`
+  also the Connect watchdog's last observation (connector + every task RUNNING).
 `--wait` retries a failing check for up to that many seconds (a rollout may still settle).
 """
 
@@ -29,6 +35,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 HTTP_TIMEOUT_S = 5.0
 RETRY_PAUSE_S = 3.0
@@ -208,14 +215,87 @@ async def run_migrations(wait_s: float, clock: Callable[[], float]) -> bool:
     return await retry(f"migrations at head ({', '.join(heads)})", attempt, wait_s, clock)
 
 
+async def slot_facts(database_url: str, slot: str) -> Any:
+    from sqlalchemy import text
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    from cashflow.events.connect_watchdog import slot_from_row
+
+    sql = text(
+        "SELECT active, wal_status,"
+        " pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)::bigint"
+        " FROM pg_replication_slots WHERE slot_name = :s"
+    )
+    engine = create_async_engine(database_url, pool_size=1, connect_args={"timeout": 5})
+    try:
+        async with engine.connect() as conn:
+            row = (await conn.execute(sql, {"s": slot})).first()
+    finally:
+        await engine.dispose()
+    return slot_from_row(None if row is None else tuple(row))
+
+
+def watchdog_problems(url: str, get: Callable[[str], bytes] | None = None) -> list[str]:
+    """The watchdog's `/status` (connector + tasks + slot as it last saw them)."""
+    import json
+
+    def fetch_body(u: str) -> bytes:
+        with urllib.request.urlopen(u, timeout=HTTP_TIMEOUT_S) as r:  # noqa: S310 - our URL
+            return bytes(r.read())
+
+    try:
+        body = json.loads((get or fetch_body)(url))
+    except (OSError, ValueError) as exc:
+        return [f"watchdog status unreadable ({type(exc).__name__})"]
+    return [] if body.get("healthy") else [str(p) for p in body.get("problems") or ["unhealthy"]]
+
+
+async def run_cdc(
+    slot: str,
+    max_retained_mb: float,
+    status_url: str | None,
+    wait_s: float,
+    clock: Callable[[], float],
+) -> bool:
+    from cashflow.events.connect_watchdog import slot_problems
+
+    url = required_env("DATABASE_URL")
+
+    async def slot_attempt() -> str:
+        return "; ".join(slot_problems(await slot_facts(url, slot), max_retained_mb))
+
+    ok = await retry(
+        f"replication slot {slot} active, not lost, < {max_retained_mb:g} MB",
+        slot_attempt,
+        wait_s,
+        clock,
+    )
+    if status_url:
+
+        async def watchdog_attempt() -> str:
+            return "; ".join(await asyncio.to_thread(watchdog_problems, status_url))
+
+        ok = (
+            await retry(
+                "connector and every task RUNNING (watchdog)", watchdog_attempt, wait_s, clock
+            )
+            and ok
+        )
+    return ok
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m cashflow.ops.checks", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("http", "pollers", "migrations"):
+    for name in ("http", "pollers", "migrations", "cdc"):
         p = sub.add_parser(name)
         p.add_argument("--wait", type=float, default=0.0, help="retry for up to N seconds")
-        if name != "migrations":
+        if name in ("http", "pollers"):
             p.add_argument("specs", nargs="+")
+        if name == "cdc":
+            p.add_argument("--slot", default="cashflow_outbox")
+            p.add_argument("--max-retained-mb", type=float, default=512.0)
+            p.add_argument("--status-url", default=None)
     args = parser.parse_args(argv)
     clock = time.monotonic
     try:
@@ -223,6 +303,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             ok = asyncio.run(run_http(args.specs, args.wait, clock))
         elif args.command == "pollers":
             ok = asyncio.run(run_pollers(args.specs, args.wait, clock))
+        elif args.command == "cdc":
+            ok = asyncio.run(
+                run_cdc(args.slot, args.max_retained_mb, args.status_url, args.wait, clock)
+            )
         else:
             ok = asyncio.run(run_migrations(args.wait, clock))
     except ValueError as exc:

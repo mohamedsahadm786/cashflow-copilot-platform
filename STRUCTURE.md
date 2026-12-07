@@ -56,7 +56,7 @@ CRM_ERP_Application/
 │   │   ├── documents/           ← 3.5 PageIndex: parse.py (PDF → section tree by its numbering, pypdf, no model), summaries.py (≤ 60 words, `summarize_section`, cached by input hash), index.py (store `tenants/{t}/documents/{sha256}.pdf` + the tree), corpus.py (the demo's 13 PDFs; an MSA's customer = the Buyer on its cover), index_documents.py (`make index-documents TENANT=…`), lookup.py (`find_clause`: outline → ≤ 3 sections, checked in code)
 │   │   ├── llm/                 ← gateway.py (ONLY entry point: complete(), 3.4 embed(), 3.6 complete_turn(): one tool-use turn, never on a quarantined call), providers/ (anthropic, openai, openrouter: Anthropic via OpenRouter, global only (ADR-031), local_embed: sentence-transformers on CPU), tiers, metering
 │   │   ├── workflows/           ← Temporal workflows + activities, worker entrypoints; mail.py + mail_activities.py (3.1a: MailboxSync, EmailIngest, MailSubscriptionRenew), mail_sync.py (`make mail-sync`), disputes.py + dispute_activities.py (3.6: DisputeTriage; 3.7: the approval wait), credit_notes.py + credit_activities.py (3.7: CreditNoteSaga), crm.py + crm_activities.py (4.0: CrmSync, SalesHoldReview)
-│   │   ├── events/              ← outbox writer, envelope schemas, postgres poller, kafka consumers
+│   │   ├── events/              ← outbox writer, envelope schemas, postgres poller, kafka consumers; 6.2b connect_watchdog (CDC liveness on Kubernetes), k8s_proof (in-cluster proof steps)
 │   │   ├── mcp/                 ← MCP server (tools, OAuth)
 │   │   ├── audit/               ← hash-chained audit log
 │   │   └── observability/       ← tracing.py (OTel setup, Langfuse tier filter, outbox inject/extract), genai.py (LLM span attributes, no text), logs.py (JSON lines), context.py (trace/tenant ContextVars)
@@ -83,8 +83,10 @@ CRM_ERP_Application/
 │   ├── compose/                 ← docker-compose.yml + profiles (laptop)
 │   ├── helm/
 │   │   ├── cashflow/            ← 6.2a app chart (ADR-037): api, mcp, worker-workflows, worker-agents, events, web, migrations hook, helm tests; values.yaml (prod defaults), values-k3d.yaml, values-byoc.yaml, values.schema.json, tests/ (helm-unittest), README.md
-│   │   ├── platform-dev/        ← 6.2a dev/CI data services: CloudNativePG Cluster (PG 18 + pgvector) + roles bootstrap hook, Redis, RustFS, their NetworkPolicies, tests/
-│   │   └── values/              ← values for upstream charts: temporal-k3d.yaml, cnpg-k3d.yaml
+│   │   ├── platform-dev/        ← 6.2a dev/CI data services: CloudNativePG Cluster (PG 18 + pgvector) + roles bootstrap hook, Redis, RustFS, their NetworkPolicies, tests/; 6.2b `cdc.enabled` (Debezium managed role, logical WAL + slot cap)
+│   │   ├── kafka-platform/      ← 6.2b (ADR-038): Kafka (Strimzi, KRaft node pools, TLS + SCRAM listener), KafkaTopics, KafkaUsers (ACLs), KafkaConnect + KafkaConnector, the Connect watchdog, NetworkPolicies; values.yaml (cloud), values-k3d.yaml, tests/
+│   │   └── values/              ← values for upstream charts: temporal-k3d.yaml, cnpg-k3d.yaml, strimzi.yaml (6.2b)
+│   ├── connect/                 ← 6.2b Dockerfile of cashflow-connect (Strimzi Kafka 4.3.2 + the Debezium Postgres plugin, checksums verified)
 │   ├── argocd/                  ← app-of-apps
 │   └── k3d/                     ← cluster.yaml (6.2a: 1 server + 1 agent, k3s v1.37.2 by digest, 8080/8443)
 │

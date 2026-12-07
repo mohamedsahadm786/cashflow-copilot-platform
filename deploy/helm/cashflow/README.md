@@ -9,11 +9,11 @@ Kubernetes ≥ 1.33 (tested on 1.37.2). One backend image runs every process (AD
 | mcp | `python -m cashflow.mcp` (MCP_HOST=0.0.0.0) | 8001: `/healthz`, `/readyz` | 2 |
 | worker-workflows | `python -m cashflow.workflows.worker` (queues wf + io) | health 8090: `/livez`, `/readyz` | 2 |
 | worker-agents | `python -m cashflow.workflows.agents_worker` (queue llm) | health 8090 | 2 |
-| events | `python -m cashflow.events.run` (Postgres mode) / `cashflow.events.kafka_run` (Kafka mode) | health 8090 | 2 |
+| events | `python -m cashflow.events.run` (Postgres mode) / `cashflow.events.kafka_run --consumer <c>` (Kafka mode: one Deployment per consumer) | health 8090 | 2 |
 | web | the `cashflow-web` image (nginx, uid 101) | 8080: `/healthz` | 2, HPA 2–6 |
 | migrations | `alembic -c /app/alembic.ini upgrade head` (hook: pre-install, pre-upgrade) | — | Job |
 
-Not in this chart (separate releases or managed services): Postgres, Redis, S3, Temporal, Kafka.
+Not in this chart (separate releases or managed services): Postgres, Redis, S3, Temporal, Kafka (`deploy/helm/kafka-platform` + the Strimzi operator, 6.2b).
 On k3d they come from `deploy/helm/platform-dev`, the CloudNativePG chart and the Temporal
 chart (`make k3d-deps`, runbook `docs/runbooks/k3d.md`).
 
@@ -49,7 +49,7 @@ rejects wrong types and unknown keys.
 |---|---|---|
 | `app.env` / `app.llmMode` | `prod` / `live` | prod needs `app.kmsKeyId` (KMS adapters: later in M6; until then `test`) |
 | `app.publicUrl` | (required) | the browser origin; also the MCP resource (`+ mcp.path`) and issuer |
-| `app.eventsBackend` | `postgres` | `kafka` switches the events Deployment to the Kafka consumers (6.2b) |
+| `app.eventsBackend` | `postgres` | `kafka` (6.2b, ADR-038): one Deployment per consumer (`events-<consumer>`), each with its own Kafka user (`kafka.userSecretPrefix` + consumer), TLS + SCRAM to the Strimzi listener (CA from `kafka.caSecret`); needs `app.kafkaBootstrapServers`; prod refuses anything but `SASL_SSL`. k3d: `values-k3d-events.yaml` |
 | `app.forwardedAllowIps` | empty (trust nobody) | the ingress / web pod range whose `X-Forwarded-*` the api trusts |
 | `workerAgents.embed.enabled` | `false` | the embed image + a `/models` PVC filled by a prefetch init container (~2.7 GB RAM per pod) |
 | `networkPolicy.egress.<road>.to` | any destination on the road's ports | set the real peers per environment (k3d: the data namespace's pods; BYOC: the VPC range) |

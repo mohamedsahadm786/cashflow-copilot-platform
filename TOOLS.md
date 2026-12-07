@@ -73,6 +73,9 @@
 | **k3d** (SHA-256 from the release checksums.txt; always given the k3s image) | **v5.9.0** (2 Jun 2026) | 6.2a |
 | **kubeconform** (strict, offline cache) / **helm-unittest** (Helm plugin unpacked into var/tools) | **v0.8.0** (4 Jun 2026) / **1.2.1** (3 Oct 2026) | 6.2a |
 | **CloudNativePG** operator (image by digest `sha256:f96f6be3…`) via chart `cloudnative-pg` 0.29.2 (.tgz SHA-256 `9df3f074…`) | **1.30.2** (17 Nov 2026) | 6.2a |
+| **Strimzi** operator via its chart `strimzi-kafka-operator-helm-3-chart-1.3.1.tgz` (SHA-256 `a244949a…`, GitHub asset digest); operator image `quay.io/strimzi/operator:1.3.1` by digest `sha256:55460ee2…` (tag rebuilt 19 Nov 2026); CRD API `kafka.strimzi.io/v1` only | **1.3.1** (4 Nov 2026) | 6.2b |
+| **Kafka on Kubernetes**: `quay.io/strimzi/kafka:1.3.1-kafka-4.3.2` by digest `sha256:bc23e15a…` (UBI 9 minimal, Java 21, uid 1001), KRaft node pools, one TLS + SCRAM-SHA-512 listener | **4.3.2** (23 Oct 2026; image rebuilt 19 Nov 2026) | 6.2b |
+| **cashflow-connect** (our image, `deploy/connect/Dockerfile`): the Strimzi Kafka image above + Debezium Postgres plugin `debezium-connector-postgres-3.7.1.Final-plugin.tar.gz` (Maven Central; SHA-256 `0b2ec2bb…`, SHA-512 `d118c8eb…`) + `guava-33.7.2-android.jar` (29 Sep 2026; SHA-256 `b949fe97…`, replaces the base's 33.5.0: HIGH CVE) | Debezium **3.7.1.Final** (6 Nov 2026) | 6.2b |
 | **PostgreSQL in Kubernetes** `ghcr.io/cloudnative-pg/postgresql:18.7-202611201711-standard-trixie` by digest `sha256:58278290…dc8669d6` (pgvector from PGDG; 0.8.7 in PGDG on 5 Dec 2026, the proof prints the installed version) | **18.7** (image 20 Nov 2026) | 6.2a |
 | **Temporal** chart `temporal-1.8.0` (.tgz SHA-256 `e65b454d…`), server `temporalio/server:1.32.2` by digest `sha256:7bf69188…`, admin-tools 1.32.2 by digest `sha256:4a95866e…`; `postgres12_pgx`, no Elasticsearch | **1.32.2** (server 2 Nov, chart 3 Nov 2026) | 6.2a |
 | Redis `redis:8.10.3-alpine` / RustFS `rustfs/rustfs:1.0.5` in k3d, by digest (`sha256:7958cfbb…` / `sha256:b81d16a9…`), same versions as Compose | 8.10.3 / 1.0.5 | 6.2a |
@@ -105,7 +108,7 @@
 | Redis | Cache, rate limits, short-term memory | — | M1 |
 | Temporal | Durable workflows, schedules, human-in-the-loop waits | 005 | M2 |
 | Debezium (Kafka Connect) | Outbox CDC into Kafka. **Pinned 5.2:** `quay.io/debezium/connect:3.7.1.Final` (released 6 Nov 2026, https://debezium.io/releases/3.7/; bundles Kafka Connect 4.3.1; quay.io only, no Docker Hub tag) | 006, 033 | M5 |
-| Apache Kafka (KRaft; Strimzi in Kubernetes) | Replayable, fan-out event log. **Pinned 5.2:** `apache/kafka:4.3.2` (released 23 Oct 2026, https://kafka.apache.org/community/downloads/; same 4.3 line as Debezium's Connect; 4.4.0 of 22 Oct not taken, ADR-033) | 006, 033 | M5 |
+| Apache Kafka (KRaft; Strimzi in Kubernetes) | Replayable, fan-out event log. **Pinned 5.2:** `apache/kafka:4.3.2` (released 23 Oct 2026, https://kafka.apache.org/community/downloads/; same 4.3 line as Debezium's Connect; 4.4.0 of 22 Oct not taken, ADR-033). **6.2b:** on Kubernetes through Strimzi 1.3.1 (Infrastructure table; ADR-038) | 006, 033, 038 | M5, M6 |
 | confluent-kafka (Python, librdkafka) | The Kafka-mode consumers and the DLQ producer. **Pinned 5.3:** `confluent-kafka==2.16.2` (18 Nov 2026, https://pypi.org/project/confluent-kafka/; asyncio `AIOConsumer` non-experimental since 2.13.0; aiokafka 0.15.0 not taken, ADR-034) | 006, 033, 034 | M5 |
 | Apache Iceberg + dbt-duckdb + DuckDB | Thin lakehouse for DSO and cash-forecast marts | 018 | M7 |
 | RustFS (dev, S3-compatible) / S3 / Azure Blob | Documents, bank files, Iceberg, backups. MinIO dropped (no community images since Oct 2025) | 022 | M0/M6 |

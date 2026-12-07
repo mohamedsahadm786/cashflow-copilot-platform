@@ -1,0 +1,96 @@
+{{- if .Values.cdc.enabled }}
+{{- $cdc := .Values.cdc }}
+{{- $c := .Values.cluster }}
+{{- /*
+Kafka Connect with our own image (deploy/connect/Dockerfile: Strimzi's Kafka 4.3.2 + the
+Debezium 3.7.1.Final Postgres plugin; no spec.build) and the outbox connector as a
+KafkaConnector resource (connectors are code too: `strimzi.io/use-connector-resources`).
+To Kafka: the TLS listener, the cluster CA trusted, SCRAM-SHA-512 as cashflow-cdc.
+To Postgres: the Debezium login; its password only as an environment variable resolved inside
+the worker (`${env:...}`, KIP-887), never in Kafka or the REST API.
+*/}}
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaConnect
+metadata:
+  name: {{ $cdc.name }}
+  labels:
+    {{- include "kp.labels" . | nindent 4 }}
+  annotations:
+    strimzi.io/use-connector-resources: "true"
+spec:
+  version: {{ $c.version | quote }}
+  replicas: {{ $cdc.replicas }}
+  image: {{ include "kp.image" $cdc.image }}
+  bootstrapServers: {{ printf "%s-kafka-bootstrap:%v" $c.name $c.listener.port }}
+  groupId: {{ $cdc.groupId }}
+  configStorageTopic: {{ $cdc.topics.config }}
+  offsetStorageTopic: {{ $cdc.topics.offset }}
+  statusStorageTopic: {{ $cdc.topics.status }}
+  tls:
+    trustedCertificates:
+      - secretName: {{ $c.name }}-cluster-ca-cert
+        pattern: "*.crt"
+  authentication:
+    type: scram-sha-512
+    username: cashflow-cdc
+    passwordSecret:
+      secretName: {{ include "kp.userSecret" (list . "cdc") }}
+      password: password
+  config:
+    {{- range $k, $v := $cdc.config }}
+    {{ $k }}: {{ $v }}
+    {{- end }}
+  jvmOptions:
+    "-Xms": {{ $cdc.jvm.xms }}
+    "-Xmx": {{ $cdc.jvm.xmx }}
+  resources:
+    {{- toYaml $cdc.resources | nindent 4 }}
+  livenessProbe:
+    {{- toYaml $cdc.probes.liveness | nindent 4 }}
+  readinessProbe:
+    {{- toYaml $cdc.probes.readiness | nindent 4 }}
+  {{- if $c.rack.enabled }}
+  rack:
+    topologyKey: {{ $c.rack.topologyKey }}
+  {{- end }}
+  template:
+    pod:
+      metadata:
+        labels:
+          app.kubernetes.io/part-of: cashflow-copilot
+          # NetworkPolicy roads (templates/networkpolicy.yaml + platform-dev's ingress side).
+          cashflow.io/egress-postgres: "true"
+    connectContainer:
+      env:
+        - name: CASHFLOW_DEBEZIUM_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ $cdc.database.passwordSecret.name }}
+              key: {{ $cdc.database.passwordSecret.key }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaConnector
+metadata:
+  name: {{ $cdc.connector.name }}
+  labels:
+    {{- include "kp.labels" . | nindent 4 }}
+    strimzi.io/cluster: {{ $cdc.name }}
+spec:
+  class: {{ $cdc.connector.class }}
+  tasksMax: {{ $cdc.connector.tasksMax }}
+  state: running
+  # A FAILED connector or task is restarted by the operator (with backoff, no limit). An
+  # UNASSIGNED one (incident-001) is the watchdog's (connect-watchdog.yaml).
+  autoRestart:
+    enabled: {{ $cdc.autoRestart }}
+  config:
+    database.hostname: {{ $cdc.database.host }}
+    database.port: {{ $cdc.database.port | quote }}
+    database.dbname: {{ $cdc.database.name }}
+    database.user: {{ $cdc.database.user }}
+    database.password: "${env:CASHFLOW_DEBEZIUM_PASSWORD}"
+    database.sslmode: {{ $cdc.database.sslmode }}
+    {{- range $k, $v := $cdc.connector.config }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+{{- end }}

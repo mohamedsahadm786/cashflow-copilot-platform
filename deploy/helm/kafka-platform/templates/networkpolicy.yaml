@@ -1,0 +1,142 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $np := .Values.networkPolicy }}
+{{- $c := .Values.cluster }}
+{{- /*
+The kafka namespace, zero trust (6.2b, ADR-038): default deny in and out, then only:
+DNS; traffic inside this namespace (brokers <-> controllers, the operators <-> the brokers,
+Connect -> brokers; Strimzi adds its own finer policies on top); the app's labelled Kafka
+clients -> the TLS listener; the Kubernetes API for the operator, Strimzi's pods and the
+watchdog; Connect + the watchdog -> Postgres. Nothing else leaves: Connect can't reach the
+internet, a broker can't reach the app.
+*/}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  labels:
+    {{- include "kp.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  labels:
+    {{- include "kp.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            {{- toYaml $np.dns.namespaceSelector | nindent 12 }}
+          podSelector:
+            {{- toYaml $np.dns.podSelector | nindent 12 }}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-same-namespace
+  labels:
+    {{- include "kp.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {}
+  egress:
+    - to:
+        - podSelector: {}
+---
+# The app's Kafka clients (pods labelled with the app chart's Kafka road) -> the TLS listener.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-app-clients
+  labels:
+    {{- include "kp.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      strimzi.io/cluster: {{ $c.name }}
+      strimzi.io/kind: Kafka
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $c.clients.namespace }}
+          podSelector:
+            matchLabels:
+              {{ $c.clients.podLabel }}: "true"
+      ports:
+        - {protocol: TCP, port: {{ $c.listener.port }}}
+---
+# The Kubernetes API: the Strimzi operator, the pods it manages (entity operator; brokers and
+# Connect read their node's zone for rack awareness) and the watchdog (delete a Connect pod).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kube-api
+  labels:
+    {{- include "kp.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: strimzi.io/kind, operator: Exists}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: {cidr: {{ $np.kubeApi.cidr }}}
+      ports:
+        {{- range $np.kubeApi.ports }}
+        - {protocol: TCP, port: {{ . }}}
+        {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kube-api-labelled
+  labels:
+    {{- include "kp.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cashflow.io/egress-kube-api: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: {cidr: {{ $np.kubeApi.cidr }}}
+      ports:
+        {{- range $np.kubeApi.ports }}
+        - {protocol: TCP, port: {{ . }}}
+        {{- end }}
+---
+# Connect (Debezium) and the watchdog -> the outbox's Postgres.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres
+  labels:
+    {{- include "kp.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cashflow.io/egress-postgres: "true"
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        {{- range $np.postgres.ports }}
+        - {protocol: TCP, port: {{ . }}}
+        {{- end }}
+      {{- with $np.postgres.to }}
+      to:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

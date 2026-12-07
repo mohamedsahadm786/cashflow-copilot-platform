@@ -1,0 +1,80 @@
+# kafka-platform on k3d (laptop and CI; 6.2b, ADR-038). Sized so k3d core + events (with
+# worker-agents at 0) fits ~4.5 GB of pods; docs/runbooks/k3d-events.md has the table.
+# One dual-role KRaft node (broker + controller), replication factor 1, min ISR 1: a laptop
+# can't lose a broker without a stop, and the proof shows exactly that (it comes back; nothing
+# is lost; Connect resumes). The cloud runs values.yaml (3 + 3, RF 3, min ISR 2, racks).
+#
+#   make k3d-kafka   (operator, then this release with cdc off)
+#   make k3d-cdc     (this release again with cdc on, after the app's migrations)
+
+cluster:
+  config:
+    default.replication.factor: 1
+    min.insync.replicas: 1
+    offsets.topic.replication.factor: 1
+    transaction.state.log.replication.factor: 1
+    transaction.state.log.min.isr: 1
+    share.coordinator.state.topic.replication.factor: 1
+    share.coordinator.state.topic.min.isr: 1
+    auto.create.topics.enable: false
+    log.retention.hours: 168
+    unclean.leader.election.enable: false
+    # One partition per consumer group coordinator topic is plenty for a laptop (default 50
+    # partitions = 50 log segments of preallocated index files).
+    offsets.topic.num.partitions: 10
+  rack:
+    enabled: false               # one node, one zone
+  nodePools:
+    - name: dual
+      roles: [controller, broker]
+      replicas: 1
+      storage: {type: persistent-claim, size: 2Gi, class: "", deleteClaim: true}
+      # The Compose broker ran in 512 MB with a 256 MB heap (ADR-033: 355-392 MB measured).
+      # KRaft combined mode adds the controller: a little more headroom.
+      jvm: {xms: 256m, xmx: 256m}
+      resources:
+        requests: {cpu: 200m, memory: 512Mi}
+        limits: {cpu: "1", memory: 768Mi}
+  entityOperator:
+    topicOperator:
+      jvm: {xms: 64m, xmx: 128m}
+      resources:
+        requests: {cpu: 50m, memory: 192Mi}
+        limits: {cpu: 500m, memory: 256Mi}
+    userOperator:
+      jvm: {xms: 64m, xmx: 128m}
+      resources:
+        requests: {cpu: 50m, memory: 192Mi}
+        limits: {cpu: 500m, memory: 256Mi}
+
+topics:
+  partitions: 3                  # as Compose (ADR-033)
+  replicas: 1
+  minInsyncReplicas: 1
+
+cdc:
+  image:
+    repository: cashflow-connect
+    tag: dev                     # make k3d-images (imported, never pulled)
+  replicas: 1
+  # The Compose Connect: heap <= 320 MB in a 640 MB container (measured ~300 MB, ADR-033).
+  jvm: {xms: 128m, xmx: 320m}
+  resources:
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {cpu: "1", memory: 768Mi}
+  database:
+    host: cashflow-pg-rw.cashflow-data.svc.cluster.local
+    # CNPG serves TLS with its own CA (cashflow-pg-ca in cashflow-data, not mounted here):
+    # encrypted, server not verified on the laptop. The cloud: verify-full.
+    sslmode: require
+  watchdog:
+    image:
+      repository: cashflow-backend
+      tag: dev
+      pullPolicy: Never
+
+networkPolicy:
+  postgres:
+    to:
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cashflow-data}}
+        podSelector: {matchLabels: {cnpg.io/cluster: cashflow-pg}}

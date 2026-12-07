@@ -28,6 +28,24 @@ spec:
   postgresql:
     parameters:
       {{- toYaml $pg.parameters | nindent 6 }}
+  {{- if .Values.cdc.enabled }}
+  # 6.2b: Debezium's login, declared (CloudNativePG reconciles it; password from the Secret).
+  managed:
+    roles:
+      - name: {{ .Values.cdc.role }}
+        ensure: present
+        comment: Debezium (6.2b, ADR-038). Grants by migration 0028
+        login: true
+        replication: true
+        superuser: false
+        createdb: false
+        createrole: false
+        bypassrls: false
+        inherit: false
+        connectionLimit: {{ .Values.cdc.connectionLimit }}
+        passwordSecret:
+          name: {{ .Values.cdc.passwordSecret }}
+  {{- end }}
   storage:
     size: {{ $pg.storageSize }}
     {{- with $pg.storageClassName }}

@@ -38,7 +38,13 @@ from confluent_kafka.aio import AIOConsumer
 from confluent_kafka.cimpl import NewTopic
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from cashflow.config import AppEnv, EventsBackend, Settings, load_settings
+from cashflow.config import (
+    AppEnv,
+    EventsBackend,
+    KafkaSecurityProtocol,
+    Settings,
+    load_settings,
+)
 from cashflow.events.bus import CONSUMERS
 from cashflow.events.catalog import topics_for
 from cashflow.events.erp_writer import connection_opener
@@ -63,6 +69,10 @@ log = logging.getLogger(__name__)
 POLL_S = 1.0  # a stop is noticed within this
 
 
+class MissingTopics(RuntimeError):
+    """A topic this process needs is not there (or its user may not describe it)."""
+
+
 class WrongBackend(RuntimeError):
     """Kafka consumers asked to run while the Postgres poller is the delivery road."""
 
@@ -77,12 +87,32 @@ def require_kafka_backend(settings: Settings) -> None:
 
 
 def connection(settings: Settings) -> dict[str, Any]:
-    """Where the brokers are. On Windows `localhost` resolves to ::1 first and the Compose
-    broker listens on IPv4 only: librdkafka then spends 2 s per try on ::1 (the 5.3 proof's
-    first run timed out on it), so a localhost address is pinned to IPv4."""
+    """Where the brokers are and how we prove who we are: the one place every Kafka client
+    of ours (consumers, the DLQ producer, `dlq` / `backfill` tools, proofs, the drill) gets
+    its connection settings from.
+
+    On Windows `localhost` resolves to ::1 first and the Compose broker listens on IPv4 only:
+    librdkafka then spends 2 s per try on ::1 (the 5.3 proof's first run timed out on it), so
+    a localhost address is pinned to IPv4.
+
+    6.2b (ADR-038): on Kubernetes the only listener is TLS + SCRAM-SHA-512 (`SASL_SSL`), the
+    server's certificate checked against the Strimzi cluster CA and its host name
+    (librdkafka's `ssl.endpoint.identification.algorithm` defaults to `https` since 2.0)."""
     conf: dict[str, Any] = {"bootstrap.servers": settings.kafka_bootstrap_servers}
     if "localhost" in settings.kafka_bootstrap_servers:
         conf["broker.address.family"] = "v4"
+    protocol = settings.kafka_security_protocol
+    if protocol is not KafkaSecurityProtocol.PLAINTEXT:
+        conf["security.protocol"] = protocol.value
+    if protocol in (KafkaSecurityProtocol.SASL_SSL, KafkaSecurityProtocol.SASL_PLAINTEXT):
+        password = settings.kafka_sasl_password
+        conf["sasl.mechanism"] = settings.kafka_sasl_mechanism.value
+        conf["sasl.username"] = settings.kafka_sasl_username or ""
+        conf["sasl.password"] = password.get_secret_value() if password else ""
+    if protocol in (KafkaSecurityProtocol.SSL, KafkaSecurityProtocol.SASL_SSL):
+        conf["ssl.endpoint.identification.algorithm"] = "https"
+        if settings.kafka_ssl_ca_location is not None:
+            conf["ssl.ca.location"] = str(settings.kafka_ssl_ca_location)
     return conf
 
 
@@ -243,6 +273,18 @@ def ensure_topics(settings: Settings, topics: list[str], dlqs: list[str]) -> lis
     message. Production: topics are infrastructure (IaC); this is a no-op there."""
     admin = AdminClient(connection(settings))
     existing = set(admin.list_topics(timeout=15).topics)
+    if not settings.kafka_create_topics:
+        # 6.2b: topics are code (KafkaTopic resources). The metadata lists only the topics
+        # this user may describe, so a missing one is either not declared or not granted:
+        # both are deploy errors, named here instead of a silent empty subscription.
+        missing = sorted((set(topics) | set(dlqs)) - existing)
+        if missing:
+            raise MissingTopics(
+                f"topics missing or not granted to this Kafka user: {', '.join(missing)} "
+                "(declare them as KafkaTopic resources with the user's ACLs, or set "
+                "KAFKA_CREATE_TOPICS=true on a laptop broker)"
+            )
+        return []
     rf = settings.kafka_replication_factor
     new = [
         NewTopic(t, num_partitions=settings.kafka_topic_partitions, replication_factor=rf)

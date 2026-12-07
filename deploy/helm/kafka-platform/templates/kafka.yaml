@@ -1,0 +1,88 @@
+{{- include "kp.validate" . -}}
+{{- $c := .Values.cluster }}
+# The Kafka cluster (KRaft only: no ZooKeeper since Strimzi 0.46) and its node pools.
+# One listener, TLS + SCRAM-SHA-512: no plaintext road into the cluster exists. Simple
+# authorization (Kafka's StandardAuthorizer): a user may do only what its KafkaUser's ACLs say;
+# Strimzi's own operators authenticate with certificates as super users.
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: {{ $c.name }}
+  labels:
+    {{- include "kp.labels" . | nindent 4 }}
+spec:
+  kafka:
+    version: {{ $c.version | quote }}
+    listeners:
+      - name: {{ $c.listener.name }}
+        port: {{ $c.listener.port }}
+        type: internal
+        tls: true
+        authentication:
+          type: scram-sha-512
+        # Strimzi's listener NetworkPolicy: this namespace + the app's Kafka clients only.
+        networkPolicyPeers:
+          - podSelector: {}
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: {{ $c.clients.namespace }}
+            podSelector:
+              matchLabels:
+                {{ $c.clients.podLabel }}: "true"
+    authorization:
+      type: simple
+    config:
+      {{- range $k, $v := $c.config }}
+      {{ $k }}: {{ $v }}
+      {{- end }}
+    {{- if $c.rack.enabled }}
+    rack:
+      topologyKey: {{ $c.rack.topologyKey }}
+    {{- end }}
+    template:
+      pod:
+        metadata:
+          labels:
+            app.kubernetes.io/part-of: cashflow-copilot
+      podDisruptionBudget:
+        maxUnavailable: {{ $c.pdbMaxUnavailable }}
+  entityOperator:
+    # Topics and users are code: these two reconcile KafkaTopic / KafkaUser into the cluster.
+    topicOperator:
+      jvmOptions:
+        "-Xms": {{ $c.entityOperator.topicOperator.jvm.xms }}
+        "-Xmx": {{ $c.entityOperator.topicOperator.jvm.xmx }}
+      resources:
+        {{- toYaml $c.entityOperator.topicOperator.resources | nindent 8 }}
+    userOperator:
+      jvmOptions:
+        "-Xms": {{ $c.entityOperator.userOperator.jvm.xms }}
+        "-Xmx": {{ $c.entityOperator.userOperator.jvm.xmx }}
+      resources:
+        {{- toYaml $c.entityOperator.userOperator.resources | nindent 8 }}
+{{- range $c.nodePools }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: {{ .name }}
+  labels:
+    {{- include "kp.labels" $ | nindent 4 }}
+    {{- include "kp.clusterLabel" $ | nindent 4 }}
+spec:
+  replicas: {{ .replicas }}
+  roles:
+    {{- toYaml .roles | nindent 4 }}
+  storage:
+    type: {{ .storage.type }}
+    size: {{ .storage.size }}
+    {{- with .storage.class }}
+    class: {{ . }}
+    {{- end }}
+    deleteClaim: {{ .storage.deleteClaim }}
+  jvmOptions:
+    "-Xms": {{ .jvm.xms }}
+    "-Xmx": {{ .jvm.xmx }}
+  resources:
+    {{- toYaml .resources | nindent 4 }}
+{{- end }}

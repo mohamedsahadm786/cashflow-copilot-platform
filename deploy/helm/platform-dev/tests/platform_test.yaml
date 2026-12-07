@@ -56,3 +56,38 @@ tests:
     documentSelector: {path: metadata.name, value: default-deny-ingress}
     asserts:
       - equal: {path: spec.policyTypes, value: [Ingress]}
+  - it: 6.2b - logical WAL and a cap on what a stuck slot may pin, always
+    template: templates/postgres.yaml
+    asserts:
+      - equal: {path: spec.postgresql.parameters.wal_level, value: logical}
+      - equal: {path: spec.postgresql.parameters.max_slot_wal_keep_size, value: 768MB}
+      - notExists: {path: spec.managed}
+  - it: 6.2b - CDC on declares the Debezium login (REPLICATION, nothing else) to CloudNativePG
+    template: templates/postgres.yaml
+    set: {cdc.enabled: true}
+    asserts:
+      - equal:
+          path: "spec.managed.roles[0]"
+          value:
+            name: cashflow_debezium
+            ensure: present
+            comment: Debezium (6.2b, ADR-038). Grants by migration 0028
+            login: true
+            replication: true
+            superuser: false
+            createdb: false
+            createrole: false
+            bypassrls: false
+            inherit: false
+            connectionLimit: 5
+            passwordSecret: {name: cashflow-pg-debezium}
+  - it: 6.2b - CDC on lets labelled pods of the kafka namespace reach Postgres
+    template: templates/networkpolicy.yaml
+    set: {cdc.enabled: true}
+    documentSelector: {path: metadata.name, value: postgres-clients}
+    asserts:
+      - contains:
+          path: "spec.ingress[0].from"
+          content:
+            namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kafka}}
+            podSelector: {matchLabels: {cashflow.io/egress-postgres: "true"}}

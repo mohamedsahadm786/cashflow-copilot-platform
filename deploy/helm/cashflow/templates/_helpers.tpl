@@ -221,4 +221,13 @@ strategy:
 {{- if not (has .Values.app.eventsBackend (list "postgres" "kafka")) -}}
 {{- fail "app.eventsBackend must be postgres or kafka" -}}
 {{- end -}}
+{{- if and (eq .Values.app.eventsBackend "kafka") (not .Values.app.kafkaBootstrapServers) -}}
+{{- fail "app.eventsBackend=kafka needs app.kafkaBootstrapServers (e.g. cashflow-kafka-bootstrap.kafka.svc:9093)" -}}
+{{- end -}}
+{{- if and (eq .Values.app.eventsBackend "kafka") (eq .Values.app.env "prod") (ne .Values.kafka.securityProtocol "SASL_SSL") -}}
+{{- fail "app.env=prod with Kafka needs kafka.securityProtocol=SASL_SSL (TLS + SCRAM; ADR-038)" -}}
+{{- end -}}
+{{- if and .Values.events.devCorpusConfigMap (eq .Values.app.env "prod") -}}
+{{- fail "events.devCorpusConfigMap is dev / CI only (the fake ERP): not with app.env=prod" -}}
+{{- end -}}
 {{- end -}}

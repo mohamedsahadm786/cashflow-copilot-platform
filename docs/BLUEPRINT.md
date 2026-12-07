@@ -135,6 +135,13 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `EVENTS_BACKEND` | `postgres` or `kafka` | poller, consumers |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | consumers (kafka mode) |
 | `KAFKA_CONNECT_URL` | `http://localhost:8083` | `make debezium-register` (5.2) |
+| `KAFKA_SECURITY_PROTOCOL` | `PLAINTEXT` (laptop Compose); `SASL_SSL` on Kubernetes (the only value prod accepts in Kafka mode) | every Kafka client (6.2b, ADR-038) |
+| `KAFKA_SASL_MECHANISM` | `SCRAM-SHA-512` | every Kafka client (6.2b) |
+| `KAFKA_SASL_USERNAME` / `KAFKA_SASL_PASSWORD` | unset (laptop); per process on Kubernetes: `cashflow-<consumer>` / `cashflow-ops`, the password from a Secret | every Kafka client (6.2b) |
+| `KAFKA_SSL_CA_LOCATION` | unset = system CAs; Kubernetes: `/run/secrets/kafka-ca/ca.crt` (the Strimzi cluster CA) | every Kafka client (6.2b) |
+| `KAFKA_CREATE_TOPICS` | `true` (laptop: consumers create missing topics); `false` on Kubernetes (topics are KafkaTopic resources) | Kafka consumers (6.2b) |
+| `CASHFLOW_KAFKA_{ERP_WRITER,SIGNALLER,COLLECTIONS,CDC,OPS}_PASSWORD` | random (`make env`) | `make k3d-secrets` only: the k3d Kafka users' SCRAM passwords (6.2b) |
+| `CONNECT_URL`, `CONNECT_PODS`, `POD_NAMESPACE`, `GRACE_S` (90), `FAILED_GRACE_S` (600), `COOLDOWN_S` (300), `MAX_RETAINED_MB` (512), `PG*` | set by the kafka-platform chart | the Connect watchdog (6.2b; not the app's `Settings`) |
 | `CASHFLOW_DEBEZIUM_PASSWORD` | random (`make env`) | the `cashflow_debezium` role; Connect resolves it as `${env:…}` (5.2) |
 | `JWT_PRIVATE_KEY_PATH` / `JWT_PUBLIC_KEY_PATH` / `JWT_ISSUER` | `var/keys/jwt.pem` / `…pub` / `https://app.cashflow.local` | api, mcp |
 | `LOCAL_MASTER_KEY` | 32 random bytes, base64 | `LocalKms` (dev only) |
@@ -178,7 +185,7 @@ Rule: **no setting has a secret default.** A missing secret makes the process fa
 |---|---|---|
 | `cashflow_migrator` | Owns all tables; runs DDL | Alembic only (CI and deploy job) |
 | `cashflow_app` | SELECT/INSERT/UPDATE/DELETE on business tables; **INSERT + SELECT only** on `audit_log`; **no BYPASSRLS** | api, mcp, workers, consumers, poller |
-| `cashflow_debezium` | LOGIN, REPLICATION; CONNECT on `cashflow`, USAGE on `public`, SELECT on `outbox` only; no CREATE, no ownership, NOBYPASSRLS (built 5.2: `deploy/compose/postgres/create-debezium-role.sh`, run by `make events-up`; the publication comes from migration 0026) | Debezium (events profile) |
+| `cashflow_debezium` | (6.2b: on Kubernetes the role is a CloudNativePG managed role, LOGIN REPLICATION, connection limit 5; its three grants come from **migration 0028**, made by the owner, only when the role exists) LOGIN, REPLICATION; CONNECT on `cashflow`, USAGE on `public`, SELECT on `outbox` only; no CREATE, no ownership, NOBYPASSRLS (built 5.2: `deploy/compose/postgres/create-debezium-role.sh`, run by `make events-up`; the publication comes from migration 0026) | Debezium (events profile) |
 | `cashflow_lookup` | **NOLOGIN**, **BYPASSRLS**; owns the §4.3 `SECURITY DEFINER` functions and nothing else (column-level SELECT grants only) | nobody logs in as it. Created by the infrastructure (Compose init / cloud bootstrap), because only a superuser can grant BYPASSRLS. The migrator is a member `WITH INHERIT FALSE, SET TRUE`: it can hand functions to it, but doesn't get its rights |
 
 ### 4.2 Row-Level Security (on every table that has `tenant_id`)
@@ -826,6 +833,18 @@ Payloads are **"fat"** (they carry what consumers need, so consumers rarely quer
 - **The slot advances when the outbox is quiet:** heartbeat 10 s + a tiny transactional logical message (`pg_logical_emit_message(true, 'cashflow.heartbeat', '')`, excluded from Kafka). Without it, WAL written by other databases stayed pinned (the 5.2 proof).
 - **No double delivery:** with `EVENTS_BACKEND=kafka` the Postgres relay refuses to start; the Kafka-mode consumers (`make kafka-consumers`, 5.3, §10.5) refuse `postgres` and use the same `inbox` and consumer names.
 - **Proof (2 Dec 2026):** `make events-kafka-proof`, 11/11 (`docs/proofs/5.2/`).
+
+**As built in 6.2b (Kubernetes, ADR-038; `deploy/helm/kafka-platform`, runbook `docs/runbooks/k3d-events.md`):** Strimzi 1.3.1, Kafka 4.3.2 KRaft (cloud: 3 controllers + 3 brokers, RF 3, `min.insync.replicas=2`, racks; k3d: 1 dual-role node, RF 1). **One listener, TLS + SCRAM-SHA-512 on 9093; no plaintext.** Topics as code (KafkaTopic): the 10 `cashflow.<aggregate>` topics (cloud 6 partitions, k3d 3), `cashflow.dlq.<consumer>` (1 partition), `__debezium-heartbeat.cashflow`, Connect's `cashflow-cdc-configs|offsets|status` (compacted); retention 7 days. Users as code (KafkaUser, simple ACLs, literal names):
+
+| Kafka user | Topics read | Topics written | Groups |
+|---|---|---|---|
+| `cashflow-erp-writer` | `cashflow.invoice` | `cashflow.dlq.erp-writer` | `cashflow.erp-writer` |
+| `cashflow-signaller` | `cashflow.dispute`, `cashflow.invoice`, `cashflow.outbound_message` | `cashflow.dlq.signaller` | `cashflow.signaller` |
+| `cashflow-collections` | `cashflow.collection_case`, `.dispute`, `.einvoice_submission`, `.email`, `.invoice`, `.outbound_message`, `.sales_hold` | `cashflow.dlq.collections` | `cashflow.collections` |
+| `cashflow-cdc` (Connect + Debezium) | its 3 internal topics | the 10 event topics, the heartbeat topic, its 3 internal topics (+ Create on those 3) | `cashflow-cdc` |
+| `cashflow-ops` (`dlq-list` / `dlq-replay`, `outbox-backfill`, the k3d proof) | the 3 DLQs | the 10 event topics | prefix `cashflow.tools.` |
+
+The app's Kafka mode runs **one Deployment per consumer** (its own user). Connect runs our image `cashflow-connect` with the KafkaConnector `cashflow-outbox` (the 5.2 config, `autoRestart` on); the Connect watchdog restarts Connect when the connector isn't RUNNING or the slot is inactive for 90 s (incident-001). Postgres (CNPG): `wal_level=logical`, `max_slot_wal_keep_size=768MB` (k3d volume 2 Gi; the cloud sizes it to its disk).
 
 ### 10.5 Consumers (the same handler code runs in both modes)
 | Consumer | Listens to | Does | External idempotency |

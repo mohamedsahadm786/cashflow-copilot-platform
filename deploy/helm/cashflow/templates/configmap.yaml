@@ -24,6 +24,9 @@ data:
   {{- with .Values.app.kafkaBootstrapServers }}
   KAFKA_BOOTSTRAP_SERVERS: {{ . | quote }}
   {{- end }}
+  {{- /* 6.2b: the Kafka auth settings are per consumer Deployment (templates/events.yaml),
+  not here: the api, mcp and workers share this ConfigMap and use no Kafka client; SASL_SSL
+  without a user would (rightly) stop them at start. */}}
   TEMPORAL_ADDRESS: {{ .Values.app.temporal.address | quote }}
   TEMPORAL_NAMESPACE: {{ .Values.app.temporal.namespace | quote }}
   {{- with .Values.app.s3.endpointUrl }}

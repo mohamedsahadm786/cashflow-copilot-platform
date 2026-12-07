@@ -8,3 +8,5 @@ ignored: []
 trustedRegistries:
   - docker.io
   - ghcr.io
+  # 6.2b: Strimzi publishes its Kafka / operator images on quay.io only (the Connect base).
+  - quay.io

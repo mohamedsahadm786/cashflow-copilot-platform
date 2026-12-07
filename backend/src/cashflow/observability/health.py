@@ -177,9 +177,13 @@ class HealthServer:
         live: Mapping[str, Check],
         ready: Mapping[str, Check],
         host: str = "0.0.0.0",  # noqa: S104 - the kubelet probes the pod IP
+        status: Callable[[], Mapping[str, Any]] | None = None,
     ) -> None:
         self.host, self.port = host, port
         self.live, self.ready = dict(live), dict(ready)
+        # 6.2b: an optional `GET /status`, the process's own state as JSON (the Connect
+        # watchdog's last observation). No secrets: the caller builds it from facts only.
+        self.status = status
         self._server: asyncio.Server | None = None
 
     @property
@@ -212,6 +216,8 @@ class HealthServer:
             checks = self.live
         elif path == "/readyz":
             checks = {**self.live, **self.ready}
+        elif path == "/status" and self.status is not None:
+            return 200, dict(self.status())
         else:
             return 404, {"status": "not found"}
         results = await run_checks(checks)
@@ -260,11 +266,15 @@ class HealthServer:
 
 
 async def maybe_serve(
-    port: int, *, live: Mapping[str, Check], ready: Mapping[str, Check]
+    port: int,
+    *,
+    live: Mapping[str, Check],
+    ready: Mapping[str, Check],
+    status: Callable[[], Mapping[str, Any]] | None = None,
 ) -> HealthServer | None:
     """Start a health server when `port` is set (HEALTH_PORT > 0); None when it is off."""
     if port <= 0:
         return None
-    server = HealthServer(port, live=live, ready=ready)
+    server = HealthServer(port, live=live, ready=ready, status=status)
     await server.start()
     return server

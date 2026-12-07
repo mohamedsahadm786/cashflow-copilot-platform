@@ -1,0 +1,113 @@
+{{- $root := . }}
+{{- $t := .Values.topics }}
+{{- /*
+One KafkaUser per process, SCRAM-SHA-512, least-privilege ACLs (6.2b, ADR-038). Passwords come
+from Secrets made outside the chart (`<users.passwordSecretPrefix><user>`, key `password`), so
+the same value can be handed to the app's namespace (the User Operator would otherwise invent
+one in this namespace only). Literal resource names everywhere except the ops tools' group
+prefix: a consumer can read only its topics + its group and write only its own DLQ;
+Debezium can write only the event topics + its heartbeat; nobody can create, delete or alter
+a topic (the Topic Operator does that, as a super user).
+*/}}
+{{- range $consumer, $c := .Values.consumers }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: cashflow-{{ $consumer }}
+  labels:
+    {{- include "kp.labels" $root | nindent 4 }}
+    {{- include "kp.clusterLabel" $root | nindent 4 }}
+    cashflow.io/kafka-user: consumer
+spec:
+  authentication:
+    type: scram-sha-512
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: {{ include "kp.userSecret" (list $root $consumer) }}
+          key: password
+  authorization:
+    type: simple
+    acls:
+      {{- range $c.topics }}
+      - resource: {type: topic, name: {{ . }}, patternType: literal}
+        operations: [Read, Describe]
+      {{- end }}
+      - resource: {type: group, name: {{ printf "%s%s" $t.prefix $consumer }}, patternType: literal}
+        operations: [Read]
+      - resource: {type: topic, name: {{ include "kp.dlqTopic" (dict "root" $root "consumer" $consumer) }}, patternType: literal}
+        operations: [Write, Describe]
+{{- end }}
+{{- if .Values.cdc.enabled }}
+---
+# Kafka Connect + Debezium: its group and internal topics (Strimzi's documented set), and
+# Write on the event topics the outbox router produces to (+ the heartbeat topic). Nothing to
+# read from the event topics, no DLQ, no other group.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: cashflow-cdc
+  labels:
+    {{- include "kp.labels" $root | nindent 4 }}
+    {{- include "kp.clusterLabel" $root | nindent 4 }}
+    cashflow.io/kafka-user: cdc
+spec:
+  authentication:
+    type: scram-sha-512
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: {{ include "kp.userSecret" (list $root "cdc") }}
+          key: password
+  authorization:
+    type: simple
+    acls:
+      - resource: {type: group, name: {{ .Values.cdc.groupId }}, patternType: literal}
+        operations: [Read]
+      {{- range $kind, $name := .Values.cdc.topics }}
+      - resource: {type: topic, name: {{ $name }}, patternType: literal}
+        operations: [Create, Describe, DescribeConfigs, Read, Write]
+      {{- end }}
+      {{- range $agg := $t.aggregates }}
+      - resource: {type: topic, name: {{ printf "%s%s" $t.prefix $agg }}, patternType: literal}
+        operations: [Write, Describe]
+      {{- end }}
+      - resource: {type: topic, name: {{ $t.heartbeat }}, patternType: literal}
+        operations: [Write, Describe]
+{{- end }}
+{{- if .Values.users.ops.enabled }}
+---
+# The ops tools: `make dlq-list` / `dlq-replay` (read a DLQ, re-publish to the original topic),
+# `make outbox-backfill` (publish outbox rows as the router would), the k3d proof (the same
+# two moves). Groups only under the tools' prefix (dlq reader: cashflow.tools.dlq).
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: cashflow-ops
+  labels:
+    {{- include "kp.labels" $root | nindent 4 }}
+    {{- include "kp.clusterLabel" $root | nindent 4 }}
+    cashflow.io/kafka-user: ops
+spec:
+  authentication:
+    type: scram-sha-512
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: {{ include "kp.userSecret" (list $root "ops") }}
+          key: password
+  authorization:
+    type: simple
+    acls:
+      {{- range $agg := $t.aggregates }}
+      - resource: {type: topic, name: {{ printf "%s%s" $t.prefix $agg }}, patternType: literal}
+        operations: [Write, Describe]
+      {{- end }}
+      {{- range $consumer, $_ := .Values.consumers }}
+      - resource: {type: topic, name: {{ include "kp.dlqTopic" (dict "root" $root "consumer" $consumer) }}, patternType: literal}
+        operations: [Read, Describe]
+      {{- end }}
+      - resource: {type: group, name: {{ .Values.users.ops.groupPrefix }}, patternType: prefix}
+        operations: [Read]
+{{- end }}

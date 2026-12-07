@@ -1,0 +1,60 @@
+suite: Kafka Connect, the outbox connector, the watchdog
+release: {name: kafka-platform, namespace: kafka}
+templates: [templates/connect.yaml, templates/connect-watchdog.yaml]
+values: [../values-k3d.yaml]
+tests:
+  - it: our own image, no spec.build, TLS (cluster CA) + SCRAM as cashflow-cdc
+    template: templates/connect.yaml
+    documentSelector: {path: kind, value: KafkaConnect}
+    asserts:
+      - equal: {path: spec.image, value: "cashflow-connect:dev"}
+      - notExists: {path: spec.build}
+      - equal: {path: spec.bootstrapServers, value: "cashflow-kafka-bootstrap:9093"}
+      - equal: {path: "spec.tls.trustedCertificates[0].secretName", value: cashflow-cluster-ca-cert}
+      - equal: {path: spec.authentication.type, value: scram-sha-512}
+      - equal: {path: spec.authentication.username, value: cashflow-cdc}
+      - equal: {path: "metadata.annotations['strimzi.io/use-connector-resources']", value: "true"}
+      - equal: {path: "spec.config['topic.creation.enable']", value: false}
+      - equal: {path: "spec.template.pod.metadata.labels['cashflow.io/egress-postgres']", value: "true"}
+  - it: the connector keeps every M5 lesson and auto-restarts
+    template: templates/connect.yaml
+    documentSelector: {path: kind, value: KafkaConnector}
+    asserts:
+      - equal: {path: spec.autoRestart.enabled, value: true}
+      - equal: {path: spec.tasksMax, value: 1}
+      - equal: {path: "spec.config['transforms.outbox.table.json.payload.null.behavior']", value: optional_bytes}
+      - equal: {path: "spec.config['heartbeat.action.query']", value: "SELECT pg_logical_emit_message(true, 'cashflow.heartbeat', '')"}
+      - equal: {path: "spec.config['message.prefix.exclude.list']", value: 'cashflow\.heartbeat'}
+      - equal: {path: "spec.config['database.password']", value: "${env:CASHFLOW_DEBEZIUM_PASSWORD}"}
+      - equal: {path: "spec.config['database.sslmode']", value: require}
+      - notExists: {path: "spec.config['topic.creation.default.partitions']"}
+  - it: the watchdog may delete only the named Connect pod
+    template: templates/connect-watchdog.yaml
+    documentSelector: {path: kind, value: Role}
+    asserts:
+      - equal:
+          path: rules
+          value: [{apiGroups: [""], resources: [pods], resourceNames: [cashflow-cdc-connect-0], verbs: [get, delete]}]
+  - it: the watchdog runs restricted, one replica, its readiness = CDC healthy
+    template: templates/connect-watchdog.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: spec.replicas, value: 1}
+      - equal: {path: "spec.template.spec.containers[0].command", value: [python, -m, cashflow.events.connect_watchdog]}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true}
+      - equal: {path: spec.template.spec.securityContext.runAsNonRoot, value: true}
+      - equal: {path: "spec.template.spec.containers[0].readinessProbe.httpGet.path", value: /readyz}
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: {name: CONNECT_PODS, value: cashflow-cdc-connect-0}
+  - it: production - two workers, both named for the watchdog
+    template: templates/connect-watchdog.yaml
+    values: [../values.yaml]
+    set: {cdc.database.host: db.example}
+    documentSelector: {path: kind, value: Role}
+    asserts:
+      - equal: {path: "rules[0].resourceNames", value: [cashflow-cdc-connect-0, cashflow-cdc-connect-1]}
+  - it: CDC off renders no Connect, connector or watchdog
+    set: {cdc.enabled: false}
+    asserts:
+      - hasDocuments: {count: 0}
