@@ -256,6 +256,10 @@ Last updated: 10 Nov 2026
 - 6.1 planned with pinned versions (all ≥ 14 days old) and built by a helper from a written spec: backend image (every process), embed image (CPU torch, weights in a volume), web image (nginx unprivileged); Trivy + hadolint + size gates + smoke test in CI (PR #94, ADR-036).
 - First CI run failed on a scanner waiver (image vs fs path forms) → fixed and proved; second run all green: 486 / 58 / 1,916 MB, 0 fixable HIGH/CRITICAL. Docker was down on the laptop: CI only. Spend $0. Next: 6.2 plan (Helm on k3d; needs Docker Desktop).
 
+### Session 5–6 Dec 2026: M6 6.2a Helm on k3d + live run
+- 6.2a planned (K8s 1.37, Helm 4, CNPG, Temporal chart) and built by a helper; PR #96 green on the first CI run (install, helm test, pod kill, 0/392 failed during upgrade, NetworkPolicy, PSA, 2.9 GB).
+- The user raised WSL memory to 5 GB (click by click); live run on the laptop found 3 Windows-only setup bugs and 2 real sign-in bugs (429 = sign-out; rotation race = false theft alarm) → fixed (Retry-After retry; 30 s rotation grace, user-approved) → live retest 0 sign-outs (PR #97). Doubts 71–72 (Terraform vs Helm; EC2 compose vs Kubernetes). Spend $0. Next: 6.2b (Strimzi + Kafka) plan.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

@@ -29,12 +29,12 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | **M6 🔄** (platform and cloud). 6.1 ✅ production images (#94, ADR-036). M1–M5 ✅ (`m1-done`…`m5-done`) |
-| **Current phase** | **6.2 next (not started):** Helm umbrella chart on k3d + Strimzi + Temporal chart. `main` = `832438c` (#94) + this docs PR. 6.1–6.4 are $0 on the laptop; 6.5+ spends cloud money (state every money effect before any click) |
-| **Last finished step** | 5 Dec 2026: **6.1 merged** (#94): backend 486 MB / web 58 MB / embed 1,916 MB, Trivy 0 fixable HIGH/CRITICAL, smoke test all PASS in CI (BUILD_LOG #062). Built in CI only (Docker Desktop was down on the laptop) |
-| **Next step** | **0. RAM (one line).** **1. 6.2 plan first** (values + references → OK → helper spec): k3d + Helm umbrella chart (api, mcp, worker-workflows, worker-agents, consumers, web, migrate Job), probes (replace the backend's waived HEALTHCHECK), resources sized for 8 GB, Strimzi + Temporal chart versions ≥ 14 days old. Needs **Docker Desktop running** (and likely `.wslconfig` memory raised for k3d: say what to stop first). Carried: slim the backend image (14 MB under its gate) in 6.4; Kafka Connect liveness probe (incident-001); lag / DLQ / paused-consumer alerts; outbox cleanup schedule. **Pinned 1, 3, 7, 13, 15** |
+| **Current milestone** | **M6 🔄** (platform and cloud). 6.1 ✅ images (#94, ADR-036) · 6.2a ✅ Helm on k3d (#96, ADR-037) + live-run fixes (#97). M1–M5 ✅ |
+| **Current phase** | **6.2b next (not started):** Strimzi 1.3.1 + Kafka 4.3.2 + our own Debezium Connect image on k3d (laptop-only proof; the CI runner is 2 CPU / 8 GB). Then 6.3 ArgoCD, 6.4 supply chain. 6.5+ spends cloud money |
+| **Last finished step** | 6 Dec 2026: **6.2a live run on the laptop** (WSL 5 GB): whole stack on k3d, HTTPS sign-in, pod kill; found 3 Windows setup bugs + 2 sign-in bugs → fixed in #97 (refresh 429 retry; 30 s rotation reuse grace, user-approved) → live retest 26 refreshes / 0 sign-outs. BUILD_LOG #063, #064 |
+| **Next step** | **0. RAM (one line).** **1. 6.2b plan** (values + references → OK → helper): Strimzi KafkaNodePool (1 node, KRaft), Kafka 4.3.2, KafkaConnect with our own Debezium 3.7.1 image (scanned like the others), the chart's Kafka mode (`kafka_run`), the outbox router; RAM ~6 GB → run alone, worker-agents off. **Restart the cluster first:** Docker Desktop → `var\tools\windows\k3d.exe cluster start cashflow`. Carried: Loading… instead of a blank page while refresh waits; Redis password + TLS in the cloud (6.5); slim the backend image (6.4); Kafka Connect liveness (incident-001); lag/DLQ/paused alerts; outbox cleanup. **Pinned 1, 3, 7, 13, 15** |
 | **Waiting on** | The user: pinned 1–15 (portal 4 Dec, contract/IP check, live SSO proof ~8 Dec, Anthropic/OpenAI top-ups (optional), Docker update, exams, Google hold (~6 Dec), Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec); optional SPOTCHECK_20 labels |
-| **Last updated** | 5 Dec 2026, 6.1 docs. **Environment:** nothing running; images built only in CI (none on the laptop yet); `var/app-keys/` holds a read-only copy of the dev JWT keys for the app Compose file (git-ignored); cloud: none |
+| **Last updated** | 6 Dec 2026. **Environment:** k3d cluster `cashflow` **stopped** (data kept; demo tenant seeded in its DB, password `Demo-Rimalcrest-2026`); Docker Desktop quit; `.wslconfig` memory=5GB; tools in `var/tools/`; local CA in `var/k3d-tls/` (not trusted in Windows: the browser warning is clicked through); cloud: none |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -65,10 +65,18 @@
 | **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ✅ · 3.10 ✅ |
 | **M4** | 4.0 ✅ · 4.1 ✅ · 4.2 ✅ (designed labels; spot check ⬜) · 4.3 ✅ · 4.4 ✅ · 4.5 → 6.6b (ADR-032) · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) |
 | **M5** | 5.1 ✅ · 5.2 ✅ (#90, live 11/11) · 5.3 ✅ (#91, live 25/25) · 5.4 ✅ (#92) · 5.5 ✅ (#92, chaos drill 19/19, incident-001) — tag `m5-done` |
-| **M6** | 6.1 ✅ (#94) · 6.2 ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ (obs stack, from 4.5) · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
+| **M6** | 6.1 ✅ (#94) · 6.2a ✅ (#96, #97 live-run fixes) · 6.2b ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ (obs stack, from 4.5) · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
+
+## Session hand-off (5–6 Dec 2026): M6 6.2a Helm on k3d + the laptop live run
+
+**In one line:** 6.2a plan (K8s 1.37, Helm 4.3.2, CNPG, Temporal chart 1.8.0) → helper → #96 green on the first CI run → the user set WSL to 5 GB → live run: 3 Windows setup bugs + 2 sign-in bugs found and fixed (#97) → retest clean. Spend $0.
+
+**Laptop how-to (runbook `docs/runbooks/k3d.md`):** long builds run in the **user's own PowerShell window** (the low-memory reaper kills Claude's background jobs): `make k3d-images; if ($?) { make k3d-tls }; …`. Seed the demo tenant into the cluster DB through port-forwards (pg-rw → 15432, rustfs → 19000) with `cashflow.demo.seed` (a make target for this is still to write). Open https://cashflow.localhost:8443 (click through the warning). To swap one image: `docker build` → `k3d image import … --mode direct` → `kubectl rollout restart`.
+
+**New lessons (add to every helper brief):** test like a user in a real browser after every deploy (F5 storms, two tabs); a security control that fires on normal behaviour is a bug; Windows-only paths (PowerShell → cmd builtins like `date`, tools not on PATH, Docker Desktop's `host.docker.internal`) need a live laptop run; retest after a fix (the first fix was real but not the cause).
 
 ## Session hand-off (4–5 Dec 2026): M6 6.1 production images
 
