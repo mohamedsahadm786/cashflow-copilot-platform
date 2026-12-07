@@ -334,6 +334,10 @@ def proof_broker_kill(invoice: str) -> None:
     check(bool(event), "(d) a change committed while the broker is down (Postgres keeps working)", event)
     back = wait("broker Ready + Kafka Ready", lambda: pod_ready(KAFKA_NS, BROKER_POD) and k3d.cr_ready("kafka", k3d.KAFKA_CLUSTER), BROKER_BACK_S, every=5)
     check(back is not None, "(d) the broker came back (pod Ready, Kafka resource Ready)", f"{time.monotonic() - started:.0f} s after the kill")
+    # Connect notices the broker's return (and the incident's UNASSIGNED state shows) within
+    # seconds; Strimzi's copy of the status may be older. Don't let a stale RUNNING pass: wait
+    # first, then require the watchdog's fresh view (REST + slot, every 10 s) to be healthy.
+    time.sleep(30)
     running = wait("connector + task RUNNING and the slot active (watchdog Ready)", lambda: k3d.connector_running() and bool(watchdog_status().get("healthy")), CONNECTOR_BACK_S, every=5)
     status = watchdog_status()
     restarts = int(status.get("restarts", 0)) - restarts_before
@@ -350,6 +354,12 @@ def proof_broker_kill(invoice: str) -> None:
     if late.get("event"):
         seen = in_pod(PROOF_POD, "wait", "--event", str(late["event"]), "--timeout", "180", timeout=240)
         check(once_each(seen.get("counts", {})), "(d) a change after recovery flows as before", str(seen.get("counts")))
+    final = watchdog_status()
+    check(
+        bool(final.get("healthy")),
+        "(d) CDC healthy at the end (watchdog: connector + task RUNNING, slot active)",
+        f"problems {final.get('problems')}, slot {final.get('slot')}, Connect restarts by the watchdog: {int(final.get('restarts', 0)) - restarts_before}",
+    )
 
 
 def main() -> None:
