@@ -781,6 +781,103 @@ def check_project(apps_rendered: str, label: str) -> None:
           "repository and rendered object allowed; waves in order")  # fmt: skip
 
 
+# The health checks we add to argocd-cm, run on sample objects (lupa: Lua 5.4; Argo CD runs
+# gopher-lua 5.1, so the scripts use only Lua 5.1 syntax): what each state must map to.
+APP, HPA = "argoproj.io_Application", "autoscaling_HorizontalPodAutoscaler"
+HEALTHY_SYNCED = {"health": {"status": "Healthy"}, "sync": {"status": "Synced"}}
+HEALTH_CASES: list[tuple[str, dict[str, Any], str]] = [
+    (APP, {}, "Progressing"),
+    (APP, {"status": HEALTHY_SYNCED | {"operationState": {"phase": "Succeeded"}}}, "Healthy"),
+    (APP, {"status": HEALTHY_SYNCED}, "Healthy"),
+    (
+        APP,
+        {"status": {"health": {"status": "Healthy"}, "sync": {"status": "OutOfSync"}}},
+        "Progressing",
+    ),
+    (APP, {"status": HEALTHY_SYNCED | {"operationState": {"phase": "Running"}}}, "Progressing"),
+    (
+        APP,
+        {"status": HEALTHY_SYNCED | {"operationState": {"phase": "Failed", "message": "x"}}},
+        "Degraded",
+    ),
+    (APP, {"status": {"health": {"status": "Degraded"}, "sync": {"status": "Synced"}}}, "Degraded"),
+    (HPA, {}, "Healthy"),
+    (
+        HPA,
+        {
+            "status": {
+                "conditions": [
+                    {"type": "ScalingActive", "status": "True", "reason": "ValidMetricFound"}
+                ]
+            }
+        },
+        "Healthy",
+    ),
+    (
+        HPA,
+        {
+            "status": {
+                "conditions": [
+                    {
+                        "type": "ScalingActive",
+                        "status": "False",
+                        "reason": "FailedGetResourceMetric",
+                    }
+                ]
+            }
+        },
+        "Progressing",
+    ),
+    (
+        HPA,
+        {
+            "status": {
+                "conditions": [
+                    {"type": "AbleToScale", "status": "False", "reason": "FailedGetScale"}
+                ]
+            }
+        },
+        "Degraded",
+    ),
+    (
+        HPA,
+        {
+            "status": {
+                "conditions": [
+                    {"type": "ScalingActive", "status": "False", "reason": "InvalidSelector"}
+                ]
+            }
+        },
+        "Degraded",
+    ),
+]
+
+
+def lua_table(lua: Any, x: Any) -> Any:
+    if isinstance(x, dict):
+        return lua.table_from({k: lua_table(lua, v) for k, v in x.items()})
+    if isinstance(x, list):
+        return lua.table_from([lua_table(lua, i) for i in x])
+    return x
+
+
+def check_health_lua() -> None:
+    import yaml
+    from lupa import LuaRuntime  # helm-check runs with lupa (Makefile)
+
+    cm = yaml.safe_load(ARGOCD_VALUES.read_text(encoding="utf-8"))["configs"]["cm"]
+    problems = []
+    for kind, obj, want in HEALTH_CASES:
+        lua = LuaRuntime(unpack_returned_tuples=True)
+        lua.globals().obj = lua_table(lua, obj)
+        got = dict(lua.execute(cm[f"resource.customizations.health.{kind}"]))["status"]
+        if got != want:
+            problems.append(f"{kind} {json.dumps(obj)[:120]}: {got}, expected {want}")
+    if problems:
+        sys.exit("Argo CD health checks (Lua) wrong:\n  " + "\n  ".join(problems))
+    print(f"[argocd-cm] custom health checks: {len(HEALTH_CASES)} sample states map as intended")
+
+
 def check() -> None:
     import yaml
 
@@ -805,6 +902,7 @@ def check() -> None:
     print(
         "[argo-cd k3d] every pod restricted (non-root, read-only root, no capabilities), images by digest"
     )
+    check_health_lua()
     # 2. CI's git server.
     git_server = GIT_SERVER_MANIFEST.read_text(encoding="utf-8")
     k3d.kubeconform(git_server, "git-server")

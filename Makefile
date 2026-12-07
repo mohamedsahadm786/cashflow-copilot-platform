@@ -488,7 +488,7 @@ k8s-tools:  ## 6.2a: helm 4.3.2, kubectl 1.37.2, k3d 5.9.0, kubeconform 0.8.0, h
 	uv run --no-project python scripts/k8s_tools.py
 
 helm-check: k8s-tools  ## 6.2a (offline, no cluster): helm lint + helm-unittest + kubeconform (Kubernetes 1.37.2) of every chart and values file
-	uv run --no-project --with pyyaml==6.0.3 python scripts/k3d.py check
+	uv run --no-project --with pyyaml==6.0.3 --with lupa==2.8 python scripts/k3d.py check
 
 k3d-up: k8s-tools  ## 6.2a: the k3d cluster (1 server + 1 agent, k3s v1.37.2 by digest) + namespaces with Pod Security labels (Docker running)
 	$(K3D) up

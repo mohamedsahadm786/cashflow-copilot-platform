@@ -97,6 +97,31 @@ configs:
       end
       return hs
 
+    # HPA health: Argo CD's built-in check calls an HPA Degraded while it has no metrics yet
+    # (ScalingActive=False, FailedGetResourceMetric), which is normal for ~1 minute after
+    # new pods start (metrics-server scrapes every 15-60 s). In a sync with hooks or waves a
+    # Degraded resource FAILS the sync (gitops-engine), so every first install would fail
+    # and retry. Missing metrics = Progressing (the app is not Healthy until the HPA works,
+    # so a metrics-server that never delivers still shows); the real failures stay Degraded.
+    resource.customizations.health.autoscaling_HorizontalPodAutoscaler: |
+      local hs = {status = "Healthy", message = "the HPA is scaling"}
+      if obj.status == nil or obj.status.conditions == nil then
+        return hs
+      end
+      local waiting = {FailedGetResourceMetric = true, FailedGetPodsMetric = true,
+                       FailedGetObjectMetric = true, FailedGetExternalMetric = true}
+      local broken = {FailedGetScale = true, FailedUpdateScale = true,
+                      FailedComputeMetricsReplicas = true, InvalidSelector = true}
+      for _, c in ipairs(obj.status.conditions) do
+        if c.status == "False" and broken[c.reason] then
+          return {status = "Degraded", message = c.message or c.reason}
+        end
+        if c.status == "False" and c.type == "ScalingActive" and waiting[c.reason] then
+          hs = {status = "Progressing", message = "waiting for metrics: " .. (c.message or c.reason)}
+        end
+      end
+      return hs
+
   params:
     # Bound the repo-server's concurrent renders (each `helm template` of Temporal or CNPG
     # is a memory spike) and the controller's work queues: a laptop, not a fleet.
