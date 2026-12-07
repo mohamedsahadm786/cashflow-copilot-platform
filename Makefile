@@ -430,12 +430,16 @@ TRIVY := MSYS_NO_PATHCONV=1 docker run --rm -v /var/run/docker.sock:/var/run/doc
 TRIVY_REPO_SKIPS := --skip-dirs .git,var,backend/.venv,backend/.mypy_cache,backend/.hypothesis,frontend/node_modules,frontend/dist --skip-files .env
 APP_COMPOSE := docker compose --env-file .env -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.app.yml --profile core --profile app
 
-.PHONY: images images-keys images-scan images-smoke images-size app-up app-down
+.PHONY: images images-connect images-keys images-scan images-smoke images-size app-up app-down
 
-images:  ## 6.1: build the three production images (backend, backend-embed, web)
+images:  ## 6.1: build the production images (backend, backend-embed, web; 6.2b: connect)
 	docker build $(IMAGE_ARGS) --target runtime -t cashflow-backend:$(IMAGE_TAG) backend
 	docker build $(IMAGE_ARGS) --target runtime-embed -t cashflow-backend-embed:$(IMAGE_TAG) backend
 	docker build $(IMAGE_ARGS) -t cashflow-web:$(IMAGE_TAG) frontend
+	$(MAKE) images-connect
+
+images-connect:  ## 6.2b: cashflow-connect (Strimzi Kafka 4.3.2 + Debezium 3.7.1 Postgres plugin, checksums verified)
+	docker build $(IMAGE_ARGS) -t cashflow-connect:$(IMAGE_TAG) deploy/connect
 
 images-keys:  ## 6.1: the JWT key pair for the containers in var/app-keys/ (a copy of var/keys/, else a new pair), readable by uid 10001
 	@mkdir -p var/app-keys
@@ -445,17 +449,18 @@ images-keys:  ## 6.1: the JWT key pair for the containers in var/app-keys/ (a co
 	@echo "var/app-keys: jwt.pem + jwt.pub (dev only; mounted read-only at /run/secrets/cashflow)"
 
 images-scan:  ## 6.1: hadolint both Dockerfiles; Trivy: repo misconfig + secrets, then the three images (HIGH/CRITICAL with a fix = fail)
-	MSYS_NO_PATHCONV=1 docker run --rm -v "$(CURDIR):/work:ro" -w /work $(HADOLINT_IMAGE) hadolint --config .hadolint.yaml backend/Dockerfile frontend/Dockerfile
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$(CURDIR):/work:ro" -w /work $(HADOLINT_IMAGE) hadolint --config .hadolint.yaml backend/Dockerfile frontend/Dockerfile deploy/connect/Dockerfile
 	$(TRIVY) fs --config trivy.yaml --scanners misconfig,secret $(TRIVY_REPO_SKIPS) .
 	$(TRIVY) image --config trivy.yaml --scanners vuln,secret cashflow-backend:$(IMAGE_TAG)
 	$(TRIVY) image --config trivy.yaml --scanners vuln,secret cashflow-backend-embed:$(IMAGE_TAG)
 	$(TRIVY) image --config trivy.yaml --scanners vuln,secret cashflow-web:$(IMAGE_TAG)
+	$(TRIVY) image --config trivy.yaml --scanners vuln,secret cashflow-connect:$(IMAGE_TAG)
 
 images-smoke: env images-keys  ## 6.1 proof: image checks + the app stack from the images (make images first; stops what it started)
 	uv run --no-project python scripts/images_smoke.py
 
 images-size:  ## 6.1: the three images' sizes (uncompressed as stored by Docker)
-	docker image ls --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" | grep -E "REPOSITORY|cashflow-(backend|backend-embed|web):$(IMAGE_TAG)"
+	docker image ls --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" | grep -E "REPOSITORY|cashflow-(backend|backend-embed|web|connect):$(IMAGE_TAG)"
 
 app-up: env images-keys  ## 6.1: core + migrations + api + worker-workflows + web from the images: http://localhost:8080
 	$(APP_COMPOSE) up -d --wait --wait-timeout 300 postgres redis temporal s3
@@ -490,8 +495,8 @@ k3d-up: k8s-tools  ## 6.2a: the k3d cluster (1 server + 1 agent, k3s v1.37.2 by 
 k3d-down:  ## 6.2a: delete the k3d cluster (all its data)
 	$(K3D) down
 
-k3d-images:  ## 6.2a: build backend + web and import them into the cluster (NO_BUILD=1: import only)
-	$(K3D) images $(if $(NO_BUILD),--no-build,)
+k3d-images:  ## 6.2a: build backend + web and import them into the cluster (NO_BUILD=1: import only; EVENTS=1: + cashflow-connect)
+	$(K3D) images $(if $(NO_BUILD),--no-build,) $(if $(EVENTS),--events,)
 
 k3d-tls:  ## 6.2a: a local CA + certificate for cashflow.localhost in var/k3d-tls/ (never committed) and the cashflow-tls Secret
 	$(K3D) tls
@@ -512,3 +517,35 @@ k3d-proof:  ## 6.2a proof: install, helm test, pod loss, NetworkPolicy, PSA, zer
 	uv run --no-project python scripts/k3d_proof.py
 
 k3d-core: k3d-up k3d-images k3d-tls k3d-secrets k3d-deps k3d-install k3d-test  ## 6.2a: everything above in order, from nothing to a tested install
+
+# ------------------------------------------------------------------ Kafka on k3d (6.2b, ADR-038)
+# docs/runbooks/k3d-events.md. Strimzi 1.3.1 + Kafka 4.3.2 (KRaft, TLS + SCRAM, ACLs), Kafka
+# Connect with our Debezium image, the app in Kafka mode. RAM: k3d core + events with
+# worker-agents at 0 ~4.5 GB of pods: nothing else running (make down; WSL memory=5GB).
+.PHONY: k3d-deps-events k3d-kafka k3d-install-events k3d-cdc k3d-events k3d-events-proof
+
+k3d-deps-events:  ## 6.2b: k3d-deps with Postgres's Debezium login (CNPG managed role) + the kafka namespace's road to Postgres
+	$(K3D) deps --events
+
+k3d-kafka:  ## 6.2b: Strimzi operator 1.3.1 + Kafka (1 KRaft node, TLS + SCRAM), topics, users; the cluster CA to the app namespace
+	$(K3D) kafka
+
+k3d-install-events:  ## 6.2b: the app chart in Kafka mode (one Deployment + Kafka user per consumer; worker-agents 0)
+	$(K3D) install --events
+
+k3d-cdc:  ## 6.2b: Kafka Connect (cashflow-connect) + the outbox connector + the watchdog; waits for RUNNING
+	$(K3D) cdc
+
+k3d-events: k8s-tools  ## 6.2b: from nothing to the whole event road on k3d, in order (each step bounded)
+	$(K3D) up
+	$(K3D) images --events $(if $(NO_BUILD),--no-build,)
+	$(K3D) tls
+	$(MAKE) k3d-secrets
+	$(K3D) deps --events
+	$(K3D) kafka
+	$(K3D) install --events
+	$(K3D) cdc
+	$(K3D) test
+
+k3d-events-proof:  ## 6.2b proof: outbox -> Debezium -> Kafka -> consumers exactly once, duplicate, poison -> DLQ, broker kill, ACLs, no plaintext, RAM (scripts/k3d_events_proof.py)
+	uv run --no-project python scripts/k3d_events_proof.py

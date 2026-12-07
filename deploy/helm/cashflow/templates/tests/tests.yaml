@@ -34,13 +34,23 @@ automountServiceAccountToken: false
 # Temporal: a worker really polls each task queue (wf + io: worker-workflows; llm: worker-agents).
 {{- $queues := list }}
 {{- if .Values.workerWorkflows.enabled }}{{ $queues = concat $queues (list "wf:workflow" "io:activity") }}{{ end }}
-{{- if .Values.workerAgents.enabled }}{{ $queues = append $queues "llm:activity" }}{{ end }}
+{{- /* worker-agents scaled to 0 (6.2b, the k3d Kafka profile) has no poller to expect. */}}
+{{- if and .Values.workerAgents.enabled (gt (int .Values.workerAgents.replicas) 0) }}{{ $queues = append $queues "llm:activity" }}{{ end }}
 {{ include "cashflow.testPod" (dict "root" . "name" "pollers"
   "labels" (dict "cashflow.io/egress-temporal" "true")
   "env" (list
     (dict "name" "TEMPORAL_ADDRESS" "valueFrom" (dict "configMapKeyRef" (dict "name" $config "key" "TEMPORAL_ADDRESS")))
     (dict "name" "TEMPORAL_NAMESPACE" "valueFrom" (dict "configMapKeyRef" (dict "name" $config "key" "TEMPORAL_NAMESPACE"))))
   "args" (concat (list "pollers" "--wait" "90") $queues)) }}
+{{- end }}
+{{- if and .Values.events.enabled (eq .Values.app.eventsBackend "kafka") }}
+---
+# 6.2b (incident-001 action 6): the Debezium slot is read by a live connector (active, not
+# lost, < 512 MB retained), seen from the app's side (the app role reads the catalog view).
+{{ include "cashflow.testPod" (dict "root" . "name" "cdc"
+  "labels" (dict "cashflow.io/egress-postgres" "true")
+  "env" (list (dict "name" "DATABASE_URL" "valueFrom" (dict "secretKeyRef" (dict "name" .Values.secrets.app.existingSecret "key" "DATABASE_URL"))))
+  "args" (list "cdc" "--wait" "180")) }}
 {{- end }}
 {{- if .Values.migrations.enabled }}
 ---
