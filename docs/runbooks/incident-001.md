@@ -8,7 +8,7 @@ got lucky), timeline. Blameless: it is about the system and the decisions, not a
 | | |
 |---|---|
 | **Date** | 2 Dec 2026 |
-| **Status** | Resolved on the branch (fix `f87419b`); one action item open |
+| **Status** | Resolved on the branch (fix `f87419b`); action 6 built in 6.2b (Kubernetes), proof in CI `helm-events`; actions 5 and 7 open |
 | **Environment** | Laptop, `events` profile: 1 Kafka broker (RF 1), Debezium/Connect, 3 consumers in one process, the fake corpus ERP; **a chaos drill with synthetic traffic, not production**. No real customer data, no money moved |
 | **Found by** | `make chaos-drill`, scenario 4 (`docs/proofs/5.5/chaos_drill_1_before_fix.txt`) |
 
@@ -70,7 +70,7 @@ production the signals would have been: DLQ messages per minute, `manual_action`
 | 3 | ADR-034 amendment, BLUEPRINT 10.5, runbook events-kafka.md section 10 | document | us | ✅ this branch |
 | 4 | The 5.3 proof's replay step uses an unattributed error (the ERP outage no longer dead-letters) | fix | us | ✅ `f87419b` |
 | 5 | Alerts: consumer paused > 10 min; lag growing 5 min; DLQ messages > 0 per hour; slot `active = f` > 2 min | detect | us | ⬜ M6 (6.6b observability) |
-| 6 | Liveness for Kafka Connect: restart it when the connector isn't RUNNING or the slot is inactive while Connect is up (found by scenario 1, below) | mitigate | us | ⬜ M6 (Kubernetes liveness probe); laptop: runbook section 12 |
+| 6 | Liveness for Kafka Connect: restart it when the connector isn't RUNNING or the slot is inactive while Connect is up (found by scenario 1, below) | mitigate | us | 🔄 built in 6.2b (ADR-038), branch `feat/m6-6.2b-kafka`: Strimzi Connect probes + KafkaConnector `autoRestart` (FAILED) + the **Connect watchdog** (`cashflow.events.connect_watchdog`: connector + tasks RUNNING **and** the slot active, unhealthy 90 s → the Connect pod restarted, 300 s cooldown; `/readyz` 503 while unhealthy; `checks cdc` as a helm test). Proof: `make k3d-events-proof` step (d) (broker killed → connector RUNNING with no person, the outage's event delivered once), CI job `helm-events`: ✅ once that run is green. Laptop Compose: still runbook section 12 |
 | 7 | A way to move one message that fails transiently on its own past a paused consumer (today: an offset reset by hand, runbook section 10) | tooling | us | ⬜ when it first happens |
 
 ## Lessons learned

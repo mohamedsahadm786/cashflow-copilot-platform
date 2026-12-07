@@ -1,5 +1,14 @@
 # Runbook: the `events` profile (Kafka + Debezium 5.2, consumers + DLQ 5.3, schemas 5.4, chaos drill 5.5)
 
+> **On Kubernetes (6.2b, ADR-038):** the same road runs under Strimzi: `docs/runbooks/k3d-events.md`.
+> Differences from this Compose profile: one TLS + SCRAM-SHA-512 listener (no plaintext), a Kafka
+> user per process with least-privilege ACLs, topics and users as code (KafkaTopic / KafkaUser;
+> consumers never create topics: `KAFKA_CREATE_TOPICS=false`), our own Connect image
+> (`cashflow-connect`), the connector as a KafkaConnector with `autoRestart`, and the Connect
+> watchdog for the incident-001 case (section 12 below is automatic there). The Compose profile
+> stays PLAINTEXT on loopback for the laptop; the settings below
+> (`KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_*`, `KAFKA_SSL_CA_LOCATION`) are unset here.
+
 ADR-033, ADR-034. Kafka mode is **optional**: `core` and every demo run on `EVENTS_BACKEND=postgres`
 (the outbox poller). This profile proves the production road: outbox row → WAL → Debezium →
 Kafka topic.
@@ -239,7 +248,7 @@ docker exec cashflow-postgres-1 psql -U postgres -d cashflow -tAc "SELECT count(
 
 | Symptom | Cause | Do |
 |---|---|---|
-| Backlog stuck after a broker outage; connector `UNASSIGNED` (task may still say RUNNING); slot `active = f` | Connect lost its group coordinator, couldn't stop the task cleanly and never reassigned it (drill, 2 Dec) | `docker restart cashflow-connect-1` (a REST `restart` was not enough); check the slot is `active = t` and the backlog drains |
+| Backlog stuck after a broker outage; connector `UNASSIGNED` (task may still say RUNNING); slot `active = f` | Connect lost its group coordinator, couldn't stop the task cleanly and never reassigned it (drill, 2 Dec) | `docker restart cashflow-connect-1` (a REST `restart` was not enough); check the slot is `active = t` and the backlog drains. **On Kubernetes (6.2b) the Connect watchdog does this by itself after 90 s** (k3d-events.md) |
 | Consumer killed | — | restart it; `outcome=duplicate` lines = redeliveries the inbox skipped |
 | `consumer paused: dependency down` | the ERP / Temporal / Postgres down | section 10 |
 | Events missing from Kafka (slot dropped or `lost`) | no slot while rows were written | KIP-875 offsets reset (section 4), then `make outbox-backfill TENANT=… SINCE=… UNTIL=…` (range wide, never narrow: the inbox skips repeats) |
