@@ -29,10 +29,10 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | **M6 🔄** (platform and cloud). 6.1 ✅ images (#94, ADR-036) · 6.2a ✅ Helm on k3d (#96, ADR-037) + live-run fixes (#97). M1–M5 ✅ |
-| **Current phase** | **6.2b next (not started):** Strimzi 1.3.1 + Kafka 4.3.2 + our own Debezium Connect image on k3d (laptop-only proof; the CI runner is 2 CPU / 8 GB). Then 6.3 ArgoCD, 6.4 supply chain. 6.5+ spends cloud money |
-| **Last finished step** | 6 Dec 2026: **6.2a live run on the laptop** (WSL 5 GB): whole stack on k3d, HTTPS sign-in, pod kill; found 3 Windows setup bugs + 2 sign-in bugs → fixed in #97 (refresh 429 retry; 30 s rotation reuse grace, user-approved) → live retest 26 refreshes / 0 sign-outs. BUILD_LOG #063, #064 |
-| **Next step** | **0. RAM (one line).** **1. 6.2b plan** (values + references → OK → helper): Strimzi KafkaNodePool (1 node, KRaft), Kafka 4.3.2, KafkaConnect with our own Debezium 3.7.1 image (scanned like the others), the chart's Kafka mode (`kafka_run`), the outbox router; RAM ~6 GB → run alone, worker-agents off. **Restart the cluster first:** Docker Desktop → `var\tools\windows\k3d.exe cluster start cashflow`. Carried: Loading… instead of a blank page while refresh waits; Redis password + TLS in the cloud (6.5); slim the backend image (6.4); Kafka Connect liveness (incident-001); lag/DLQ/paused alerts; outbox cleanup. **Pinned 1, 3, 7, 13, 15** |
+| **Current milestone** | **M6 🔄**. 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99, ADR-038). M1–M5 ✅. **The user's rule (re-confirmed 7 Dec): BUILD_PLAN order, no skipped phases; the competition entry shows what is ✅ on submit day (deadline 4 Jan)** |
+| **Current phase** | **6.3 next (not started):** ArgoCD app-of-apps on k3d; a value changed in Git → the cluster updates. Then 6.4 supply chain, 6.5 Terraform AWS (first cloud money; also price the always-on judge demo to 6 May 2027 on paid accounts + own domain, 08_SUBMISSION_PLAN §6) |
+| **Last finished step** | 8 Dec 2026: **6.2b merged** (#99): Kafka on k3d via Strimzi, TLS+SCRAM, ACLs, own Debezium image; CI proof (a)–(g) all PASS, broker kill → connector back in 156 s with no person. BUILD_LOG #065 |
+| **Next step** | **0. RAM (one line).** **1. 6.3 plan** (short: values + references → OK → helper): ArgoCD (version ≥ 14 days) app-of-apps on k3d, the charts as Applications, sync from Git, the proof = change a value in Git → the cluster updates. **Restart the cluster first:** Docker Desktop → `var\tools\windows\k3d.exe cluster start cashflow`. Carried: Loading… instead of a blank page while refresh waits; Redis password + TLS in the cloud (6.5); slim the backend image (6.4); lag/DLQ/paused alerts; outbox cleanup. **Pinned 1, 3, 7, 13, 15** |
 | **Waiting on** | The user: pinned 1–15 (portal 4 Dec, contract/IP check, live SSO proof ~8 Dec, Anthropic/OpenAI top-ups (optional), Docker update, exams, Google hold (~6 Dec), Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec); optional SPOTCHECK_20 labels |
 | **Last updated** | 6 Dec 2026. **Environment:** k3d cluster `cashflow` **stopped** (data kept; demo tenant seeded in its DB, password `Demo-Rimalcrest-2026`); Docker Desktop quit; `.wslconfig` memory=5GB; tools in `var/tools/`; local CA in `var/k3d-tls/` (not trusted in Windows: the browser warning is clicked through); cloud: none |
 
@@ -65,7 +65,7 @@
 | **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ✅ · 3.10 ✅ |
 | **M4** | 4.0 ✅ · 4.1 ✅ · 4.2 ✅ (designed labels; spot check ⬜) · 4.3 ✅ · 4.4 ✅ · 4.5 → 6.6b (ADR-032) · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) |
 | **M5** | 5.1 ✅ · 5.2 ✅ (#90, live 11/11) · 5.3 ✅ (#91, live 25/25) · 5.4 ✅ (#92) · 5.5 ✅ (#92, chaos drill 19/19, incident-001) — tag `m5-done` |
-| **M6** | 6.1 ✅ (#94) · 6.2a ✅ (#96, #97 live-run fixes) · 6.2b ⬜ · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ (obs stack, from 4.5) · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
+| **M6** | 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99) · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ (obs stack, from 4.5) · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
