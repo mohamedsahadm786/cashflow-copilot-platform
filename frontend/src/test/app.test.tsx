@@ -191,6 +191,37 @@ describe("the API client", () => {
     expect(calls.filter((c) => c.path === "/api/v1/auth/refresh")).toHaveLength(1);
   });
 
+  it("keeps the session when the refresh is rate-limited once, then succeeds", async () => {
+    let n = 0;
+    const { calls } = fakeApi({
+      "GET /api/v1/me": () => (n > 1 ? { body: {} } : problem(401, "unauthenticated", "x")),
+      "POST /api/v1/auth/refresh": () =>
+        n++ === 0
+          ? {
+              ...problem(429, "rate-limited", "Too many requests"),
+              headers: { "Retry-After": "0" },
+            }
+          : { body: { access_token: "token-3", token_type: "Bearer", expires_in: 900 } },
+    });
+    await api.GET("/api/v1/me");
+    expect(isSignedIn()).toBe(true);
+    expect(calls.filter((c) => c.path === "/api/v1/auth/refresh")).toHaveLength(2);
+  });
+
+  it("ends the session when the refresh stays rate-limited", async () => {
+    const { calls } = fakeApi({
+      "GET /api/v1/me": problem(401, "unauthenticated", "x"),
+      "POST /api/v1/auth/refresh": {
+        ...problem(429, "rate-limited", "Too many requests"),
+        headers: { "Retry-After": "0" },
+      },
+    });
+    await api.GET("/api/v1/me");
+    expect(isSignedIn()).toBe(false);
+    // The first try plus two retries, then it gives up.
+    expect(calls.filter((c) => c.path === "/api/v1/auth/refresh")).toHaveLength(3);
+  });
+
   it("ends the session when the refresh fails", async () => {
     fakeApi({
       "GET /api/v1/me": problem(401, "unauthenticated", "x"),

@@ -261,7 +261,9 @@ async def test_refresh_rotates_and_reuse_kills_the_family(app: FastAPI, world: W
         me = await c.get(ME, headers={"Authorization": f"Bearer {r.json()['access_token']}"})
         assert me.status_code == 200
 
-    # A thief replays the first (already used) token...
+    # Past the 30 s reuse grace (6.2a: a lost response is forgiven only that long)...
+    await _age_used_tokens(app, world, seconds=31)
+    # ...a thief replays the first (already used) token...
     async with client(app) as thief:
         _assert_refused(await _refresh(thief, first))
 
@@ -277,6 +279,71 @@ async def test_refresh_rotates_and_reuse_kills_the_family(app: FastAPI, world: W
         u=world.priya_a,
     )
     assert revoked == 0
+
+
+async def _age_used_tokens(app: FastAPI, world: World, *, seconds: int) -> None:
+    """Move every used token's use back in time (the grace window is measured from used_at)."""
+    await sql(
+        app,
+        world.a_id,
+        "WITH aged AS (UPDATE refresh_tokens SET used_at = used_at - make_interval(secs => :s)"
+        " WHERE user_id = :u AND used_at IS NOT NULL RETURNING 1) SELECT count(*) FROM aged",
+        s=seconds,
+        u=world.priya_a,
+    )
+
+
+async def test_a_lost_rotation_is_forgiven_inside_the_grace(app: FastAPI, world: World) -> None:
+    """6.2a live run: F5 during a refresh drops the response that carried the new cookie, so
+    the next page sends the old token again 77 ms later. Inside the 30 s grace that is not
+    theft: the family is rotated again, nothing is revoked, and it is audited."""
+    async with client(app) as c:
+        first = (await _login(c, world.a_slug)).cookies[COOKIE]
+        lost = await _refresh(c, first)  # the browser never stores this response's cookie
+        assert lost.status_code == 200, lost.text
+
+    async with client(app) as reloaded:
+        again = await _refresh(reloaded, first)
+        assert again.status_code == 200, again.text
+        third = again.cookies[COOKIE]
+        assert third not in (first, lost.cookies[COOKIE])
+        # The family is alive: the newest token keeps working.
+        assert (await _refresh(reloaded, third)).status_code == 200
+
+    assert await _audited(app, world.a_id, "user.refresh_token_grace") == 1
+    assert await _audited(app, world.a_id, "user.refresh_token_reused") == 0
+    revoked = await sql(
+        app,
+        world.a_id,
+        "SELECT count(*) FROM refresh_tokens WHERE user_id = :u AND revoked_at IS NOT NULL",
+        u=world.priya_a,
+    )
+    assert revoked == 0
+    # One live token per family: exactly one token is neither used nor revoked.
+    live = await sql(
+        app,
+        world.a_id,
+        "SELECT count(*) FROM refresh_tokens WHERE user_id = :u"
+        " AND used_at IS NULL AND revoked_at IS NULL",
+        u=world.priya_a,
+    )
+    assert live == 1
+
+
+async def test_no_grace_once_the_successor_was_used(app: FastAPI, world: World) -> None:
+    """The grace only covers a successor that never reached the browser. If the successor
+    was already used, a replay of the old token is reuse, even within 30 s."""
+    async with client(app) as c:
+        first = (await _login(c, world.a_slug)).cookies[COOKIE]
+        assert (await c.post(REFRESH)).status_code == 200  # first -> second (stored)
+        assert (await c.post(REFRESH)).status_code == 200  # second -> third (stored)
+        current = c.cookies[COOKIE]
+
+    async with client(app) as thief:
+        _assert_refused(await _refresh(thief, first))
+    async with client(app) as user:
+        _assert_refused(await _refresh(user, current))
+    assert await _audited(app, world.a_id, "user.refresh_token_reused") == 1
 
 
 async def test_refresh_picks_up_a_role_change(app: FastAPI, world: World) -> None:

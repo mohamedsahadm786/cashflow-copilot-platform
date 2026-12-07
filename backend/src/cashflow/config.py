@@ -203,6 +203,10 @@ class Settings(BaseSettings):
     rate_limit_export_per_minute: int = Field(default=10, gt=0)  # A4, report exports
     rate_limit_anonymous_per_minute: int = Field(default=60, gt=0)  # A5, per IP
     rate_limit_refresh_per_minute: int = Field(default=10, gt=0)  # L4, per user
+    # 6.2a (live run, 6 Dec 2026): a rotated refresh token is still accepted once for this
+    # long, because a reload or a second tab can lose the response that carried its successor.
+    # Okta's "grace period for token rotation" defaults to 30 s (range 0-60). 0 = strict.
+    refresh_reuse_grace_seconds: int = Field(default=30, ge=0, le=60)
     rate_limit_mcp_per_minute: int = Field(default=60, gt=0)  # A6, per user + MCP client
 
     # --- observability and web

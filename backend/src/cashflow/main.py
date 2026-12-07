@@ -10,6 +10,7 @@ effects, and nothing reads the environment until the app is really built.
 
 from __future__ import annotations
 
+import datetime as dt
 import logging
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -118,6 +119,7 @@ def create_app(
             LoginLimiter(redis),
             rate_limiter=app.state.rate_limiter,
             refresh_rule=app.state.rate_rules.refresh,
+            reuse_grace=dt.timedelta(seconds=settings.refresh_reuse_grace_seconds),
         )
         app.state.oauth.bind(app.state.sessionmaker)
         # SSO (2.7): one HTTP client for discovery, signing keys and the code exchange.

@@ -7,8 +7,12 @@ export interface Call {
   body: unknown;
 }
 
-type Reply =
-  { status?: number; body?: unknown } | ((call: Call) => { status?: number; body?: unknown });
+interface ReplyValue {
+  status?: number;
+  body?: unknown;
+  headers?: Record<string, string>;
+}
+type Reply = ReplyValue | ((call: Call) => ReplyValue);
 
 /** A fake backend for component tests: `"POST /api/v1/auth/login": {status, body}`. Every
  *  request is recorded in `calls`; an unknown route fails the test loudly. */
@@ -36,7 +40,10 @@ export function fakeApi(routes: Record<string, Reply>) {
     const isProblem = status >= 400;
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status,
-      headers: { "Content-Type": isProblem ? "application/problem+json" : "application/json" },
+      headers: {
+        "Content-Type": isProblem ? "application/problem+json" : "application/json",
+        ...reply.headers,
+      },
     });
   });
   vi.stubGlobal("fetch", fetchMock);

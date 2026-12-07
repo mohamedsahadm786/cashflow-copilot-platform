@@ -92,6 +92,7 @@ class AuthService:
         *,
         rate_limiter: RateLimiter | None = None,
         refresh_rule: Rule | None = None,
+        reuse_grace: dt.timedelta = dt.timedelta(0),
     ) -> None:
         self._sm = sessionmaker
         self._issuer = issuer
@@ -99,6 +100,7 @@ class AuthService:
         self._clock = clock
         self._rate_limiter = rate_limiter
         self._refresh_rule = refresh_rule
+        self._reuse_grace = reuse_grace
 
     # ------------------------------------------------------------------ login
     async def login(
@@ -295,10 +297,10 @@ class AuthService:
         ref = await find_refresh_token(self._sm, hash_refresh_token(token))
         if ref is None:
             raise InvalidRefreshError
-        if ref.state == "used":
+        if ref.state == "used" and self._reuse_grace <= dt.timedelta(0):
             await self._revoke_family(ref, reason="reuse")
             raise InvalidRefreshError
-        if ref.state != "active":
+        if ref.state not in ("active", "used"):
             raise InvalidRefreshError
         if self._rate_limiter is not None and self._refresh_rule is not None:
             # L4: 10 refreshes a minute per user (raises RateLimitedError -> 429). Only now
@@ -320,7 +322,15 @@ class AuthService:
                 )
             ).scalar_one()
             user = await s.get(User, ref.user_id)
+            # The token this request rotates: normally the presented one; inside the reuse
+            # grace, its successor (6.2a): a reload or a second tab can lose the response
+            # that carried the successor, so the browser still holds the old cookie.
+            successor: RefreshToken | None = None
             if old.replaced_by is not None:
+                successor = await self._grace_successor(s, old, now)
+            grace = successor is not None
+            head: RefreshToken = successor if successor is not None else old
+            if old.replaced_by is not None and not grace:
                 outcome = "reuse"
             elif old.revoked_at is not None or old.expires_at <= now:
                 outcome = "invalid"
@@ -336,16 +346,25 @@ class AuthService:
                 )
                 s.add(new)
                 await s.flush()  # gets new.id from the database (uuidv7)
-                old.used_at, old.replaced_by = now, new.id
+                # One live token per family: the successor that never reached the browser
+                # is retired too (if it shows up later, the same grace or reuse rule applies).
+                head.used_at, head.replaced_by = now, new.id
                 role = user.role  # the role as it is now, not as it was at login
-                outcome = "rotated"
+                outcome = "grace" if grace else "rotated"
             if outcome in ("reuse", "user_disabled"):
                 await self._revoke_in(s, ref.family_id, now)
             if outcome == "reuse":
                 await self._audit_reuse(s, ref)
+            if outcome == "grace":
+                await self._audit_grace(s, ref)
 
         if outcome == "reuse":
             self._log_reuse(ref)
+        if outcome == "grace":
+            log.info(
+                "rotated refresh token reused inside the grace period: rotated again",
+                extra={"tenant_id": str(ref.tenant_id), "user_id": str(ref.user_id)},
+            )
         if role is None:
             raise InvalidRefreshError
         return self._issue(ref.user_id, ref.tenant_id, role, new_token, now)
@@ -379,6 +398,49 @@ class AuthService:
             update(RefreshToken)
             .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
             .values(revoked_at=now)
+        )
+
+    async def _grace_successor(
+        self, s: AsyncSession, old: RefreshToken, now: dt.datetime
+    ) -> RefreshToken | None:
+        """The presented token's successor, locked, when the reuse may be forgiven: the
+        presented token was rotated at most `reuse_grace` ago, the family is not revoked, and
+        the successor itself was never used (it never reached the browser). Else None."""
+        if (
+            self._reuse_grace <= dt.timedelta(0)
+            or old.used_at is None
+            or old.revoked_at is not None
+            or now - old.used_at > self._reuse_grace
+        ):
+            return None
+        successor = (
+            await s.execute(
+                select(RefreshToken).where(RefreshToken.id == old.replaced_by).with_for_update()
+            )
+        ).scalar_one_or_none()
+        if (
+            successor is None
+            or successor.used_at is not None
+            or successor.revoked_at is not None
+            or successor.expires_at <= now
+        ):
+            return None
+        return successor
+
+    @staticmethod
+    async def _audit_grace(s: AsyncSession, ref: RefreshTokenRef) -> None:
+        await audit.append(
+            s,
+            tenant_id=ref.tenant_id,
+            actor_type=ActorType.SYSTEM,
+            actor_id=None,
+            action="user.refresh_token_grace",
+            subject_type="user",
+            subject_id=ref.user_id,
+            details={
+                "family_id": str(ref.family_id),
+                "result": "rotated again inside the grace period",
+            },
         )
 
     @staticmethod
