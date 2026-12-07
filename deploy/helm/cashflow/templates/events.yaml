@@ -51,6 +51,9 @@ Strimzi cluster CA (mounted file); SCRAM-SHA-512 with the user's password (a Sec
   "port" 0 "live" "/livez" "ready" "/readyz" "jwt" false
   "egress" (dict "postgres" true "temporal" (ne $consumer "erp-writer") "kafka" true "internet" (and $w.egressInternet (eq $consumer "erp-writer")))
   "env" (list
+    (dict "name" "KAFKA_SECURITY_PROTOCOL" "value" $k.securityProtocol)
+    (dict "name" "KAFKA_SASL_MECHANISM" "value" $k.saslMechanism)
+    (dict "name" "KAFKA_CREATE_TOPICS" "value" (toString $k.createTopics))
     (dict "name" "KAFKA_SASL_USERNAME" "value" (printf "%s%s" $k.usernamePrefix $consumer))
     (dict "name" "KAFKA_SASL_PASSWORD" "valueFrom" (dict "secretKeyRef" (dict "name" (printf "%s%s" $k.userSecretPrefix $consumer) "key" "password")))
     (dict "name" "KAFKA_SSL_CA_LOCATION" "value" "/run/secrets/kafka-ca/ca.crt"))

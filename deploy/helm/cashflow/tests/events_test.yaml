@@ -71,19 +71,25 @@ tests:
       - isKind: {of: Deployment}
       - equal: {path: "spec.template.metadata.labels['cashflow.io/egress-temporal']", value: "true"}
       - notExists: {path: "spec.template.metadata.labels['cashflow.io/egress-internet']"}
-  - it: Kafka mode - the settings tell every client to use TLS + SCRAM and never create topics
+  - it: Kafka mode - each consumer is told TLS + SCRAM and never to create topics
+    template: templates/events.yaml
+    documentSelector: {path: spec.template.spec.serviceAccountName, value: cashflow-events-collections}
+    set:
+      app.eventsBackend: kafka
+      app.kafkaBootstrapServers: cashflow-kafka-bootstrap.kafka.svc:9093
+    asserts:
+      - contains: {path: "spec.template.spec.containers[0].env", content: {name: KAFKA_SECURITY_PROTOCOL, value: SASL_SSL}}
+      - contains: {path: "spec.template.spec.containers[0].env", content: {name: KAFKA_SASL_MECHANISM, value: SCRAM-SHA-512}}
+      - contains: {path: "spec.template.spec.containers[0].env", content: {name: KAFKA_CREATE_TOPICS, value: "false"}}
+  - it: the shared ConfigMap never carries Kafka auth (the api and workers have no Kafka user)
     template: templates/configmap.yaml
     set:
       app.eventsBackend: kafka
       app.kafkaBootstrapServers: cashflow-kafka-bootstrap.kafka.svc:9093
     asserts:
-      - equal: {path: data.KAFKA_SECURITY_PROTOCOL, value: SASL_SSL}
-      - equal: {path: data.KAFKA_SASL_MECHANISM, value: SCRAM-SHA-512}
-      - equal: {path: data.KAFKA_CREATE_TOPICS, value: "false"}
-  - it: Postgres mode sets no Kafka auth settings
-    template: templates/configmap.yaml
-    asserts:
       - notExists: {path: data.KAFKA_SECURITY_PROTOCOL}
+      - notExists: {path: data.KAFKA_SASL_USERNAME}
+      - equal: {path: data.KAFKA_BOOTSTRAP_SERVERS, value: cashflow-kafka-bootstrap.kafka.svc:9093}
   - it: Kafka mode with a chosen consumer list renders only those
     template: templates/events.yaml
     set:

@@ -98,6 +98,9 @@ def proof_pod() -> dict[str, Any]:
                     ],
                     "env": [
                         {"name": "SERVICE_NAME", "value": "events-proof"},
+                        {"name": "KAFKA_SECURITY_PROTOCOL", "value": "SASL_SSL"},
+                        {"name": "KAFKA_SASL_MECHANISM", "value": "SCRAM-SHA-512"},
+                        {"name": "KAFKA_CREATE_TOPICS", "value": "false"},
                         {"name": "KAFKA_SASL_USERNAME", "value": "cashflow-ops"},
                         {
                             "name": "KAFKA_SASL_PASSWORD",
