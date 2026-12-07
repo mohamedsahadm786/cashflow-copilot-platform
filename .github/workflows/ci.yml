@@ -659,3 +659,109 @@ jobs:
           $K top nodes || true
           $K top pods -A || true
           docker stats --no-stream || true
+
+  # 6.3 (ADR-039): deploy by Git. The same k3d cluster as `helm`, but nothing is installed with
+  # `helm install` by hand: Argo CD v3.6.2 (chart argo-cd 10.18.3, SHA-256 pinned, images by
+  # digest) syncs the app-of-apps in deploy/argocd/ from an in-cluster git server (soft-serve
+  # by digest, SSH with a pinned host key and a read-only key for Argo CD, the same repository
+  # path as the deploy key on the laptop), seeded with this commit's deploy/ tree. Then the
+  # proof (scripts/argocd_proof.py): waves, the helm-test checks, a Git change -> the cluster,
+  # selfHeal, prune, a bad change -> Degraded with the old pods serving, revert, RAM. Kafka off
+  # (RAM). The runner (2 CPU / 7-8 GB) holds k3d core + Argo CD (~4 GB of pods).
+  argocd:
+    name: argocd (k3d · Argo CD app-of-apps · GitOps proof)
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Free disk space
+        timeout-minutes: 5
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - name: Kubernetes tools (SHA-256 verified)
+        timeout-minutes: 5
+        run: make k8s-tools
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Build cashflow-backend (target runtime)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 15
+        with:
+          context: backend
+          target: runtime
+          tags: cashflow-backend:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=backend
+
+      - name: Build cashflow-web
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 10
+        with:
+          context: frontend
+          tags: cashflow-web:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=web
+
+      # Throwaway values for this run only: .env (random), JWT keys (make k3d-argocd makes the
+      # local CA and applies the Secrets from them at run time).
+      - name: Throwaway .env and JWT keys
+        timeout-minutes: 5
+        run: |
+          make env
+          make keys
+
+      - name: make k3d-argocd (cluster, images, TLS, Secrets, git server, Argo CD, root app; every Application Synced + Healthy)
+        timeout-minutes: 60
+        run: make k3d-argocd NO_BUILD=1 ARGOCD_GIT=incluster
+
+      - name: Applications
+        timeout-minutes: 2
+        run: make argocd-status
+
+      - name: The 6.3 proof (waves, helm-test checks, Git -> cluster, selfHeal, prune, bad change, revert, RAM)
+        timeout-minutes: 45
+        run: make argocd-proof ARGOCD_GIT=incluster
+
+      # Diagnostics only on failure. No Secret is ever printed: Application status (no
+      # secrets), events, pod descriptions (Secret names, never values), logs.
+      - name: Argo CD and cluster diagnostics (on failure)
+        if: failure()
+        timeout-minutes: 8
+        run: |
+          K="var/tools/linux/kubectl --context k3d-cashflow"
+          make argocd-status || true
+          for a in $($K -n argocd get applications.argoproj.io -o name); do
+            echo "----- $a"
+            $K -n argocd get "$a" -o jsonpath='{.status.sync}{"\n"}{.status.health}{"\n"}{.status.conditions}{"\n"}{.status.operationState.phase} {.status.operationState.message}{"\n"}' || true
+            $K -n argocd get "$a" -o jsonpath='{range .status.resources[?(@.health.status!="Healthy")]}{.kind}/{.namespace}/{.name} {.status} {.health.status} {.health.message}{"\n"}{end}' || true
+          done
+          $K get nodes -o wide || true
+          $K get pods -A -o wide || true
+          $K get events -A --sort-by=.lastTimestamp | tail -200 || true
+          for ns in argocd argocd-git cashflow cashflow-data temporal cnpg-system; do
+            $K -n "$ns" describe pods | grep -v -i -E "token|password|secret_key|api_key|private" | tail -300 || true
+            for p in $($K -n "$ns" get pods -o name); do
+              echo "----- $ns $p"
+              $K -n "$ns" logs "$p" --all-containers --tail=120 | grep -v -i -E "password|private key|sshPrivateKey" || true
+            done
+          done
+          $K top nodes || true
+          $K top pods -A || true
+          docker stats --no-stream || true

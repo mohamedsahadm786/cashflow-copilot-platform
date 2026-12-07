@@ -105,6 +105,11 @@ configs:
     controller.operation.processors: 5
     # argocd-server keeps its own TLS (never --insecure): see "Exposure" above.
     server.insecure: false
+    # Server-side diff: the "live vs Git" comparison is a dry-run server-side apply, so the
+    # API server's defaults and the operators' mutating webhooks (CNPG fills defaults into a
+    # Cluster) are part of the expected state, instead of showing as drift that selfHeal
+    # would fight. It pairs with the children's ServerSideApply=true.
+    controller.diff.server.side: "true"
 
   rbac:
     # Anyone authenticated who isn't admin can look, not touch. Admin is the local user.

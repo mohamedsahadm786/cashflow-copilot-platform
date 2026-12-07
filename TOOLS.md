@@ -79,6 +79,8 @@
 | **PostgreSQL in Kubernetes** `ghcr.io/cloudnative-pg/postgresql:18.7-202611201711-standard-trixie` by digest `sha256:58278290…dc8669d6` (pgvector from PGDG; 0.8.7 in PGDG on 5 Dec 2026, the proof prints the installed version) | **18.7** (image 20 Nov 2026) | 6.2a |
 | **Temporal** chart `temporal-1.8.0` (.tgz SHA-256 `e65b454d…`), server `temporalio/server:1.32.2` by digest `sha256:7bf69188…`, admin-tools 1.32.2 by digest `sha256:4a95866e…`; `postgres12_pgx`, no Elasticsearch | **1.32.2** (server 2 Nov, chart 3 Nov 2026) | 6.2a |
 | Redis `redis:8.10.3-alpine` / RustFS `rustfs/rustfs:1.0.5` in k3d, by digest (`sha256:7958cfbb…` / `sha256:b81d16a9…`), same versions as Compose | 8.10.3 / 1.0.5 | 6.2a |
+| **Argo CD** via chart `argo-cd` 10.18.3 (argoproj/argo-helm, 23 Nov 2026; .tgz SHA-256 `947e8567…` = the index digest); `quay.io/argoproj/argocd:v3.6.2` by digest `sha256:bbcc3b6e…`, Redis `ecr-public.aws.com/docker/library/redis:8.6.4-alpine` by digest `sha256:2cc044fc…`; renders charts with Helm 4.3.2 | **v3.6.2** (18 Nov 2026) | 6.3 |
+| **soft-serve** (CI's in-cluster SSH git server only) `ghcr.io/charmbracelet/soft-serve:v0.12.4` by digest `sha256:740a313b…` | **v0.12.4** (23 Oct 2026) | 6.3 |
 | Ingress: k3s's bundled **Traefik** (`ingressClassName: traefik`); optional **Gateway API** `HTTPRoute` (standard channel). ingress-nginx not used (retired March 2026) | k3s 1.37.2's Traefik / Gateway API **v1.7.0** (29 Oct 2026) | 6.2a |
 
 ## Application
@@ -135,7 +137,7 @@
 | Docker + Compose profiles | Daily dev on 8 GB RAM | 011 | M0 |
 | k3d | Local Kubernetes for Helm and ArgoCD (6.2a: `make k3d-core`, runbook `docs/runbooks/k3d.md`) | 011, 037 | M6 |
 | Helm 4 | One app chart, every environment; data services as separate releases (CloudNativePG, platform-dev, Temporal chart) | 011, 037 | M6 |
-| ArgoCD | GitOps app-of-apps | 011 | M6 |
+| ArgoCD | GitOps app-of-apps (6.3: `make k3d-argocd`, runbook `docs/runbooks/argocd.md`) | 011, 039 | M6 |
 | Kyverno | Admit only signed images; policy checks | 013 | M6 |
 | GitHub Actions + OIDC | CI/CD with no stored cloud keys | 013 | M0/M6 |
 | Trivy, Syft, cosign | Scan, SBOM, sign | 013 | M6 |

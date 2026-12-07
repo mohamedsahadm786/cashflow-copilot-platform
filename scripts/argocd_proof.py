@@ -242,12 +242,15 @@ def proof_a(kafka: bool) -> None:
             ).append(a)
     waves = sorted(by_wave)
     for prev, nxt in itertools.pairwise(waves):
+        # The first successful sync of each Application of the earlier wave (its oldest
+        # history entry; the current operation if Argo CD kept no history).
         deployed = [
             ((x.get("status") or {}).get("history") or [{}])[0].get("deployedAt")
+            or ((x.get("status") or {}).get("operationState") or {}).get("finishedAt")
             for x in by_wave[prev]
         ]
         if not all(deployed):
-            check(False, f"(a) wave {prev} has a deployment history", str(deployed))
+            check(False, f"(a) wave {prev} was synced by Argo CD", str(deployed))
             continue
         done = max(time_of(d) for d in deployed if d)
         created = min(time_of(x["metadata"]["creationTimestamp"]) for x in by_wave[nxt])
