@@ -88,6 +88,12 @@ UPSTREAM_CHARTS = {
         "https://github.com/strimzi/strimzi-kafka-operator/releases/download/1.3.1/strimzi-kafka-operator-helm-3-chart-1.3.1.tgz",
         "a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe",
     ),
+    # Argo CD v3.6.2 (chart argo-cd 10.18.3, 23 Nov 2026; the argo-helm index's digest, the
+    # same as the downloaded file's, 8 Dec 2026). 6.3, ADR-039.
+    "argo-cd": (
+        "https://github.com/argoproj/argo-helm/releases/download/argo-cd-10.18.3/argo-cd-10.18.3.tgz",
+        "947e85672c3f0417506540d562b8b4ab4a6cfcb55f4dea1d1b44772417c62549",
+    ),
 }
 
 # kubeconform: Kubernetes 1.37.2 schemas and the CRD catalog, both pinned by commit.
@@ -371,6 +377,7 @@ def cmd_check(_: argparse.Namespace) -> None:
     run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), *[a for s in KAFKA_CLOUD_SETS for a in ("--set", s)]], timeout=120)
     # 2. unit tests (helm-unittest), every chart of ours.
     run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART), str(KAFKA_CHART)], timeout=300)
+    run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), "-f", str(kafka_k3d), "--set", "cluster.enabled=false,networkPolicy.enabled=false,cdc.enabled=true"], timeout=120)
     # 3. schemas: every rendered object against Kubernetes 1.37.2 (+ CRDs), strict.
     kubeconform(template(CHART, "cashflow", APP_NS, [k3d_values]), "cashflow k3d")
     kubeconform(template(CHART, "cashflow", APP_NS, [byoc_values]), "cashflow byoc")
@@ -414,6 +421,11 @@ def cmd_check(_: argparse.Namespace) -> None:
         "strimzi operator",
         skip="CustomResourceDefinition",
     )
+    # 6.3 (ADR-039): Argo CD, the app-of-apps, the bootstrap, CI's git server; the project's
+    # rules against every child's rendered objects; the chart repositories' digests.
+    import argocd
+
+    argocd.check()
     print("helm-check: lint, unit tests and schemas all pass")
 
 
@@ -1015,6 +1027,14 @@ def cmd_kafka(_: argparse.Namespace) -> None:
     wait_until(f"Kafka {KAFKA_CLUSTER} Ready", lambda: cr_ready("kafka", KAFKA_CLUSTER), 900, every=10)
     wait_until("every KafkaTopic Ready", lambda: all_ready("kafkatopics", f"strimzi.io/cluster={KAFKA_CLUSTER}"), 300)
     wait_until("every KafkaUser Ready", lambda: all_ready("kafkausers", f"strimzi.io/cluster={KAFKA_CLUSTER}"), 300)
+    kafka_handoff()
+    kubectl("-n", KAFKA_NS, "get", "kafka,kafkanodepools,kafkatopics,kafkausers,pods")
+
+
+def kafka_handoff() -> None:
+    """The cluster CA and the dev corpus handed to the app's namespace (also called by
+    scripts/argocd.py when Argo CD deploys Kafka: a Secret can't cross namespaces, and 6.6's
+    trust-manager / External Secrets replace this copy)."""
     # The cluster CA for the app's clients (6.6: trust-manager / External Secrets do this).
     r = kubectl(
         "-n", KAFKA_NS, "get", "secret", f"{KAFKA_CLUSTER}-cluster-ca-cert",
@@ -1038,7 +1058,6 @@ def cmd_kafka(_: argparse.Namespace) -> None:
             },
         }
     )  # fmt: skip
-    kubectl("-n", KAFKA_NS, "get", "kafka,kafkanodepools,kafkatopics,kafkausers,pods")
 
 
 def connector_state() -> dict[str, object]:

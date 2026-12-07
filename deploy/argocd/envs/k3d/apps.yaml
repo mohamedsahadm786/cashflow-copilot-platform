@@ -1,0 +1,18 @@
+# The k3d environment's values for the app-of-apps (deploy/argocd/apps), on top of its
+# production defaults. The root Application passes this file; repoURL / targetRevision come
+# from the bootstrap (scripts/argocd.py), never from Git.
+environment: k3d
+
+# Kafka off on the laptop and in CI (RAM; ADR-038): Strimzi, the Kafka platform and CDC are
+# not deployed. `make k3d-argocd KAFKA=1` turns it on for one install (it sets this value on
+# the root Application); to make it the environment's default, change it here in a PR.
+kafka:
+  enabled: false
+
+apps:
+  cashflow:
+    # values-k3d.yaml, then this environment's own overrides (cashflow.yaml, next to this
+    # file): the file a GitOps change edits (and the one `make argocd-proof` changes).
+    valueFiles:
+      - deploy/helm/cashflow/values-k3d.yaml
+      - deploy/argocd/envs/k3d/cashflow.yaml

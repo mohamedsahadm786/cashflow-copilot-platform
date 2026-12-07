@@ -1,0 +1,152 @@
+# CI's in-cluster Git server (6.3, ADR-039): soft-serve v0.12.4 (charmbracelet, MIT), SSH
+# only. `scripts/argocd.py git-server` applies this, after creating the Secret
+# `git-server-keys` (its SSH host key, generated at run time, and the admin public key), then
+# seeds the repository `cashflow` with this repository's deploy/ tree.
+#
+# Why an SSH server and not a dumb HTTP one: Argo CD reads it exactly as it reads GitHub on
+# the laptop (an SSH key in a repository Secret, a pinned host key in
+# argocd-ssh-known-hosts-cm), so CI tests the same repository path as the live run.
+# Argo CD's key is a separate user with read-only access to the repository (like a
+# read-only deploy key); the admin key (the proof's "developer") pushes.
+#
+# Namespace `argocd-git`, PSA restricted: non-root uid 1000, read-only root filesystem,
+# no capabilities, RuntimeDefault seccomp; data in an emptyDir (a CI throwaway). Only
+# Argo CD's repo-server may connect (port 23231); the proof pushes through a kubectl
+# port-forward. The HTTP, git-daemon and stats listeners are off. Never installed outside CI
+# and the laptop's offline mode (`make k3d-argocd ARGOCD_GIT=incluster`).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd-git
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.37
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: git-server
+  namespace: argocd-git
+  labels: {app.kubernetes.io/name: git-server, app.kubernetes.io/part-of: cashflow-copilot}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git-server
+  namespace: argocd-git
+  labels: {app.kubernetes.io/name: git-server, app.kubernetes.io/part-of: cashflow-copilot}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: git-server}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: git-server, app.kubernetes.io/part-of: cashflow-copilot}
+    spec:
+      serviceAccountName: git-server
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: soft-serve
+          image: ghcr.io/charmbracelet/soft-serve:v0.12.4@sha256:740a313b3075ddbf4a24765cda8cfa1560c3fcad96e71d355dc365aeab351db6
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: SOFT_SERVE_DATA_PATH, value: /data}
+            - {name: SOFT_SERVE_NAME, value: cashflow-ci-git}
+            - {name: SOFT_SERVE_SSH_ENABLED, value: "true"}
+            - {name: SOFT_SERVE_SSH_LISTEN_ADDR, value: ":23231"}
+            - {name: SOFT_SERVE_SSH_PUBLIC_URL, value: "ssh://git-server.argocd-git.svc.cluster.local:23231"}
+            - {name: SOFT_SERVE_SSH_KEY_PATH, value: /keys/ssh_host_ed25519_key}
+            - {name: SOFT_SERVE_HTTP_ENABLED, value: "false"}
+            - {name: SOFT_SERVE_GIT_ENABLED, value: "false"}
+            - {name: SOFT_SERVE_STATS_ENABLED, value: "false"}
+            # Nobody without a registered key reads or writes anything.
+            - {name: SOFT_SERVE_ANON_ACCESS, value: no-access}
+            - {name: SOFT_SERVE_ALLOW_KEYLESS, value: "false"}
+            - name: SOFT_SERVE_INITIAL_ADMIN_KEYS
+              valueFrom:
+                secretKeyRef: {name: git-server-keys, key: admin.pub}
+            - {name: HOME, value: /tmp}
+          ports:
+            - {name: ssh, containerPort: 23231, protocol: TCP}
+          readinessProbe:
+            tcpSocket: {port: ssh}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: ssh}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: keys, mountPath: /keys, readOnly: true}
+      volumes:
+        - name: data
+          emptyDir: {sizeLimit: 256Mi}
+        - name: tmp
+          emptyDir: {sizeLimit: 32Mi}
+        - name: keys
+          secret:
+            secretName: git-server-keys
+            defaultMode: 0440
+            items:
+              - {key: ssh_host_ed25519_key, path: ssh_host_ed25519_key}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git-server
+  namespace: argocd-git
+  labels: {app.kubernetes.io/name: git-server, app.kubernetes.io/part-of: cashflow-copilot}
+spec:
+  selector: {app.kubernetes.io/name: git-server}
+  ports:
+    - {name: ssh, port: 23231, targetPort: ssh, protocol: TCP}
+---
+# Zero trust: nothing leaves this namespace (not even DNS), and only Argo CD's repo-server
+# comes in, on the SSH port.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: argocd-git
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-argocd-repo-server
+  namespace: argocd-git
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: git-server}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: argocd}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: argocd-repo-server}
+      ports:
+        - {protocol: TCP, port: 23231}

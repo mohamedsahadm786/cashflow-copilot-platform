@@ -1,0 +1,11 @@
+apiVersion: v2
+name: cashflow-apps
+description: >-
+  App-of-apps for Cashflow Copilot (6.3, ADR-039): the AppProject `cashflow` and one Argo CD
+  Application per release (namespaces, the CloudNativePG and Strimzi operators, platform-dev,
+  Temporal, the Kafka platform, the app), in sync waves. Rendered by the root Application of
+  an environment (deploy/argocd/envs/<env>/), never installed with `helm install`.
+type: application
+version: 0.1.0
+appVersion: "6.3"
+kubeVersion: ">=1.32.0-0"

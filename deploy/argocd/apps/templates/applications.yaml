@@ -1,0 +1,82 @@
+{{- /*
+One Argo CD Application per child (6.3, ADR-039), from .Values.apps. Every child: project
+`cashflow`, automated sync with prune + selfHeal + retry, server-side apply, sync wave in the
+root. Helm charts from this repository use two sources (the chart's path and this repository
+again as `$values`), upstream charts use their Helm repository + this repository's values
+files; release names equal the ones `make k3d-deps` / `k3d-install` use.
+*/}}
+{{- $root := . }}
+{{- range $name, $app := .Values.apps }}
+{{- if or (not $app.kafka) $.Values.kafka.enabled }}
+{{- $valueFiles := $app.valueFiles | default list }}
+{{- $values := deepCopy ($app.values | default dict) }}
+{{- if $.Values.kafka.enabled }}
+{{- $valueFiles = concat $valueFiles ($app.kafkaValueFiles | default list) }}
+{{- $values = mergeOverwrite $values (deepCopy ($app.kafkaValues | default dict)) }}
+{{- end }}
+{{- $src := $app.source }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: cashflow-copilot
+    cashflow.io/environment: {{ $.Values.environment }}
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ $app.wave | quote }}
+  {{- if $app.finalizer }}
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  {{- end }}
+spec:
+  project: {{ $.Values.project.name }}
+  destination:
+    server: {{ $.Values.destinationServer }}
+    namespace: {{ $app.namespace }}
+  {{- if eq $src.type "directory" }}
+  source:
+    repoURL: {{ $.Values.repoURL | quote }}
+    targetRevision: {{ $.Values.targetRevision | quote }}
+    path: {{ $src.path }}
+    directory:
+      recurse: false
+  {{- else }}
+  sources:
+    {{- if eq $src.type "helm" }}
+    - repoURL: {{ index $.Values.helmRepos $src.repo | quote }}
+      chart: {{ $src.chart }}
+      targetRevision: {{ $src.version | quote }}
+    {{- else if eq $src.type "git" }}
+    - repoURL: {{ $.Values.repoURL | quote }}
+      targetRevision: {{ $.Values.targetRevision | quote }}
+      path: {{ $src.path }}
+    {{- else }}
+    {{- fail (printf "apps.%s.source.type must be helm, git or directory" $name) }}
+    {{- end }}
+      helm:
+        releaseName: {{ required (printf "apps.%s.releaseName" $name) $app.releaseName }}
+        {{- with $valueFiles }}
+        valueFiles:
+          {{- range . }}
+          - $values/{{ . }}
+          {{- end }}
+        {{- end }}
+        {{- with $values }}
+        valuesObject:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+    - repoURL: {{ $.Values.repoURL | quote }}
+      targetRevision: {{ $.Values.targetRevision | quote }}
+      ref: values
+  {{- end }}
+  syncPolicy:
+    {{- toYaml $.Values.syncPolicy | nindent 4 }}
+  {{- with $app.ignoreDifferences }}
+  ignoreDifferences:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  revisionHistoryLimit: 10
+{{- end }}
+{{- end }}
