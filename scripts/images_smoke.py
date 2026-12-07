@@ -4,6 +4,7 @@
     make images-smoke                      (= uv run --no-project python scripts/images_smoke.py)
     python scripts/images_smoke.py --no-stack      image checks only (no Compose stack)
     python scripts/images_smoke.py --no-embed      skip the embed image (not built)
+    python scripts/images_smoke.py --no-connect    skip cashflow-connect (6.2b; not built)
 
 Standard library only. Needs Docker, the three images (`make images`), and for the stack
 part `.env` (`make env`) and `var/app-keys/` (`make images-keys`). The embedding model is
@@ -33,6 +34,7 @@ TAG = "dev"
 BACKEND = f"cashflow-backend:{TAG}"
 EMBED = f"cashflow-backend-embed:{TAG}"
 WEB = f"cashflow-web:{TAG}"
+CONNECT = f"cashflow-connect:{TAG}"
 
 MB = 1_000_000  # decimal megabytes, as Docker prints them
 SIZE_LIMITS = {BACKEND: 500 * MB, WEB: 60 * MB, EMBED: 2_500 * MB}
@@ -153,6 +155,54 @@ def check_size(image: str) -> None:
         uncompressed <= limit,
         f"{image} size <= {limit // MB} MB uncompressed",
         f"{uncompressed / MB:.0f} MB uncompressed, {compressed / MB:.0f} MB gzip",
+    )
+
+
+# 6.2b: cashflow-connect = Strimzi's Kafka image (the FROM line of deploy/connect/Dockerfile,
+# by digest) + the Debezium plugin + guava 33.7.2 + the day's UBI updates - Cruise Control and
+# the Kafka Exporter. Gate on what a container sees (du): at most 50 MB above the base. Our
+# own files are ~10 MB (plugin 6.3 MB, guava 3 MB); the removed parts are larger than that,
+# so normally it is smaller than the base. 50 MB leaves room for the OS updates rewriting
+# files at a different size, and still catches an accidental extra (a Maven repo, a JDK, a
+# second plugin set) at once.
+CONNECT_OVER_BASE = 50 * MB
+DEBEZIUM_JAR = "/opt/kafka/plugins/debezium-postgres/debezium-connector-postgres-3.7.1.Final.jar"
+
+
+def connect_base() -> str:
+    for line in (ROOT / "deploy/connect/Dockerfile").read_text(encoding="utf-8").splitlines():
+        if line.startswith("FROM quay.io/strimzi/kafka:"):
+            return line.split()[1]
+    raise RuntimeError("deploy/connect/Dockerfile has no Strimzi FROM line")
+
+
+def connect_checks() -> None:
+    check(image_user(CONNECT) == "1001", f"{CONNECT} runs as uid 1001 (Strimzi's, non-root)", image_user(CONNECT))
+    probe = (
+        f"test -f {DEBEZIUM_JAR} && echo plugin; "
+        "ls /opt/kafka/libs | grep -E '^guava-' ; "
+        "ls /opt/kafka/libs | grep -E '^kafka-clients-' ; "
+        "test -e /opt/cruise-control || echo no-cruise-control; "
+        "test -e /opt/kafka-exporter || echo no-kafka-exporter; "
+        "stat -c '%U %a' /opt/kafka/plugins/debezium-postgres"
+    )
+    out = run(["docker", "run", "--rm", "--entrypoint", "sh", CONNECT, "-c", probe], timeout=120).stdout
+    lines = out.split()
+    check("plugin" in lines, f"{CONNECT}: the Debezium 3.7.1.Final Postgres plugin is on Strimzi's plugin path")
+    check("guava-33.7.2-android.jar" in lines and not any(x.startswith("guava-33.5") for x in lines),
+          f"{CONNECT}: only guava 33.7.2-android (the base's 33.5.0 removed)", " ".join(x for x in lines if x.startswith("guava")))  # fmt: skip
+    check("kafka-clients-4.3.2.jar" in lines, f"{CONNECT}: Kafka 4.3.2 (the broker's line)")
+    check("no-cruise-control" in lines and "no-kafka-exporter" in lines, f"{CONNECT}: Cruise Control and the Kafka Exporter removed")
+    check(out.strip().endswith("root 755"), f"{CONNECT}: the plugin folder is root-owned, read-only for uid 1001", out.strip().splitlines()[-1] if out.strip() else "")
+    base = connect_base()
+    if run(["docker", "image", "inspect", base]).returncode != 0:
+        run(["docker", "pull", base], timeout=900, check_rc=True)
+    ours, ours_gz = image_sizes(CONNECT)
+    theirs, theirs_gz = image_sizes(base)
+    check(
+        ours <= theirs + CONNECT_OVER_BASE,
+        f"{CONNECT} size <= the Strimzi base + {CONNECT_OVER_BASE // MB} MB uncompressed",
+        f"ours {ours / MB:.0f} MB ({ours_gz / MB:.0f} MB gzip), base {theirs / MB:.0f} MB ({theirs_gz / MB:.0f} MB gzip)",
     )
 
 
@@ -534,10 +584,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--no-stack", action="store_true", help="image checks only")
     parser.add_argument("--no-embed", action="store_true", help="skip the embed image")
+    parser.add_argument("--no-connect", action="store_true", help="skip cashflow-connect")
     parser.add_argument("--web-port", type=int, default=8080)
     args = parser.parse_args()
 
     images = [BACKEND, WEB] + ([] if args.no_embed else [EMBED])
+    if not args.no_connect:
+        proc = run(["docker", "image", "inspect", CONNECT])
+        if check(proc.returncode == 0, f"{CONNECT} exists (make images-connect)"):
+            connect_checks()
     for image in images:
         proc = run(["docker", "image", "inspect", image])
         if not check(proc.returncode == 0, f"{image} exists (make images)"):
