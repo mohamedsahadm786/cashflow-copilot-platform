@@ -32,6 +32,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -565,10 +566,69 @@ def cmd_images(args: argparse.Namespace) -> None:
             != 0
         ):
             sys.exit(f"{image} is not built (make images-app)")
-    run(
-        [tool("k3d"), "image", "import", *images, "--cluster", CLUSTER, "--mode", "direct"],
-        timeout=900,
-    )
+    import_images(images)
+
+
+# `k3d image import` streams `docker save` into each node; once (CI run 2 of #101) the stream
+# broke ("write unix @->/run/docker.sock: use of closed network connection") and k3d then
+# hung until the CI step timed out. So: one image per call, each attempt bounded, bounded
+# retries, and the result checked on every node instead of trusting k3d's exit code.
+IMPORT_ATTEMPTS = 3
+IMPORT_TIMEOUT_S = 180  # one image (backend ~0.5 GB) takes well under a minute when healthy
+
+
+def k3d_nodes() -> list[str]:
+    """The cluster's node containers (servers and agents; not the load balancer or tools)."""
+    out = run(
+        ["docker", "ps", "--filter", f"label=k3d.cluster={CLUSTER}", "--format", "{{.Names}}"],
+        capture=True, timeout=60, echo=False,
+    ).stdout  # fmt: skip
+    pattern = re.compile(rf"^k3d-{re.escape(CLUSTER)}-(server|agent)-\d+$")
+    return sorted(n for n in out.split() if pattern.match(n))
+
+
+def containerd_ref(image: str) -> str:
+    """How containerd names a short Docker reference (cashflow-backend:dev)."""
+    name = image.split(":", 1)[0]
+    if "/" not in name:
+        return f"docker.io/library/{image}"
+    first = name.split("/", 1)[0]
+    return image if "." in first or ":" in first or first == "localhost" else f"docker.io/{image}"
+
+
+def node_images(node: str) -> set[str] | None:
+    r = run(["docker", "exec", node, "ctr", "-n", "k8s.io", "images", "ls", "-q"],
+            capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+    return set(r.stdout.split()) if r.returncode == 0 else None
+
+
+def import_images(images: Sequence[str]) -> None:
+    nodes = k3d_nodes()
+    if not nodes:
+        sys.exit(f"no node containers of cluster {CLUSTER} (make k3d-up)")
+    for image in images:
+        ref = containerd_ref(image)
+        # Drop the old reference first, so "present afterwards" can only mean this import
+        # (a rebuilt image under the same tag would otherwise pass as the stale one).
+        for node in nodes:
+            run(["docker", "exec", node, "ctr", "-n", "k8s.io", "images", "rm", ref],
+                capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+        for attempt in range(1, IMPORT_ATTEMPTS + 1):
+            cmd = [tool("k3d"), "image", "import", image, "--cluster", CLUSTER, "--mode", "direct"]
+            print(f"$ {' '.join(cmd)}  (attempt {attempt}/{IMPORT_ATTEMPTS}, {IMPORT_TIMEOUT_S} s)", flush=True)
+            try:
+                rc = subprocess.run(cmd, env=env(), text=True, timeout=IMPORT_TIMEOUT_S, check=False).returncode
+            except subprocess.TimeoutExpired:
+                rc = -1
+                print(f"k3d image import {image} timed out after {IMPORT_TIMEOUT_S} s (killed)", flush=True)
+            missing = [n for n in nodes if ref not in (node_images(n) or set())]
+            if rc == 0 and not missing:
+                print(f"ok: {image} is on {', '.join(nodes)}", flush=True)
+                break
+            print(f"import of {image}: exit {rc}, missing on {missing or 'none'}", flush=True)
+            if attempt == IMPORT_ATTEMPTS:
+                sys.exit(f"{image} could not be imported into {missing or nodes} after {IMPORT_ATTEMPTS} attempts")
+            time.sleep(5 * attempt)
 
 
 # ------------------------------------------------------------------ TLS (laptop only)
@@ -580,7 +640,7 @@ def cmd_tls(_: argparse.Namespace) -> None:
     if openssl is None and os.name == "nt":
         # Git for Windows ships openssl but doesn't put it on PowerShell's PATH (found in the
         # 6.2a live run, 6 Dec 2026): look in its standard install folders.
-        for base in (os.environ.get("ProgramFiles", r"C:\Program Files"), os.environ.get("LOCALAPPDATA", "")):
+        for base in (os.environ.get("PROGRAMFILES", r"C:\Program Files"), os.environ.get("LOCALAPPDATA", "")):
             candidate = Path(base) / "Git" / "usr" / "bin" / "openssl.exe"
             if base and candidate.is_file():
                 openssl = str(candidate)

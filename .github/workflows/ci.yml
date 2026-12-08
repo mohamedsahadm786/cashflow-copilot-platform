@@ -479,7 +479,9 @@ jobs:
         run: make k3d-up
 
       - name: Import the images into the cluster
-        timeout-minutes: 10
+        # One image per k3d call, each attempt bounded (180 s), 3 attempts, then checked on
+        # every node (scripts/k3d.py import_images): worst case 3 x 3 x 3 min.
+        timeout-minutes: 30
         run: make k3d-images NO_BUILD=1
 
       # Throwaway values for this run only: .env (random), JWT keys, a local CA.
@@ -602,7 +604,9 @@ jobs:
         run: make k3d-up
 
       - name: Import the images (backend, web, connect)
-        timeout-minutes: 10
+        # One image per k3d call, each attempt bounded (180 s), 3 attempts, then checked on
+        # every node (scripts/k3d.py import_images): worst case 3 x 3 x 3 min.
+        timeout-minutes: 30
         run: make k3d-images NO_BUILD=1 EVENTS=1
 
       - name: TLS certificate and Secrets (generated at run time, Kafka users included)
@@ -671,7 +675,7 @@ jobs:
   argocd:
     name: argocd (k3d · Argo CD app-of-apps · GitOps proof)
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 115
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -728,7 +732,7 @@ jobs:
           make keys
 
       - name: make k3d-argocd (cluster, images, TLS, Secrets, git server, Argo CD, root app; every Application Synced + Healthy)
-        timeout-minutes: 60
+        timeout-minutes: 75
         run: make k3d-argocd NO_BUILD=1 ARGOCD_GIT=incluster
 
       - name: Applications
