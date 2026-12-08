@@ -14,3 +14,8 @@ localDevImages:
   - cashflow-backend-embed:dev
   - cashflow-web:dev
   - cashflow-connect:dev
+  # The 6.3 GitOps proof's deliberately missing image (scripts/argocd_proof.py step e2: a tag
+  # that exists nowhere, so the rollout stalls on ErrImagePull while the old pods serve). It
+  # can never be pulled; listing it keeps that proof about Argo CD's rollout safety, not
+  # about admission (the 6.4 proof covers admission).
+  - cashflow-web:does-not-exist-6-3

@@ -81,6 +81,16 @@ def test_waves_order_operators_data_temporal_kafka_app_cdc() -> None:
     assert w["platform-dev"] < w["temporal"] < w["kafka-platform"] < w["cashflow"] < w["kafka-cdc"]
 
 
+def test_image_admission_comes_before_any_workload() -> None:
+    """6.4 (ADR-040): Kyverno, then the image policies, then everything that runs a pod: no
+    pod in our namespaces is ever admitted before the policies exist."""
+    w = {name: app["wave"] for name, app in apps().items()}
+    assert w["namespaces"] < w["kyverno"] < w["image-policy"]
+    workloads = set(w) - {"namespaces", "kyverno", "image-policy"}
+    assert all(w["image-policy"] < w[n] for n in workloads)
+    assert apps()["image-policy"]["valueFiles"] == ["deploy/helm/image-policy/values-k3d.yaml"]
+
+
 def test_release_names_match_the_helm_path() -> None:
     """Same release names as `make k3d-deps` / `k3d-install` (object names and in-cluster
     addresses such as temporal-frontend.temporal depend on them)."""
@@ -91,6 +101,8 @@ def test_release_names_match_the_helm_path() -> None:
     assert names["cashflow"] == "cashflow"
     assert names["strimzi-operator"] == "strimzi"
     assert names["kafka-platform"] == names["kafka-cdc"] == "kafka-platform"
+    assert names["kyverno"] == "kyverno"
+    assert names["image-policy"] == "image-policy"
 
 
 def test_kafka_children_are_optional_and_split() -> None:

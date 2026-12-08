@@ -26,13 +26,15 @@ helmRepos:
   cnpg: https://cloudnative-pg.github.io/charts
   temporal: https://go.temporal.io/helm-charts
   strimzi: https://strimzi.io/charts/
+  kyverno: https://kyverno.github.io/kyverno/
 
 project:
   name: cashflow
   description: Cashflow Copilot (one project per product)
   # Our namespaces only. Argo CD's own namespace is not here: a child Application can't
   # create Applications or change Argo CD.
-  namespaces: [cashflow, cashflow-data, cnpg-system, temporal, kafka]
+  # 6.4: + kyverno (the admission engine of the image policies, ADR-040).
+  namespaces: [cashflow, cashflow-data, cnpg-system, temporal, kafka, kyverno]
   # Cluster-wide objects, minimal and named: the operators' CRDs and RBAC and CNPG's
   # admission webhooks; the namespaces themselves (PSA labels come from Git). Nothing else
   # cluster-scoped can be created through this project (no ClusterRole of our own, no
@@ -43,6 +45,7 @@ project:
     - {group: "", kind: Namespace, name: cnpg-system}
     - {group: "", kind: Namespace, name: temporal}
     - {group: "", kind: Namespace, name: kafka}
+    - {group: "", kind: Namespace, name: kyverno}
     - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.postgresql.cnpg.io"}
     - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.kafka.strimzi.io"}
     - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.core.strimzi.io"}
@@ -52,6 +55,14 @@ project:
     - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding, name: "strimzi-cluster-operator*"}
     - {group: admissionregistration.k8s.io, kind: MutatingWebhookConfiguration, name: cnpg-mutating-webhook-configuration}
     - {group: admissionregistration.k8s.io, kind: ValidatingWebhookConfiguration, name: cnpg-validating-webhook-configuration}
+    # 6.4 (ADR-040): Kyverno's CRDs and RBAC (its webhooks are made by Kyverno itself at run
+    # time, not by the chart) and our two cluster-wide image policies, by name.
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.kyverno.io"}
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.wgpolicyk8s.io"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole, name: "kyverno:*"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding, name: "kyverno:*"}
+    - {group: policies.kyverno.io, kind: ImageValidatingPolicy, name: "cashflow-*"}
+    - {group: policies.kyverno.io, kind: ValidatingPolicy, name: "cashflow-*"}
   # Namespaced kinds no child may create: Argo CD's own (no Application can make another).
   namespaceResourceBlacklist:
     - {group: argoproj.io, kind: "*"}
@@ -79,7 +90,8 @@ syncPolicy:
     - PruneLast=true
 
 # The children. Per app:
-#   wave        sync wave in the root (the root waits for a wave's Applications to be
+#   wave        sync wave in the root (6.4 inserted kyverno 1 and image-policy 2; the others
+#               moved up by two) (the root waits for a wave's Applications to be
 #               Healthy + Synced before the next; the health check is in argocd-k3d.yaml)
 #   namespace   destination namespace
 #   source      git: `path` in this repo | helm: `repo` (a key of helmRepos), `chart`, `version`
@@ -98,8 +110,24 @@ apps:
     namespace: cashflow   # nominal: the objects are cluster-scoped Namespaces
     source: {type: directory, path: deploy/argocd/namespaces}
 
-  cnpg-operator:
+  # 6.4 (ADR-040): the admission engine, then our image policies, before any workload: from
+  # wave 3 on every pod in our namespaces is checked (signed images, allowlisted digests).
+  kyverno:
     wave: 1
+    namespace: kyverno
+    releaseName: kyverno
+    source: {type: helm, repo: kyverno, chart: kyverno, version: 3.10.0}
+    valueFiles: [deploy/helm/values/kyverno-k3d.yaml]
+
+  image-policy:
+    wave: 2
+    namespace: kyverno   # nominal: both policies are cluster-scoped
+    releaseName: image-policy
+    source: {type: git, path: deploy/helm/image-policy}
+    valueFiles: [deploy/helm/image-policy/values-k3d.yaml]
+
+  cnpg-operator:
+    wave: 3
     namespace: cnpg-system
     releaseName: cnpg
     source: {type: helm, repo: cnpg, chart: cloudnative-pg, version: 0.29.2}
@@ -118,7 +146,7 @@ apps:
         jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
 
   strimzi-operator:
-    wave: 1
+    wave: 3
     kafka: true
     namespace: kafka
     releaseName: strimzi
@@ -126,7 +154,7 @@ apps:
     valueFiles: [deploy/helm/values/strimzi.yaml]
 
   platform-dev:
-    wave: 2
+    wave: 4
     namespace: cashflow-data
     releaseName: platform-dev
     source: {type: git, path: deploy/helm/platform-dev}
@@ -134,14 +162,14 @@ apps:
     kafkaValues: {cdc: {enabled: true}}
 
   temporal:
-    wave: 3
+    wave: 5
     namespace: temporal
     releaseName: temporal
     source: {type: helm, repo: temporal, chart: temporal, version: 1.8.0}
     valueFiles: [deploy/helm/values/temporal-k3d.yaml]
 
   kafka-platform:
-    wave: 4
+    wave: 6
     kafka: true
     namespace: kafka
     releaseName: kafka-platform
@@ -150,7 +178,7 @@ apps:
     values: {cdc: {enabled: false}}
 
   cashflow:
-    wave: 5
+    wave: 7
     namespace: cashflow
     releaseName: cashflow
     finalizer: true
@@ -165,7 +193,7 @@ apps:
     # Deployment whose HPA is on (api, web), so Git never claims that field.
 
   kafka-cdc:
-    wave: 6
+    wave: 8
     kafka: true
     namespace: kafka
     releaseName: kafka-platform

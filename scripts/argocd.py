@@ -75,10 +75,13 @@ UPSTREAM_KEYS = {
     "cloudnative-pg": "cloudnative-pg",
     "temporal": "temporal",
     "strimzi-kafka-operator": "strimzi",
+    "kyverno": "kyverno",
 }
 # The order the waves must give (6.3 plan): operators -> data -> Temporal -> Kafka -> app -> CDC.
 WAVE_ORDER = [
     {"namespaces"},
+    {"kyverno"},  # 6.4: the admission engine, then the image policies, before any workload
+    {"image-policy"},
     {"cnpg-operator", "strimzi-operator"},
     {"platform-dev"},
     {"temporal"},
@@ -91,6 +94,8 @@ CLUSTER_SCOPED = {
     "MutatingWebhookConfiguration", "ValidatingWebhookConfiguration", "PriorityClass",
     "StorageClass", "PersistentVolume", "APIService", "IngressClass", "GatewayClass",
     "ValidatingAdmissionPolicy", "ValidatingAdmissionPolicyBinding", "RuntimeClass",
+    "ImageValidatingPolicy", "ValidatingPolicy", "MutatingPolicy", "GeneratingPolicy",
+    "DeletingPolicy", "ClusterPolicy", "ClusterPolicyReport",
 }  # fmt: skip
 
 
@@ -905,6 +910,7 @@ def check_project(apps_rendered: str, label: str) -> None:
 # The health checks we add to argocd-cm, run on sample objects (lupa: Lua 5.4; Argo CD runs
 # gopher-lua 5.1, so the scripts use only Lua 5.1 syntax): what each state must map to.
 APP, HPA = "argoproj.io_Application", "autoscaling_HorizontalPodAutoscaler"
+IVPOL, VPOL = "policies.kyverno.io_ImageValidatingPolicy", "policies.kyverno.io_ValidatingPolicy"
 HEALTHY_SYNCED = {"health": {"status": "Healthy"}, "sync": {"status": "Synced"}}
 HEALTH_CASES: list[tuple[str, dict[str, Any], str]] = [
     (APP, {}, "Progressing"),
@@ -971,6 +977,24 @@ HEALTH_CASES: list[tuple[str, dict[str, Any], str]] = [
         },
         "Degraded",
     ),
+    # 6.4: Kyverno policies are Healthy only once Kyverno reports them ready.
+    *[(k, {}, "Progressing") for k in (IVPOL, VPOL)],
+    *[(k, {"status": {"conditionStatus": {"ready": True}}}, "Healthy") for k in (IVPOL, VPOL)],
+    *[
+        (
+            k,
+            {
+                "status": {
+                    "conditionStatus": {
+                        "ready": False,
+                        "conditions": [{"type": "WebhookConfigured", "status": "False", "message": "x"}],
+                    }
+                }
+            },
+            "Progressing",
+        )
+        for k in (IVPOL, VPOL)
+    ],
 ]
 
 
