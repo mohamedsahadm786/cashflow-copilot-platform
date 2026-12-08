@@ -1,0 +1,98 @@
+{{- include "imagepolicy.validate" . -}}
+{{/*
+Our images: <registry>/cashflow-* for every registry in ours.registries. Each must be
+  1. referenced by digest (a tag is refused: what was verified is what runs),
+  2. signed with the release key (cosign, classic .sig storage, no transparency log),
+  3. attested with a CycloneDX SBOM signed by the same key,
+  4. attested with a SLSA v1 provenance signed by the same key, whose builder is our CI
+     workflow (and whose source ref is an accepted one, in production refs/heads/main).
+Validations run in this order; the first that fails is the message the API returns.
+`required: true`: an image of ours that no check verified is refused even if every
+expression passed (Kyverno's catch-all).
+*/}}
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: cashflow-signed-images
+  labels:
+    {{- include "imagepolicy.labels" . | nindent 4 }}
+  annotations:
+    policies.kyverno.io/title: Signed Cashflow images only
+    policies.kyverno.io/description: >-
+      Our images must be pulled by digest from our registry, signed with the Cashflow release
+      key, with a signed CycloneDX SBOM and a signed SLSA v1 provenance from our CI (ADR-040).
+spec:
+  validationActions: {{ toJson .Values.validationActions }}
+  failurePolicy: {{ .Values.failurePolicy }}
+  webhookConfiguration:
+    timeoutSeconds: {{ .Values.timeoutSeconds }}
+  evaluation:
+    background:
+      enabled: false
+  {{- include "imagepolicy.match" . | nindent 2 }}
+  matchImageReferences:
+    {{- range .Values.ours.registries }}
+    - glob: {{ printf "%s/cashflow-*" (trimSuffix "/" .) | quote }}
+    {{- end }}
+  validationConfigurations:
+    # Refuse tags instead of rewriting them: Git (and the Deployment Argo CD compares) says
+    # exactly which digest runs; a webhook that rewrites pods would hide it.
+    mutateDigest: false
+    verifyDigest: true
+    required: true
+  {{- if .Values.ours.allowInsecureRegistry }}
+  credentials:
+    allowInsecureRegistry: true
+  {{- end }}
+  attestors:
+    - name: cashflow
+      cosign:
+        key:
+          {{- if .Values.signing.kms }}
+          kms: {{ .Values.signing.kms | quote }}
+          {{- else }}
+          data: |
+            {{- .Values.signing.publicKey | trim | nindent 12 }}
+          {{- end }}
+        # We sign without the public transparency log (no repository / workflow identity is
+        # published to rekor.sigstore.dev): the key alone is the trust root (ADR-040).
+        ctlog:
+          insecureIgnoreTlog: true
+          insecureIgnoreSCT: true
+  attestations:
+    - name: sbom
+      intoto:
+        type: https://cyclonedx.org/bom
+    - name: provenance
+      intoto:
+        type: https://slsa.dev/provenance/v1
+  variables:
+    - name: ours
+      expression: >-
+        images.?containers.orValue([]) + images.?initContainers.orValue([]) +
+        images.?ephemeralContainers.orValue([])
+    - name: builderId
+      expression: {{ .Values.provenance.builderId | toJson | quote }}
+    - name: refs
+      expression: {{ .Values.provenance.refs | default list | toJson | quote }}
+  validations:
+    - expression: >-
+        variables.ours.all(image, verifyImageSignatures(image, [attestors.cashflow]) > 0)
+      message: >-
+        image refused: not signed by the Cashflow release key (cosign signature missing or
+        made with another key)
+    - expression: >-
+        variables.ours.all(image,
+          verifyAttestationSignatures(image, attestations.sbom, [attestors.cashflow]) > 0 &&
+          extractPayload(image, attestations.sbom).predicate.bomFormat == 'CycloneDX')
+      message: >-
+        image refused: no CycloneDX SBOM attestation signed by the Cashflow release key
+    - expression: >-
+        variables.ours.all(image,
+          verifyAttestationSignatures(image, attestations.provenance, [attestors.cashflow]) > 0 &&
+          extractPayload(image, attestations.provenance).predicate.runDetails.builder.id == variables.builderId &&
+          (size(variables.refs) == 0 ||
+           extractPayload(image, attestations.provenance).predicate.buildDefinition.externalParameters.workflow.ref in variables.refs))
+      message: >-
+        image refused: no SLSA v1 provenance signed by the Cashflow release key with our CI
+        workflow as the builder (and an accepted source ref)

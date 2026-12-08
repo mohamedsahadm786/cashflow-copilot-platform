@@ -1,0 +1,97 @@
+# Kyverno v1.20.0 (chart kyverno 3.10.0, 11 Nov 2026; .tgz SHA-256 pinned in scripts/k3d.py and
+# equal to the kyverno.github.io index digest): the admission engine for the image policies of
+# deploy/helm/image-policy (6.4, ADR-040). Its own release, namespace `kyverno`, PSA restricted.
+#
+#   helm upgrade --install kyverno <chart> -n kyverno -f deploy/helm/values/kyverno-k3d.yaml
+#   (make k3d-kyverno; under Argo CD the `kyverno` Application, wave 1)
+#
+# k3d sizing (8 GB laptop, 7 GB runner): ONLY the admission controller runs. The background
+# controller (generate / mutate-existing policies: we have none), the cleanup controller
+# (cleanup policies: none) and the reports controller (PolicyReports for audit-mode and
+# background scans: our policies Enforce at admission, so a denial is the API error itself)
+# are off. The cloud values (6.5) turn the reports controller on and run 3 admission replicas
+# with a PodDisruptionBudget (Kyverno's HA guidance), since the webhook fails closed.
+
+# Images by digest (ghcr.io; the chart's default reg.kyverno.io serves the same digests:
+# checked 9 Dec 2026). The `tag` carries `@sha256:` so the rendered reference is
+# repository:tag@digest, the same form as every other pinned image (Argo CD, CNPG, Temporal).
+admissionController:
+  replicas: 1
+  initContainer:
+    image:
+      registry: ghcr.io
+      repository: kyverno/kyvernopre
+      tag: "v1.20.0@sha256:339067e083430e0c97007541bef9cfdbac89bee13f7228772c77ae8aead14b8b"
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {cpu: 100m, memory: 128Mi}
+  container:
+    image:
+      registry: ghcr.io
+      repository: kyverno/kyverno
+      tag: "v1.20.0@sha256:9de49c5416ea536f00a205527197ac048abdf32c5a75d633cd9afff8928f359d"
+    # Measured by the supply-chain proof (step g) and printed there; Kyverno's default limit
+    # is 384Mi. Verification caches signatures, so memory grows with distinct images.
+    # The verification cache is on by default (--imageVerifyCacheEnabled=true): every pod of
+    # a Deployment carries the same digest, so one registry round trip covers all of them.
+    resources:
+      requests: {cpu: 50m, memory: 160Mi}
+      limits: {cpu: "1", memory: 384Mi}
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile: {type: RuntimeDefault}
+
+backgroundController:
+  enabled: false
+cleanupController:
+  enabled: false
+reportsController:
+  enabled: false
+
+# No report objects at all on k3d (the reports controller that aggregates them is off).
+features:
+  admissionReports: {enabled: false}
+  aggregateReports: {enabled: false}
+  policyReports: {enabled: false}
+  validatingAdmissionPolicyReports: {enabled: false}
+  backgroundScan: {enabled: false}
+  # Kyverno turns ValidatingPolicies it can express in Kubernetes' own CEL into a
+  # ValidatingAdmissionPolicy; ours call Kyverno-only functions anyway, and one engine for
+  # both policies keeps the denial messages in one place.
+  generateValidatingAdmissionPolicy: {enabled: false}
+
+# Install-time hooks we don't need on a fresh 1.20 install: the legacy-policy check (we have no
+# ClusterPolicy) and the post-upgrade CRD storage migration (no older Kyverno ever ran here).
+# Under Argo CD a post-upgrade hook would become a PostSync Job on every sync.
+upgrade:
+  legacyPolicyCheck:
+    enabled: false
+crds:
+  migration:
+    enabled: false
+
+# The pre-delete hook removes Kyverno's webhooks on `helm uninstall`, so a removed engine can't
+# leave a fail-closed webhook behind that blocks every pod in our namespaces.
+webhooksCleanup:
+  enabled: true
+  image:
+    registry: ghcr.io
+    repository: kyverno/readiness-checker
+    tag: "v1.20.0@sha256:6079a30d75fe7ba868a5a7e5dfa71ee92a3a8bae97adcea1c8cfb1009280ee6c"
+
+test:
+  image:
+    registry: ghcr.io
+    repository: kyverno/readiness-checker
+    tag: "v1.20.0@sha256:6079a30d75fe7ba868a5a7e5dfa71ee92a3a8bae97adcea1c8cfb1009280ee6c"
+
+config:
+  # Kyverno's webhooks never see kube-system or kyverno (the chart's defaults, kept explicit):
+  # a broken engine can't stop the control plane's own pods or its own restart.
+  webhooks:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kyverno]
+  excludeKyvernoNamespace: true

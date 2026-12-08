@@ -38,6 +38,8 @@ KUBECTL_VERSION = "v1.37.2"
 K3D_VERSION = "v5.9.0"
 KUBECONFORM_VERSION = "v0.8.0"
 HELM_UNITTEST_VERSION = "1.2.1"
+# 6.4 (ADR-040): cosign v3.1.6 (25 Nov 2026; fixes 4 GHSAs), SHA-256 from cosign_checksums.txt.
+COSIGN_VERSION = "v3.1.6"
 
 TIMEOUT_S = 120
 TRIES = 3
@@ -55,7 +57,7 @@ class Asset:
 def assets(os_name: str) -> list[Asset]:
     """The pinned downloads for `os_name` ("windows" or "linux"); checksums from the
     projects' own files: get.helm.sh/*.sha256sum, dl.k8s.io/*.sha256, k3d checksums.txt,
-    kubeconform CHECKSUMS, helm-unittest-checksum.sha."""
+    kubeconform CHECKSUMS, helm-unittest-checksum.sha, cosign_checksums.txt."""
     if os_name == "windows":
         return [
             Asset("helm", f"https://get.helm.sh/helm-{HELM_VERSION}-windows-amd64.zip",
@@ -70,6 +72,8 @@ def assets(os_name: str) -> list[Asset]:
                   "kubeconform.exe"),
             Asset("helm-unittest", f"https://github.com/helm-unittest/helm-unittest/releases/download/v{HELM_UNITTEST_VERSION}/helm-unittest-windows-amd64-{HELM_UNITTEST_VERSION}.tgz",
                   "25878995e493f68604d3b0976aa9b7ac6cdf154db7b98a61b589e834be7835c1", "plugin", ""),
+            Asset("cosign", f"https://github.com/sigstore/cosign/releases/download/{COSIGN_VERSION}/cosign-windows-amd64.exe",
+                  "0a5abb35f16b18266d6f3991cb69f8933c4449c1eafb475ae57bde554b273ddf", "bin", ""),
         ]  # fmt: skip
     if os_name == "linux":
         return [
@@ -85,6 +89,8 @@ def assets(os_name: str) -> list[Asset]:
                   "kubeconform"),
             Asset("helm-unittest", f"https://github.com/helm-unittest/helm-unittest/releases/download/v{HELM_UNITTEST_VERSION}/helm-unittest-linux-amd64-{HELM_UNITTEST_VERSION}.tgz",
                   "48e86ecc1467b009630e5954375e5d8494139f73b466df5fe8c04fa45b634939", "plugin", ""),
+            Asset("cosign", f"https://github.com/sigstore/cosign/releases/download/{COSIGN_VERSION}/cosign-linux-amd64",
+                  "318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6", "bin", ""),
         ]  # fmt: skip
     raise SystemExit(f"k8s-tools: unsupported OS {os_name!r} (windows or linux, amd64)")
 

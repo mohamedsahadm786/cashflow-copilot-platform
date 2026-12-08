@@ -1,0 +1,16 @@
+# k3d, the import path (laptop `make k3d-core`, CI jobs helm / helm-events / argocd, the Argo
+# CD k3d environment): our images are built on the machine and imported into the nodes
+# (`k3d image import`, pullPolicy Never). A local build is unsigned by design (only CI holds
+# the release key), so these exact references are allowed here, and only here. Every
+# third-party image is still checked against the digest allowlist (values.yaml).
+# The signed path on k3d is values-k3d-registry.yaml (`make supply-chain-proof`).
+ours:
+  registries: ["k3d-cashflow-registry:5000"]
+  allowInsecureRegistry: true
+provenance:
+  refs: []
+localDevImages:
+  - cashflow-backend:dev
+  - cashflow-backend-embed:dev
+  - cashflow-web:dev
+  - cashflow-connect:dev
