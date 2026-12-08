@@ -477,6 +477,9 @@ app-down:  ## 6.1: stop and remove the app containers (core keeps running)
 # SHA-256 (make k8s-tools); nothing is installed system-wide. RAM: the whole core stack on k3d
 # needs ~4.5 GB: stop Compose first (make down) and give WSL memory=5GB (.wslconfig).
 K3D := uv run --no-project python scripts/k3d.py
+# 6.4: which image policy k3d runs: k3d (local builds allowed by exact name) | registry (only our
+# signed images from the local registry: the production rules).
+POLICY ?= k3d
 
 .PHONY: images-app k8s-tools helm-check k3d-up k3d-down k3d-images k3d-tls k3d-secrets k3d-deps k3d-install k3d-test k3d-proof k3d-core
 
@@ -490,8 +493,8 @@ k8s-tools:  ## 6.2a: helm 4.3.2, kubectl 1.37.2, k3d 5.9.0, kubeconform 0.8.0, h
 helm-check: k8s-tools  ## 6.2a (offline, no cluster): helm lint + helm-unittest + kubeconform (Kubernetes 1.37.2) of every chart and values file
 	uv run --no-project --with pyyaml==6.0.3 --with lupa==2.8 python scripts/k3d.py check
 
-k3d-up: k8s-tools  ## 6.2a: the k3d cluster (1 server + 1 agent, k3s v1.37.2 by digest) + namespaces with Pod Security labels (Docker running)
-	$(K3D) up
+k3d-up: k8s-tools  ## 6.2a: the k3d cluster (1 server + 1 agent, k3s v1.37.2 by digest) + namespaces with Pod Security labels (REGISTRY=1: pull from the local registry, 6.4)
+	$(K3D) up $(if $(REGISTRY),--registry,)
 
 k3d-down:  ## 6.2a: delete the k3d cluster (all its data)
 	$(K3D) down
@@ -505,11 +508,11 @@ k3d-tls:  ## 6.2a: a local CA + certificate for cashflow.localhost in var/k3d-tl
 k3d-secrets: env  ## 6.2a: the Secrets the charts reference, built from .env + the dev JWT keys at run time (never written to the repo)
 	$(K3D) secrets
 
-k3d-deps:  ## 6.2a: CloudNativePG operator, platform-dev (Postgres 18 + pgvector, Redis, RustFS), Temporal 1.32.2, in order, each waited for
-	$(K3D) deps
+k3d-deps:  ## 6.2a: Kyverno + image policies (6.4), CloudNativePG operator, platform-dev (Postgres 18 + pgvector, Redis, RustFS), Temporal 1.32.2, in order (POLICY=registry: signed images only)
+	$(K3D) deps --policy $(POLICY)
 
-k3d-install:  ## 6.2a: the app chart (migrations hook first) with values-k3d.yaml: https://cashflow.localhost:8443
-	$(K3D) install
+k3d-install:  ## 6.2a: the app chart (migrations hook first) with values-k3d.yaml: https://cashflow.localhost:8443 (VALUES=extra values file, 6.4)
+	$(K3D) install $(if $(VALUES),--values $(VALUES),)
 
 k3d-test:  ## 6.2a: helm test (api, web + /api proxy, Temporal pollers, migrations at head), then the test pods are removed
 	$(K3D) test
@@ -526,7 +529,7 @@ k3d-core: k3d-up k3d-images k3d-tls k3d-secrets k3d-deps k3d-install k3d-test  #
 .PHONY: k3d-deps-events k3d-kafka k3d-install-events k3d-cdc k3d-events k3d-events-proof
 
 k3d-deps-events:  ## 6.2b: k3d-deps with Postgres's Debezium login (CNPG managed role) + the kafka namespace's road to Postgres
-	$(K3D) deps --events
+	$(K3D) deps --events --policy $(POLICY)
 
 k3d-kafka:  ## 6.2b: Strimzi operator 1.3.1 + Kafka (1 KRaft node, TLS + SCRAM), topics, users; the cluster CA to the app namespace
 	$(K3D) kafka
@@ -542,7 +545,7 @@ k3d-events: k8s-tools  ## 6.2b: from nothing to the whole event road on k3d, in 
 	$(K3D) images --events $(if $(NO_BUILD),--no-build,)
 	$(K3D) tls
 	$(MAKE) k3d-secrets
-	$(K3D) deps --events
+	$(K3D) deps --events --policy $(POLICY)
 	$(K3D) kafka
 	$(K3D) install --events
 	$(K3D) cdc
@@ -592,3 +595,40 @@ argocd-repo-key:  ## 6.3: an ed25519 deploy key in var/argocd/ + the gh command 
 
 argocd-repo-key-revoke:  ## 6.3: print the commands that remove the deploy key (GitHub, the cluster, the local files)
 	$(ARGOCD) repo-key-revoke $(if $(ARGOCD_REPO_URL),--repo-url $(ARGOCD_REPO_URL),)
+
+# ------------------------------------------------------------------ supply chain (6.4, ADR-040)
+# docs/runbooks/supply-chain.md. Our four images pushed to a local registry (registry:3.1.2 by
+# digest, k3d-managed), a CycloneDX SBOM each (Trivy), a SLSA v1 provenance (CI only), signed
+# and attested with OUR cosign key (GitHub secret; no public transparency log), verified;
+# Kyverno admits only them. CI job `supply-chain` runs it all; the laptop can run the cluster
+# side with images CI signed, or verify any image by hand.
+SUPPLY := uv run --no-project python scripts/supply_chain.py
+
+.PHONY: signing-keygen k3d-kyverno supply-chain-registry supply-chain-push supply-chain-provenance supply-chain-sign supply-chain-verify supply-chain-values supply-chain-proof
+
+signing-keygen: k8s-tools  ## 6.4: a new cosign key pair in var/signing/ + the gh secret commands + the public key into deploy/signing/ and the policy (refuses to overwrite; FORCE=1 rotates)
+	uv run --no-project python scripts/signing_keygen.py $(if $(FORCE),--force,)
+
+k3d-kyverno:  ## 6.4: Kyverno 1.20 + the image policies only (POLICY=k3d | registry)
+	$(K3D) kyverno --policy $(POLICY)
+
+supply-chain-registry: k8s-tools  ## 6.4: the local registry k3d-cashflow-registry (127.0.0.1:5000), before `make k3d-up REGISTRY=1`
+	$(SUPPLY) registry-up
+
+supply-chain-push:  ## 6.4: push the built images; digests read back from the registry -> var/supply-chain/images.json
+	$(SUPPLY) push $(if $(TAG),--tag $(TAG),)
+
+supply-chain-provenance:  ## 6.4: SLSA v1 provenance per image (inside GitHub Actions only)
+	$(SUPPLY) provenance
+
+supply-chain-sign:  ## 6.4: cosign sign + attest (SBOM, provenance) by digest with COSIGN_PRIVATE_KEY / COSIGN_PASSWORD
+	$(SUPPLY) sign
+
+supply-chain-verify:  ## 6.4: cosign verify + verify-attestation against deploy/signing/cosign.pub, predicates checked
+	$(SUPPLY) verify
+
+supply-chain-values:  ## 6.4: var/supply-chain/cashflow-images.yaml: the app chart's images by signed digest
+	$(SUPPLY) values
+
+supply-chain-proof:  ## 6.4 proof: signed images admitted; unsigned, other key, no SBOM, non-allowlisted, tag refused; RAM (scripts/supply_chain_proof.py)
+	uv run --no-project python scripts/supply_chain_proof.py $(if $(ONLY),--only $(ONLY),)
