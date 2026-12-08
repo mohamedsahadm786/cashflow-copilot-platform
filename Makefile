@@ -563,7 +563,7 @@ ARGOCD_GIT ?= github
 ARGOCD_REVISION ?= main
 ARGOCD_ARGS = --git $(ARGOCD_GIT) --revision $(ARGOCD_REVISION) $(if $(ARGOCD_REPO_URL),--repo-url $(ARGOCD_REPO_URL),) $(if $(KAFKA),--kafka,)
 
-.PHONY: k3d-argocd argocd-deploy argocd-status argocd-ui argocd-proof argocd-repo-key argocd-repo-key-revoke
+.PHONY: k3d-argocd argocd-deploy argocd-status argocd-diagnose argocd-ui argocd-proof argocd-repo-key argocd-repo-key-revoke
 
 k3d-argocd: k8s-tools  ## 6.3: from nothing to every Argo CD Application Synced + Healthy (NO_BUILD=1, KAFKA=1, ARGOCD_GIT=incluster)
 	$(K3D) up
@@ -577,6 +577,9 @@ argocd-deploy:  ## 6.3: only Argo CD + the repository Secret + the root Applicat
 
 argocd-status:  ## 6.3: every Application: wave, sync, health, revision, last operation
 	$(ARGOCD) status
+
+argocd-diagnose:  ## 6.3: every Application not Synced + Healthy: conditions, last operation, its resources that aren't, a server-side diff naming the field
+	$(ARGOCD) diagnose
 
 argocd-ui:  ## 6.3: the admin password + https://localhost:8444 (a port-forward for 60 minutes; Ctrl+C stops it)
 	$(ARGOCD) ui

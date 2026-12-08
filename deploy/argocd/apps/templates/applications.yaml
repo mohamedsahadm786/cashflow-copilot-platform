@@ -40,8 +40,10 @@ spec:
     repoURL: {{ $.Values.repoURL | quote }}
     targetRevision: {{ $.Values.targetRevision | quote }}
     path: {{ $src.path }}
-    directory:
-      recurse: false
+    {{- /* No `directory: {recurse: false}`: that is the zero value, and Argo CD's controller
+    rewrites a zero-value source block away (util/argo NormalizeApplicationSpec ->
+    NormalizeSource), so the live Application would never equal this manifest and the root
+    would stay OutOfSync (CI run 2 of #101). A plain path is a non-recursive directory. */}}
   {{- else }}
   sources:
     {{- if eq $src.type "helm" }}

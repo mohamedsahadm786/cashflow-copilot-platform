@@ -746,12 +746,13 @@ jobs:
         timeout-minutes: 8
         run: |
           K="var/tools/linux/kubectl --context k3d-cashflow"
-          make argocd-status || true
-          for a in $($K -n argocd get applications.argoproj.io -o name); do
-            echo "----- $a"
-            $K -n argocd get "$a" -o jsonpath='{.status.sync}{"\n"}{.status.health}{"\n"}{.status.conditions}{"\n"}{.status.operationState.phase} {.status.operationState.message}{"\n"}' || true
-            $K -n argocd get "$a" -o jsonpath='{range .status.resources[?(@.health.status!="Healthy")]}{.kind}/{.namespace}/{.name} {.status} {.health.status} {.health.message}{"\n"}{end}' || true
-          done
+          # Every Application not Synced + Healthy: conditions, last operation, every resource
+          # whose sync status isn't Synced or health isn't Healthy, and a server-side diff
+          # (rendered vs live) naming the differing field. No Secret is diffed.
+          make argocd-diagnose || true
+          # The controller's view of the root (sync decisions, normalizations), more than 120 lines.
+          $K -n argocd logs statefulset/argocd-application-controller --tail=3000 | grep '"application":"cashflow-root"' | grep -v "manifest cache hit" | tail -80 || true
+          $K -n argocd logs statefulset/argocd-application-controller --tail=20000 | grep -E 'Normalized app spec|Updated sync status' | tail -40 || true
           $K get nodes -o wide || true
           $K get pods -A -o wide || true
           $K get events -A --sort-by=.lastTimestamp | tail -200 || true

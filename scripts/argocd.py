@@ -500,7 +500,7 @@ def wait_apps(env: str, kafka: bool, timeout: float) -> None:
     last = 0.0
     while not all_done(names):
         if time.monotonic() > deadline:
-            print_table(applications())
+            diagnose()
             sys.exit(f"timed out after {timeout:.0f} s: not every Application is Synced + Healthy")
         if time.monotonic() - last > 60:
             print(time.strftime("%H:%M:%S"), flush=True)
@@ -509,6 +509,101 @@ def wait_apps(env: str, kafka: bool, timeout: float) -> None:
         time.sleep(10)
     print(f"ok: all {len(names)} Applications Synced + Healthy")
     print_table(applications())
+
+
+def server_side_diff(manifest: str, label: str) -> None:
+    """`kubectl diff --server-side` of rendered manifests against the live objects: the same
+    comparison Argo CD's server-side diff makes, printed field by field (Secrets are never
+    passed here, and kubectl masks Secret data anyway)."""
+    r = kubectl("diff", "--server-side", "--force-conflicts", "-f", "-", stdin=manifest,
+                capture=True, check=False, echo=False, timeout=120)  # fmt: skip
+    out = (r.stdout or "").strip()
+    print(f"  --- server-side diff, {label} (exit {r.returncode}: 0 = equal, 1 = differs)")
+    lines = out.splitlines()[-200:]
+    print("\n".join("    " + line for line in lines) if out else "    (no difference)")
+    if r.returncode > 1:
+        print("    " + (r.stderr or "").strip()[-500:])
+
+
+def diagnose() -> None:
+    """Why the Applications aren't all Synced + Healthy: for each one that isn't, its
+    conditions, its last operation, every resource whose sync status isn't Synced or whose
+    health isn't Healthy, and a server-side diff naming the field (the root: the rendered
+    app-of-apps vs the live Applications; a child: its OutOfSync objects, never Secrets)."""
+    import yaml
+
+    apps = applications()
+    print_table(apps)
+    values = yaml.safe_load((APPS_CHART / "values.yaml").read_text(encoding="utf-8"))
+    for a in apps:
+        name, st = a["metadata"]["name"], a.get("status") or {}
+        op = st.get("operationState") or {}
+        row = app_row(a)
+        bad = [
+            r for r in st.get("resources") or []
+            if r.get("status") != "Synced" or (r.get("health") or {}).get("status") not in (None, "Healthy")
+        ]  # fmt: skip
+        if (
+            row["sync"] == "Synced"
+            and row["health"] == "Healthy"
+            and not bad
+            and not st.get("conditions")
+        ):
+            continue
+        print(
+            f"\n----- {name}: sync {row['sync']}, health {row['health']}, operation {op.get('phase', '-')}: {str(op.get('message', ''))[:300]}"
+        )
+        for c in st.get("conditions") or []:
+            print(f"  condition {c.get('type')}: {str(c.get('message', ''))[:400]}")
+        for r in bad:
+            h = r.get("health") or {}
+            print(f"  {r.get('group') or 'core'}/{r['kind']} {r.get('namespace', '')}/{r['name']}: "
+                  f"{r.get('status')} {h.get('status', '')} {str(h.get('message', ''))[:200]}")  # fmt: skip
+        for r in (op.get("syncResult") or {}).get("resources") or []:
+            if r.get("status") not in (None, "Synced") or r.get("hookPhase") in ("Failed", "Error"):
+                print(
+                    f"  last sync: {r['kind']} {r.get('namespace', '')}/{r['name']}: {r.get('status')} {r.get('hookPhase', '')} {str(r.get('message', ''))[:300]}"
+                )
+        out_of_sync = {
+            (r["kind"], r.get("namespace", ""), r["name"])
+            for r in bad
+            if r.get("status") != "Synced"
+        }
+        if not out_of_sync:
+            continue
+        try:
+            if name == ROOT_APP:
+                src = a["spec"]["source"]
+                vo = (src.get("helm") or {}).get("valuesObject") or {}
+                env = Path(src["helm"]["valueFiles"][0]).parent.name
+                sets = [f"repoURL={vo['repoURL']}", f"targetRevision={vo['targetRevision']}"]
+                if "kafka" in vo:
+                    sets.append(f"kafka.enabled={str(vo['kafka']['enabled']).lower()}")
+                docs = list(
+                    yaml.safe_load_all(
+                        render(
+                            APPS_CHART, "cashflow-apps", ARGOCD_NS, [ENVS / env / "apps.yaml"], sets
+                        )
+                    )
+                )
+                dest = ARGOCD_NS
+            else:
+                docs = list(yaml.safe_load_all(child_render(a, values["helmRepos"])))
+                dest = a["spec"]["destination"]["namespace"]
+            pick = []
+            for d in docs:
+                if not isinstance(d, dict) or d.get("kind") in (None, "Secret"):
+                    continue
+                ns = "" if d["kind"] in CLUSTER_SCOPED else d["metadata"].get("namespace") or dest
+                if (d["kind"], ns, d["metadata"]["name"]) in out_of_sync:
+                    if ns:
+                        d["metadata"]["namespace"] = ns
+                    pick.append(d)
+            if pick:
+                manifest = "\n---\n".join(yaml.safe_dump(d) for d in pick)
+                server_side_diff(manifest, f"{name}: {len(pick)} OutOfSync object(s)")
+        except (KeyError, IndexError, SystemExit) as exc:
+            print(f"  (no diff: {exc!r})")
 
 
 def kafka_handoff_when_ready(timeout: float) -> None:
@@ -548,6 +643,10 @@ def cmd_status(_: argparse.Namespace) -> None:
     if not apps:
         sys.exit("no Applications in namespace argocd (make k3d-argocd first)")
     print_table(apps)
+
+
+def cmd_diagnose(_: argparse.Namespace) -> None:
+    diagnose()
 
 
 def cmd_wait(args: argparse.Namespace) -> None:
@@ -688,7 +787,7 @@ def child_render(app: dict[str, Any], helm_repos: dict[str, str]) -> str:
     spec = app["spec"]
     sources = spec.get("sources") or [spec["source"]]
     main = sources[0]
-    if "directory" in main:
+    if "chart" not in main and not (ROOT / main["path"] / "Chart.yaml").exists():
         return "\n---\n".join(
             p.read_text(encoding="utf-8") for p in sorted((ROOT / main["path"]).glob("*.yaml"))
         )
@@ -713,6 +812,27 @@ def child_render(app: dict[str, Any], helm_repos: dict[str, str]) -> str:
         for f in files:
             cmd += ["-f", str(f)]
         return k3d.run(cmd, capture=True, timeout=180, echo=False).stdout
+
+
+def zero_value_blocks(src: dict[str, Any]) -> list[str]:
+    """Source blocks Argo CD's controller would rewrite away (util/argo NormalizeSource: a
+    `directory`, `helm` or `kustomize` block equal to its zero value is set to nil on the live
+    Application). A parent rendering such a block never equals the live child: it stays
+    OutOfSync forever (found in CI run 2 of #101: `directory: {recurse: false}`)."""
+    found = []
+    d = src.get("directory")
+    if d is not None and not (
+        d.get("recurse") or d.get("jsonnet") or d.get("disableExtensionFilter")
+    ):
+        found.append(f"`directory: {d}` is the zero value (Argo CD normalizes it away): drop it")
+    for key in ("helm", "kustomize"):
+        if key in src and not any(
+            v not in (None, "", [], {}, False) for v in (src[key] or {}).values()
+        ):
+            found.append(
+                f"`{key}: {src[key]}` is the zero value (Argo CD normalizes it away): drop it"
+            )
+    return found
 
 
 def check_project(apps_rendered: str, label: str) -> None:
@@ -741,6 +861,7 @@ def check_project(apps_rendered: str, label: str) -> None:
         for src in spec.get("sources") or [spec["source"]]:
             if src["repoURL"] not in ps["sourceRepos"]:
                 problems.append(f"{name}: source {src['repoURL']} not in the project's sourceRepos")
+            problems += [f"{name}: {p}" for p in zero_value_blocks(src)]
         sp = spec["syncPolicy"]
         if not (
             sp["automated"]["prune"] and sp["automated"]["selfHeal"] and sp["retry"]["limit"] > 0
@@ -943,6 +1064,8 @@ def check() -> None:
             sys.exit(f"bootstrap {env}: the root Application is not allowed by its own project")
         if default["spec"]["sourceRepos"] or default["spec"]["destinations"]:
             sys.exit(f"bootstrap {env}: the default project must be locked")
+        if zero := zero_value_blocks(root["spec"]["source"]):
+            sys.exit(f"bootstrap {env}: the root Application: {'; '.join(zero)}")
         for kafka in (False, True):
             label = f"apps {env} kafka={'on' if kafka else 'off'}"
             sets = [
@@ -1005,6 +1128,7 @@ def main() -> None:
             help="seconds for every Application to be Synced + Healthy",
         )
     sub.add_parser("status")
+    sub.add_parser("diagnose")
     sub.add_parser("check")
     ui = sub.add_parser("ui")
     ui.add_argument("--minutes", type=int, default=60)
@@ -1019,6 +1143,7 @@ def main() -> None:
         "deploy": cmd_deploy,
         "wait": cmd_wait,
         "status": cmd_status,
+        "diagnose": cmd_diagnose,
         "ui": cmd_ui,
         "repo-key": cmd_repo_key,
         "repo-key-revoke": cmd_repo_key_revoke,
