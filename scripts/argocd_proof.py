@@ -57,19 +57,26 @@ ENV_HEADER = (
 PODS_BUDGET_MIB = 4.5 * 1024  # k3d core + Argo CD, Kafka off (6.3 plan)
 STACK_BUDGET_MIB = 5 * 1024  # the whole k3d stack, under WSL's memory=5GB
 CONFIGMAP = "cashflow-config"
-SYNC_BOUND_S = 300  # a Git change seen and synced (60 s polling + 10 s jitter + the sync)
+SYNC_BOUND_S = (
+    300  # a Git change seen and synced (60 s polling + 10 s jitter + the sync)
+)
 
 failures: list[str] = []
 
 
 def check(ok: bool, what: str, detail: str = "") -> bool:
-    print(f"{'PASS' if ok else 'FAIL'}  {what}" + (f"  ({detail})" if detail else ""), flush=True)
+    print(
+        f"{'PASS' if ok else 'FAIL'}  {what}" + (f"  ({detail})" if detail else ""),
+        flush=True,
+    )
     if not ok:
         failures.append(what)
     return ok
 
 
-def wait_for(probe: Callable[[], bool], timeout: float, every: float = 3.0) -> tuple[bool, float]:
+def wait_for(
+    probe: Callable[[], bool], timeout: float, every: float = 3.0
+) -> tuple[bool, float]:
     started = time.monotonic()
     while True:
         if probe():
@@ -84,7 +91,9 @@ def kj(*args: str) -> dict[str, Any]:
 
 
 def kc(*args: str, stdin: str | None = None) -> tuple[int, str]:
-    r = k3d.kubectl(*args, capture=True, check=False, timeout=120, echo=False, stdin=stdin)
+    r = k3d.kubectl(
+        *args, capture=True, check=False, timeout=120, echo=False, stdin=stdin
+    )
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
@@ -113,16 +122,22 @@ def synced_to(name: str, rev: str) -> bool:
 def healthy(name: str) -> bool:
     r = argocd.app_row(app(name))
     return (
-        r["sync"] == "Synced" and r["health"] == "Healthy" and r["operation"] in ("Succeeded", "-")
+        r["sync"] == "Synced"
+        and r["health"] == "Healthy"
+        and r["operation"] in ("Succeeded", "-")
     )
 
 
 def configmap_value(key: str) -> str:
-    return str((kj("-n", APP_NS, "get", "configmap", CONFIGMAP).get("data") or {}).get(key, ""))
+    return str(
+        (kj("-n", APP_NS, "get", "configmap", CONFIGMAP).get("data") or {}).get(key, "")
+    )
 
 
 def deployments() -> dict[str, dict[str, Any]]:
-    data = kj("-n", APP_NS, "get", "deployments", "-l", "app.kubernetes.io/instance=cashflow")
+    data = kj(
+        "-n", APP_NS, "get", "deployments", "-l", "app.kubernetes.io/instance=cashflow"
+    )
     return {d["metadata"]["name"]: d for d in data.get("items", [])}
 
 
@@ -165,7 +180,9 @@ class InClusterGit(Git):
     """The proof as a developer: commit + push to CI's in-cluster repository."""
 
     def __init__(self) -> None:
-        self.pf = argocd.PortForward(argocd.GIT_NS, "svc/git-server", argocd.GIT_PORT).__enter__()
+        self.pf = argocd.PortForward(
+            argocd.GIT_NS, "svc/git-server", argocd.GIT_PORT
+        ).__enter__()
         self.remote = argocd.GitRemote(self.pf.port)
         self.work = argocd.WORK
         if not (self.work / ".git").exists():
@@ -173,7 +190,9 @@ class InClusterGit(Git):
             r = subprocess.run(["git", "clone", "-q", self.remote.url, str(self.work)], capture_output=True,
                                text=True, timeout=300, check=False, env=self.remote.env)  # fmt: skip
             if r.returncode != 0:
-                sys.exit(f"clone of the in-cluster repository failed: {r.stderr.strip()[-300:]}")
+                sys.exit(
+                    f"clone of the in-cluster repository failed: {r.stderr.strip()[-300:]}"
+                )
         self.remote.git(self.work, "remote", "set-url", "origin", self.remote.url)
         self.remote.git(self.work, "fetch", "-q", "origin", "main", timeout=300)
         self.remote.git(self.work, "reset", "-q", "--hard", "origin/main")
@@ -183,7 +202,9 @@ class InClusterGit(Git):
             ENV_HEADER + json.dumps(overrides, indent=2) + "\n", encoding="utf-8"
         )
         self.remote.git(self.work, "add", ENV_FILE)
-        self.remote.git(self.work, *argocd.AUTHOR, "commit", "-q", "--allow-empty", "-m", message)
+        self.remote.git(
+            self.work, *argocd.AUTHOR, "commit", "-q", "--allow-empty", "-m", message
+        )
         self.remote.git(self.work, "push", "-q", "origin", "main", timeout=300)
         rev = self.remote.git(self.work, "rev-parse", "HEAD")
         print(f"  git push: {rev[:12]} {message}", flush=True)
@@ -205,7 +226,9 @@ class GitHubGit(Git):
         print(f"\n  >>> merge a PR to main that sets {ENV_FILE} to ({message}):\n")
         print("  " + json.dumps(overrides) + "\n", flush=True)
         ok, _ = wait_for(
-            lambda: bool(set(revisions(app("cashflow"))) - before), self.wait_s, every=10
+            lambda: bool(set(revisions(app("cashflow"))) - before),
+            self.wait_s,
+            every=10,
         )
         if not ok:
             print(f"  no new revision of `cashflow` within {self.wait_s:.0f} s")
@@ -281,7 +304,8 @@ def helm_test_equivalent() -> None:
     for d in yaml.safe_load_all(out):
         if (
             not isinstance(d, dict)
-            or d.get("metadata", {}).get("labels", {}).get("cashflow.io/helm-test") != "true"
+            or d.get("metadata", {}).get("labels", {}).get("cashflow.io/helm-test")
+            != "true"
         ):
             continue
         ann = d["metadata"].get("annotations") or {}
@@ -365,7 +389,9 @@ def stop_loops(loops: list[k3d_proof.Loop], label: str) -> None:
         )
 
 
-def apply_change(git: Git, overrides: dict[str, Any], message: str, label: str) -> str | None:
+def apply_change(
+    git: Git, overrides: dict[str, Any], message: str, label: str
+) -> str | None:
     t0 = time.monotonic()
     rev = git.write(overrides, message)
     if rev is None:
@@ -398,7 +424,8 @@ def proof_b(git: Git, base: dict[str, Any]) -> dict[str, Any]:
     before = {
         n: d["metadata"]["generation"]
         for n, d in deployments().items()
-        if "checksum/config" in (d["spec"]["template"]["metadata"].get("annotations") or {})
+        if "checksum/config"
+        in (d["spec"]["template"]["metadata"].get("annotations") or {})
     }
     check(
         len(before) >= 5,
@@ -452,7 +479,10 @@ def proof_c() -> None:
     kc("-n", APP_NS, "scale", f"deployment/{mcp}", f"--replicas={want_replicas + 1}")
     t0 = time.monotonic()
     ok, _ = wait_for(
-        lambda: deployments().get(mcp, {}).get("spec", {}).get("replicas") == want_replicas, 180
+        lambda: (
+            deployments().get(mcp, {}).get("spec", {}).get("replicas") == want_replicas
+        ),
+        180,
     )
     check(
         ok,
@@ -503,6 +533,45 @@ def app_condition(name: str, kind: str) -> str:
     return ""
 
 
+SCHEMA_REFUSAL = "don't meet the specifications of the schema"
+
+
+def schema_refusal(name: str) -> str:
+    """The app's visible refusal of a value the chart's schema rejects: Argo CD reports a failed
+    manifest generation as a ComparisonError condition (other Argo versions word the type
+    differently, so any condition carrying Helm's schema message counts), or as the message of
+    a failed sync operation. "" while none is shown."""
+    status = app(name).get("status") or {}
+    for c in status.get("conditions") or []:
+        m = str(c.get("message", ""))
+        if c.get("type") == "ComparisonError" or SCHEMA_REFUSAL in m:
+            return f"{c.get('type')}: {m}"
+    op = status.get("operationState") or {}
+    if SCHEMA_REFUSAL in str(op.get("message", "")):
+        return f"operation {op.get('phase')}: {op.get('message')}"
+    return ""
+
+
+def app_state(name: str, rev: str | None) -> str:
+    """Evidence when the refusal never showed: did Argo CD see the pushed commit at all?"""
+    status = app(name).get("status") or {}
+    sync = status.get("sync") or {}
+    op = status.get("operationState") or {}
+    return json.dumps(
+        {
+            "pushed": rev,
+            "sync.status": sync.get("status"),
+            "sync.revision": sync.get("revision"),
+            "reconciledAt": status.get("reconciledAt"),
+            "conditions": status.get("conditions"),
+            "operation": {
+                "phase": op.get("phase"),
+                "message": str(op.get("message"))[:300],
+            },
+        }
+    )[:1500]
+
+
 def proof_e(git: Git, base: dict[str, Any]) -> None:
     web = "cashflow-web"
     gen = deployments()[web]["metadata"]["generation"]
@@ -510,18 +579,19 @@ def proof_e(git: Git, base: dict[str, Any]) -> None:
     # e1: a value the chart's schema rejects: nothing can be rendered, so nothing is applied.
     t0 = time.monotonic()
     rev = git.write(
-        base | {"web": {"replicas": "three"}}, "web.replicas 'three' (6.3 proof e1: schema)"
+        base | {"web": {"replicas": "three"}},
+        "web.replicas 'three' (6.3 proof e1: schema)",
     )
     ok, _ = (
-        wait_for(lambda: bool(app_condition("cashflow", "ComparisonError")), SYNC_BOUND_S)
+        wait_for(lambda: bool(schema_refusal("cashflow")), SYNC_BOUND_S)
         if rev
         else (False, 0.0)
     )
-    msg = app_condition("cashflow", "ComparisonError")
+    msg = schema_refusal("cashflow")
     check(
         ok,
-        "(e1) an invalid value -> ComparisonError (the chart's values.schema.json refuses it)",
-        f"{time.monotonic() - t0:.0f} s; {msg[:160]}",
+        "(e1) an invalid value -> Argo CD reports the refusal (the chart's values.schema.json)",
+        f"{time.monotonic() - t0:.0f} s; {msg[:200] if ok else app_state('cashflow', rev)}",
     )
     check(
         deployments()[web]["metadata"]["generation"] == gen,
@@ -541,7 +611,9 @@ def proof_e(git: Git, base: dict[str, Any]) -> None:
     rev = apply_change(git, bad, "image.web does-not-exist (6.3 proof e2)", "(e2)")
     if rev:
         ok, _ = wait_for(
-            lambda: argocd.app_row(app("cashflow"))["health"] == "Degraded", 180 + 300, every=5
+            lambda: argocd.app_row(app("cashflow"))["health"] == "Degraded",
+            180 + 300,
+            every=5,
         )
         check(
             ok,
@@ -554,9 +626,9 @@ def proof_e(git: Git, base: dict[str, Any]) -> None:
             "(e2) the previous ReplicaSet keeps serving (web available >= 2)",
             f"available {st.get('availableReplicas', 0)}",
         )
-        pods = kj("-n", APP_NS, "get", "pods", "-l", "app.kubernetes.io/component=web").get(
-            "items", []
-        )
+        pods = kj(
+            "-n", APP_NS, "get", "pods", "-l", "app.kubernetes.io/component=web"
+        ).get("items", [])
         waiting = {
             (cs.get("state") or {}).get("waiting", {}).get("reason", "")
             for p in pods for cs in (p.get("status") or {}).get("containerStatuses") or []
@@ -571,7 +643,9 @@ def proof_e(git: Git, base: dict[str, Any]) -> None:
     rev = apply_change(git, base, "revert the bad image (6.3 proof e)", "(e) revert")
     if rev:
         ok, _ = wait_for(
-            lambda: healthy("cashflow") and not app_condition("cashflow", "ComparisonError"),
+            lambda: (
+                healthy("cashflow") and not app_condition("cashflow", "ComparisonError")
+            ),
             600,
             every=5,
         )
@@ -587,7 +661,10 @@ def proof_e(git: Git, base: dict[str, Any]) -> None:
             == st.get("availableReplicas", -2),
             "(e) web runs only the good image again",
             json.dumps(
-                {k: st.get(k) for k in ("replicas", "updatedReplicas", "availableReplicas")}
+                {
+                    k: st.get(k)
+                    for k in ("replicas", "updatedReplicas", "availableReplicas")
+                }
             ),
         )
     time.sleep(5)
@@ -597,14 +674,18 @@ def proof_e(git: Git, base: dict[str, Any]) -> None:
 # ------------------------------------------------------------------ (f)
 def proof_f() -> None:
     out = ""
-    ok, _ = wait_for(lambda: kc("top", "pods", "-A", "--no-headers")[0] == 0, 180, every=10)
+    ok, _ = wait_for(
+        lambda: kc("top", "pods", "-A", "--no-headers")[0] == 0, 180, every=10
+    )
     _, out = kc("top", "pods", "-A", "--no-headers")
     rows = [
         (p[0], p[1], k3d_proof.mib(p[3]))
         for p in (line.split() for line in out.strip().splitlines())
         if len(p) >= 4
     ]
-    print("\n  namespace        pod                                              memory")
+    print(
+        "\n  namespace        pod                                              memory"
+    )
     for ns, pod, m in sorted(rows, key=lambda r: (r[0], -r[2])):
         print(f"  {ns:16} {pod:48} {m:7.0f} Mi")
     argo = sum(m for ns, _, m in rows if ns == argocd.ARGOCD_NS)
@@ -638,11 +719,16 @@ def main() -> None:
     )
     parser.add_argument("--kafka", action="store_true", help="the install has Kafka on")
     parser.add_argument(
-        "--github-wait", type=float, default=1800, help="seconds to wait for each merged PR"
+        "--github-wait",
+        type=float,
+        default=1800,
+        help="seconds to wait for each merged PR",
     )
     args = parser.parse_args()
     steps = set(
-        (args.steps or ("a,b,c,d,e,f" if args.git == "incluster" else "a,b,c,f")).split(",")
+        (args.steps or ("a,b,c,d,e,f" if args.git == "incluster" else "a,b,c,f")).split(
+            ","
+        )
     )
     started = time.monotonic()
     git: Git | None = None
@@ -651,7 +737,11 @@ def main() -> None:
         if "a" in steps:
             proof_a(args.kafka)
         if steps & {"b", "c", "d", "e"}:
-            git = InClusterGit() if args.git == "incluster" else GitHubGit(args.github_wait)
+            git = (
+                InClusterGit()
+                if args.git == "incluster"
+                else GitHubGit(args.github_wait)
+            )
         if "b" in steps and git:
             base = proof_b(git, base)
         if "c" in steps:
@@ -667,7 +757,9 @@ def main() -> None:
             )
             if rev:
                 ok, _ = wait_for(
-                    lambda: healthy("cashflow") and configmap_value("LOG_LEVEL") == "INFO",
+                    lambda: (
+                        healthy("cashflow") and configmap_value("LOG_LEVEL") == "INFO"
+                    ),
                     600,
                     every=5,
                 )
@@ -681,7 +773,9 @@ def main() -> None:
         if git:
             git.close()
     argocd.print_table(argocd.applications())
-    print(f"\nargocd proof: {len(failures)} failure(s) in {time.monotonic() - started:.0f} s")
+    print(
+        f"\nargocd proof: {len(failures)} failure(s) in {time.monotonic() - started:.0f} s"
+    )
     for f in failures:
         print(f"  - {f}")
     sys.exit(len(failures))
