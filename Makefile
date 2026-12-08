@@ -585,7 +585,7 @@ argocd-ui:  ## 6.3: the admin password + https://localhost:8444 (a port-forward 
 	$(ARGOCD) ui
 
 argocd-proof:  ## 6.3 proof: waves, Git change -> cluster, selfHeal, prune, bad change -> Degraded + old pods serve, RAM (scripts/argocd_proof.py)
-	uv run --no-project --with pyyaml==6.0.3 python scripts/argocd_proof.py --git $(ARGOCD_GIT) $(if $(KAFKA),--kafka,) $(if $(STEPS),--steps $(STEPS),)
+	uv run --no-project --with pyyaml==6.0.3 python scripts/argocd_proof.py --git $(ARGOCD_GIT) $(if $(KAFKA),--kafka,) $(if $(STEPS),--steps $(STEPS),) $(if $(ONLY),--only $(ONLY),)
 
 argocd-repo-key:  ## 6.3: an ed25519 deploy key in var/argocd/ + the gh command to register it read-only + the repository Secret
 	$(ARGOCD) repo-key $(if $(ARGOCD_REPO_URL),--repo-url $(ARGOCD_REPO_URL),)

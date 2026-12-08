@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Debugging one job by hand (gh workflow run ci.yml --ref <branch> -f only=argocd-e1): only
+  # that job runs; push / pull_request runs are unchanged (every job, every step).
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "all = every job; argocd-e1 = the argocd job's setup + proof step e1 with a 10 s timeline"
+        type: choice
+        options: [all, argocd-e1]
+        default: all
 
 # One run per branch: a newer push cancels the older run.
 concurrency:
@@ -16,6 +25,7 @@ permissions:
 
 jobs:
   check:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: lint · types · tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -56,6 +66,7 @@ jobs:
           make schema-check BASE=origin/main
 
   integration:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: integration (Postgres + Redis + S3)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -91,6 +102,7 @@ jobs:
         run: make test-int
 
   frontend:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: frontend (types · lint · tests · build)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -115,6 +127,7 @@ jobs:
         run: make fe-check
 
   secrets:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -134,6 +147,7 @@ jobs:
   # pushed (registry, SBOM and signing are 6.4). Actions pinned by full commit SHA (the
   # trivy-action tags were hijacked in March 2026, CVE-2026-33634).
   images:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: images (build · scan · smoke)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -418,6 +432,7 @@ jobs:
   # action). The two images are rebuilt here from the images job's build cache (same
   # Dockerfiles, same cache scopes): no artifact hand-off, and this job can run in parallel.
   helm:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: helm (k3d · install · test · proof)
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -536,6 +551,7 @@ jobs:
   # RAM, a broker kill). The runner (2 CPU / 7-8 GB) holds it: the plan's budget is ~4.5 GB
   # of pods. Separate from `helm` so the two run in parallel and a Kafka failure names itself.
   helm-events:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: helm-events (k3d · Strimzi · Kafka · Debezium · proof)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -740,8 +756,14 @@ jobs:
         run: make argocd-status
 
       - name: The 6.3 proof (waves, helm-test checks, Git -> cluster, selfHeal, prune, bad change, revert, RAM)
+        if: ${{ inputs.only != 'argocd-e1' }}
         timeout-minutes: 45
         run: make argocd-proof ARGOCD_GIT=incluster
+
+      - name: Debug dispatch only - proof step e1 (schema refusal) with a 10 s timeline + controller / repo-server lines
+        if: ${{ inputs.only == 'argocd-e1' }}
+        timeout-minutes: 20
+        run: make argocd-proof ARGOCD_GIT=incluster ONLY=e1
 
       # Diagnostics only on failure. No Secret is ever printed: Application status (no
       # secrets), events, pod descriptions (Secret names, never values), logs.

@@ -132,6 +132,16 @@ configs:
     # changes 54-187 s). 30 s keeps detection inside the 300 s proof bound; the cloud adds
     # GitHub's webhook (6.5), which refreshes at once.
     reposerver.revision.cache.expiration: 30s
+    # Repo error grace period (default 180 s = resync 120 s + jitter 60 s). When manifests
+    # can't be generated, the controller (controller/state.go CompareAppState) stores the
+    # first failure and returns ErrCompareStateRepo for this long, and the caller
+    # (controller/appcontroller.go processAppRefreshQueueItem) returns BEFORE setting
+    # status.reconciledAt or any condition. Meant to hide a flaky repo-server, but it hides a
+    # commit that can never render as well: CI run 5 of #101 saw reconciledAt frozen and no
+    # ComparisonError for > 300 s after a schema-refused value. 60 s still absorbs one
+    # transient failure (one reconciliation period here) and reports a broken commit
+    # ~2 min sooner. A broken commit is first stopped before merge by `make helm-check`.
+    controller.repo.error.grace.period.seconds: "60"
     controller.status.processors: 10
     controller.operation.processors: 5
     # argocd-server keeps its own TLS (never --insecure): see "Exposure" above.
