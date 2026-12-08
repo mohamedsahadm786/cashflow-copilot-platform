@@ -4,6 +4,16 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Run by hand (gh workflow run ci.yml --ref <branch> [-f only=...]). GitHub only offers
+  # dispatch when the default branch's workflow has this trigger; a branch's own copy then
+  # decides which jobs run (6.3: `only=argocd-e1` = the argocd job's setup + proof step e1).
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "all = every job; argocd-e1 = the argocd job's setup + proof step e1 with a 10 s timeline"
+        type: choice
+        options: [all, argocd-e1]
+        default: all
 
 # One run per branch: a newer push cancels the older run.
 concurrency:
