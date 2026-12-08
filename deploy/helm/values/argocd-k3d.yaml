@@ -126,6 +126,12 @@ configs:
     # Bound the repo-server's concurrent renders (each `helm template` of Temporal or CNPG
     # is a memory spike) and the controller's work queues: a laptop, not a fleet.
     reposerver.parallelism.limit: 2
+    # How long the repo-server trusts its cached "branch -> commit" answer (default 3m).
+    # With 60 s polling, a 3-minute-old answer made Argo CD see a push up to ~3-5 min late
+    # (6.3 CI run 4: a schema-refused value was reported 334 s after the push, the other
+    # changes 54-187 s). 30 s keeps detection inside the 300 s proof bound; the cloud adds
+    # GitHub's webhook (6.5), which refreshes at once.
+    reposerver.revision.cache.expiration: 30s
     controller.status.processors: 10
     controller.operation.processors: 5
     # argocd-server keeps its own TLS (never --insecure): see "Exposure" above.
