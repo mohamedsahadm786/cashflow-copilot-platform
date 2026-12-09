@@ -263,6 +263,10 @@ Last updated: 10 Nov 2026
 ### Session 7–8 Dec 2026: M6 6.2b Kafka on Kubernetes
 - The user chose to keep BUILD_PLAN's order (no skipped phases). 6.2b planned and built by a helper (Strimzi 1.3.1, Kafka 4.3.2, own Debezium image, TLS+SCRAM, ACLs, topics as code, connector watchdog); PR #99 green on the first CI run; broker-kill drill: connector back in 156 s with no person (incident-001 closed). Spend $0. Next: 6.3 ArgoCD plan.
 
+### Session 8–10 Dec 2026: M6 6.3 Argo CD + 6.4 supply chain
+- 6.3 (#101): one proof check (Argo CD reporting a broken commit) failed four CI rounds; a one-job debug dispatch (#102) + 10 s timeline found the cause (grace period parsed as a duration: "60" → "60s"). 6.4 (#103): own-key signing, SBOM + provenance, Kyverno Enforce; found a Kyverno HTTP/HTTPS referrer bug (fixed with verified TLS) and registry:3's missing referrers API. Backend image 486 → 459 MB.
+- GitHub Actions minutes ran out; the user made the repo public (warned of the risks; to be made private again later). Next: 6.5 Terraform AWS plan with exact costs (first cloud money).
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

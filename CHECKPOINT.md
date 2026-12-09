@@ -29,9 +29,9 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | **M6 🔄**. 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99, ADR-038). M1–M5 ✅. **The user's rule (re-confirmed 7 Dec): BUILD_PLAN order, no skipped phases; the competition entry shows what is ✅ on submit day (deadline 4 Jan)** |
-| **Current phase** | **6.3 next (not started):** ArgoCD app-of-apps on k3d; a value changed in Git → the cluster updates. Then 6.4 supply chain, 6.5 Terraform AWS (first cloud money; also price the always-on judge demo to 6 May 2027 on paid accounts + own domain, 08_SUBMISSION_PLAN §6) |
-| **Last finished step** | 8 Dec 2026: **6.2b merged** (#99): Kafka on k3d via Strimzi, TLS+SCRAM, ACLs, own Debezium image; CI proof (a)–(g) all PASS, broker kill → connector back in 156 s with no person. BUILD_LOG #065 |
+| **Current milestone** | **M6 🔄**. 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99) · 6.3 ✅ (#101, #102) · 6.4 ✅ (#103). M1–M5 ✅. BUILD_PLAN order, no skipped phases; entry shows what is ✅ on submit day (deadline 4 Jan 2027 23:59 GST; Mentor Circle closes 29 Dec) |
+| **Current phase** | **6.5 next (not started): Terraform AWS me-central-1** — the first cloud money. Plan first with EXACT prices + references and the AWS Free plan limits (account ends ~late May 2027 or when the $200 credit is used); the judge demo must stay up to 6 May 2027 (user: derive the judge prototype from the real platform on the AWS free-credit account) |
+| **Last finished step** | 10 Dec 2026: **6.4 merged** (#103): own-key signing + SBOM + provenance, Kyverno Enforce, all refusal proofs green; backend 459 MB. 6.3 merged 9 Dec (#101). BUILD_LOG #066, #067. **Repo made PUBLIC on 9 Dec** (Actions minutes ran out; make private again later) |
 | **Next step** | **0. RAM (one line).** **1. 6.3 plan** (short: values + references → OK → helper): ArgoCD (version ≥ 14 days) app-of-apps on k3d, the charts as Applications, sync from Git, the proof = change a value in Git → the cluster updates. **Restart the cluster first:** Docker Desktop → `var\tools\windows\k3d.exe cluster start cashflow`. Carried: Loading… instead of a blank page while refresh waits; Redis password + TLS in the cloud (6.5); slim the backend image (6.4); lag/DLQ/paused alerts; outbox cleanup. **Pinned 1, 3, 7, 13, 15** |
 | **Waiting on** | The user: pinned 1–15 (portal 4 Dec, contract/IP check, live SSO proof ~8 Dec, Anthropic/OpenAI top-ups (optional), Docker update, exams, Google hold (~6 Dec), Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec); optional SPOTCHECK_20 labels |
 | **Last updated** | 6 Dec 2026. **Environment:** k3d cluster `cashflow` **stopped** (data kept; demo tenant seeded in its DB, password `Demo-Rimalcrest-2026`); Docker Desktop quit; `.wslconfig` memory=5GB; tools in `var/tools/`; local CA in `var/k3d-tls/` (not trusted in Windows: the browser warning is clicked through); cloud: none |
@@ -65,10 +65,18 @@
 | **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ✅ · 3.10 ✅ |
 | **M4** | 4.0 ✅ · 4.1 ✅ · 4.2 ✅ (designed labels; spot check ⬜) · 4.3 ✅ · 4.4 ✅ · 4.5 → 6.6b (ADR-032) · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) |
 | **M5** | 5.1 ✅ · 5.2 ✅ (#90, live 11/11) · 5.3 ✅ (#91, live 25/25) · 5.4 ✅ (#92) · 5.5 ✅ (#92, chaos drill 19/19, incident-001) — tag `m5-done` |
-| **M6** | 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99) · 6.3 ⬜ · 6.4 ⬜ · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ (obs stack, from 4.5) · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
+| **M6** | 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99) · 6.3 ✅ (#101) · 6.4 ✅ (#103) · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
+
+## Session hand-off (8–10 Dec 2026): M6 6.3 + 6.4
+
+**In one line:** 6.3 Argo CD (#101) after 6 CI rounds on one proof step (fixed by a one-job debug dispatch, #102); 6.4 supply chain (#103) with two upstream findings (Kyverno referrer fetch over HTTPS; registry:3 has no referrers API); Actions minutes ran out → repo made public. Spend $0.
+
+**Debugging how-to:** `gh workflow run ci.yml --ref <branch> -f only=argocd-e1|supply-chain` runs one job (~25–30 min). A PR with no CI run may be **unmergeable** (conflict), not only a missed event. **Signing:** COSIGN_PRIVATE_KEY + COSIGN_PASSWORD are GitHub secrets (no local copy; rotation in `docs/runbooks/supply-chain.md`); public key `deploy/signing/cosign.pub`.
+
+**New lessons (add to every helper brief):** never guess across long CI rounds — make the failing step print a timeline + the component's own logs, and debug one job; read a setting's parser, not its name (Argo CD's `…seconds` is a duration); probes must exit right after their verdict (Temporal's runtime can block shutdown); a policy that can't verify fails closed — fix the transport, never the policy; registries differ (registry:3.1.2 has no referrers API); budget CI minutes like cloud money.
 
 ## Session hand-off (5–6 Dec 2026): M6 6.2a Helm on k3d + the laptop live run
 
