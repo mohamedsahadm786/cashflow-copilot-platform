@@ -40,10 +40,6 @@ spec:
     mutateDigest: false
     verifyDigest: true
     required: true
-  {{- if .Values.ours.allowInsecureRegistry }}
-  credentials:
-    allowInsecureRegistry: true
-  {{- end }}
   attestors:
     - name: cashflow
       cosign:

@@ -604,7 +604,7 @@ argocd-repo-key-revoke:  ## 6.3: print the commands that remove the deploy key (
 # side with images CI signed, or verify any image by hand.
 SUPPLY := uv run --no-project python scripts/supply_chain.py
 
-.PHONY: signing-keygen k3d-kyverno supply-chain-registry supply-chain-push supply-chain-provenance supply-chain-sign supply-chain-verify supply-chain-values supply-chain-proof
+.PHONY: supply-chain-diagnose signing-keygen k3d-kyverno supply-chain-registry supply-chain-push supply-chain-provenance supply-chain-sign supply-chain-verify supply-chain-values supply-chain-proof
 
 signing-keygen: k8s-tools  ## 6.4: a new cosign key pair in var/signing/ + the gh secret commands + the public key into deploy/signing/ and the policy (refuses to overwrite; FORCE=1 rotates)
 	uv run --no-project python scripts/signing_keygen.py $(if $(FORCE),--force,)
@@ -629,6 +629,9 @@ supply-chain-verify:  ## 6.4: cosign verify + verify-attestation against deploy/
 
 supply-chain-values:  ## 6.4: var/supply-chain/cashflow-images.yaml: the app chart's images by signed digest
 	$(SUPPLY) values
+
+supply-chain-diagnose:  ## 6.4: per pushed image, the registry's referrers and `cosign tree` (CI failure dump)
+	$(SUPPLY) diagnose
 
 supply-chain-proof:  ## 6.4 proof: signed images admitted; unsigned, other key, no SBOM, non-allowlisted, tag refused; RAM (scripts/supply_chain_proof.py)
 	uv run --no-project python scripts/supply_chain_proof.py $(if $(ONLY),--only $(ONLY),)

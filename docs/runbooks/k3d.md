@@ -129,4 +129,4 @@ image policies (`deploy/helm/image-policy`, `POLICY=k3d`: the imported `cashflow
 allowed by exact name, every third-party image must be an allowlisted digest). A refused pod names
 the image and the reason (runbook `docs/runbooks/supply-chain.md` §7). `make k3d-kyverno` installs
 only those two releases. The signed path (`make k3d-up REGISTRY=1`, `POLICY=registry`) is what CI's
-`supply-chain` job runs.
+`supply-chain` job runs (the registry serves TLS with a CA made per run in `var/supply-chain/registry/tls/`).

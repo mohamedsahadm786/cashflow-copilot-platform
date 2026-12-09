@@ -483,13 +483,19 @@ def cmd_up(args: argparse.Namespace) -> None:
     else:
         # 6.4: pull our signed images from the local registry (made first by
         # `supply_chain.py registry-up`); k3d connects it to the cluster network and writes the
-        # nodes' registries.yaml (plain HTTP inside the network only).
+        # nodes' registries.yaml.
         registry = []
         if getattr(args, "registry", False):
             import supply_chain
 
             supply_chain.cmd_registry_up(args)
-            registry = ["--registry-use", supply_chain.REF_HOST]
+            # TLS only: --registry-config overrides the http:// endpoint --registry-use writes,
+            # and the CA is mounted where that config points (6.4, ADR-040).
+            registry = [
+                "--registry-use", supply_chain.REF_HOST,
+                "--registry-config", str(supply_chain.REGISTRY_DIR / "registries.yaml"),
+                "--volume", f"{supply_chain.REGISTRY_CA.resolve().as_posix()}:{supply_chain.NODE_CA_PATH}@server:*;agent:*",
+            ]  # fmt: skip
         run(
             [
                 tool("k3d"),
@@ -975,9 +981,18 @@ def policy_status(kind: str, name: str) -> str:
 def kyverno_install(policy: str) -> None:
     """Kyverno (admission controller) + our two image policies, before any workload: from then
     on every pod in our namespaces is checked (6.4, ADR-040)."""
+    # The signed path: Kyverno must trust the local registry's CA (it verifies over TLS; no
+    # plain HTTP, no skipped verification). The chart mounts this bundle as the pod's CA file.
+    trust: list[str] = []
+    if policy == "registry":
+        import supply_chain
+
+        if not supply_chain.REGISTRY_CA.exists():
+            sys.exit("POLICY=registry needs the local registry's CA: run `make supply-chain-registry` first")
+        trust = ["--set-file", f"admissionController.caCertificates.data={supply_chain.REGISTRY_CA}"]
     helm(
         "upgrade", "--install", "kyverno", str(upstream_chart("kyverno")),
-        "--namespace", KYVERNO_NS, "-f", str(KYVERNO_VALUES), "--wait", "--timeout", "5m",
+        "--namespace", KYVERNO_NS, "-f", str(KYVERNO_VALUES), *trust, "--wait", "--timeout", "5m",
         timeout=420,
     )  # fmt: skip
     for crd in ("imagevalidatingpolicies", "validatingpolicies"):

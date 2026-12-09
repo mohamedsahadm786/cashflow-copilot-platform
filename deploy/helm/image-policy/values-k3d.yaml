@@ -6,7 +6,6 @@
 # The signed path on k3d is values-k3d-registry.yaml (`make supply-chain-proof`).
 ours:
   registries: ["k3d-cashflow-registry:5000"]
-  allowInsecureRegistry: true
 provenance:
   refs: []
 localDevImages:

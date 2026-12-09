@@ -1,12 +1,11 @@
 # k3d pulling OUR SIGNED images from the local registry k3d-cashflow-registry:5000 (6.4, CI job
 # `supply-chain`, `make supply-chain-proof`): the production rules, no local-build exception.
-#   - the registry is plain HTTP on the cluster's Docker network (a loopback-only k3d registry):
-#     allowInsecureRegistry, never in the cloud;
+#   - the registry serves TLS with a CA made at run time; Kyverno trusts that CA (installed with
+#     it by `make k3d-kyverno POLICY=registry`), so nothing is fetched over plain HTTP;
 #   - the proof runs on pull-request builds, so any source ref is accepted (production:
 #     refs/heads/main only).
 ours:
   registries: ["k3d-cashflow-registry:5000"]
-  allowInsecureRegistry: true
 provenance:
   refs: []
 localDevImages: []

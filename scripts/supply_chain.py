@@ -17,7 +17,7 @@
 The registry is known by ONE name everywhere a signature is made or checked:
 `k3d-cashflow-registry:5000` (the k3d registry container's name, which the cluster's nodes and
 Kyverno resolve on the k3d network; the runner's /etc/hosts maps it to 127.0.0.1). Docker pushes
-to `localhost:5000` (Docker treats localhost as an insecure registry without daemon changes):
+to `localhost:5000` (Docker trusts the registry's CA through /etc/docker/certs.d/localhost:5000):
 the same registry, the same bytes, so the digest is the same.
 
 Signing never contacts the public Sigstore services: no Rekor upload, no Fulcio, no TUF
@@ -41,6 +41,7 @@ import os
 import re
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import time
@@ -69,7 +70,30 @@ REGISTRY_PORT = 5000
 # Overridable for a test against another registry (both names must reach the same storage).
 REF_HOST = os.environ.get("SUPPLY_CHAIN_REGISTRY", f"k3d-{REGISTRY_NAME}:{REGISTRY_PORT}")
 PUSH_HOST = os.environ.get("SUPPLY_CHAIN_PUSH", f"localhost:{REGISTRY_PORT}")
-API = os.environ.get("SUPPLY_CHAIN_API", f"http://127.0.0.1:{REGISTRY_PORT}")
+API = os.environ.get("SUPPLY_CHAIN_API", f"https://127.0.0.1:{REGISTRY_PORT}")
+# The registry serves TLS only, with a certificate from a CA made at run time (registry-up):
+# Kyverno 1.20 reaches a plain-HTTP registry for the referrers LIST but fetches each referrer
+# over HTTPS (verifier.go re-parses the reference without its insecure option), so with HTTP
+# it found "no signatures" (CI run 48239734983). Every client trusts this CA explicitly:
+# cosign --registry-cacert, Docker certs.d, containerd (registries.yaml), Kyverno (its CA
+# bundle), urllib below. Nothing skips verification. A test registry on plain HTTP:
+# SUPPLY_CHAIN_PLAIN_HTTP=1 (never in CI).
+REGISTRY_DIR = VAR / "registry"
+REGISTRY_CA = REGISTRY_DIR / "tls" / "ca.crt"
+NODE_CA_PATH = "/etc/rancher/k3s/cashflow-registry-ca.crt"
+PLAIN_HTTP = os.environ.get("SUPPLY_CHAIN_PLAIN_HTTP") == "1"
+
+
+def registry_tls_args() -> list[str]:
+    """cosign's flags to reach the registry: trust our CA (never --allow-insecure-registry)."""
+    if PLAIN_HTTP:
+        return ["--allow-http-registry"]
+    if not REGISTRY_CA.exists():
+        sys.exit(
+            f"{REGISTRY_CA.relative_to(ROOT)} is missing: run `supply_chain.py registry-up` first"
+        )
+    return ["--registry-cacert", str(REGISTRY_CA)]
+
 
 # Our four images: the local build tag (make images / CI) and the Dockerfile it comes from.
 IMAGES: dict[str, dict[str, str]] = {
@@ -155,8 +179,15 @@ def http(
     request = urllib.request.Request(
         url, method=method, headers={"Accept": accept, "User-Agent": "cashflow-supply-chain"}
     )
+    context = None
+    if url.startswith("https://"):
+        if not REGISTRY_CA.exists():
+            sys.exit(
+                f"{REGISTRY_CA.relative_to(ROOT)} is missing: run `supply_chain.py registry-up` first"
+            )
+        context = ssl.create_default_context(cafile=str(REGISTRY_CA))
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
             return response.status, dict(response.headers), response.read()
     except urllib.error.HTTPError as exc:
         return exc.code, dict(exc.headers), exc.read()
@@ -229,17 +260,85 @@ def policy_values() -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ registry-up
+def find_openssl() -> str:
+    found = shutil.which("openssl")
+    if found is None and os.name == "nt":
+        for base in (
+            os.environ.get("PROGRAMFILES", r"C:\Program Files"),
+            os.environ.get("LOCALAPPDATA", ""),
+        ):
+            candidate = Path(base) / "Git" / "usr" / "bin" / "openssl.exe"
+            if base and candidate.is_file():
+                return str(candidate)
+    if found is None:
+        sys.exit("openssl not found (Git for Windows ships one; Linux: install openssl)")
+    return found
+
+
+def registry_tls() -> None:
+    """A throwaway CA (30 days) and the registry's certificate for every name a client uses:
+    k3d-cashflow-registry (cosign, the nodes, Kyverno), localhost and 127.0.0.1 (Docker push,
+    this script). Private keys stay in var/ (git-ignored) and in the registry container."""
+    tls = REGISTRY_DIR / "tls"
+    if (tls / "registry.crt").exists():
+        return
+    tls.mkdir(parents=True, exist_ok=True)
+    openssl = find_openssl()
+    (tls / "ca.cnf").write_text(
+        "[req]\ndistinguished_name = dn\nprompt = no\nx509_extensions = v3_ca\n"
+        "[dn]\nCN = Cashflow Copilot CI registry CA\n"
+        "[v3_ca]\nbasicConstraints = critical,CA:TRUE\nkeyUsage = critical,keyCertSign,cRLSign\n"
+        "subjectKeyIdentifier = hash\nauthorityKeyIdentifier = keyid:always\n",
+        encoding="ascii",
+    )
+    (tls / "san.ext").write_text(
+        "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n"
+        f"extendedKeyUsage=serverAuth\nsubjectAltName=DNS:k3d-{REGISTRY_NAME},DNS:localhost,IP:127.0.0.1\n"
+        "subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n",
+        encoding="ascii",
+    )
+    t = str(tls)
+    run([openssl, "req", "-x509", "-new", "-config", f"{t}/ca.cnf", "-newkey", "ec", "-pkeyopt",
+         "ec_paramgen_curve:P-256", "-nodes", "-keyout", f"{t}/ca.key", "-out", f"{t}/ca.crt", "-days", "30"],
+        timeout=60, capture=True)  # fmt: skip
+    run([openssl, "req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",
+         "-keyout", f"{t}/registry.key", "-out", f"{t}/registry.csr", "-subj", f"/CN=k3d-{REGISTRY_NAME}"],
+        timeout=60, capture=True)  # fmt: skip
+    run([openssl, "x509", "-req", "-in", f"{t}/registry.csr", "-CA", f"{t}/ca.crt", "-CAkey", f"{t}/ca.key",
+         "-CAcreateserial", "-out", f"{t}/registry.crt", "-days", "30", "-extfile", f"{t}/san.ext"],
+        timeout=60, capture=True)  # fmt: skip
+    # The registry's own configuration (CNCF Distribution 3 reads /etc/distribution/config.yml).
+    (REGISTRY_DIR / "config.yml").write_text(
+        "version: 0.1\nlog:\n  level: info\nstorage:\n  filesystem:\n    rootdirectory: /var/lib/registry\n"
+        "http:\n  addr: :5000\n  tls:\n    certificate: /etc/distribution/tls/registry.crt\n"
+        "    key: /etc/distribution/tls/registry.key\n",
+        encoding="ascii",
+    )
+    # The k3s nodes: pull from the registry over TLS, trusting this CA (k3d mounts the file;
+    # this overrides the http:// endpoint k3d's --registry-use would write).
+    (REGISTRY_DIR / "registries.yaml").write_text(
+        f'mirrors:\n  "{REF_HOST}":\n    endpoint:\n      - "https://{REF_HOST}"\n'
+        f'configs:\n  "{REF_HOST}":\n    tls:\n      ca_file: "{NODE_CA_PATH}"\n',
+        encoding="ascii",
+    )
+    print(
+        f"ok: registry CA + certificate in {tls.relative_to(ROOT)} (SAN k3d-{REGISTRY_NAME}, localhost, 127.0.0.1)"
+    )
+
+
 def cmd_registry_up(_: argparse.Namespace) -> None:
-    """A k3d-managed registry container (k3d-cashflow-registry), loopback only: `k3d cluster
-    create --registry-use` connects it to the cluster's network and writes the nodes'
-    registries.yaml (plain HTTP inside the network)."""
+    """A k3d-managed registry container (k3d-cashflow-registry), loopback only, TLS only:
+    `k3d cluster create --registry-use` connects it to the cluster's network (and CoreDNS);
+    --registry-config + a mounted CA make the nodes pull over verified TLS."""
+    registry_tls()
     out = run([k3d_bin(), "registry", "list", "-o", "json"], capture=True, timeout=60).stdout
     names = {r.get("name") for r in json.loads(out or "[]")}
     if f"k3d-{REGISTRY_NAME}" in names:
         print(f"registry k3d-{REGISTRY_NAME} exists")
     else:
         run([k3d_bin(), "registry", "create", REGISTRY_NAME, "--image", REGISTRY_IMAGE,
-             "--port", f"127.0.0.1:{REGISTRY_PORT}", "--no-help"], timeout=180)  # fmt: skip
+             "--port", f"127.0.0.1:{REGISTRY_PORT}", "--no-help",
+             "--volume", f"{REGISTRY_DIR.resolve().as_posix()}:/etc/distribution"], timeout=180)  # fmt: skip
     wait_registry()
 
 
@@ -487,7 +586,7 @@ def cmd_sign(args: argparse.Namespace) -> None:
         prov = VAR / f"provenance-{name}.json"
         if not prov.exists():
             sys.exit(f"{prov.relative_to(ROOT)} is missing: run `supply_chain.py provenance` first")
-        base = ["--key", key, *NO_TLOG, "--yes", "--allow-http-registry"]
+        base = ["--key", key, *NO_TLOG, "--yes", *registry_tls_args()]
         run([cosign(), "sign", *base, ref], env=env, timeout=300)
         run(
             [cosign(), "attest", *base, "--type", "cyclonedx", "--predicate", str(sbom), ref],
@@ -519,7 +618,7 @@ def statements(output: str) -> list[dict[str, Any]]:
 
 def verify_image(ref: str, key: str, builder: str, refs: Sequence[str]) -> None:
     """What the cluster will check, checked here first with cosign itself."""
-    common = ["--key", key, "--insecure-ignore-tlog=true", "--allow-http-registry"]
+    common = ["--key", key, "--insecure-ignore-tlog=true", *registry_tls_args()]
     digest = ref.split("@", 1)[1].removeprefix("sha256:")
     r = run([cosign(), "verify", *common, ref], capture=True, timeout=180)
     # cosign prints a JSON array of the verified signature payloads.
@@ -596,6 +695,34 @@ def cmd_values(args: argparse.Namespace) -> None:
     print(f"ok: {out}")
 
 
+# ------------------------------------------------------------------ diagnose
+def cmd_diagnose(_: argparse.Namespace) -> None:
+    """What the registry holds for each pushed image (CI failure dump; never fails): its
+    referrers by artifact type, as the registry's referrers API returns them, and `cosign
+    tree` (signatures + attestations as cosign finds them)."""
+    path = VAR / "images.json"
+    if not path.exists():
+        print("diagnose: no var/supply-chain/images.json (nothing was pushed)")
+        return
+    for name, image in json.loads(path.read_text(encoding="utf-8")).items():
+        digest = image["digest"]
+        print(f"===== {image['ref']}")
+        try:
+            status, _headers, body = http(f"{API}/v2/{name}/referrers/{digest}",
+                                   accept="application/vnd.oci.image.index.v1+json")  # fmt: skip
+            refs = json.loads(body).get("manifests", []) if status == 200 else []
+            print(f"referrers API: HTTP {status}, {len(refs)} referrer(s)")
+            for ref in refs:
+                print(
+                    f"  {ref.get('digest')}  artifactType={ref.get('artifactType')}  size={ref.get('size')}"
+                )
+        except (OSError, ValueError) as exc:
+            print(f"referrers API: {type(exc).__name__}: {exc}")
+        r = run([cosign(), "tree", *registry_tls_args(), image["ref"]], capture=True, check=False,
+                timeout=120, echo=False)  # fmt: skip
+        print((r.stdout + r.stderr).strip()[-3000:])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -619,6 +746,7 @@ def main() -> None:
     p.add_argument("--key", help="default deploy/signing/cosign.pub")
     p.add_argument("--builder", help="default: the image policy's provenance.builderId")
     p.add_argument("--ref", action="append", help="accepted source refs (default: any)")
+    sub.add_parser("diagnose")
     p = sub.add_parser("values")
     p.add_argument("--out", default=str(VAR / "cashflow-images.yaml"))
     args = parser.parse_args()
@@ -629,6 +757,7 @@ def main() -> None:
         "sign": cmd_sign,
         "verify": cmd_verify,
         "values": cmd_values,
+        "diagnose": cmd_diagnose,
     }[args.command](args)
 
 

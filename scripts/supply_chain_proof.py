@@ -32,6 +32,7 @@ import base64
 import json
 import os
 import secrets
+import ssl
 import sys
 import tempfile
 import time
@@ -66,8 +67,13 @@ def req(method: str, path: str, data: bytes | None = None, headers: dict[str, st
     url = path if path.startswith("http") else f"{sc.API}{path}"
     h = {"Accept": accept, "User-Agent": "cashflow-supply-chain-proof"} | (headers or {})
     r = urllib.request.Request(url, data=data, method=method, headers=h)
+    context = (
+        ssl.create_default_context(cafile=str(sc.REGISTRY_CA))
+        if url.startswith("https://")
+        else None
+    )
     try:
-        with urllib.request.urlopen(r, timeout=120) as resp:
+        with urllib.request.urlopen(r, timeout=120, context=context) as resp:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
     except urllib.error.HTTPError as exc:
         return exc.code, {k.lower(): v for k, v in exc.headers.items()}, exc.read()
@@ -279,7 +285,7 @@ def step_c(images: dict[str, dict[str, str]]) -> None:
             cwd=tmp,
         )
         key = str(Path(tmp) / "cosign.key")
-        base = ["--key", key, *sc.NO_TLOG, "--yes", "--allow-http-registry"]
+        base = ["--key", key, *sc.NO_TLOG, "--yes", *sc.registry_tls_args()]
         sc.run([sc.cosign(), "sign", *base, ref], env=env, timeout=180, capture=True)
         sc.run(
             [

@@ -42,7 +42,7 @@ tests:
     asserts:
       - equal: {path: "spec.matchImageReferences[0].glob", value: "registry.example.com/cashflow/cashflow-*"}
       - equal: {path: spec.validationConfigurations, value: {mutateDigest: false, verifyDigest: true, required: true}}
-      - notExists: {path: spec.credentials}
+      - notExists: {path: spec.credentials}   # TLS only, never allowInsecureRegistry
   - it: one attestor, our public key, no transparency log; SBOM and provenance attestations
     template: templates/signed-images.yaml
     asserts:
@@ -66,12 +66,6 @@ tests:
     asserts:
       - equal: {path: "spec.attestors[0].cosign.key.kms", value: "awskms:///alias/cashflow-signing"}
       - notExists: {path: "spec.attestors[0].cosign.key.data"}
-  - it: a local registry over plain HTTP only when asked (k3d)
-    template: templates/signed-images.yaml
-    set:
-      ours: {allowInsecureRegistry: true}
-    asserts:
-      - equal: {path: spec.credentials.allowInsecureRegistry, value: true}
   - it: the sources policy lists our prefix and only exact third-party digests (production, no dev images)
     template: templates/image-sources.yaml
     asserts:

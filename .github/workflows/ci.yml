@@ -6,12 +6,14 @@ on:
   pull_request:
   # Debugging one job by hand (gh workflow run ci.yml --ref <branch> -f only=argocd-e1): only
   # that job runs; push / pull_request runs are unchanged (every job, every step).
+  # only=supply-chain: the `supply-chain` job alone (its image builds come from the build cache
+  # of earlier `images` runs; the images gates are not re-run in that debug dispatch).
   workflow_dispatch:
     inputs:
       only:
-        description: "all = every job; argocd-e1 = the argocd job's setup + proof step e1 with a 10 s timeline"
+        description: "all = every job; argocd-e1 = the argocd job's setup + proof step e1 with a 10 s timeline; supply-chain = only the supply-chain job"
         type: choice
-        options: [all, argocd-e1]
+        options: [all, argocd-e1, supply-chain]
         default: all
 
 # One run per branch: a newer push cancels the older run.
@@ -689,6 +691,7 @@ jobs:
   # selfHeal, prune, a bad change -> Degraded with the old pods serving, revert, RAM. Kafka off
   # (RAM). The runner (2 CPU / 7-8 GB) holds k3d core + Argo CD (~4 GB of pods).
   argocd:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only != 'supply-chain' }}
     name: argocd (k3d · Argo CD app-of-apps · GitOps proof)
     runs-on: ubuntu-latest
     timeout-minutes: 115
@@ -807,7 +810,11 @@ jobs:
   # cosign_checksums.txt), like helm / kubectl / k3d: no extra third-party action runs in the
   # job that holds the signing key.
   supply-chain:
-    if: ${{ (github.event_name != 'workflow_dispatch' || inputs.only == 'all') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: >-
+      ${{ !cancelled()
+          && (needs.images.result == 'success'
+              || (github.event_name == 'workflow_dispatch' && inputs.only == 'supply-chain'))
+          && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     name: supply-chain (push · SBOM · sign · attest · verify · Kyverno on k3d · proof)
     needs: images
     runs-on: ubuntu-latest
@@ -903,11 +910,20 @@ jobs:
 
       # The registry's name is the one the cluster uses (the signature and the policy name it);
       # the runner reaches the same container on loopback.
-      - name: Local registry (registry:3.1.2 by digest) as k3d-cashflow-registry:5000
+      # TLS only, with a CA made for this run: Kyverno 1.20 can't read signatures from a
+      # plain-HTTP registry (it lists the referrers but fetches each over HTTPS: run
+      # 48239734983). The runner trusts the CA system-wide (Docker push, Trivy, cosign); the
+      # nodes and Kyverno get it from k3d.py. Nothing skips certificate verification.
+      - name: Local registry (registry:3.1.2 by digest, TLS) as k3d-cashflow-registry:5000
         timeout-minutes: 5
         run: |
           echo "127.0.0.1 k3d-cashflow-registry" | sudo tee -a /etc/hosts
           make supply-chain-registry
+          sudo cp var/supply-chain/registry/tls/ca.crt /usr/local/share/ca-certificates/cashflow-ci-registry.crt
+          sudo update-ca-certificates
+          sudo mkdir -p /etc/docker/certs.d/localhost:5000
+          sudo cp var/supply-chain/registry/tls/ca.crt /etc/docker/certs.d/localhost:5000/ca.crt
+          curl -sS --max-time 10 https://k3d-cashflow-registry:5000/v2/ && echo " <- TLS verified"
 
       - name: Push the four images (digests read back from the registry)
         id: push
@@ -919,7 +935,6 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         timeout-minutes: 10
         env:
-          TRIVY_INSECURE: "true"
           TRIVY_IMAGE_SRC: remote
         with:
           version: v0.76.2
@@ -932,7 +947,6 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         timeout-minutes: 10
         env:
-          TRIVY_INSECURE: "true"
           TRIVY_IMAGE_SRC: remote
         with:
           version: v0.76.2
@@ -946,7 +960,6 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         timeout-minutes: 10
         env:
-          TRIVY_INSECURE: "true"
           TRIVY_IMAGE_SRC: remote
         with:
           version: v0.76.2
@@ -960,7 +973,6 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         timeout-minutes: 10
         env:
-          TRIVY_INSECURE: "true"
           TRIVY_IMAGE_SRC: remote
         with:
           version: v0.76.2
@@ -1039,9 +1051,14 @@ jobs:
         timeout-minutes: 8
         run: |
           K="var/tools/linux/kubectl --context k3d-cashflow"
-          curl -s --max-time 10 http://127.0.0.1:5000/v2/_catalog || true; echo
+          curl -s --max-time 10 https://k3d-cashflow-registry:5000/v2/_catalog || true; echo
+          # What the registry holds per image (referrers, cosign tree) vs what Kyverno saw.
+          make supply-chain-diagnose || true
           $K get imagevalidatingpolicies,validatingpolicies -o yaml | grep -A40 "status:" | head -120 || true
-          $K -n kyverno logs deploy/kyverno-admission-controller --tail=300 || true
+          echo "----- Kyverno: verification and denial lines"
+          $K -n kyverno logs deploy/kyverno-admission-controller --tail=5000 \
+            | grep -E "referrer|verif|signature|attestation|denied|x509|tls|imagedata" | tail -80 || true
+          $K -n kyverno logs deploy/kyverno-admission-controller --tail=150 || true
           $K -n kube-system get configmap coredns -o jsonpath='{.data.NodeHosts}' || true; echo
           $K get nodes -o wide || true
           $K get pods -A -o wide || true

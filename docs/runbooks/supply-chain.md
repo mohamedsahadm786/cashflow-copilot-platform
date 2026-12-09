@@ -55,7 +55,8 @@ cosign verify-attestation --key deploy/signing/cosign.pub --insecure-ignore-tlog
 ```
 
 `--insecure-ignore-tlog` is expected: we never publish to the public transparency log (ADR-040);
-the key is the trust root. Add `--allow-http-registry` only for the local k3d registry.
+the key is the trust root. For the CI / k3d registry add `--registry-cacert var/supply-chain/registry/tls/ca.crt`
+(it serves TLS only, with a CA made per run; never `--allow-http-registry` or `--allow-insecure-registry`).
 `make supply-chain-verify` does the same for every image in `var/supply-chain/images.json` and
 checks the content (subject digest, bomFormat, builder id, source ref).
 

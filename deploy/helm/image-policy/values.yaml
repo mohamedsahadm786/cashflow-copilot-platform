@@ -30,8 +30,8 @@ ours:
   # <registry>/cashflow-* must pass the signature rules. Set per environment (6.5: the ECR
   # repository prefix); the chart refuses to render without one.
   registries: []
-  # Plain HTTP to the registry (a local k3d registry only; never in the cloud).
-  allowInsecureRegistry: false
+  # Always TLS, verified: there is no plain-HTTP option (Kyverno 1.20 lists referrers over an
+  # "insecure" registry but fetches them over HTTPS, so such an option would silently fail).
 
 signing:
   # The release key's PUBLIC half (cosign, ECDSA P-256): the same bytes as
