@@ -141,7 +141,12 @@ configs:
     # ComparisonError for > 300 s after a schema-refused value. 60 s still absorbs one
     # transient failure (one reconciliation period here) and reports a broken commit
     # ~2 min sooner. A broken commit is first stopped before merge by `make helm-check`.
-    controller.repo.error.grace.period.seconds: "60"
+    # A DURATION, despite the key's name: Argo CD v3.6.2 reads it with
+    # env.ParseDurationFromEnv (cmd/argocd-application-controller/commands/
+    # argocd_application_controller.go:255), so a bare "60" fails to parse and silently falls
+    # back to the 180 s default (6.3 debug run, 9 Dec: "Ignoring temporary failed attempt"
+    # every minute for 3+ minutes after the first failure).
+    controller.repo.error.grace.period.seconds: "60s"
     controller.status.processors: 10
     controller.operation.processors: 5
     # argocd-server keeps its own TLS (never --insecure): see "Exposure" above.
