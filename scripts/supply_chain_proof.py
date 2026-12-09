@@ -65,9 +65,7 @@ check = k3d_proof.check  # PASS / FAIL line; failures collected in k3d_proof.fai
 def req(method: str, path: str, data: bytes | None = None, headers: dict[str, str] | None = None,
         accept: str = sc.MANIFEST_TYPES) -> tuple[int, dict[str, str], bytes]:  # fmt: skip
     url = path if path.startswith("http") else f"{sc.API}{path}"
-    h = {"Accept": accept, "User-Agent": "cashflow-supply-chain-proof"} | (
-        headers or {}
-    )
+    h = {"Accept": accept, "User-Agent": "cashflow-supply-chain-proof"} | (headers or {})
     r = urllib.request.Request(url, data=data, method=method, headers=h)
     context = (
         ssl.create_default_context(cafile=str(sc.REGISTRY_CA))
@@ -89,17 +87,13 @@ def get_manifest(repo: str, ref: str) -> tuple[bytes, str]:
     status, headers, body = req("GET", f"/v2/{repo}/manifests/{ref}")
     if status != 200:
         sys.exit(f"registry: GET {repo} manifest {ref} -> {status}")
-    return body, headers.get(
-        "content-type", "application/vnd.oci.image.manifest.v1+json"
-    )
+    return body, headers.get("content-type", "application/vnd.oci.image.manifest.v1+json")
 
 
 def copy_blob(src: str, dst: str, digest: str) -> None:
     if req("HEAD", f"/v2/{dst}/blobs/{digest}")[0] == 200:
         return
-    status, headers, _ = req(
-        "POST", f"/v2/{dst}/blobs/uploads/?mount={digest}&from={src}"
-    )
+    status, headers, _ = req("POST", f"/v2/{dst}/blobs/uploads/?mount={digest}&from={src}")
     if status == 201:
         return  # mounted across repositories, no bytes moved
     if status != 202:
@@ -131,49 +125,71 @@ def copy_manifest(src: str, dst: str, digest: str, tag: str | None = None) -> No
         headers={"Content-Type": ctype},
     )
     if status != 201:
-        sys.exit(
-            f"registry: PUT manifest {dst}:{tag or digest} -> {status}: {out[:200]!r}"
-        )
+        sys.exit(f"registry: PUT manifest {dst}:{tag or digest} -> {status}: {out[:200]!r}")
+
+
+INDEX_TYPE = "application/vnd.oci.image.index.v1+json"
+
+
+def fallback_tag(digest: str) -> str:
+    """The OCI 1.1 referrers tag schema: `sha256-<hex>` names an index of the referrers."""
+    return digest.replace(":", "-")
+
+
+def referrer_descriptors(repo: str, digest: str) -> list[dict[str, Any]]:
+    """The descriptors of everything attached to repo@digest, the way cosign and Kyverno find
+    them: the referrers API if the registry serves it, else the referrers tag schema.
+    registry:3.1.2 has no referrers API (every image answers 404, CI run 48343999800), so
+    cosign v3 keeps an index under the tag `sha256-<hex>` and updates it on every sign / attest."""
+    status, _, body = req("GET", f"/v2/{repo}/referrers/{digest}", accept=INDEX_TYPE)
+    if status == 200:
+        return list(json.loads(body).get("manifests") or [])
+    if status != 404:
+        sys.exit(f"registry: referrers API of {repo}@{digest} -> {status}")
+    status, _, body = req("GET", f"/v2/{repo}/manifests/{fallback_tag(digest)}", accept=INDEX_TYPE)
+    if status == 200:
+        return list(json.loads(body).get("manifests") or [])
+    head, _, _ = req("HEAD", f"/v2/{repo}/manifests/{digest}")
+    if status == 404 and head == 200:
+        return []  # the image is there and nothing refers to it
+    sys.exit(f"registry: referrers tag {repo}:{fallback_tag(digest)} -> {status}, image -> {head}")
+
+
+def kind_of(repo: str, desc: dict[str, Any]) -> str:
+    """`signature` or the in-toto predicate type of the Sigstore bundle a referrer holds."""
+    manifest = json.loads(get_manifest(repo, desc["digest"])[0])
+    _, _, blob = req("GET", f"/v2/{repo}/blobs/{manifest['layers'][0]['digest']}", accept="*/*")
+    bundle = json.loads(blob)
+    if "messageSignature" in bundle:
+        return SIGNATURE
+    if "dsseEnvelope" in bundle:
+        statement = json.loads(base64.b64decode(bundle["dsseEnvelope"]["payload"]))
+        kind = str(statement.get("predicateType", "?"))
+        return SIGNATURE if kind == COSIGN_SIGN_TYPE else kind
+    return "?"
 
 
 def referrers(repo: str, digest: str) -> list[tuple[str, str]]:
-    """(referrer digest, kind) for every Sigstore bundle attached to repo@digest: kind is
-    `signature` or the in-toto predicate type of an attestation."""
-    status, _, body = req(
-        "GET",
-        f"/v2/{repo}/referrers/{digest}",
-        accept="application/vnd.oci.image.index.v1+json",
-    )
-    if status == 404:
-        # registry:3.1.2 answers 404 (not an empty index) for a manifest nothing refers to, in
-        # a repository that has never held a referrer (6.4 CI, 9 Dec: the copied unsigned
-        # image). Count it as "no referrers" only when the image itself is there.
-        head, _, _ = req(
-            "HEAD",
-            f"/v2/{repo}/manifests/{digest}",
-            accept="application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json",
-        )
-        if head == 200:
-            return []
-    if status != 200:
+    """(referrer digest, kind) for every Sigstore bundle attached to repo@digest."""
+    return [(d["digest"], kind_of(repo, d)) for d in referrer_descriptors(repo, digest)]
+
+
+def copy_referrers(src: str, dst: str, digest: str, kinds: set[str]) -> list[str]:
+    """Attach to dst@digest only the referrers of src@digest whose kind is in `kinds`: each
+    referrer manifest (+ blobs) copied by digest, and the referrers index rebuilt with just
+    those (the tag schema, which is what this registry serves; a registry with the API also
+    indexes them from their `subject`)."""
+    chosen = [d for d in referrer_descriptors(src, digest) if kind_of(src, d) in kinds]
+    for d in chosen:
+        copy_manifest(src, dst, d["digest"])
+    index = json.dumps({"schemaVersion": 2, "mediaType": INDEX_TYPE, "manifests": chosen}).encode()
+    status, _, out = req("PUT", f"/v2/{dst}/manifests/{fallback_tag(digest)}", data=index,
+                         headers={"Content-Type": INDEX_TYPE})  # fmt: skip
+    if status != 201:
         sys.exit(
-            f"registry: referrers of {repo}@{digest} -> {status} (registry:3 serves the OCI 1.1 referrers API)"
+            f"registry: PUT referrers index {dst}:{fallback_tag(digest)} -> {status}: {out[:200]!r}"
         )
-    found = []
-    for desc in json.loads(body).get("manifests", []):
-        manifest = json.loads(get_manifest(repo, desc["digest"])[0])
-        layer = manifest["layers"][0]
-        _, _, blob = req("GET", f"/v2/{repo}/blobs/{layer['digest']}", accept="*/*")
-        bundle = json.loads(blob)
-        if "messageSignature" in bundle:
-            found.append((desc["digest"], SIGNATURE))
-        elif "dsseEnvelope" in bundle:
-            statement = json.loads(base64.b64decode(bundle["dsseEnvelope"]["payload"]))
-            kind = statement.get("predicateType", "?")
-            found.append(
-                (desc["digest"], SIGNATURE if kind == COSIGN_SIGN_TYPE else kind)
-            )
-    return found
+    return [kind_of(src, d) for d in chosen]
 
 
 # ------------------------------------------------------------------ admission (server-side dry run)
@@ -244,8 +260,7 @@ def step_a(images: dict[str, dict[str, str]]) -> None:
         if (p["metadata"].get("labels") or {}).get("cashflow.io/helm-test") == "true":
             continue
         imgs = [
-            c["image"]
-            for c in p["spec"]["containers"] + (p["spec"].get("initContainers") or [])
+            c["image"] for c in p["spec"]["containers"] + (p["spec"].get("initContainers") or [])
         ]
         ready = any(
             c.get("type") == "Ready" and c.get("status") == "True"
@@ -253,9 +268,7 @@ def step_a(images: dict[str, dict[str, str]]) -> None:
         )
         done = (p.get("status") or {}).get("phase") == "Succeeded"
         ours = all(
-            i.startswith(f"{sc.REF_HOST}/cashflow-")
-            and "@" in i
-            and i.split("@", 1)[1] in signed
+            i.startswith(f"{sc.REF_HOST}/cashflow-") and "@" in i and i.split("@", 1)[1] in signed
             for i in imgs
         )
         rows.append((p["metadata"]["name"], ours, ready or done))
@@ -366,17 +379,13 @@ def step_c(images: dict[str, dict[str, str]]) -> None:
 
 
 def step_d(images: dict[str, dict[str, str]]) -> None:
-    print(
-        "\n(d) signed by our key, with our provenance, but no SBOM attestation: refused"
-    )
+    print("\n(d) signed by our key, with our provenance, but no SBOM attestation: refused")
     web = images["cashflow-web"]
     digest = web["digest"]
     copy_manifest("cashflow-web", "cashflow-proof-nosbom", digest, tag="proof")
-    kept = []
-    for ref_digest, kind in referrers("cashflow-web", digest):
-        if kind in (SIGNATURE, sc.PROVENANCE_TYPE):
-            copy_manifest("cashflow-web", "cashflow-proof-nosbom", ref_digest)
-            kept.append(kind)
+    kept = copy_referrers(
+        "cashflow-web", "cashflow-proof-nosbom", digest, {SIGNATURE, sc.PROVENANCE_TYPE}
+    )
     ref = f"{sc.REF_HOST}/cashflow-proof-nosbom@{digest}"
     now = sorted(k for _, k in referrers("cashflow-proof-nosbom", digest))
     print(f"  {ref}: copied our signature and provenance only: {now}")
@@ -479,9 +488,7 @@ def main() -> None:
     for s in wanted:
         steps[s]()
     failures = k3d_proof.failures
-    print(
-        f"\nsupply-chain proof: {len(failures)} failure(s) in {time.monotonic() - started:.0f} s"
-    )
+    print(f"\nsupply-chain proof: {len(failures)} failure(s) in {time.monotonic() - started:.0f} s")
     for f in failures:
         print(f"  - {f}")
     sys.exit(len(failures))

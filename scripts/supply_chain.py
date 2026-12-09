@@ -712,6 +712,12 @@ def cmd_diagnose(_: argparse.Namespace) -> None:
                                    accept="application/vnd.oci.image.index.v1+json")  # fmt: skip
             refs = json.loads(body).get("manifests", []) if status == 200 else []
             print(f"referrers API: HTTP {status}, {len(refs)} referrer(s)")
+            if status == 404:  # registry:3.1.2: no API; cosign keeps the tag-schema index
+                tag = digest.replace(":", "-")
+                status, _headers, body = http(f"{API}/v2/{name}/manifests/{tag}",
+                                              accept="application/vnd.oci.image.index.v1+json")  # fmt: skip
+                refs = json.loads(body).get("manifests", []) if status == 200 else []
+                print(f"referrers tag {tag}: HTTP {status}, {len(refs)} referrer(s)")
             for ref in refs:
                 print(
                     f"  {ref.get('digest')}  artifactType={ref.get('artifactType')}  size={ref.get('size')}"
