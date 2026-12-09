@@ -1,0 +1,15 @@
+# Namespace `kyverno` with its Pod Security labels, from Git (6.4, ADR-040): the admission engine
+# of the image policies. Restricted: Kyverno's pods run non-root, read-only root, no capabilities.
+# Never pruned or deleted by Argo CD (removing the engine is a deliberate step: its webhooks
+# fail closed, runbook docs/runbooks/supply-chain.md).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kyverno
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.37
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

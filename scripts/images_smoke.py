@@ -374,8 +374,10 @@ async def main():
         r = await c.workflow_service.describe_task_queue(
             DescribeTaskQueueRequest(namespace=ns, task_queue=TaskQueue(name=q), task_queue_type=t))
         out[q] = len(r.pollers)
-    print(json.dumps(out))
+    print(json.dumps(out), flush=True)
 asyncio.run(main())
+# The Temporal client's Rust runtime can block interpreter shutdown (cashflow.ops.checks): exit hard.
+os._exit(0)
 """
 
 API_STATUS = """

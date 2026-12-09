@@ -14,14 +14,16 @@ Helm-installed cluster exists, `make k3d-down` first.
 | Wave | Application | What it deploys | Namespace |
 |---|---|---|---|
 | — | `cashflow-root` (project `cashflow-bootstrap`) | `deploy/argocd/apps` with `envs/k3d/apps.yaml`: the AppProject `cashflow` + the children below | `argocd` |
-| 0 | `namespaces` | the five namespaces with their Pod Security labels (`deploy/argocd/namespaces/`), never pruned | — |
-| 1 | `cnpg-operator` | CloudNativePG 1.30.2 (Helm repo, chart 0.29.2) | `cnpg-system` |
-| 1 | `strimzi-operator` (Kafka on only) | Strimzi 1.3.1 | `kafka` |
-| 2 | `platform-dev` | Postgres 18 (CNPG Cluster) + roles bootstrap (PostSync), Redis, RustFS | `cashflow-data` |
-| 3 | `temporal` | Temporal 1.32.2 (Helm repo, chart 1.8.0) | `temporal` |
-| 4 | `kafka-platform` (Kafka on only) | Kafka, topics, users, policies | `kafka` |
-| 5 | `cashflow` | the app chart (`values-k3d.yaml` + `deploy/argocd/envs/k3d/cashflow.yaml`); migrations as PreSync | `cashflow` |
-| 6 | `kafka-cdc` (Kafka on only) | Kafka Connect, the outbox connector, the watchdog | `kafka` |
+| 0 | `namespaces` | the six namespaces with their Pod Security labels (`deploy/argocd/namespaces/`), never pruned | — |
+| 1 | `kyverno` (6.4) | Kyverno 1.20.0 (Helm repo, chart 3.10.0), admission controller only | `kyverno` |
+| 2 | `image-policy` (6.4) | our two image policies (`deploy/helm/image-policy`, `values-k3d.yaml`); Healthy only when Kyverno reports them ready | cluster-wide |
+| 3 | `cnpg-operator` | CloudNativePG 1.30.2 (Helm repo, chart 0.29.2) | `cnpg-system` |
+| 3 | `strimzi-operator` (Kafka on only) | Strimzi 1.3.1 | `kafka` |
+| 4 | `platform-dev` | Postgres 18 (CNPG Cluster) + roles bootstrap (PostSync), Redis, RustFS | `cashflow-data` |
+| 5 | `temporal` | Temporal 1.32.2 (Helm repo, chart 1.8.0) | `temporal` |
+| 6 | `kafka-platform` (Kafka on only) | Kafka, topics, users, policies | `kafka` |
+| 7 | `cashflow` | the app chart (`values-k3d.yaml` + `deploy/argocd/envs/k3d/cashflow.yaml`); migrations as PreSync | `cashflow` |
+| 8 | `kafka-cdc` (Kafka on only) | Kafka Connect, the outbox connector, the watchdog | `kafka` |
 
 A wave starts only when every Application of the previous one is **Synced + Healthy + its
 last operation Succeeded** (the custom Application health check in `argocd-k3d.yaml`).

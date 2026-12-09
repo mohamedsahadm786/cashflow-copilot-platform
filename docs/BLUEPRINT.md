@@ -1359,7 +1359,7 @@ OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic c
 - [x] Quarantined extractor; read-only agent tools; red-team suite in CI (3.3, 3.6, 3.8: `redteam`, 162 attacks, 0 successful, ADR-027)
 - [ ] Email allowlist + daily cap (4.1)
 - [ ] CSP, HSTS, CORS allowlist, SameSite=Strict refresh cookie
-- [ ] Dependency + image scanning, SBOM, signed images, Kyverno (6.4)
+- [ ] Dependency + image scanning, SBOM, signed images, Kyverno (6.4, built: ADR-040; ✅ once CI job `supply-chain` is green). Scanning: Trivy gates in `images` (6.1). Our four images: pushed by digest, a CycloneDX SBOM and a SLSA v1 provenance each, signed and attested with our cosign key (GitHub secret now, AWS KMS in 6.5; no public transparency log). Kyverno 1.20 in Enforce, on pods (and their controllers) in `cashflow`, `cashflow-data`, `cnpg-system`, `temporal`, `kafka`: our images by digest + our signature + both attestations + builder = our CI workflow (+ `refs/heads/main` in production); every other image an exact allowlisted digest (`deploy/helm/image-policy`). Runbook `docs/runbooks/supply-chain.md`
 - [ ] No secrets in Git: pre-commit secret scan (0.1)
 - [x] **XML from outside (camt.053 ✅ 1.7, PINT AE ✅ 4.3, MLS ✅ 4.3: `einvoice/xmlsafe.py`, size cap before parsing, root + namespace checked) is parsed with `defusedxml`**, never the plain standard-library parser, to block XXE and "billion laughs" attacks (1.7, 4.3). Ruff rule S314 flags any plain `ET.parse`
 
@@ -1383,6 +1383,7 @@ OpenTelemetry for HTTP, SQL, Redis, Temporal and gateway calls (GenAI semantic c
 - **Licence file:** JSON with `customer`, `max_tenants`, `features`, `expires_at`, signed with our **Ed25519** private key. The app checks the signature with the public key built into the image, at start and daily.
 - **Expiry:** warning banner from 30 days before → 30-day grace period after → `read_only` mode (they can read and export their data; no new processing). **Never a hidden kill switch, never deleting data.**
 - **Updates:** images come from our licensed private registry; an expired licence can't pull new versions.
+- **Verifying what they run (6.4, ADR-040):** the customer gets our public signing key and each release's image digests; `cosign verify` / `verify-attestation` prove the signature, the SBOM and the provenance, and `deploy/helm/image-policy` with their registry in `ours.registries` makes their cluster refuse anything else (runbook `docs/runbooks/supply-chain.md` §3).
 - **Telemetry:** an optional heartbeat (version, licence ID, counts only, no business data), off unless the contract says on.
 
 ---

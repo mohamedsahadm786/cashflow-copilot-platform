@@ -1,0 +1,82 @@
+suite: image-policy (signed images + allowed sources, ADR-040)
+release:
+  name: image-policy
+  namespace: kyverno
+templates:
+  - templates/signed-images.yaml
+  - templates/image-sources.yaml
+set:
+  ours:
+    registries: ["registry.example.com/cashflow"]
+tests:
+  - it: refuses to render without a registry for our images
+    template: templates/signed-images.yaml
+    set:
+      ours: {registries: []}
+    asserts:
+      - failedTemplate: {errorPattern: "ours.registries is empty"}
+  - it: refuses to render with both a public key and a KMS key
+    template: templates/signed-images.yaml
+    set:
+      signing: {kms: "awskms:///alias/cashflow-signing"}
+    asserts:
+      - failedTemplate: {errorPattern: "publicKey OR signing.kms, not both"}
+  - it: refuses a third-party image without a digest
+    template: templates/signed-images.yaml
+    set:
+      thirdParty: ["redis:8.10.3-alpine"]
+    asserts:
+      - failedTemplate: {errorPattern: "is not pinned by digest"}
+  - it: Enforce, fail closed, our namespaces only, pods on create and update
+    template: templates/signed-images.yaml
+    asserts:
+      - equal: {path: kind, value: ImageValidatingPolicy}
+      - equal: {path: apiVersion, value: policies.kyverno.io/v1}
+      - equal: {path: spec.validationActions, value: [Deny]}
+      - equal: {path: spec.failurePolicy, value: Fail}
+      - equal: {path: "spec.matchConstraints.namespaceSelector.matchExpressions[0].values", value: [cashflow, cashflow-data, cnpg-system, temporal, kafka]}
+      - equal: {path: "spec.matchConstraints.resourceRules[0].operations", value: [CREATE, UPDATE]}
+      - notContains: {path: "spec.matchConstraints.namespaceSelector.matchExpressions[0].values", content: kyverno}
+  - it: our images by digest, verified, never mutated
+    template: templates/signed-images.yaml
+    asserts:
+      - equal: {path: "spec.matchImageReferences[0].glob", value: "registry.example.com/cashflow/cashflow-*"}
+      - equal: {path: spec.validationConfigurations, value: {mutateDigest: false, verifyDigest: true, required: true}}
+      - notExists: {path: spec.credentials}   # TLS only, never allowInsecureRegistry
+  - it: one attestor, our public key, no transparency log; SBOM and provenance attestations
+    template: templates/signed-images.yaml
+    asserts:
+      - matchRegex: {path: "spec.attestors[0].cosign.key.data", pattern: "BEGIN PUBLIC KEY"}
+      - equal: {path: "spec.attestors[0].cosign.ctlog.insecureIgnoreTlog", value: true}
+      - equal: {path: "spec.attestations[0].intoto.type", value: "https://cyclonedx.org/bom"}
+      - equal: {path: "spec.attestations[1].intoto.type", value: "https://slsa.dev/provenance/v1"}
+      - lengthEqual: {path: spec.validations, count: 3}
+      - matchRegex: {path: "spec.validations[0].expression", pattern: "verifyImageSignatures\\(image, \\[attestors.cashflow\\]\\) > 0"}
+      - matchRegex: {path: "spec.validations[1].expression", pattern: "predicate.bomFormat == 'CycloneDX'"}
+      - matchRegex: {path: "spec.validations[2].expression", pattern: "runDetails.builder.id == variables.builderId"}
+  - it: production accepts only main-built images from our CI workflow
+    template: templates/signed-images.yaml
+    asserts:
+      - equal: {path: "spec.variables[1].expression", value: "\"https://github.com/mohamedsahadm786/cashflow-copilot-platform/.github/workflows/ci.yml\""}
+      - equal: {path: "spec.variables[2].expression", value: "[\"refs/heads/main\"]"}
+  - it: the 6.5 seam, a KMS key instead of the inline public key
+    template: templates/signed-images.yaml
+    set:
+      signing: {publicKey: "", kms: "awskms:///alias/cashflow-signing"}
+    asserts:
+      - equal: {path: "spec.attestors[0].cosign.key.kms", value: "awskms:///alias/cashflow-signing"}
+      - notExists: {path: "spec.attestors[0].cosign.key.data"}
+  - it: the sources policy lists our prefix and only exact third-party digests (production, no dev images)
+    template: templates/image-sources.yaml
+    asserts:
+      - equal: {path: kind, value: ValidatingPolicy}
+      - equal: {path: spec.validationActions, value: [Deny]}
+      - equal: {path: "spec.variables[1].expression", value: "[\"registry.example.com/cashflow/cashflow-\"]"}
+      - notMatchRegex: {path: "spec.variables[2].expression", pattern: ":dev\""}
+      - matchRegex: {path: "spec.variables[2].expression", pattern: "^\\[(\"[^\"@]+@sha256:[0-9a-f]{64}\",?)+\\]$"}
+  - it: the k3d import path allows the local builds by exact name, nothing broader
+    template: templates/image-sources.yaml
+    values: [../values-k3d.yaml]
+    asserts:
+      - matchRegex: {path: "spec.variables[2].expression", pattern: "\"cashflow-backend:dev\""}
+      - notMatchRegex: {path: "spec.variables[2].expression", pattern: "\\*"}

@@ -81,6 +81,10 @@
 | Redis `redis:8.10.3-alpine` / RustFS `rustfs/rustfs:1.0.5` in k3d, by digest (`sha256:7958cfbb…` / `sha256:b81d16a9…`), same versions as Compose | 8.10.3 / 1.0.5 | 6.2a |
 | **Argo CD** via chart `argo-cd` 10.18.3 (argoproj/argo-helm, 23 Nov 2026; .tgz SHA-256 `947e8567…` = the index digest); `quay.io/argoproj/argocd:v3.6.2` by digest `sha256:bbcc3b6e…`, Redis `ecr-public.aws.com/docker/library/redis:8.6.4-alpine` by digest `sha256:2cc044fc…`; renders charts with Helm 4.3.2; `make helm-check` runs our two health checks (Lua) on sample objects with **lupa 2.8** (PyPI, 15 Apr 2026; Lua 5.4, the scripts stay Lua 5.1 for Argo CD's gopher-lua) | **v3.6.2** (18 Nov 2026) | 6.3 |
 | **soft-serve** (CI's in-cluster SSH git server only) `ghcr.io/charmbracelet/soft-serve:v0.12.4` by digest `sha256:740a313b…` | **v0.12.4** (23 Oct 2026) | 6.3 |
+| **cosign** (sign, attest, verify; `make k8s-tools`, SHA-256 from `cosign_checksums.txt`: Windows `0a5abb35…`, Linux `318a99ad…`; CI uses the same download, not cosign-installer) | **v3.1.6** (25 Nov 2026; fixes 4 GHSAs) | 6.4 |
+| **Kyverno** via chart `kyverno` 3.10.0 (kyverno.github.io, 11 Nov 2026; .tgz SHA-256 `55961392…` = the index digest); `ghcr.io/kyverno/kyverno:v1.20.0` `sha256:9de49c54…`, `kyvernopre` `sha256:339067e0…`, `readiness-checker` `sha256:6079a30d…` (same digests on reg.kyverno.io) | **v1.20.0** (11 Nov 2026) | 6.4 |
+| **registry** (CNCF Distribution; the job-local / k3d registry) `registry:3.1.2@sha256:82f6ff4a…` | **3.1.2** | 6.4 |
+| SBOM: **Trivy** v0.76.2 `--format cyclonedx` (replaces Syft from ADR-013: one scanner, already pinned); provenance: SLSA v1 by `scripts/supply_chain.py` | — | 6.4 |
 | Ingress: k3s's bundled **Traefik** (`ingressClassName: traefik`); optional **Gateway API** `HTTPRoute` (standard channel). ingress-nginx not used (retired March 2026) | k3s 1.37.2's Traefik / Gateway API **v1.7.0** (29 Oct 2026) | 6.2a |
 
 ## Application
@@ -138,9 +142,9 @@
 | k3d | Local Kubernetes for Helm and ArgoCD (6.2a: `make k3d-core`, runbook `docs/runbooks/k3d.md`) | 011, 037 | M6 |
 | Helm 4 | One app chart, every environment; data services as separate releases (CloudNativePG, platform-dev, Temporal chart) | 011, 037 | M6 |
 | ArgoCD | GitOps app-of-apps (6.3: `make k3d-argocd`, runbook `docs/runbooks/argocd.md`) | 011, 039 | M6 |
-| Kyverno | Admit only signed images; policy checks | 013 | M6 |
+| Kyverno | Admit only our signed images + allowlisted third-party digests (6.4) | 013, 040 | M6 |
 | GitHub Actions + OIDC | CI/CD with no stored cloud keys | 013 | M0/M6 |
-| Trivy, Syft, cosign | Scan, SBOM, sign | 013 | M6 |
+| Trivy, cosign | Scan, SBOM (CycloneDX), sign + attest with our key (6.4, runbook `docs/runbooks/supply-chain.md`) | 013, 040 | M6 |
 | Terraform (or OpenTofu) | AWS and Azure infrastructure as code | 012 | M6 |
 | AWS me-central-1: EKS, Karpenter, RDS, S3, KMS, Secrets Manager, ECR | Primary cloud | 012 | M6 |
 | Azure UAE North: AKS, Postgres Flexible, Blob, Key Vault | DR and BYOC proof | 012 | M6 |

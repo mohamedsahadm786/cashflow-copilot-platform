@@ -6,12 +6,14 @@ on:
   pull_request:
   # Debugging one job by hand (gh workflow run ci.yml --ref <branch> -f only=argocd-e1): only
   # that job runs; push / pull_request runs are unchanged (every job, every step).
+  # only=supply-chain: the `supply-chain` job alone (its image builds come from the build cache
+  # of earlier `images` runs; the images gates are not re-run in that debug dispatch).
   workflow_dispatch:
     inputs:
       only:
-        description: "all = every job; argocd-e1 = the argocd job's setup + proof step e1 with a 10 s timeline"
+        description: "all = every job; argocd-e1 = the argocd job's setup + proof step e1 with a 10 s timeline; supply-chain = only the supply-chain job"
         type: choice
-        options: [all, argocd-e1]
+        options: [all, argocd-e1, supply-chain]
         default: all
 
 # One run per branch: a newer push cancels the older run.
@@ -689,6 +691,7 @@ jobs:
   # selfHeal, prune, a bad change -> Degraded with the old pods serving, revert, RAM. Kafka off
   # (RAM). The runner (2 CPU / 7-8 GB) holds k3d core + Argo CD (~4 GB of pods).
   argocd:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only != 'supply-chain' }}
     name: argocd (k3d · Argo CD app-of-apps · GitOps proof)
     runs-on: ubuntu-latest
     timeout-minutes: 115
@@ -790,5 +793,282 @@ jobs:
             done
           done
           $K top nodes || true
+          $K top pods -A || true
+          docker stats --no-stream || true
+
+  # 6.4 (ADR-040): the supply chain, end to end. After `images` passed its gates (hadolint,
+  # Trivy, size, smoke), the same four images are rebuilt from its build cache, pushed to a
+  # job-local registry (registry:3.1.2 by digest, a k3d-managed container on 127.0.0.1:5000),
+  # given a CycloneDX SBOM each (Trivy, from the pushed digest), a SLSA v1 provenance made
+  # from this run, and signed + attested with OUR cosign key (secrets only to the signing
+  # step; nothing goes to the public transparency log), then verified against the committed
+  # deploy/signing/cosign.pub. Then a k3d cluster pulls from that registry with Kyverno
+  # enforcing the production rules, and scripts/supply_chain_proof.py proves what is refused.
+  # Not on pull requests from forks (no secrets there by GitHub's design): the job is skipped.
+  # On our own branches a missing COSIGN_PRIVATE_KEY fails the sign step with instructions.
+  # Every tool is pinned: cosign v3.1.6 comes from `make k8s-tools` (SHA-256 from
+  # cosign_checksums.txt), like helm / kubectl / k3d: no extra third-party action runs in the
+  # job that holds the signing key.
+  supply-chain:
+    if: >-
+      ${{ !cancelled()
+          && (needs.images.result == 'success'
+              || (github.event_name == 'workflow_dispatch' && inputs.only == 'supply-chain'))
+          && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    name: supply-chain (push · SBOM · sign · attest · verify · Kyverno on k3d · proof)
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    # Least privilege: read the code; no id-token (no keyless signing, no cloud), no packages
+    # (the registry is local to the job), no attestations API.
+    permissions:
+      contents: read
+    # No egress monitor (step-security/harden-runner): its free tier covers public repositories
+    # only (README of v2.23.0: "Private repositories (any runner type): Enterprise (paid)
+    # only"), so on this private repository it would add a third-party action to the
+    # job that holds the key and protect nothing (ADR-040, revisit when the repository is
+    # public).
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Build start time (provenance startedOn)
+        run: echo "BUILD_STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - name: Free disk space
+        timeout-minutes: 5
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - name: Tools (helm, kubectl, k3d, kubeconform, helm-unittest, cosign v3.1.6; SHA-256 verified)
+        timeout-minutes: 5
+        run: |
+          make k8s-tools
+          var/tools/linux/cosign version
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      # The same builds as the `images` job, from its cache (that job gated them).
+      - name: Build cashflow-backend (target runtime)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 15
+        with:
+          context: backend
+          target: runtime
+          tags: cashflow-backend:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=backend
+
+      - name: Build cashflow-backend-embed (target runtime-embed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 20
+        with:
+          context: backend
+          target: runtime-embed
+          tags: cashflow-backend-embed:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=backend-embed
+
+      - name: Build cashflow-web
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 10
+        with:
+          context: frontend
+          tags: cashflow-web:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=web
+
+      - name: Build cashflow-connect
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 15
+        with:
+          context: deploy/connect
+          tags: cashflow-connect:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=connect
+
+      # The registry's name is the one the cluster uses (the signature and the policy name it);
+      # the runner reaches the same container on loopback.
+      # TLS only, with a CA made for this run: Kyverno 1.20 can't read signatures from a
+      # plain-HTTP registry (it lists the referrers but fetches each over HTTPS: run
+      # 48239734983). The runner trusts the CA system-wide (Docker push, Trivy, cosign); the
+      # nodes and Kyverno get it from k3d.py. Nothing skips certificate verification.
+      - name: Local registry (registry:3.1.2 by digest, TLS) as k3d-cashflow-registry:5000
+        timeout-minutes: 5
+        run: |
+          echo "127.0.0.1 k3d-cashflow-registry" | sudo tee -a /etc/hosts
+          make supply-chain-registry
+          sudo cp var/supply-chain/registry/tls/ca.crt /usr/local/share/ca-certificates/cashflow-ci-registry.crt
+          sudo update-ca-certificates
+          sudo mkdir -p /etc/docker/certs.d/localhost:5000
+          sudo cp var/supply-chain/registry/tls/ca.crt /etc/docker/certs.d/localhost:5000/ca.crt
+          curl -sS --max-time 10 https://k3d-cashflow-registry:5000/v2/ && echo " <- TLS verified"
+
+      - name: Push the four images (digests read back from the registry)
+        id: push
+        timeout-minutes: 15
+        run: make supply-chain-push TAG=ci-${{ github.run_number }}
+
+      # SBOMs of the PUSHED digests (remote, not the Docker daemon's copy); packages only.
+      - name: SBOM cashflow-backend (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.76.2
+          scan-type: image
+          image-ref: ${{ steps.push.outputs.backend }}
+          format: cyclonedx
+          output: var/supply-chain/sbom-cashflow-backend.cdx.json
+
+      - name: SBOM cashflow-backend-embed (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.76.2
+          skip-setup-trivy: true
+          scan-type: image
+          image-ref: ${{ steps.push.outputs.backend-embed }}
+          format: cyclonedx
+          output: var/supply-chain/sbom-cashflow-backend-embed.cdx.json
+
+      - name: SBOM cashflow-web (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.76.2
+          skip-setup-trivy: true
+          scan-type: image
+          image-ref: ${{ steps.push.outputs.web }}
+          format: cyclonedx
+          output: var/supply-chain/sbom-cashflow-web.cdx.json
+
+      - name: SBOM cashflow-connect (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.76.2
+          skip-setup-trivy: true
+          scan-type: image
+          image-ref: ${{ steps.push.outputs.connect }}
+          format: cyclonedx
+          output: var/supply-chain/sbom-cashflow-connect.cdx.json
+
+      - name: SLSA v1 provenance per image (from this run)
+        timeout-minutes: 2
+        run: make supply-chain-provenance
+
+      # The only step that sees the signing key. cosign reads it from the environment
+      # (env://COSIGN_PRIVATE_KEY): never written to disk, never on a command line.
+      - name: Sign + attest (SBOM, provenance) by digest with the release key, no transparency log
+        timeout-minutes: 15
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: make supply-chain-sign
+
+      - name: Verify every signature and attestation against deploy/signing/cosign.pub
+        timeout-minutes: 10
+        run: make supply-chain-verify
+
+      - name: Upload SBOMs and provenance
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        timeout-minutes: 5
+        with:
+          name: supply-chain
+          path: |
+            var/supply-chain/sbom-*.cdx.json
+            var/supply-chain/provenance-*.json
+            var/supply-chain/images.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      # The cluster side: k3d pulling from the registry, Kyverno with the production rules
+      # (values-k3d-registry.yaml: no local-build exception), the stack from the signed digests.
+      - name: k3d cluster with --registry-use k3d-cashflow-registry:5000
+        timeout-minutes: 10
+        run: make k3d-up REGISTRY=1
+
+      - name: TLS certificate and Secrets (throwaway, generated at run time)
+        timeout-minutes: 5
+        run: |
+          make env
+          make keys
+          make k3d-tls
+          make k3d-secrets
+
+      - name: Kyverno 1.20 + the image policies (Enforce, signed images only), then CNPG, Postgres, Redis, RustFS, Temporal
+        timeout-minutes: 30
+        run: make k3d-deps POLICY=registry
+
+      - name: The app chart from the signed digests
+        timeout-minutes: 15
+        run: |
+          make supply-chain-values
+          make k3d-install VALUES=var/supply-chain/cashflow-images.yaml
+
+      - name: helm test
+        timeout-minutes: 10
+        run: make k3d-test
+
+      - name: The 6.4 proof (signed admitted; unsigned, other key, no SBOM, not allowlisted, tag refused; RAM)
+        timeout-minutes: 20
+        run: make supply-chain-proof
+
+      # Diagnostics only on failure. No Secret is printed: policy status, Kyverno's own log
+      # (its denials name the image and the reason), events, pod descriptions, logs.
+      - name: Kyverno, registry and cluster diagnostics (on failure)
+        if: failure()
+        timeout-minutes: 8
+        run: |
+          K="var/tools/linux/kubectl --context k3d-cashflow"
+          curl -s --max-time 10 https://k3d-cashflow-registry:5000/v2/_catalog || true; echo
+          # What the registry holds per image (referrers, cosign tree) vs what Kyverno saw.
+          make supply-chain-diagnose || true
+          $K get imagevalidatingpolicies,validatingpolicies -o yaml | grep -A40 "status:" | head -120 || true
+          echo "----- Kyverno: verification and denial lines"
+          $K -n kyverno logs deploy/kyverno-admission-controller --tail=5000 \
+            | grep -E "referrer|verif|signature|attestation|denied|x509|tls|imagedata" | tail -80 || true
+          $K -n kyverno logs deploy/kyverno-admission-controller --tail=150 || true
+          $K -n kube-system get configmap coredns -o jsonpath='{.data.NodeHosts}' || true; echo
+          $K get nodes -o wide || true
+          $K get pods -A -o wide || true
+          $K get events -A --sort-by=.lastTimestamp | tail -200 || true
+          for ns in kyverno cashflow cashflow-data temporal cnpg-system; do
+            $K -n "$ns" describe pods | grep -v -i -E "token|password|secret_key|api_key" | tail -200 || true
+            for p in $($K -n "$ns" get pods -o name); do
+              echo "----- $ns $p"
+              $K -n "$ns" logs "$p" --all-containers --tail=80 || true
+            done
+          done
           $K top pods -A || true
           docker stats --no-stream || true

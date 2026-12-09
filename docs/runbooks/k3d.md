@@ -121,3 +121,12 @@ laptop with the rest running.
 | Sign-in loops / no refresh cookie | You opened `http://...:8080`: use `https://cashflow.localhost:8443` |
 | `kubectl top`: "metrics not available yet" | metrics-server needs ~1 minute after the pods start |
 | Workers or events not Ready | `kubectl -n cashflow port-forward deploy/cashflow-worker-workflows 8090`, then open http://127.0.0.1:8090/readyz: the JSON names the failing check (`temporal`, `postgres`, `workers`, `loops_ok`) |
+
+## 6.4: Kyverno first
+
+`make k3d-deps` now starts with Kyverno 1.20 (admission controller only, ~160-384 Mi) and the
+image policies (`deploy/helm/image-policy`, `POLICY=k3d`: the imported `cashflow-*:dev` builds are
+allowed by exact name, every third-party image must be an allowlisted digest). A refused pod names
+the image and the reason (runbook `docs/runbooks/supply-chain.md` §7). `make k3d-kyverno` installs
+only those two releases. The signed path (`make k3d-up REGISTRY=1`, `POLICY=registry`) is what CI's
+`supply-chain` job runs (the registry serves TLS with a CA made per run in `var/supply-chain/registry/tls/`).

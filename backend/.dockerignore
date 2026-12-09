@@ -6,6 +6,7 @@
 !README.md
 !alembic.ini
 !src/
+!docker/prune-venv.sh
 
 # Inside the allowed folders, still never these.
 **/__pycache__

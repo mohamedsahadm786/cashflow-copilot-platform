@@ -1,0 +1,81 @@
+# Image admission rules (6.4, ADR-040). Production defaults: Enforce, no exceptions.
+# Environment files: values-k3d.yaml (the laptop / CI Helm and Argo CD paths, which import
+# unsigned local builds), values-k3d-registry.yaml (k3d pulling our SIGNED images from a local
+# registry: the production rules, proven by `make supply-chain-proof`).
+#
+# Two policies, both on Pod CREATE/UPDATE in `namespaces` (and, through Kyverno's autogen, on
+# Deployments, StatefulSets, Jobs, ...: a bad image is refused when the controller is applied,
+# not later as a pod that never appears):
+#   ImageValidatingPolicy cashflow-signed-images  our images (ours.registries x cashflow-*):
+#       by digest; signed by signing.publicKey; a signed CycloneDX SBOM; a signed SLSA v1
+#       provenance whose builder is provenance.builderId (and, in production, built from main)
+#   ValidatingPolicy cashflow-image-sources  every image is either one of ours (above) or an
+#       exact entry of thirdParty (repository:tag@sha256:digest, as the charts render it)
+
+# The namespaces the rules apply to: the product's (= the Argo CD project's). Not kube-system
+# and not kyverno (the engine must never block its own restart), not argocd (the tool that
+# reverts a bad change must not depend on the engine: ADR-040).
+namespaces: [cashflow, cashflow-data, cnpg-system, temporal, kafka]
+
+# Deny = refuse the request (Enforce). Audit would only report: not used.
+validationActions: [Deny]
+# The webhook fails closed: if Kyverno can't answer, the pod is not admitted (runbook
+# docs/runbooks/supply-chain.md, "Kyverno is down", for the break-glass procedure).
+failurePolicy: Fail
+# Kubernetes caps a webhook at 30 s; a cold verification is a few registry round trips.
+timeoutSeconds: 20
+
+ours:
+  # Registries (host[:port][/path]) holding our images. Every image under
+  # <registry>/cashflow-* must pass the signature rules. Set per environment (6.5: the ECR
+  # repository prefix); the chart refuses to render without one.
+  registries: []
+  # Always TLS, verified: there is no plain-HTTP option (Kyverno 1.20 lists referrers over an
+  # "insecure" registry but fetches them over HTTPS, so such an option would silently fail).
+
+signing:
+  # The release key's PUBLIC half (cosign, ECDSA P-256): the same bytes as
+  # deploy/signing/cosign.pub (scripts/signing_keygen.py writes both; `make helm-check` fails if
+  # they differ). The private half exists only as the GitHub Actions secret COSIGN_PRIVATE_KEY.
+  publicKey: |
+    -----BEGIN PUBLIC KEY-----
+    MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+VqMEOjfo3HELBUMPdm0Sm7d3KVT
+    7UuVmlLxuidyXrmuHVq6LIY7cd94VK2wYAEC2CPpuAVfyOZuRMSm93d6gg==
+    -----END PUBLIC KEY-----
+  # 6.5 seam (ADR-040): the key moves to AWS KMS (awskms:///alias/cashflow-signing). Set this
+  # and leave publicKey empty: Kyverno then fetches the public key from KMS (needs IRSA).
+  kms: ""
+
+provenance:
+  # runDetails.builder.id of the SLSA provenance: the CI workflow that builds AND signs
+  # (scripts/supply_chain.py refuses to sign if the running workflow is not this one).
+  builderId: "https://github.com/mohamedsahadm786/cashflow-copilot-platform/.github/workflows/ci.yml"
+  # Accepted source refs (buildDefinition.externalParameters.workflow.ref). Production: only
+  # what was merged to main. [] = any ref (k3d proofs run on pull-request builds).
+  refs: [refs/heads/main]
+
+# Third-party images allowed in our namespaces: EXACT references, digest included, as the
+# charts render them (`make helm-check` renders every chart of every environment and fails if
+# an image is neither ours nor listed here, and if an entry here is used by nothing).
+# Pinning by digest makes each one immutable; verifying the vendors' own signatures (CNPG,
+# Temporal, Strimzi sign keyless with Sigstore) needs the public Sigstore trust root inside
+# the cluster: a later step (ADR-040).
+thirdParty:
+  # CloudNativePG operator 1.30.2 (also the bootstrap init container of every instance pod)
+  - ghcr.io/cloudnative-pg/cloudnative-pg:1.30.2@sha256:f96f6be3d81ec93819b443c665c575c609342fca840df90d4d87dae314a5b913
+  # PostgreSQL 18.7 + pgvector (CNPG instance pods, initdb/join jobs, platform-dev's bootstrap job)
+  - ghcr.io/cloudnative-pg/postgresql:18.7-202611201711-standard-trixie@sha256:5827829071060876c4029650c04183e4ee562da3ebb9e88c914d67c8dc8669d6
+  # Redis 8.10.3 (platform-dev, dev only) and RustFS 1.0.5 (dev S3)
+  - redis:8.10.3-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+  - rustfs/rustfs:1.0.5@sha256:b81d16a90ee25bd9511280127ca1471788c6e874cf0f0da759645f46b2dc1d74
+  # Temporal 1.32.2: server, and admin-tools (schema / namespace jobs)
+  - temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670
+  - temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
+  # Strimzi 1.3.1: the operator (also the entity operators and the Kafka init container) and
+  # Kafka 4.3.2 (brokers / controllers), as the operator writes them into its pods
+  - quay.io/strimzi/operator@sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926
+  - quay.io/strimzi/kafka@sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013
+
+# Unsigned images built on this machine and imported into k3d nodes (`make k3d-images`): the
+# laptop / CI import path only (values-k3d.yaml). Production: none, ever.
+localDevImages: []

@@ -1,0 +1,11 @@
+apiVersion: v2
+name: image-policy
+description: >-
+  Cashflow Copilot's admission rules for container images (6.4, ADR-040), enforced by Kyverno
+  1.20 in our namespaces: our own images must come from our registry by digest, signed with
+  the release key and carrying a signed CycloneDX SBOM and a signed SLSA v1 provenance from
+  our CI workflow; every other image must be an exact, reviewed third-party digest.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.33.0-0"

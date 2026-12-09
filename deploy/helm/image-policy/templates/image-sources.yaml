@@ -1,0 +1,45 @@
+{{- include "imagepolicy.validate" . -}}
+{{/*
+Where an image may come from, in our namespaces: every container image is either
+  - one of ours: <registry>/cashflow-*  (cashflow-signed-images then checks its signatures), or
+  - an exact entry of thirdParty (repository:tag@sha256:digest), or
+  - (k3d import path only) an exact entry of localDevImages.
+Anything else (another registry, a tag where a digest was reviewed, an image nobody listed)
+is refused with the offending references in the message.
+*/}}
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: cashflow-image-sources
+  labels:
+    {{- include "imagepolicy.labels" . | nindent 4 }}
+  annotations:
+    policies.kyverno.io/title: Allowed image sources
+    policies.kyverno.io/description: >-
+      Only our signed images or exact, reviewed third-party digests may run in the product's
+      namespaces (ADR-040).
+spec:
+  validationActions: {{ toJson .Values.validationActions }}
+  failurePolicy: {{ .Values.failurePolicy }}
+  webhookConfiguration:
+    timeoutSeconds: {{ .Values.timeoutSeconds }}
+  evaluation:
+    background:
+      enabled: false
+  {{- include "imagepolicy.match" . | nindent 2 }}
+  variables:
+    {{- include "imagepolicy.imagesVar" . | nindent 4 }}
+    - name: ourPrefixes
+      expression: {{ $p := list }}{{ range .Values.ours.registries }}{{ $p = append $p (printf "%s/cashflow-" (trimSuffix "/" .)) }}{{ end }}{{ $p | toJson | quote }}
+    - name: allowed
+      expression: {{ concat .Values.thirdParty (.Values.localDevImages | default list) | toJson | quote }}
+    - name: refused
+      expression: >-
+        variables.images.filter(image,
+          !(image in variables.allowed) &&
+          !variables.ourPrefixes.exists(prefix, image.startsWith(prefix)))
+  validations:
+    - expression: size(variables.refused) == 0
+      messageExpression: >-
+        'image refused: not from the Cashflow registry and not an allowlisted third-party
+        digest (deploy/helm/image-policy values thirdParty): ' + variables.refused.join(', ')

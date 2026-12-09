@@ -133,3 +133,13 @@ in an image. Mount them under `CASHFLOW_HOME` (`/app`) when a demo needs them, e
 | web container exits at start, `host not found in upstream "api"` | nginx resolves `API_UPSTREAM` at start | start the api first (Compose: `depends_on` healthy) |
 | `Read-only file system` in a log | a library writes outside `/tmp` | point it at `/tmp` (env) or mount a volume; never drop `--read-only` |
 | Trivy gate fails after a quiet week | a new fixed CVE in a base package | rebuild; bump the base digest if the tag moved |
+
+## 6.4 additions
+
+- **Slimmer venvs:** `backend/docker/prune-venv.sh` runs in the builder after every `uv sync` and
+  removes build-only files from site-packages (temporalio's Rust sources, C/Cython sources,
+  `*.pyi`, packages' `tests/`; never `testing/`). The build log prints `prune-venv: site-packages
+  X KiB -> Y KiB`. Measured offline on the locked Linux wheels, bytecode compiled: 322 -> 298 MiB.
+  If a package ever needs a removed file at run time, the smoke test's imports fail: delete the
+  matching line in the script, never the gate.
+- **Signing, SBOM, provenance and admission:** `docs/runbooks/supply-chain.md` (ADR-040).

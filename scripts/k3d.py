@@ -11,6 +11,12 @@
     make k3d-test        helm test, then the test pods are removed
     make k3d-down        delete the cluster
 
+6.4 (supply chain, ADR-040; runbook docs/runbooks/supply-chain.md):
+    make k3d-kyverno     Kyverno 1.20 (admission controller only on k3d) + the image policies
+                         (deploy/helm/image-policy; POLICY=k3d: local builds allowed by exact
+                         name, POLICY=registry: only our signed images from the local registry)
+    k3d.py up --registry the cluster pulling from k3d-cashflow-registry:5000 (--registry-use)
+
 6.2b (Kafka on Kubernetes, ADR-038; runbook docs/runbooks/k3d-events.md):
     make k3d-events      the core steps in Kafka mode: images incl. cashflow-connect, secrets,
                          deps with CDC on, `kafka`, the app chart in Kafka mode, `cdc`
@@ -50,6 +56,7 @@ CONTEXT = f"k3d-{CLUSTER}"
 K3S_IMAGE = "rancher/k3s:v1.37.2-k3s1@sha256:21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332"
 APP_NS, DATA_NS, TEMPORAL_NS, CNPG_NS = "cashflow", "cashflow-data", "temporal", "cnpg-system"
 KAFKA_NS = "kafka"
+KYVERNO_NS = "kyverno"
 HOST = "cashflow.localhost"
 HTTPS_PORT = 8443
 
@@ -60,6 +67,13 @@ CNPG_VALUES = ROOT / "deploy/helm/values/cnpg-k3d.yaml"
 KAFKA_CHART = ROOT / "deploy/helm/kafka-platform"
 STRIMZI_VALUES = ROOT / "deploy/helm/values/strimzi.yaml"
 EVENTS_VALUES = CHART / "values-k3d-events.yaml"
+KYVERNO_VALUES = ROOT / "deploy/helm/values/kyverno-k3d.yaml"
+POLICY_CHART = ROOT / "deploy/helm/image-policy"
+POLICY_VALUES = {
+    "k3d": POLICY_CHART / "values-k3d.yaml",
+    "registry": POLICY_CHART / "values-k3d-registry.yaml",
+}
+SIGNING_PUB = ROOT / "deploy/signing/cosign.pub"
 KAFKA_CLUSTER = "cashflow"
 CONNECT = "cashflow-cdc"
 CONNECTOR = "cashflow-outbox"
@@ -94,6 +108,12 @@ UPSTREAM_CHARTS = {
     "argo-cd": (
         "https://github.com/argoproj/argo-helm/releases/download/argo-cd-10.18.3/argo-cd-10.18.3.tgz",
         "947e85672c3f0417506540d562b8b4ab4a6cfcb55f4dea1d1b44772417c62549",
+    ),
+    # Kyverno v1.20.0 (chart kyverno 3.10.0, 11 Nov 2026; = the kyverno.github.io index digest,
+    # 9 Dec 2026). 6.4, ADR-040.
+    "kyverno": (
+        "https://kyverno.github.io/kyverno/kyverno-3.10.0.tgz",
+        "55961392dc0821eb367323f0e9585c061dd4407ef7ada921bd56ea1642c2a301",
     ),
 }
 
@@ -427,6 +447,10 @@ def cmd_check(_: argparse.Namespace) -> None:
     import argocd
 
     argocd.check()
+    # 6.4 (ADR-040): Kyverno, the image policies, the release key, the image allowlist.
+    import image_policy_check
+
+    image_policy_check.check()
     print("helm-check: lint, unit tests and schemas all pass")
 
 
@@ -451,12 +475,27 @@ def cluster_exists() -> bool:
     return any(c.get("name") == CLUSTER for c in json.loads(out or "[]"))
 
 
-def cmd_up(_: argparse.Namespace) -> None:
+def cmd_up(args: argparse.Namespace) -> None:
     docker_ok()
     if cluster_exists():
         print(f"cluster {CLUSTER} exists; starting it")
         run([tool("k3d"), "cluster", "start", CLUSTER, "--wait", "--timeout", "300s"], timeout=360)
     else:
+        # 6.4: pull our signed images from the local registry (made first by
+        # `supply_chain.py registry-up`); k3d connects it to the cluster network and writes the
+        # nodes' registries.yaml.
+        registry = []
+        if getattr(args, "registry", False):
+            import supply_chain
+
+            supply_chain.cmd_registry_up(args)
+            # TLS only: --registry-config overrides the http:// endpoint --registry-use writes,
+            # and the CA is mounted where that config points (6.4, ADR-040).
+            registry = [
+                "--registry-use", supply_chain.REF_HOST,
+                "--registry-config", str(supply_chain.REGISTRY_DIR / "registries.yaml"),
+                "--volume", f"{supply_chain.REGISTRY_CA.resolve().as_posix()}:{supply_chain.NODE_CA_PATH}@server:*;agent:*",
+            ]  # fmt: skip
         run(
             [
                 tool("k3d"),
@@ -466,6 +505,7 @@ def cmd_up(_: argparse.Namespace) -> None:
                 str(ROOT / "deploy/k3d/cluster.yaml"),
                 "--image",
                 K3S_IMAGE,
+                *registry,
                 "--timeout",
                 "300s",
                 "--wait",
@@ -521,6 +561,8 @@ def cmd_up(_: argparse.Namespace) -> None:
         (TEMPORAL_NS, "baseline"),
         # 6.2b: Strimzi's restricted pod security provider makes its pods restricted-ready.
         (KAFKA_NS, "restricted"),
+        # 6.4: Kyverno's pods are restricted-ready (non-root, read-only root, no capabilities).
+        (KYVERNO_NS, "restricted"),
     ):
         apply_manifest(
             {
@@ -923,7 +965,66 @@ def rollout_ready(namespace: str, selector: str) -> bool:
     )
 
 
+def policy_ready(kind: str, name: str) -> bool:
+    """Kyverno's own verdict on a policy: compiled and its webhook configured."""
+    r = kubectl("get", kind, name, "-o", "jsonpath={.status.conditionStatus.ready}",
+                capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+    return r.returncode == 0 and r.stdout.strip() == "true"
+
+
+def policy_status(kind: str, name: str) -> str:
+    r = kubectl("get", kind, name, "-o", "jsonpath={.status.conditionStatus}",
+                capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+    return (r.stdout or r.stderr).strip()[:800]
+
+
+def kyverno_install(policy: str) -> None:
+    """Kyverno (admission controller) + our two image policies, before any workload: from then
+    on every pod in our namespaces is checked (6.4, ADR-040)."""
+    # The signed path: Kyverno must trust the local registry's CA (it verifies over TLS; no
+    # plain HTTP, no skipped verification). The chart mounts this bundle as the pod's CA file.
+    trust: list[str] = []
+    if policy == "registry":
+        import supply_chain
+
+        if not supply_chain.REGISTRY_CA.exists():
+            sys.exit("POLICY=registry needs the local registry's CA: run `make supply-chain-registry` first")
+        trust = ["--set-file", f"admissionController.caCertificates.data={supply_chain.REGISTRY_CA}"]
+    helm(
+        "upgrade", "--install", "kyverno", str(upstream_chart("kyverno")),
+        "--namespace", KYVERNO_NS, "-f", str(KYVERNO_VALUES), *trust, "--wait", "--timeout", "5m",
+        timeout=420,
+    )  # fmt: skip
+    for crd in ("imagevalidatingpolicies", "validatingpolicies"):
+        wait_until(
+            f"CRD {crd}.policies.kyverno.io established",
+            lambda crd=crd: kubectl(
+                "wait", "--for=condition=Established", f"crd/{crd}.policies.kyverno.io",
+                "--timeout=10s", capture=True, check=False, echo=False,
+            ).returncode == 0,
+            120,
+        )  # fmt: skip
+    helm(
+        "upgrade", "--install", "image-policy", str(POLICY_CHART), "--namespace", KYVERNO_NS,
+        "-f", str(POLICY_VALUES[policy]), timeout=180,
+    )  # fmt: skip
+    for kind, name in (("imagevalidatingpolicy", "cashflow-signed-images"), ("validatingpolicy", "cashflow-image-sources")):
+        deadline = time.monotonic() + 180
+        while not policy_ready(kind, name):
+            if time.monotonic() > deadline:
+                sys.exit(f"timed out after 180 s waiting for {kind}/{name} to be ready: {policy_status(kind, name)}")
+            time.sleep(5)
+        print(f"ok: {kind}/{name} ready (Enforce)")
+    kubectl("-n", KYVERNO_NS, "get", "pods")
+
+
+def cmd_kyverno(args: argparse.Namespace) -> None:
+    kyverno_install(args.policy)
+
+
 def cmd_deps(args: argparse.Namespace) -> None:
+    # 0. 6.4: the admission policies first, so every pod below is checked (ADR-040).
+    kyverno_install(args.policy)
     # 1. The CloudNativePG operator (its CRDs come with its chart).
     helm(
         "upgrade",
@@ -1157,6 +1258,8 @@ def cmd_install(args: argparse.Namespace) -> None:
     values = ["-f", str(CHART / "values-k3d.yaml")]
     if args.events:
         values += ["-f", str(EVENTS_VALUES)]
+    for extra_file in args.values or []:
+        values += ["-f", extra_file]
     for extra in args.set or []:
         values += ["--set", extra]
     helm(
@@ -1197,15 +1300,22 @@ def cmd_test(_: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("check", "up", "down", "tls", "secrets", "test", "kafka", "cdc"):
+    for name in ("check", "down", "tls", "secrets", "test", "kafka", "cdc"):
         sub.add_parser(name)
+    up = sub.add_parser("up")
+    up.add_argument("--registry", action="store_true", help="pull from the local registry (6.4)")
+    policy_help = "k3d: local builds allowed by name; registry: only our signed images (6.4)"
+    kyverno = sub.add_parser("kyverno")
+    kyverno.add_argument("--policy", choices=sorted(POLICY_VALUES), default="k3d", help=policy_help)
     images = sub.add_parser("images")
     images.add_argument("--no-build", action="store_true", help="import already built images")
     images.add_argument("--events", action="store_true", help="also cashflow-connect (6.2b)")
     deps = sub.add_parser("deps")
     deps.add_argument("--events", action="store_true", help="Postgres with the Debezium login")
+    deps.add_argument("--policy", choices=sorted(POLICY_VALUES), default="k3d", help=policy_help)
     install = sub.add_parser("install")
     install.add_argument("--set", action="append", help="an extra --set for the app chart")
+    install.add_argument("--values", action="append", help="an extra values file (6.4: our images by digest)")
     install.add_argument("--events", action="store_true", help="Kafka mode (values-k3d-events)")
     args = parser.parse_args()
     {
@@ -1220,6 +1330,7 @@ def main() -> None:
         "test": cmd_test,
         "kafka": cmd_kafka,
         "cdc": cmd_cdc,
+        "kyverno": cmd_kyverno,
     }[args.command](args)
 
 

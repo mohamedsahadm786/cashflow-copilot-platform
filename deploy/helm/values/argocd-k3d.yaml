@@ -122,6 +122,54 @@ configs:
       end
       return hs
 
+    # 6.4 (ADR-040): Kyverno's policies. Argo CD has no health for them, so the next wave
+    # (the operators, then every workload) could start before Kyverno compiled the policies
+    # and configured its webhook: the first pods would be admitted unchecked. Healthy only
+    # when Kyverno reports the policy ready; until then Progressing with its conditions (a
+    # policy that never gets ready stops the waves, and `make argocd-diagnose` shows why).
+    resource.customizations.health.policies.kyverno.io_ImageValidatingPolicy: |
+      local hs = {status = "Progressing", message = "Kyverno has not reported the policy ready"}
+      if obj.status == nil or obj.status.conditionStatus == nil then
+        return hs
+      end
+      local cs = obj.status.conditionStatus
+      if cs.ready == true then
+        return {status = "Healthy", message = "ready: compiled, webhook configured"}
+      end
+      if cs.conditions ~= nil then
+        local parts = {}
+        for _, c in ipairs(cs.conditions) do
+          if c.status ~= "True" then
+            table.insert(parts, (c.type or "?") .. ": " .. (c.message or c.reason or ""))
+          end
+        end
+        if #parts > 0 then
+          hs.message = table.concat(parts, "; ")
+        end
+      end
+      return hs
+    resource.customizations.health.policies.kyverno.io_ValidatingPolicy: |
+      local hs = {status = "Progressing", message = "Kyverno has not reported the policy ready"}
+      if obj.status == nil or obj.status.conditionStatus == nil then
+        return hs
+      end
+      local cs = obj.status.conditionStatus
+      if cs.ready == true then
+        return {status = "Healthy", message = "ready: compiled, webhook configured"}
+      end
+      if cs.conditions ~= nil then
+        local parts = {}
+        for _, c in ipairs(cs.conditions) do
+          if c.status ~= "True" then
+            table.insert(parts, (c.type or "?") .. ": " .. (c.message or c.reason or ""))
+          end
+        end
+        if #parts > 0 then
+          hs.message = table.concat(parts, "; ")
+        end
+      end
+      return hs
+
   params:
     # Bound the repo-server's concurrent renders (each `helm template` of Temporal or CNPG
     # is a memory spike) and the controller's work queues: a laptop, not a fleet.
