@@ -65,7 +65,9 @@ check = k3d_proof.check  # PASS / FAIL line; failures collected in k3d_proof.fai
 def req(method: str, path: str, data: bytes | None = None, headers: dict[str, str] | None = None,
         accept: str = sc.MANIFEST_TYPES) -> tuple[int, dict[str, str], bytes]:  # fmt: skip
     url = path if path.startswith("http") else f"{sc.API}{path}"
-    h = {"Accept": accept, "User-Agent": "cashflow-supply-chain-proof"} | (headers or {})
+    h = {"Accept": accept, "User-Agent": "cashflow-supply-chain-proof"} | (
+        headers or {}
+    )
     r = urllib.request.Request(url, data=data, method=method, headers=h)
     context = (
         ssl.create_default_context(cafile=str(sc.REGISTRY_CA))
@@ -74,7 +76,11 @@ def req(method: str, path: str, data: bytes | None = None, headers: dict[str, st
     )
     try:
         with urllib.request.urlopen(r, timeout=120, context=context) as resp:
-            return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
+            return (
+                resp.status,
+                {k.lower(): v for k, v in resp.headers.items()},
+                resp.read(),
+            )
     except urllib.error.HTTPError as exc:
         return exc.code, {k.lower(): v for k, v in exc.headers.items()}, exc.read()
 
@@ -83,13 +89,17 @@ def get_manifest(repo: str, ref: str) -> tuple[bytes, str]:
     status, headers, body = req("GET", f"/v2/{repo}/manifests/{ref}")
     if status != 200:
         sys.exit(f"registry: GET {repo} manifest {ref} -> {status}")
-    return body, headers.get("content-type", "application/vnd.oci.image.manifest.v1+json")
+    return body, headers.get(
+        "content-type", "application/vnd.oci.image.manifest.v1+json"
+    )
 
 
 def copy_blob(src: str, dst: str, digest: str) -> None:
     if req("HEAD", f"/v2/{dst}/blobs/{digest}")[0] == 200:
         return
-    status, headers, _ = req("POST", f"/v2/{dst}/blobs/uploads/?mount={digest}&from={src}")
+    status, headers, _ = req(
+        "POST", f"/v2/{dst}/blobs/uploads/?mount={digest}&from={src}"
+    )
     if status == 201:
         return  # mounted across repositories, no bytes moved
     if status != 202:
@@ -115,18 +125,36 @@ def copy_manifest(src: str, dst: str, digest: str, tag: str | None = None) -> No
         if desc:
             copy_blob(src, dst, desc["digest"])
     status, _, out = req(
-        "PUT", f"/v2/{dst}/manifests/{tag or digest}", data=body, headers={"Content-Type": ctype}
+        "PUT",
+        f"/v2/{dst}/manifests/{tag or digest}",
+        data=body,
+        headers={"Content-Type": ctype},
     )
     if status != 201:
-        sys.exit(f"registry: PUT manifest {dst}:{tag or digest} -> {status}: {out[:200]!r}")
+        sys.exit(
+            f"registry: PUT manifest {dst}:{tag or digest} -> {status}: {out[:200]!r}"
+        )
 
 
 def referrers(repo: str, digest: str) -> list[tuple[str, str]]:
     """(referrer digest, kind) for every Sigstore bundle attached to repo@digest: kind is
     `signature` or the in-toto predicate type of an attestation."""
     status, _, body = req(
-        "GET", f"/v2/{repo}/referrers/{digest}", accept="application/vnd.oci.image.index.v1+json"
+        "GET",
+        f"/v2/{repo}/referrers/{digest}",
+        accept="application/vnd.oci.image.index.v1+json",
     )
+    if status == 404:
+        # registry:3.1.2 answers 404 (not an empty index) for a manifest nothing refers to, in
+        # a repository that has never held a referrer (6.4 CI, 9 Dec: the copied unsigned
+        # image). Count it as "no referrers" only when the image itself is there.
+        head, _, _ = req(
+            "HEAD",
+            f"/v2/{repo}/manifests/{digest}",
+            accept="application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json",
+        )
+        if head == 200:
+            return []
     if status != 200:
         sys.exit(
             f"registry: referrers of {repo}@{digest} -> {status} (registry:3 serves the OCI 1.1 referrers API)"
@@ -142,7 +170,9 @@ def referrers(repo: str, digest: str) -> list[tuple[str, str]]:
         elif "dsseEnvelope" in bundle:
             statement = json.loads(base64.b64decode(bundle["dsseEnvelope"]["payload"]))
             kind = statement.get("predicateType", "?")
-            found.append((desc["digest"], SIGNATURE if kind == COSIGN_SIGN_TYPE else kind))
+            found.append(
+                (desc["digest"], SIGNATURE if kind == COSIGN_SIGN_TYPE else kind)
+            )
     return found
 
 
@@ -187,7 +217,9 @@ def expect_refused(label: str, obj: dict[str, Any], needle: str) -> None:
     )
     print(f"  -> {out[:600]}")
     check(
-        not admitted and needle in out, label, f"expected Kyverno's message containing {needle!r}"
+        not admitted and needle in out,
+        label,
+        f"expected Kyverno's message containing {needle!r}",
     )
 
 
@@ -212,7 +244,8 @@ def step_a(images: dict[str, dict[str, str]]) -> None:
         if (p["metadata"].get("labels") or {}).get("cashflow.io/helm-test") == "true":
             continue
         imgs = [
-            c["image"] for c in p["spec"]["containers"] + (p["spec"].get("initContainers") or [])
+            c["image"]
+            for c in p["spec"]["containers"] + (p["spec"].get("initContainers") or [])
         ]
         ready = any(
             c.get("type") == "Ready" and c.get("status") == "True"
@@ -220,7 +253,9 @@ def step_a(images: dict[str, dict[str, str]]) -> None:
         )
         done = (p.get("status") or {}).get("phase") == "Succeeded"
         ours = all(
-            i.startswith(f"{sc.REF_HOST}/cashflow-") and "@" in i and i.split("@", 1)[1] in signed
+            i.startswith(f"{sc.REF_HOST}/cashflow-")
+            and "@" in i
+            and i.split("@", 1)[1] in signed
             for i in imgs
         )
         rows.append((p["metadata"]["name"], ours, ready or done))
@@ -331,7 +366,9 @@ def step_c(images: dict[str, dict[str, str]]) -> None:
 
 
 def step_d(images: dict[str, dict[str, str]]) -> None:
-    print("\n(d) signed by our key, with our provenance, but no SBOM attestation: refused")
+    print(
+        "\n(d) signed by our key, with our provenance, but no SBOM attestation: refused"
+    )
     web = images["cashflow-web"]
     digest = web["digest"]
     copy_manifest("cashflow-web", "cashflow-proof-nosbom", digest, tag="proof")
@@ -403,7 +440,11 @@ def step_g() -> None:
     docker_total = sum(stack.values()) + registry
     print(f"  Kyverno {kyverno:.0f} Mi; pods total {total:.0f} Mi (budget {POD_BUDGET_MIB:.0f}); k3d containers "
           f"{sum(stack.values()):.0f} Mi + registry {registry:.0f} Mi = {docker_total:.0f} Mi (Docker budget {DOCKER_BUDGET_MIB:.0f})")  # fmt: skip
-    check(bool(rows) and kyverno > 0, "kubectl top reports the Kyverno pods", f"{kyverno:.0f} Mi")
+    check(
+        bool(rows) and kyverno > 0,
+        "kubectl top reports the Kyverno pods",
+        f"{kyverno:.0f} Mi",
+    )
     check(
         0 < total <= POD_BUDGET_MIB,
         "every pod incl. Kyverno fits the 4.5 GiB pod budget",
@@ -438,7 +479,9 @@ def main() -> None:
     for s in wanted:
         steps[s]()
     failures = k3d_proof.failures
-    print(f"\nsupply-chain proof: {len(failures)} failure(s) in {time.monotonic() - started:.0f} s")
+    print(
+        f"\nsupply-chain proof: {len(failures)} failure(s) in {time.monotonic() - started:.0f} s"
+    )
     for f in failures:
         print(f"  - {f}")
     sys.exit(len(failures))
