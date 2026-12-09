@@ -315,4 +315,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # A probe must end when its verdict is printed. The Temporal client's Rust runtime keeps
+    # threads that can block interpreter shutdown: `helm test` saw the pollers pod print all
+    # three PASS lines and then hang until the 5-minute timeout (6.4 CI, 9 Dec), and the image
+    # smoke test hit the same hang (#102). So flush and leave without interpreter teardown.
+    code = main()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
