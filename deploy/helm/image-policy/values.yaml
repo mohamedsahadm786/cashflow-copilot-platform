@@ -37,7 +37,11 @@ signing:
   # The release key's PUBLIC half (cosign, ECDSA P-256): the same bytes as
   # deploy/signing/cosign.pub (scripts/signing_keygen.py writes both; `make helm-check` fails if
   # they differ). The private half exists only as the GitHub Actions secret COSIGN_PRIVATE_KEY.
-  publicKey: ""
+  publicKey: |
+    -----BEGIN PUBLIC KEY-----
+    MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+VqMEOjfo3HELBUMPdm0Sm7d3KVT
+    7UuVmlLxuidyXrmuHVq6LIY7cd94VK2wYAEC2CPpuAVfyOZuRMSm93d6gg==
+    -----END PUBLIC KEY-----
   # 6.5 seam (ADR-040): the key moves to AWS KMS (awskms:///alias/cashflow-signing). Set this
   # and leave publicKey empty: Kyverno then fetches the public key from KMS (needs IRSA).
   kms: ""
