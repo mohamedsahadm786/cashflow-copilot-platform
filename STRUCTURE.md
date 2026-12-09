@@ -85,9 +85,9 @@ CRM_ERP_Application/
 │   │   ├── cashflow/            ← 6.2a app chart (ADR-037): api, mcp, worker-workflows, worker-agents, events, web, migrations hook, helm tests; values.yaml (prod defaults), values-k3d.yaml, values-byoc.yaml, values.schema.json, tests/ (helm-unittest), README.md
 │   │   ├── platform-dev/        ← 6.2a dev/CI data services: CloudNativePG Cluster (PG 18 + pgvector) + roles bootstrap hook, Redis, RustFS, their NetworkPolicies, tests/; 6.2b `cdc.enabled` (Debezium managed role, logical WAL + slot cap)
 │   │   ├── kafka-platform/      ← 6.2b (ADR-038): Kafka (Strimzi, KRaft node pools, TLS + SCRAM listener), KafkaTopics, KafkaUsers (ACLs), KafkaConnect + KafkaConnector, the Connect watchdog, NetworkPolicies; values.yaml (cloud), values-k3d.yaml, tests/
-│   │   └── values/              ← values for upstream charts: temporal-k3d.yaml, cnpg-k3d.yaml, strimzi.yaml (6.2b)
+│   │   └── values/              ← values for upstream charts: temporal-k3d.yaml, cnpg-k3d.yaml, strimzi.yaml (6.2b), argocd-k3d.yaml (6.3)
 │   ├── connect/                 ← 6.2b Dockerfile of cashflow-connect (Strimzi Kafka 4.3.2 + the Debezium Postgres plugin, checksums verified)
-│   ├── argocd/                  ← app-of-apps
+│   ├── argocd/                  ← 6.3 GitOps (ADR-039): apps/ (the app-of-apps chart: AppProject `cashflow` + one Application per release, sync waves), envs/k3d/ (the bootstrap: root Application, its project, `default` locked; apps.yaml, cashflow.yaml = the env's overrides), namespaces/ (PSA-labelled, never pruned), git-server/ (CI's soft-serve)
 │   └── k3d/                     ← cluster.yaml (6.2a: 1 server + 1 agent, k3s v1.37.2 by digest, 8080/8443)
 │
 ├── infra/terraform/

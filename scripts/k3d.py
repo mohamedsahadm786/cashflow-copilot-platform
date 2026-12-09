@@ -32,6 +32,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -87,6 +88,12 @@ UPSTREAM_CHARTS = {
     "strimzi": (
         "https://github.com/strimzi/strimzi-kafka-operator/releases/download/1.3.1/strimzi-kafka-operator-helm-3-chart-1.3.1.tgz",
         "a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe",
+    ),
+    # Argo CD v3.6.2 (chart argo-cd 10.18.3, 23 Nov 2026; the argo-helm index's digest, the
+    # same as the downloaded file's, 8 Dec 2026). 6.3, ADR-039.
+    "argo-cd": (
+        "https://github.com/argoproj/argo-helm/releases/download/argo-cd-10.18.3/argo-cd-10.18.3.tgz",
+        "947e85672c3f0417506540d562b8b4ab4a6cfcb55f4dea1d1b44772417c62549",
     ),
 }
 
@@ -371,6 +378,7 @@ def cmd_check(_: argparse.Namespace) -> None:
     run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), *[a for s in KAFKA_CLOUD_SETS for a in ("--set", s)]], timeout=120)
     # 2. unit tests (helm-unittest), every chart of ours.
     run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART), str(KAFKA_CHART)], timeout=300)
+    run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), "-f", str(kafka_k3d), "--set", "cluster.enabled=false,networkPolicy.enabled=false,cdc.enabled=true"], timeout=120)
     # 3. schemas: every rendered object against Kubernetes 1.37.2 (+ CRDs), strict.
     kubeconform(template(CHART, "cashflow", APP_NS, [k3d_values]), "cashflow k3d")
     kubeconform(template(CHART, "cashflow", APP_NS, [byoc_values]), "cashflow byoc")
@@ -414,6 +422,11 @@ def cmd_check(_: argparse.Namespace) -> None:
         "strimzi operator",
         skip="CustomResourceDefinition",
     )
+    # 6.3 (ADR-039): Argo CD, the app-of-apps, the bootstrap, CI's git server; the project's
+    # rules against every child's rendered objects; the chart repositories' digests.
+    import argocd
+
+    argocd.check()
     print("helm-check: lint, unit tests and schemas all pass")
 
 
@@ -553,10 +566,69 @@ def cmd_images(args: argparse.Namespace) -> None:
             != 0
         ):
             sys.exit(f"{image} is not built (make images-app)")
-    run(
-        [tool("k3d"), "image", "import", *images, "--cluster", CLUSTER, "--mode", "direct"],
-        timeout=900,
-    )
+    import_images(images)
+
+
+# `k3d image import` streams `docker save` into each node; once (CI run 2 of #101) the stream
+# broke ("write unix @->/run/docker.sock: use of closed network connection") and k3d then
+# hung until the CI step timed out. So: one image per call, each attempt bounded, bounded
+# retries, and the result checked on every node instead of trusting k3d's exit code.
+IMPORT_ATTEMPTS = 3
+IMPORT_TIMEOUT_S = 180  # one image (backend ~0.5 GB) takes well under a minute when healthy
+
+
+def k3d_nodes() -> list[str]:
+    """The cluster's node containers (servers and agents; not the load balancer or tools)."""
+    out = run(
+        ["docker", "ps", "--filter", f"label=k3d.cluster={CLUSTER}", "--format", "{{.Names}}"],
+        capture=True, timeout=60, echo=False,
+    ).stdout  # fmt: skip
+    pattern = re.compile(rf"^k3d-{re.escape(CLUSTER)}-(server|agent)-\d+$")
+    return sorted(n for n in out.split() if pattern.match(n))
+
+
+def containerd_ref(image: str) -> str:
+    """How containerd names a short Docker reference (cashflow-backend:dev)."""
+    name = image.split(":", 1)[0]
+    if "/" not in name:
+        return f"docker.io/library/{image}"
+    first = name.split("/", 1)[0]
+    return image if "." in first or ":" in first or first == "localhost" else f"docker.io/{image}"
+
+
+def node_images(node: str) -> set[str] | None:
+    r = run(["docker", "exec", node, "ctr", "-n", "k8s.io", "images", "ls", "-q"],
+            capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+    return set(r.stdout.split()) if r.returncode == 0 else None
+
+
+def import_images(images: Sequence[str]) -> None:
+    nodes = k3d_nodes()
+    if not nodes:
+        sys.exit(f"no node containers of cluster {CLUSTER} (make k3d-up)")
+    for image in images:
+        ref = containerd_ref(image)
+        # Drop the old reference first, so "present afterwards" can only mean this import
+        # (a rebuilt image under the same tag would otherwise pass as the stale one).
+        for node in nodes:
+            run(["docker", "exec", node, "ctr", "-n", "k8s.io", "images", "rm", ref],
+                capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+        for attempt in range(1, IMPORT_ATTEMPTS + 1):
+            cmd = [tool("k3d"), "image", "import", image, "--cluster", CLUSTER, "--mode", "direct"]
+            print(f"$ {' '.join(cmd)}  (attempt {attempt}/{IMPORT_ATTEMPTS}, {IMPORT_TIMEOUT_S} s)", flush=True)
+            try:
+                rc = subprocess.run(cmd, env=env(), text=True, timeout=IMPORT_TIMEOUT_S, check=False).returncode
+            except subprocess.TimeoutExpired:
+                rc = -1
+                print(f"k3d image import {image} timed out after {IMPORT_TIMEOUT_S} s (killed)", flush=True)
+            missing = [n for n in nodes if ref not in (node_images(n) or set())]
+            if rc == 0 and not missing:
+                print(f"ok: {image} is on {', '.join(nodes)}", flush=True)
+                break
+            print(f"import of {image}: exit {rc}, missing on {missing or 'none'}", flush=True)
+            if attempt == IMPORT_ATTEMPTS:
+                sys.exit(f"{image} could not be imported into {missing or nodes} after {IMPORT_ATTEMPTS} attempts")
+            time.sleep(5 * attempt)
 
 
 # ------------------------------------------------------------------ TLS (laptop only)
@@ -568,7 +640,7 @@ def cmd_tls(_: argparse.Namespace) -> None:
     if openssl is None and os.name == "nt":
         # Git for Windows ships openssl but doesn't put it on PowerShell's PATH (found in the
         # 6.2a live run, 6 Dec 2026): look in its standard install folders.
-        for base in (os.environ.get("ProgramFiles", r"C:\Program Files"), os.environ.get("LOCALAPPDATA", "")):
+        for base in (os.environ.get("PROGRAMFILES", r"C:\Program Files"), os.environ.get("LOCALAPPDATA", "")):
             candidate = Path(base) / "Git" / "usr" / "bin" / "openssl.exe"
             if base and candidate.is_file():
                 openssl = str(candidate)
@@ -1015,6 +1087,14 @@ def cmd_kafka(_: argparse.Namespace) -> None:
     wait_until(f"Kafka {KAFKA_CLUSTER} Ready", lambda: cr_ready("kafka", KAFKA_CLUSTER), 900, every=10)
     wait_until("every KafkaTopic Ready", lambda: all_ready("kafkatopics", f"strimzi.io/cluster={KAFKA_CLUSTER}"), 300)
     wait_until("every KafkaUser Ready", lambda: all_ready("kafkausers", f"strimzi.io/cluster={KAFKA_CLUSTER}"), 300)
+    kafka_handoff()
+    kubectl("-n", KAFKA_NS, "get", "kafka,kafkanodepools,kafkatopics,kafkausers,pods")
+
+
+def kafka_handoff() -> None:
+    """The cluster CA and the dev corpus handed to the app's namespace (also called by
+    scripts/argocd.py when Argo CD deploys Kafka: a Secret can't cross namespaces, and 6.6's
+    trust-manager / External Secrets replace this copy)."""
     # The cluster CA for the app's clients (6.6: trust-manager / External Secrets do this).
     r = kubectl(
         "-n", KAFKA_NS, "get", "secret", f"{KAFKA_CLUSTER}-cluster-ca-cert",
@@ -1038,7 +1118,6 @@ def cmd_kafka(_: argparse.Namespace) -> None:
             },
         }
     )  # fmt: skip
-    kubectl("-n", KAFKA_NS, "get", "kafka,kafkanodepools,kafkatopics,kafkausers,pods")
 
 
 def connector_state() -> dict[str, object]:

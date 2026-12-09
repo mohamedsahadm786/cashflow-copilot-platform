@@ -1,0 +1,10 @@
+apiVersion: v2
+name: cashflow-bootstrap-k3d
+description: >-
+  The k3d environment's Argo CD bootstrap (6.3, ADR-039): the root Application (app-of-apps,
+  deploy/argocd/apps with apps.yaml), its own narrow AppProject, and the `default` project
+  locked. The only objects applied by a script (scripts/argocd.py bootstrap renders this with
+  the repository URL and applies it); everything else comes from Git through the root.
+type: application
+version: 0.1.0
+appVersion: "6.3"

@@ -5,6 +5,9 @@ The production images (6.1) on a real Kubernetes 1.37 cluster on the laptop: the
 Redis, RustFS, Temporal). ADR-037 says why; this page says how. CI runs exactly these targets
 in the job `helm` on every push (the integration test of record).
 
+**6.3:** the same charts can be deployed by Git instead, with Argo CD (`make k3d-argocd`,
+[argocd.md](argocd.md)). Use one path per cluster (`make k3d-down` between them).
+
 ## 1. Before you start (8 GB laptop)
 
 | Step | Why |

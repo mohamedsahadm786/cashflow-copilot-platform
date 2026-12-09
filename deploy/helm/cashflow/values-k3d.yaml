@@ -73,6 +73,10 @@ migrations:
 topologySpread:
   enabled: true
 
+# A stuck rollout (e.g. an image that does not exist) is marked failed after 3 minutes, so
+# Argo CD shows the app Degraded within the proof's bound (6.3); the old pods keep serving.
+progressDeadlineSeconds: 180
+
 ingress:
   className: traefik
   host: cashflow.localhost

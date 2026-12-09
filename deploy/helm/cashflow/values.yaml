@@ -110,6 +110,10 @@ podAnnotations: {}
 # A new pod must stay Ready this long before it counts as available (rollouts, PDBs): the
 # ingress controller and the network policy agent see it first.
 minReadySeconds: 5
+# A rollout that makes no progress for this long is marked failed (Deployment condition
+# Progressing=False, ProgressDeadlineExceeded): Argo CD then shows the app Degraded and the
+# old ReplicaSet keeps serving (maxUnavailable 0). Kubernetes' default (600 s).
+progressDeadlineSeconds: 600
 
 # ------------------------------------------------------------------ workloads
 api:

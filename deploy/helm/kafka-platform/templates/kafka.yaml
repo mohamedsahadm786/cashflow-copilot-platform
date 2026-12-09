@@ -1,4 +1,5 @@
 {{- include "kp.validate" . -}}
+{{- if .Values.cluster.enabled }}
 {{- $c := .Values.cluster }}
 # The Kafka cluster (KRaft only: no ZooKeeper since Strimzi 0.46) and its node pools.
 # One listener, TLS + SCRAM-SHA-512: no plaintext road into the cluster exists. Simple
@@ -85,4 +86,5 @@ spec:
     "-Xmx": {{ .jvm.xmx }}
   resources:
     {{- toYaml .resources | nindent 4 }}
+{{- end }}
 {{- end }}

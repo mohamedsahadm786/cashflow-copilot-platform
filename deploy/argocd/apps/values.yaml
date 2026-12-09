@@ -1,0 +1,176 @@
+# The app-of-apps (6.3, ADR-039). Production defaults; an environment's root Application
+# adds deploy/argocd/envs/<env>/apps.yaml on top and sets repoURL / targetRevision.
+#
+# One AppProject per product (`cashflow`): every child Application below is in it, so the
+# project's lists ARE the product's blast radius: which Git and Helm repositories may be
+# deployed, into which namespaces, and which cluster-wide objects may exist.
+
+# This repository (SSH URL for the deploy key, or the in-cluster git server in CI): set by
+# the root Application (scripts/argocd.py bootstrap), never written here.
+repoURL: ""
+targetRevision: main
+environment: ""
+destinationServer: https://kubernetes.default.svc
+
+# Kafka (Strimzi + the Kafka platform + Debezium) is optional: off on k3d by default (RAM:
+# ~1.6 GB more, ADR-038). On: the operator (wave 1), the Kafka cluster + topics + users
+# (wave 4), the app in Kafka mode (wave 5), Kafka Connect + the outbox connector (wave 6:
+# after the app's migrations made the publication and Debezium's grants).
+kafka:
+  enabled: false
+
+# The upstream Helm repositories (the same charts and versions whose .tgz SHA-256 is pinned
+# in scripts/k3d.py; `make helm-check` checks each repository's index still lists that
+# digest for that version).
+helmRepos:
+  cnpg: https://cloudnative-pg.github.io/charts
+  temporal: https://go.temporal.io/helm-charts
+  strimzi: https://strimzi.io/charts/
+
+project:
+  name: cashflow
+  description: Cashflow Copilot (one project per product)
+  # Our namespaces only. Argo CD's own namespace is not here: a child Application can't
+  # create Applications or change Argo CD.
+  namespaces: [cashflow, cashflow-data, cnpg-system, temporal, kafka]
+  # Cluster-wide objects, minimal and named: the operators' CRDs and RBAC and CNPG's
+  # admission webhooks; the namespaces themselves (PSA labels come from Git). Nothing else
+  # cluster-scoped can be created through this project (no ClusterRole of our own, no
+  # StorageClass, no PriorityClass, no webhook other than CNPG's).
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace, name: cashflow}
+    - {group: "", kind: Namespace, name: cashflow-data}
+    - {group: "", kind: Namespace, name: cnpg-system}
+    - {group: "", kind: Namespace, name: temporal}
+    - {group: "", kind: Namespace, name: kafka}
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.postgresql.cnpg.io"}
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.kafka.strimzi.io"}
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.core.strimzi.io"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole, name: "cnpg-cloudnative-pg*"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding, name: "cnpg-cloudnative-pg"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole, name: "strimzi-*"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding, name: "strimzi-cluster-operator*"}
+    - {group: admissionregistration.k8s.io, kind: MutatingWebhookConfiguration, name: cnpg-mutating-webhook-configuration}
+    - {group: admissionregistration.k8s.io, kind: ValidatingWebhookConfiguration, name: cnpg-validating-webhook-configuration}
+  # Namespaced kinds no child may create: Argo CD's own (no Application can make another).
+  namespaceResourceBlacklist:
+    - {group: argoproj.io, kind: "*"}
+
+# The sync policy of every child (an app may override `syncOptions`).
+syncPolicy:
+  automated:
+    prune: true       # an object removed from Git is removed from the cluster
+    selfHeal: true    # a hand edit in the cluster is reverted to Git
+  retry:
+    limit: 5
+    backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+  syncOptions:
+    # Namespaces (with their Pod Security labels) come from Git: the `namespaces` app.
+    - CreateNamespace=false
+    # Server-side apply everywhere: the operators' CRDs are larger than the 256 KiB
+    # last-applied annotation of client-side apply, and it matches Helm 4's own apply
+    # (ADR-037), so ownership with the HPA and the operators is the same both ways.
+    - ServerSideApply=true
+    # ignoreDifferences also bind the sync (selfHeal never overwrites an operator's field).
+    - RespectIgnoreDifferences=true
+    # Two Applications claiming one object is an error, not a silent tug of war.
+    - FailOnSharedResource=true
+    # Deletions after everything else is applied and healthy.
+    - PruneLast=true
+
+# The children. Per app:
+#   wave        sync wave in the root (the root waits for a wave's Applications to be
+#               Healthy + Synced before the next; the health check is in argocd-k3d.yaml)
+#   namespace   destination namespace
+#   source      git: `path` in this repo | helm: `repo` (a key of helmRepos), `chart`, `version`
+#               | directory: `path` of plain manifests
+#   releaseName the Helm release name (= the one `make k3d-deps` / `k3d-install` used, so
+#               object names and in-cluster addresses are identical on both paths)
+#   valueFiles  repo-root paths of values files from this repo (the `$values` source)
+#   values      inline values (highest precedence)
+#   kafka       only with kafka.enabled | kafkaValueFiles / kafkaValues: added when Kafka is on
+#   finalizer   true: deleting the Application deletes its objects (stateless apps only;
+#               the operators, the database and Temporal are kept if their Application goes)
+#   ignoreDifferences  each with a reason
+apps:
+  namespaces:
+    wave: 0
+    namespace: cashflow   # nominal: the objects are cluster-scoped Namespaces
+    source: {type: directory, path: deploy/argocd/namespaces}
+
+  cnpg-operator:
+    wave: 1
+    namespace: cnpg-system
+    releaseName: cnpg
+    source: {type: helm, repo: cnpg, chart: cloudnative-pg, version: 0.29.2}
+    valueFiles: [deploy/helm/values/cnpg-k3d.yaml]
+    ignoreDifferences:
+      # The operator injects its own CA into its webhooks at run time (the chart leaves
+      # caBundle empty): without this the app is OutOfSync forever and selfHeal would fight
+      # the operator, breaking admission of every Cluster change.
+      - group: admissionregistration.k8s.io
+        kind: MutatingWebhookConfiguration
+        name: cnpg-mutating-webhook-configuration
+        jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
+      - group: admissionregistration.k8s.io
+        kind: ValidatingWebhookConfiguration
+        name: cnpg-validating-webhook-configuration
+        jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
+
+  strimzi-operator:
+    wave: 1
+    kafka: true
+    namespace: kafka
+    releaseName: strimzi
+    source: {type: helm, repo: strimzi, chart: strimzi-kafka-operator, version: 1.3.1}
+    valueFiles: [deploy/helm/values/strimzi.yaml]
+
+  platform-dev:
+    wave: 2
+    namespace: cashflow-data
+    releaseName: platform-dev
+    source: {type: git, path: deploy/helm/platform-dev}
+    # With Kafka: logical replication's Debezium login + the kafka namespace's road.
+    kafkaValues: {cdc: {enabled: true}}
+
+  temporal:
+    wave: 3
+    namespace: temporal
+    releaseName: temporal
+    source: {type: helm, repo: temporal, chart: temporal, version: 1.8.0}
+    valueFiles: [deploy/helm/values/temporal-k3d.yaml]
+
+  kafka-platform:
+    wave: 4
+    kafka: true
+    namespace: kafka
+    releaseName: kafka-platform
+    source: {type: git, path: deploy/helm/kafka-platform}
+    valueFiles: [deploy/helm/kafka-platform/values-k3d.yaml]
+    values: {cdc: {enabled: false}}
+
+  cashflow:
+    wave: 5
+    namespace: cashflow
+    releaseName: cashflow
+    finalizer: true
+    source: {type: git, path: deploy/helm/cashflow}
+    valueFiles: [deploy/helm/cashflow/values-k3d.yaml]
+    kafkaValueFiles: [deploy/helm/cashflow/values-k3d-events.yaml]
+    # `helm test` pods are not deployed by Argo CD: its Helm-hook mapping has no `test`
+    # hook, and a test pod applied on every sync would re-run checks against a moving
+    # target. `make argocd-proof` runs the same checks (cashflow.ops.checks) itself.
+    values: {tests: {enabled: false}}
+    # No ignoreDifferences for HPA-managed replicas: the chart leaves `replicas` out of a
+    # Deployment whose HPA is on (api, web), so Git never claims that field.
+
+  kafka-cdc:
+    wave: 6
+    kafka: true
+    namespace: kafka
+    releaseName: kafka-platform
+    source: {type: git, path: deploy/helm/kafka-platform}
+    valueFiles: [deploy/helm/kafka-platform/values-k3d.yaml]
+    # Only Connect, the connector, its topics and user, the watchdog (the cluster, the other
+    # topics and users and the namespace's policies are the kafka-platform app's).
+    values: {cluster: {enabled: false}, networkPolicy: {enabled: false}, cdc: {enabled: true}}

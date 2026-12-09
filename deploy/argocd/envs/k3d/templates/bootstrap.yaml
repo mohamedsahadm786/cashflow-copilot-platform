@@ -1,0 +1,82 @@
+{{- if not .Values.repoURL }}
+{{- fail "repoURL is required: scripts/argocd.py bootstrap sets it (ARGOCD_REPO_URL, else the git remote's SSH URL)" }}
+{{- end }}
+# 1. The `default` project, locked: Argo CD creates it with every permission (any repo, any
+#    namespace, any cluster object); nothing may use it. Every Application names a project.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: {{ .Release.Namespace }}
+spec:
+  description: locked (ADR-039) - every Application belongs to a named project
+  sourceRepos: []
+  destinations: []
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - {group: "*", kind: "*"}
+---
+# 2. The root's own project: this repository only, Argo CD's namespace only, and only
+#    Applications and AppProjects (the root renders the `cashflow` project and its children).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: cashflow-bootstrap
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: cashflow-copilot
+    cashflow.io/environment: {{ .Values.environment }}
+spec:
+  description: the app-of-apps root of Cashflow Copilot ({{ .Values.environment }})
+  sourceRepos:
+    - {{ .Values.repoURL | quote }}
+  destinations:
+    - server: {{ .Values.destinationServer }}
+      namespace: {{ .Release.Namespace }}
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: argoproj.io, kind: Application}
+    - {group: argoproj.io, kind: AppProject}
+---
+# 3. The root Application: deploy/argocd/apps (the AppProject `cashflow` + one Application
+#    per release, in sync waves) with this environment's apps.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cashflow-root
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: cashflow-copilot
+    cashflow.io/environment: {{ .Values.environment }}
+spec:
+  project: cashflow-bootstrap
+  destination:
+    server: {{ .Values.destinationServer }}
+    namespace: {{ .Release.Namespace }}
+  source:
+    repoURL: {{ .Values.repoURL | quote }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: deploy/argocd/apps
+    helm:
+      releaseName: cashflow-apps
+      valueFiles:
+        - ../envs/{{ .Values.environment }}/apps.yaml
+      valuesObject:
+        repoURL: {{ .Values.repoURL | quote }}
+        targetRevision: {{ .Values.targetRevision | quote }}
+        {{- if .Values.kafka }}
+        kafka:
+          enabled: {{ .Values.kafka.enabled }}
+        {{- end }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+    syncOptions:
+      - CreateNamespace=false
+      - FailOnSharedResource=true
+      - PruneLast=true
+  revisionHistoryLimit: 10

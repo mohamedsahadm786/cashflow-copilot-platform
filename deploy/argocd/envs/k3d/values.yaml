@@ -1,0 +1,6 @@
+# Set by `scripts/argocd.py bootstrap` (make k3d-argocd): this repository's Git URL (the
+# GitHub SSH URL for the deploy key, or CI's in-cluster git server) and the branch.
+repoURL: ""
+targetRevision: main
+environment: k3d
+destinationServer: https://kubernetes.default.svc

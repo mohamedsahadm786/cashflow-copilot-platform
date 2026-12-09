@@ -55,6 +55,7 @@ rejects wrong types and unknown keys.
 | `networkPolicy.egress.<road>.to` | any destination on the road's ports | set the real peers per environment (k3d: the data namespace's pods; BYOC: the VPC range) |
 | `ingress.*` | Traefik, TLS, HSTS | `gatewayApi.enabled` adds an HTTPRoute (Gateway API v1.7.0) |
 | `podAnnotations`, `minReadySeconds` | `{}`, 5 | on every pod / Deployment |
+| `progressDeadlineSeconds` | 600 (k3d 180) | a stuck rollout is marked failed: Argo CD shows Degraded, the old pods keep serving (6.3) |
 
 ## Checks
 

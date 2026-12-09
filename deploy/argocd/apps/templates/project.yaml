@@ -1,0 +1,38 @@
+{{- if not .Values.repoURL }}
+{{- fail "repoURL is required: this repository's Git URL (the root Application sets it; scripts/argocd.py bootstrap)" }}
+{{- end }}
+{{- if not .Values.environment }}
+{{- fail "environment is required (k3d, ...): deploy/argocd/envs/<env>/apps.yaml sets it" }}
+{{- end }}
+{{- $p := .Values.project }}
+# The product's AppProject (6.3, ADR-039): what Git and Helm repositories may be deployed,
+# into which namespaces, and which cluster-wide objects may exist. Wave -1: it exists before
+# any child Application that names it.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ $p.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: cashflow-copilot
+    cashflow.io/environment: {{ .Values.environment }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: {{ $p.description | quote }}
+  sourceRepos:
+    - {{ .Values.repoURL | quote }}
+    {{- range $name, $url := .Values.helmRepos }}
+    {{- if or (ne $name "strimzi") $.Values.kafka.enabled }}
+    - {{ $url | quote }}
+    {{- end }}
+    {{- end }}
+  destinations:
+    {{- range $p.namespaces }}
+    - server: {{ $.Values.destinationServer }}
+      namespace: {{ . }}
+    {{- end }}
+  clusterResourceWhitelist:
+    {{- toYaml $p.clusterResourceWhitelist | nindent 4 }}
+  namespaceResourceBlacklist:
+    {{- toYaml $p.namespaceResourceBlacklist | nindent 4 }}

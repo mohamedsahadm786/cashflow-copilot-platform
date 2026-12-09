@@ -65,6 +65,7 @@ help:  ## List the available commands
 	@echo "app-up / app-down   6.1: run the built images against core (http://localhost:8080)"
 	@echo "k8s-tools / helm-check   6.2a: pinned tools into var/tools (checksums); lint + unit tests + kubeconform (offline)"
 	@echo "k3d-core   6.2a: k3d-up, k3d-images, k3d-tls, k3d-secrets, k3d-deps, k3d-install, k3d-test (https://cashflow.localhost:8443); k3d-proof; k3d-down"
+	@echo "k3d-argocd 6.3: the GitOps way: cluster, images, TLS, Secrets, Argo CD, the root app (deploy/argocd); argocd-status / argocd-ui / argocd-proof; argocd-repo-key(-revoke)"
 
 install:  ## Create the virtual environment from the lockfile
 	uv sync --project backend --frozen
@@ -487,7 +488,7 @@ k8s-tools:  ## 6.2a: helm 4.3.2, kubectl 1.37.2, k3d 5.9.0, kubeconform 0.8.0, h
 	uv run --no-project python scripts/k8s_tools.py
 
 helm-check: k8s-tools  ## 6.2a (offline, no cluster): helm lint + helm-unittest + kubeconform (Kubernetes 1.37.2) of every chart and values file
-	uv run --no-project --with pyyaml==6.0.3 python scripts/k3d.py check
+	uv run --no-project --with pyyaml==6.0.3 --with lupa==2.8 python scripts/k3d.py check
 
 k3d-up: k8s-tools  ## 6.2a: the k3d cluster (1 server + 1 agent, k3s v1.37.2 by digest) + namespaces with Pod Security labels (Docker running)
 	$(K3D) up
@@ -549,3 +550,45 @@ k3d-events: k8s-tools  ## 6.2b: from nothing to the whole event road on k3d, in 
 
 k3d-events-proof:  ## 6.2b proof: outbox -> Debezium -> Kafka -> consumers exactly once, duplicate, poison -> DLQ, broker kill, ACLs, no plaintext, RAM (scripts/k3d_events_proof.py)
 	uv run --no-project python scripts/k3d_events_proof.py
+
+# ------------------------------------------------------------------ GitOps: Argo CD on k3d (6.3, ADR-039)
+# docs/runbooks/argocd.md. Argo CD v3.6.2 (chart argo-cd 10.18.3, SHA-256 pinned) syncs the
+# app-of-apps in deploy/argocd/ from Git: namespaces -> operators -> platform-dev -> Temporal
+# -> (Kafka) -> the app. The old Helm path (k3d-deps, k3d-install) keeps working; use one or
+# the other on a cluster (make k3d-down between them). RAM: k3d core + Argo CD ~4 GB of pods.
+#   ARGOCD_GIT=github (default: the deploy key, make argocd-repo-key first) | incluster (CI)
+#   ARGOCD_REPO_URL=...  (default: origin as an SSH URL)   ARGOCD_REVISION=main   KAFKA=1
+ARGOCD := uv run --no-project --with pyyaml==6.0.3 python scripts/argocd.py
+ARGOCD_GIT ?= github
+ARGOCD_REVISION ?= main
+ARGOCD_ARGS = --git $(ARGOCD_GIT) --revision $(ARGOCD_REVISION) $(if $(ARGOCD_REPO_URL),--repo-url $(ARGOCD_REPO_URL),) $(if $(KAFKA),--kafka,)
+
+.PHONY: k3d-argocd argocd-deploy argocd-status argocd-diagnose argocd-ui argocd-proof argocd-repo-key argocd-repo-key-revoke
+
+k3d-argocd: k8s-tools  ## 6.3: from nothing to every Argo CD Application Synced + Healthy (NO_BUILD=1, KAFKA=1, ARGOCD_GIT=incluster)
+	$(K3D) up
+	$(K3D) images $(if $(KAFKA),--events,) $(if $(NO_BUILD),--no-build,)
+	$(K3D) tls
+	$(MAKE) k3d-secrets
+	$(ARGOCD) deploy $(ARGOCD_ARGS)
+
+argocd-deploy:  ## 6.3: only Argo CD + the repository Secret + the root Application, then wait (cluster, images and Secrets already there)
+	$(ARGOCD) deploy $(ARGOCD_ARGS)
+
+argocd-status:  ## 6.3: every Application: wave, sync, health, revision, last operation
+	$(ARGOCD) status
+
+argocd-diagnose:  ## 6.3: every Application not Synced + Healthy: conditions, last operation, its resources that aren't, a server-side diff naming the field
+	$(ARGOCD) diagnose
+
+argocd-ui:  ## 6.3: the admin password + https://localhost:8444 (a port-forward for 60 minutes; Ctrl+C stops it)
+	$(ARGOCD) ui
+
+argocd-proof:  ## 6.3 proof: waves, Git change -> cluster, selfHeal, prune, bad change -> Degraded + old pods serve, RAM (scripts/argocd_proof.py)
+	uv run --no-project --with pyyaml==6.0.3 python scripts/argocd_proof.py --git $(ARGOCD_GIT) $(if $(KAFKA),--kafka,) $(if $(STEPS),--steps $(STEPS),) $(if $(ONLY),--only $(ONLY),)
+
+argocd-repo-key:  ## 6.3: an ed25519 deploy key in var/argocd/ + the gh command to register it read-only + the repository Secret
+	$(ARGOCD) repo-key $(if $(ARGOCD_REPO_URL),--repo-url $(ARGOCD_REPO_URL),)
+
+argocd-repo-key-revoke:  ## 6.3: print the commands that remove the deploy key (GitHub, the cluster, the local files)
+	$(ARGOCD) repo-key-revoke $(if $(ARGOCD_REPO_URL),--repo-url $(ARGOCD_REPO_URL),)

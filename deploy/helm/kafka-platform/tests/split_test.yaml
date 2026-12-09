@@ -1,0 +1,32 @@
+suite: the Argo CD split (6.3, ADR-039) - kafka-platform (cluster) and kafka-cdc (CDC only)
+release: {name: kafka-platform, namespace: kafka}
+templates: [templates/kafka.yaml, templates/topics.yaml, templates/users.yaml, templates/connect.yaml]
+values: [../values-k3d.yaml]
+tests:
+  - it: cluster.enabled=false renders no Kafka or node pool
+    template: templates/kafka.yaml
+    set: {cluster.enabled: false, cdc.enabled: true}
+    asserts:
+      - hasDocuments: {count: 0}
+  - it: cluster.enabled=false renders only the CDC topics (heartbeat + Connect's three)
+    template: templates/topics.yaml
+    set: {cluster.enabled: false, cdc.enabled: true}
+    asserts:
+      - hasDocuments: {count: 4}
+      - matchRegex: {path: "metadata.labels['cashflow.io/topic-kind']", pattern: "^(heartbeat|connect-.*)$"}
+  - it: cluster.enabled=false renders only the cdc user (no consumer, no ops user)
+    template: templates/users.yaml
+    set: {cluster.enabled: false, cdc.enabled: true}
+    asserts:
+      - hasDocuments: {count: 1}
+      - equal: {path: metadata.name, value: cashflow-cdc}
+  - it: cluster.enabled=false still renders Connect and the connector
+    template: templates/connect.yaml
+    set: {cluster.enabled: false, cdc.enabled: true}
+    asserts:
+      - hasDocuments: {count: 2}
+  - it: the kafka-platform app (cluster on, cdc off) renders no CDC topic or user
+    template: templates/users.yaml
+    set: {cdc.enabled: false}
+    asserts:
+      - notEqual: {path: metadata.name, value: cashflow-cdc}

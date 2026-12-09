@@ -4,9 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Run by hand (gh workflow run ci.yml --ref <branch> [-f only=...]). GitHub only offers
-  # dispatch when the default branch's workflow has this trigger; a branch's own copy then
-  # decides which jobs run (6.3: `only=argocd-e1` = the argocd job's setup + proof step e1).
+  # Debugging one job by hand (gh workflow run ci.yml --ref <branch> -f only=argocd-e1): only
+  # that job runs; push / pull_request runs are unchanged (every job, every step).
   workflow_dispatch:
     inputs:
       only:
@@ -26,6 +25,7 @@ permissions:
 
 jobs:
   check:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: lint · types · tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -66,6 +66,7 @@ jobs:
           make schema-check BASE=origin/main
 
   integration:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: integration (Postgres + Redis + S3)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -101,6 +102,7 @@ jobs:
         run: make test-int
 
   frontend:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: frontend (types · lint · tests · build)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -125,6 +127,7 @@ jobs:
         run: make fe-check
 
   secrets:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -144,6 +147,7 @@ jobs:
   # pushed (registry, SBOM and signing are 6.4). Actions pinned by full commit SHA (the
   # trivy-action tags were hijacked in March 2026, CVE-2026-33634).
   images:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: images (build · scan · smoke)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -428,6 +432,7 @@ jobs:
   # action). The two images are rebuilt here from the images job's build cache (same
   # Dockerfiles, same cache scopes): no artifact hand-off, and this job can run in parallel.
   helm:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: helm (k3d · install · test · proof)
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -489,7 +494,9 @@ jobs:
         run: make k3d-up
 
       - name: Import the images into the cluster
-        timeout-minutes: 10
+        # One image per k3d call, each attempt bounded (180 s), 3 attempts, then checked on
+        # every node (scripts/k3d.py import_images): worst case 3 x 3 x 3 min.
+        timeout-minutes: 30
         run: make k3d-images NO_BUILD=1
 
       # Throwaway values for this run only: .env (random), JWT keys, a local CA.
@@ -544,6 +551,7 @@ jobs:
   # RAM, a broker kill). The runner (2 CPU / 7-8 GB) holds it: the plan's budget is ~4.5 GB
   # of pods. Separate from `helm` so the two run in parallel and a Kafka failure names itself.
   helm-events:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' }}
     name: helm-events (k3d · Strimzi · Kafka · Debezium · proof)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -612,7 +620,9 @@ jobs:
         run: make k3d-up
 
       - name: Import the images (backend, web, connect)
-        timeout-minutes: 10
+        # One image per k3d call, each attempt bounded (180 s), 3 attempts, then checked on
+        # every node (scripts/k3d.py import_images): worst case 3 x 3 x 3 min.
+        timeout-minutes: 30
         run: make k3d-images NO_BUILD=1 EVENTS=1
 
       - name: TLS certificate and Secrets (generated at run time, Kafka users included)
@@ -664,6 +674,119 @@ jobs:
             for p in $($K -n "$ns" get pods -o name); do
               echo "----- $ns $p"
               $K -n "$ns" logs "$p" --all-containers --tail=120 | grep -v -i -E "password=|sasl.jaas" || true
+            done
+          done
+          $K top nodes || true
+          $K top pods -A || true
+          docker stats --no-stream || true
+
+  # 6.3 (ADR-039): deploy by Git. The same k3d cluster as `helm`, but nothing is installed with
+  # `helm install` by hand: Argo CD v3.6.2 (chart argo-cd 10.18.3, SHA-256 pinned, images by
+  # digest) syncs the app-of-apps in deploy/argocd/ from an in-cluster git server (soft-serve
+  # by digest, SSH with a pinned host key and a read-only key for Argo CD, the same repository
+  # path as the deploy key on the laptop), seeded with this commit's deploy/ tree. Then the
+  # proof (scripts/argocd_proof.py): waves, the helm-test checks, a Git change -> the cluster,
+  # selfHeal, prune, a bad change -> Degraded with the old pods serving, revert, RAM. Kafka off
+  # (RAM). The runner (2 CPU / 7-8 GB) holds k3d core + Argo CD (~4 GB of pods).
+  argocd:
+    name: argocd (k3d · Argo CD app-of-apps · GitOps proof)
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Free disk space
+        timeout-minutes: 5
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - name: Kubernetes tools (SHA-256 verified)
+        timeout-minutes: 5
+        run: make k8s-tools
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Build cashflow-backend (target runtime)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 15
+        with:
+          context: backend
+          target: runtime
+          tags: cashflow-backend:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=backend
+
+      - name: Build cashflow-web
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 10
+        with:
+          context: frontend
+          tags: cashflow-web:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=web
+
+      # Throwaway values for this run only: .env (random), JWT keys (make k3d-argocd makes the
+      # local CA and applies the Secrets from them at run time).
+      - name: Throwaway .env and JWT keys
+        timeout-minutes: 5
+        run: |
+          make env
+          make keys
+
+      - name: make k3d-argocd (cluster, images, TLS, Secrets, git server, Argo CD, root app; every Application Synced + Healthy)
+        timeout-minutes: 75
+        run: make k3d-argocd NO_BUILD=1 ARGOCD_GIT=incluster
+
+      - name: Applications
+        timeout-minutes: 2
+        run: make argocd-status
+
+      - name: The 6.3 proof (waves, helm-test checks, Git -> cluster, selfHeal, prune, bad change, revert, RAM)
+        if: ${{ inputs.only != 'argocd-e1' }}
+        timeout-minutes: 45
+        run: make argocd-proof ARGOCD_GIT=incluster
+
+      - name: Debug dispatch only - proof step e1 (schema refusal) with a 10 s timeline + controller / repo-server lines
+        if: ${{ inputs.only == 'argocd-e1' }}
+        timeout-minutes: 20
+        run: make argocd-proof ARGOCD_GIT=incluster ONLY=e1
+
+      # Diagnostics only on failure. No Secret is ever printed: Application status (no
+      # secrets), events, pod descriptions (Secret names, never values), logs.
+      - name: Argo CD and cluster diagnostics (on failure)
+        if: failure()
+        timeout-minutes: 8
+        run: |
+          K="var/tools/linux/kubectl --context k3d-cashflow"
+          # Every Application not Synced + Healthy: conditions, last operation, every resource
+          # whose sync status isn't Synced or health isn't Healthy, and a server-side diff
+          # (rendered vs live) naming the differing field. No Secret is diffed.
+          make argocd-diagnose || true
+          # The controller's view of the root (sync decisions, normalizations), more than 120 lines.
+          $K -n argocd logs statefulset/argocd-application-controller --tail=3000 | grep '"application":"cashflow-root"' | grep -v "manifest cache hit" | tail -80 || true
+          $K -n argocd logs statefulset/argocd-application-controller --tail=20000 | grep -E 'Normalized app spec|Updated sync status' | tail -40 || true
+          $K get nodes -o wide || true
+          $K get pods -A -o wide || true
+          $K get events -A --sort-by=.lastTimestamp | tail -200 || true
+          for ns in argocd argocd-git cashflow cashflow-data temporal cnpg-system; do
+            $K -n "$ns" describe pods | grep -v -i -E "token|password|secret_key|api_key|private" | tail -300 || true
+            for p in $($K -n "$ns" get pods -o name); do
+              echo "----- $ns $p"
+              $K -n "$ns" logs "$p" --all-containers --tail=120 | grep -v -i -E "password|private key|sshPrivateKey" || true
             done
           done
           $K top nodes || true

@@ -1,0 +1,5 @@
+# The k3d environment's overrides for the app chart, applied by Argo CD after
+# deploy/helm/cashflow/values-k3d.yaml (6.3). A change here, merged to the branch Argo CD
+# follows, is deployed within ~2 minutes with nobody running kubectl or helm (example:
+# `app: {logLevel: DEBUG}`). Rollback = `git revert` of that change.
+{}
