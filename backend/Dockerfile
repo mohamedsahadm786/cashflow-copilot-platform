@@ -38,6 +38,14 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
+# 3. 6.4 (ADR-040): drop what no process ever imports or reads from site-packages, printing the
+#    size before and after (the 500 MB gate is unchanged): build-only sources shipped inside
+#    wheels (temporalio's Rust sdk-core + bridge sources, ~11 MB; C / Cython sources, ~8 MB),
+#    type stubs (*.pyi, ~3.5 MB) and the packages' own `tests` folders (never `testing`:
+#    temporalio.testing is a runtime module). The embed venv is pruned the same way below.
+COPY --chmod=0755 docker/prune-venv.sh /usr/local/bin/prune-venv
+RUN prune-venv /app/.venv
+
 # ------------------------------------------------------------------------ builder-embed
 # The same venv plus the `embed` group (sentence-transformers on CPU torch). torch comes from
 # the PyTorch CPU index only (pyproject: tool.uv.sources + an explicit index); the check
@@ -45,6 +53,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM builder AS builder-embed
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable --group embed \
+ && prune-venv /app/.venv \
  && /app/.venv/bin/python -c "import importlib.metadata as m, sys; bad = sorted({d.metadata['Name'] for d in m.distributions() if d.metadata['Name'].lower().startswith('nvidia') or 'cuda' in d.metadata['Name'].lower()}); sys.exit('CUDA/NVIDIA packages in the embed image: ' + ', '.join(bad)) if bad else print('no CUDA/NVIDIA packages')"
 
 # ------------------------------------------------------------------------- runtime-base
