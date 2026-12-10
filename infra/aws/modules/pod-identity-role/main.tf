@@ -1,0 +1,109 @@
+# One IAM role for one Kubernetes workload, through EKS Pod Identity (ADR-041): the role
+# trusts only the EKS Pod Identity service, carries the workload permissions boundary, and
+# is associated with exactly the (namespace, service account) pairs given. No OIDC provider,
+# no IRSA annotation on the service account.
+terraform {
+  required_version = "1.17.2"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "6.74.0"
+    }
+  }
+}
+
+variable "name" {
+  description = "Role name; must start with the project prefix the apply role is allowed to manage."
+  type        = string
+}
+
+variable "description" {
+  description = "The role description (what the workload may do)."
+  type        = string
+}
+
+variable "cluster_name" {
+  description = "The EKS cluster the associations belong to."
+  type        = string
+}
+
+variable "service_accounts" {
+  description = "The Kubernetes service accounts that receive this role: list of {namespace, name}."
+  type = list(object({
+    namespace = string
+    name      = string
+  }))
+
+  validation {
+    condition     = length(var.service_accounts) > 0
+    error_message = "At least one service account."
+  }
+}
+
+variable "policy_json" {
+  description = "Inline policy (least privilege, written for this workload). Empty = none."
+  type        = string
+  default     = ""
+}
+
+variable "managed_policy_arns" {
+  description = "AWS-managed policies to attach (only where AWS publishes the reference policy, e.g. the EBS CSI driver)."
+  type        = list(string)
+  default     = []
+}
+
+variable "permissions_boundary_arn" {
+  description = "The workload permissions boundary (bootstrap); every env role carries it."
+  type        = string
+}
+
+data "aws_iam_policy_document" "trust" {
+  statement {
+    actions = ["sts:AssumeRole", "sts:TagSession"]
+    principals {
+      type        = "Service"
+      identifiers = ["pods.eks.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "this" {
+  name                 = var.name
+  description          = var.description
+  assume_role_policy   = data.aws_iam_policy_document.trust.json
+  permissions_boundary = var.permissions_boundary_arn
+  max_session_duration = 3600
+}
+
+resource "aws_iam_role_policy" "this" {
+  count  = var.policy_json == "" ? 0 : 1
+  name   = "least-privilege"
+  role   = aws_iam_role.this.id
+  policy = var.policy_json
+}
+
+resource "aws_iam_role_policy_attachment" "managed" {
+  for_each   = toset(var.managed_policy_arns)
+  role       = aws_iam_role.this.name
+  policy_arn = each.value
+}
+
+resource "aws_eks_pod_identity_association" "this" {
+  for_each = { for sa in var.service_accounts : "${sa.namespace}/${sa.name}" => sa }
+
+  cluster_name    = var.cluster_name
+  namespace       = each.value.namespace
+  service_account = each.value.name
+  role_arn        = aws_iam_role.this.arn
+}
+
+output "role_arn" {
+  description = "The role ARN."
+  value       = aws_iam_role.this.arn
+}
+
+output "role_name" {
+  description = "The role name."
+  value       = aws_iam_role.this.name
+}
