@@ -78,7 +78,7 @@ Every cloud offers the same basic Lego pieces with different names. Learn the **
 | Load balancer | The receptionist sending visitors to free desks | **ALB / NLB** | **Application Gateway / Load Balancer** | Public entry to the app |
 | Outbound internet for private machines | A guarded exit gate | **NAT Gateway** | **NAT Gateway** | Lets private nodes download images *(a cost trap, see Part J)* |
 | Monitoring | CCTV | CloudWatch | Azure Monitor | Basics; our main stack is Grafana (ADR-020) |
-| Budgets | A spending alarm | **AWS Budgets** | **Cost Management budgets** | Alerts at $25 and $50 |
+| Budgets | A spending alarm | **AWS Budgets** | **Cost Management budgets** | AWS (as built, 6.5): alerts at $10 / $50 / $150 of **gross** spend (credits excluded, or the alarm reads $0 while the credit pays) |
 
 **Real-world note:** UAE job posts are split almost evenly between AWS and Azure (29 vs 30 in our tally of 75 posts). Banks and government lean toward Azure (Microsoft relationships, Core42/G42); startups and e-commerce lean toward AWS. Knowing both, with one mapping table like this, is a real advantage.
 
@@ -346,7 +346,7 @@ RDS Postgres ──(1) automated backups + PITR (inside AWS)
 │  │  RDS Postgres (encrypted with KMS; no public access)                   │   │
 │  └───────────────────────────────────────────────────────────────────────┘   │
 │  S3 (files, backups, lakehouse) · ECR (images) · Secrets Manager · KMS        │
-│  AWS Budgets → alerts at $25 / $50                                            │
+│  AWS Budgets → alerts at $10 / $50 / $150 (gross)                             │
 └──────────────────────────────────────────────────────────────────────────────┘
           │ backups replicated                        ▲ ArgoCD syncs from Git
           ▼                                           │
@@ -374,13 +374,14 @@ All of the boxes above are created by **`terraform apply`** and removed by **`te
 |---|---|---|
 | EKS control plane | ~$0.10/hour ≈ $73/month | Runs even with zero pods |
 | AKS control plane (free tier) | $0 | But the node VMs still cost |
-| **NAT Gateway** | ~$0.045+/hour + data ≈ $35+/month | The **classic** forgotten bill |
-| Load balancer | ~$0.025+/hour | Left behind after deleting the cluster by hand |
-| RDS small instance | Tens of dollars/month | Snapshots also cost storage |
+| **NAT Gateway** | me-central-1 (10 Dec 2026): $0.0528/hour + $0.0528/GB ≈ $38.54/month before data | The **classic** forgotten bill (6.5 runs ONE for both AZs; the free S3 gateway endpoint keeps S3 and ECR layer traffic off it) |
+| Public IPv4 address | $0.005/hour each (≈ $3.65/month), attached or not | Every NAT, load balancer node and Elastic IP has one |
+| Load balancer | me-central-1 ALB: $0.028224/hour + $0.00896/LCU-hour | Left behind after deleting the cluster by hand (`make aws-cost-check` lists it) |
+| RDS small instance | me-central-1 db.t4g.micro: $0.019/hour ≈ $13.87/month + $0.14/GB-month | Snapshots also cost storage |
 | Small GPU (L4) | Roughly $1/hour | Left on for a month ≈ $700+ |
 
 ### J3. The ten rules (a short version is in `TOOLS.md`)
-1. **Before anything else:** set a **budget alert** (AWS Budgets / Azure Cost Management) at $25 and $50, sent to your email.
+1. **Before anything else:** set a **budget alert** (AWS Budgets / Azure Cost Management), sent to your email. AWS as built in 6.5: $10 / $50 / $150, credits excluded (the bootstrap's first apply).
 2. Turn on **MFA** on the root/admin account. Never use the root account day to day.
 3. **Never** commit cloud keys to Git. CI uses OIDC; your laptop uses short-lived logins (`aws sso login`, `az login`).
 4. **Create everything with Terraform.** No clicking (except to look).

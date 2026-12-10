@@ -1,0 +1,88 @@
+#cloud-config
+# The judge box (ADR-041): Ubuntu 24.04 arm64 -> security updates on, k3s ${k3s_version}
+# and the ECR credential provider installed from pinned downloads checked by SHA-256.
+# Progress and failures: `cloud-init status --long` and /var/log/cashflow-k3s-install.log
+# (through SSM Session Manager; there is no SSH).
+package_update: true
+package_upgrade: true
+packages:
+  - unattended-upgrades
+  - curl
+
+write_files:
+  # Security updates every day; a reboot when one needs it, at 03:30 Dubai (23:30 UTC).
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    permissions: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  - path: /etc/apt/apt.conf.d/52cashflow-unattended-upgrades
+    permissions: "0644"
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "23:30";
+  # k3s: the kubeconfig readable by root only, Kubernetes Secrets encrypted at rest.
+  - path: /etc/rancher/k3s/config.yaml
+    permissions: "0600"
+    content: |
+      write-kubeconfig-mode: "0600"
+      secrets-encryption: true
+%{ if tls_san != "" ~}
+      tls-san:
+        - "${tls_san}"
+%{ endif ~}
+  # kubelet pulls from our ECR with the instance role (short-lived tokens, no stored
+  # registry password); only our registry is matched.
+  - path: /var/lib/rancher/credentialprovider/config.yaml
+    permissions: "0644"
+    content: |
+      apiVersion: kubelet.config.k8s.io/v1
+      kind: CredentialProviderConfig
+      providers:
+        - name: ecr-credential-provider
+          apiVersion: credentialprovider.kubelet.k8s.io/v1
+          matchImages:
+            - "${ecr_registry}"
+          defaultCacheDuration: "6h"
+  - path: /usr/local/sbin/cashflow-install-k3s.sh
+    permissions: "0750"
+    content: |
+      #!/bin/bash
+      # Every download bounded and checked; any failure stops with its cause.
+      set -euo pipefail
+      exec > >(tee -a /var/log/cashflow-k3s-install.log) 2>&1
+      fetch() {  # url, destination, sha256
+        local tmp
+        tmp="$(mktemp)"
+        curl --fail --silent --show-error --location --retry 5 --retry-delay 5 \
+             --connect-timeout 20 --max-time 600 -o "$tmp" "$1"
+        if ! echo "$3  $tmp" | sha256sum -c --status -; then
+          echo "CHECKSUM MISMATCH for $1 (expected $3, got $(sha256sum "$tmp" | cut -d' ' -f1)); nothing installed"
+          rm -f "$tmp"
+          exit 1
+        fi
+        install -m 0755 "$tmp" "$2"
+        rm -f "$tmp"
+      }
+      fetch "https://github.com/k3s-io/k3s/releases/download/${k3s_version_url}/k3s-arm64" \
+            /usr/local/bin/k3s "${k3s_sha256}"
+      fetch "https://raw.githubusercontent.com/k3s-io/k3s/${k3s_version_url}/install.sh" \
+            /usr/local/sbin/k3s-install.sh "${k3s_install_sha256}"
+      mkdir -p /var/lib/rancher/credentialprovider/bin
+      fetch "https://artifacts.k8s.io/binaries/cloud-provider-aws/${ecr_provider_ver}/linux/arm64/ecr-credential-provider-linux-arm64" \
+            /var/lib/rancher/credentialprovider/bin/ecr-credential-provider "${ecr_provider_sha256}"
+      INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_VERSION="${k3s_version}" /usr/local/sbin/k3s-install.sh
+      for _ in $(seq 1 60); do
+        if /usr/local/bin/k3s kubectl get nodes --no-headers 2>/dev/null | grep -q " Ready "; then
+          echo "k3s ${k3s_version}: node Ready"
+          exit 0
+        fi
+        sleep 5
+      done
+      echo "k3s did not become Ready within 300 s; the service log follows"
+      journalctl -u k3s --no-pager | tail -n 80
+      exit 1
+
+runcmd:
+  - [systemctl, enable, --now, unattended-upgrades]
+  - [/usr/local/sbin/cashflow-install-k3s.sh]

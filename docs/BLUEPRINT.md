@@ -128,9 +128,9 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `APP_ENV` | `dev` / `test` / `prod` | all |
 | `DATABASE_URL` | `postgresql+asyncpg://cashflow_app:…@localhost:5433/cashflow` | all (app role, **no** BYPASSRLS) |
 | `DATABASE_MIGRATOR_URL` | `postgresql+psycopg://cashflow_migrator:…@localhost:5433/cashflow` | Alembic only |
-| `REDIS_URL` | `redis://localhost:6379/0` | api, workers |
+| `REDIS_URL` | `redis://localhost:6379/0`; AWS (6.5): `rediss://:<token>@<Valkey primary endpoint>:6379/0` (TLS required + AUTH; the token is the secret `cashflow/<env>/cache-auth`) | api, workers |
 | `TEMPORAL_ADDRESS` / `TEMPORAL_NAMESPACE` | `localhost:7233` / `default` | api, workers, signaller |
-| `S3_ENDPOINT_URL` / `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `http://localhost:9000` / `cashflow-dev` | api, workers |
+| `S3_ENDPOINT_URL` / `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `http://localhost:9000` / `cashflow-dev`; AWS (6.5): no endpoint, bucket `cashflow-<env>-documents-<account>`, and the app's IAM role comes through EKS Pod Identity (6.6 makes the two keys optional so the default credential chain is used) | api, workers |
 | `S3_REGION` | `me-central-1` (default, AWS UAE); `us-east-1` on the laptop (RustFS refuses to create a bucket in any other region) | api, workers |
 | `EVENTS_BACKEND` | `postgres` or `kafka` | poller, consumers |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | consumers (kafka mode) |
@@ -145,7 +145,7 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `CASHFLOW_DEBEZIUM_PASSWORD` | random (`make env`) | the `cashflow_debezium` role; Connect resolves it as `${env:…}` (5.2) |
 | `JWT_PRIVATE_KEY_PATH` / `JWT_PUBLIC_KEY_PATH` / `JWT_ISSUER` | `var/keys/jwt.pem` / `…pub` / `https://app.cashflow.local` | api, mcp |
 | `LOCAL_MASTER_KEY` | 32 random bytes, base64 | `LocalKms` (dev only) |
-| `KMS_KEY_ID` | (cloud only) | envelope encryption |
+| `KMS_KEY_ID` | (cloud only) AWS: the bootstrap's data key (`alias/cashflow-data`; Terraform output `kms_key_id`, 6.5) | envelope encryption |
 | `OIDC_ENTRA_CLIENT_ID` / `OIDC_ENTRA_CLIENT_SECRET` | (from our Entra app registration) | api |
 | `OIDC_GOOGLE_CLIENT_ID` / `OIDC_GOOGLE_CLIENT_SECRET` | | api |
 | `GMAIL_OAUTH_CLIENT_ID` / `GMAIL_OAUTH_CLIENT_SECRET` | (our Google OAuth client, type Desktop app; 3.1b) | worker, `make gmail-connect` |
@@ -1256,7 +1256,7 @@ class BankSource(Protocol):             # folder/ (M1), sftp/ (M6)
 | Audit archive | `tenants/{t}/audit/{yyyy}/{mm}/{event_id}.json` |
 | Database backups (DR) | `backups/pg/{yyyy}/{mm}/{dd}/{hh}.dump` (separate bucket, versioned, encrypted) |
 
-Buckets: block public access, server-side encryption (KMS), versioning on backups. The app never builds a key from user input without the `tenants/{t}/` prefix it got from the token.
+Buckets: block public access, server-side encryption (KMS), versioning on backups. **As built in 6.5 (AWS, `infra/aws/envs/demo`):** `cashflow-<env>-documents-<account>` and `cashflow-<env>-backups-<account>`, both SSE-KMS (the data key + bucket key), versioned, owner-enforced, TLS only, old versions and failed uploads expired, backups expire after 35 days; the app's role may touch only `tenants/*` in the documents bucket. The app never builds a key from user input without the `tenants/{t}/` prefix it got from the token.
 
 ---
 

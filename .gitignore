@@ -43,6 +43,12 @@ frontend/dist/
 *.tfplan
 crash.log
 .terraform.lock.hcl.bak
+# 6.5: per-account values (repository owner, e-mails, CIDRs, bucket names) stay local.
+terraform.tfvars
+*.auto.tfvars
+backend.hcl
+override.tf
+*_override.tf
 
 # --- ML artefacts (never on the laptop repo) ---
 *.safetensors

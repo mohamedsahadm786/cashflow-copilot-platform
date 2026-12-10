@@ -92,11 +92,16 @@ CRM_ERP_Application/
 │   ├── signing/                 ← 6.4: cosign.pub, the public half of the image-signing key (the private half: GitHub secrets only; scripts/signing_keygen.py)
 │   └── k3d/                     ← cluster.yaml (6.2a: 1 server + 1 agent, k3s v1.37.2 by digest, 8080/8443)
 │
-├── infra/terraform/
-│   ├── modules/                 ← aws-network, aws-eks, aws-rds, aws-s3, azure-network, azure-aks, azure-pg, github-oidc, budgets
-│   └── envs/                    ← aws-uae-demo/, azure-uae-dr/
+├── infra/
+│   ├── aws/                     ← 6.5 Terraform, me-central-1 (ADR-041, runbook docs/runbooks/aws.md, README.md: pins + costs)
+│   │   ├── .tflint.hcl          ← tflint preset all + AWS ruleset 0.50.0 (every root and module)
+│   │   ├── bootstrap/           ← once per account, kept: state bucket, KMS data + signing keys, ECR, budgets, GitHub OIDC roles (plan / apply / release), workload boundary, optional Route 53 zone
+│   │   ├── envs/demo/           ← one session, destroyed after: VPC, EKS 1.37 + Karpenter IAM, RDS PG 18.7, Valkey, S3, Secrets Manager, Pod Identity roles; policies/ (LB Controller v3.7.0 reference IAM policy)
+│   │   ├── envs/judge/          ← the competition box: t4g.medium, k3s by cloud-init (cloud-init.yaml.tftpl), SSM only
+│   │   └── modules/pod-identity-role/ ← one IAM role for one workload via EKS Pod Identity (+ the boundary)
+│   └── azure/                   ← 6.7 (Terraform, UAE North: VNet, AKS, Postgres Flexible, Blob, Key Vault)
 │
 ├── observability/               ← otel-collector, prometheus rules, grafana dashboards, loki, tempo
 ├── loadtest/                    ← k6 or Locust scenarios
-└── .github/workflows/           ← ci.yml, evals.yml, images.yml (build/scan/SBOM/sign), terraform.yml
+└── .github/workflows/           ← ci.yml (every job, incl. images + supply-chain), terraform.yml (6.5: path-filtered tf-check + plan)
 ```
