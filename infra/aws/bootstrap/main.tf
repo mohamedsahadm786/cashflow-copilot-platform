@@ -117,7 +117,9 @@ data "aws_iam_policy_document" "state_bucket" {
   }
 
   statement {
-    sid       = "KmsOnlyUploads"
+    # An upload that names an encryption other than KMS is refused; one that names none
+    # (e.g. a lock file) gets the bucket default (SSE-KMS, the data key).
+    sid       = "NoOtherEncryption"
     effect    = "Deny"
     actions   = ["s3:PutObject"]
     resources = ["${aws_s3_bucket.state.arn}/*"]
@@ -126,7 +128,12 @@ data "aws_iam_policy_document" "state_bucket" {
       identifiers = ["*"]
     }
     condition {
-      test     = "StringNotEqualsIfExists"
+      test     = "Null"
+      variable = "s3:x-amz-server-side-encryption"
+      values   = ["false"]
+    }
+    condition {
+      test     = "StringNotEquals"
       variable = "s3:x-amz-server-side-encryption"
       values   = ["aws:kms"]
     }

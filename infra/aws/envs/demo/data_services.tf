@@ -73,11 +73,9 @@ resource "aws_db_parameter_group" "pg" {
     value        = "1000"
     apply_method = "immediate"
   }
-  parameter {
-    name         = "log_connections"
-    value        = "1"
-    apply_method = "immediate"
-  }
+  # log_connections is left at RDS's default: PostgreSQL 18 turned it from a boolean into a
+  # list of aspects, and a wrong value would fail the whole parameter group (6.6 sets it
+  # after reading the PG 18 family's allowed values on a live instance).
   parameter {
     name         = "log_disconnections"
     value        = "1"

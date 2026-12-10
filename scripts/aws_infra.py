@@ -415,6 +415,13 @@ def state_bucket(account: str) -> str:
     return f"{PROJECT}-tfstate-{account}-{REGION}"
 
 
+def data_key_arn() -> str:
+    """The data key's ARN (the S3 backend's kms_key_id takes a key ARN; the alias is
+    resolved here so nothing account-specific is committed)."""
+    meta = aws("kms", "describe-key", "--key-id", f"alias/{PROJECT}-data")["KeyMetadata"]
+    return str(meta["Arn"])
+
+
 def write_backend(root: str, account: str) -> Path:
     key = "bootstrap/terraform.tfstate" if root == "bootstrap" else f"envs/{root}/terraform.tfstate"
     path = ROOTS[root] / "backend.hcl"  # git-ignored
@@ -424,7 +431,7 @@ def write_backend(root: str, account: str) -> Path:
         f'region       = "{REGION}"\n'
         "use_lockfile = true\n"
         "encrypt      = true\n"
-        f'kms_key_id   = "arn:aws:kms:{REGION}:{account}:alias/{PROJECT}-data"\n',
+        f'kms_key_id   = "{data_key_arn()}"\n',
         encoding="utf-8",
     )
     return path
