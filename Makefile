@@ -64,6 +64,8 @@ help:  ## List the available commands
 	@echo "images     6.1: build the production images; images-scan (hadolint + Trivy); images-smoke (the proof); images-size"
 	@echo "app-up / app-down   6.1: run the built images against core (http://localhost:8080)"
 	@echo "k8s-tools / helm-check   6.2a: pinned tools into var/tools (checksums); lint + unit tests + kubeconform (offline)"
+	@echo "tf-check / aws-cost       6.5: terraform fmt + validate + tflint + trivy (offline); the AWS cost table"
+	@echo "aws-demo-up / aws-demo-down / aws-cost-check   6.5: a guarded EKS demo session (CONFIRM=yes-i-accept-charges), then what is still billable"
 	@echo "k3d-core   6.2a: k3d-up, k3d-images, k3d-tls, k3d-secrets, k3d-deps, k3d-install, k3d-test (https://cashflow.localhost:8443); k3d-proof; k3d-down"
 	@echo "k3d-argocd 6.3: the GitOps way: cluster, images, TLS, Secrets, Argo CD, the root app (deploy/argocd); argocd-status / argocd-ui / argocd-proof; argocd-repo-key(-revoke)"
 
@@ -635,3 +637,41 @@ supply-chain-diagnose:  ## 6.4: per pushed image, the registry's referrers and `
 
 supply-chain-proof:  ## 6.4 proof: signed images admitted; unsigned, other key, no SBOM, non-allowlisted, tag refused; RAM (scripts/supply_chain_proof.py)
 	uv run --no-project python scripts/supply_chain_proof.py $(if $(ONLY),--only $(ONLY),)
+
+# ------------------------------------------------------------------ AWS me-central-1 (6.5, ADR-041)
+# docs/runbooks/aws.md. Terraform under infra/aws: bootstrap (once, kept), envs/demo (per
+# session, destroyed after), envs/judge (the always-on competition box). Tools from
+# `make infra-tools` (checksums). Nothing is created without CONFIRM=yes-i-accept-charges, and
+# every apply is of a plan printed first. The AWS CLI uses your short-lived login (aws login /
+# IAM Identity Center); no access keys anywhere.
+AWS_INFRA := uv run --no-project python scripts/aws_infra.py
+HOURS ?= 6
+
+.PHONY: infra-tools tf-check aws-cost aws-bootstrap aws-demo-up aws-demo-down aws-judge-up aws-judge-down aws-cost-check
+
+infra-tools:  ## 6.5: terraform 1.17.2, tflint 0.66.0 + AWS ruleset 0.50.0, trivy 0.76.2 into var/tools/ (checksums verified)
+	uv run --no-project python scripts/infra_tools.py
+
+tf-check: infra-tools  ## 6.5 (offline, what CI runs): trivy config, terraform fmt / init -backend=false / validate, tflint, the judge's cloud-init rendered
+	uv run --no-project --with pyyaml==6.0.3 python scripts/aws_infra.py check
+
+aws-cost:  ## 6.5: the expected costs (bootstrap per month, demo per hour and per session, judge until 6 May 2027); HOURS=6
+	$(AWS_INFRA) estimate --hours $(HOURS)
+
+aws-bootstrap: infra-tools  ## 6.5: once per account: state bucket, KMS keys, ECR, budgets, GitHub OIDC roles (CONFIRM=yes-i-accept-charges)
+	$(AWS_INFRA) up --env bootstrap --confirm "$(CONFIRM)"
+
+aws-demo-up: infra-tools  ## 6.5: the demo env for one session (CONFIRM=yes-i-accept-charges, HOURS=6, CIDR=<your ip>/32 optional)
+	$(AWS_INFRA) up --env demo --confirm "$(CONFIRM)" --hours $(HOURS) $(if $(CIDR),--cidr $(CIDR),)
+
+aws-demo-down: infra-tools  ## 6.5: destroy the demo env (asks; CONFIRM=yes-destroy skips the question), then run aws-cost-check
+	$(AWS_INFRA) down --env demo --confirm "$(CONFIRM)"
+
+aws-judge-up: infra-tools  ## 6.5: the judge box, only when approved (CONFIRM=yes-i-accept-charges)
+	$(AWS_INFRA) up --env judge --confirm "$(CONFIRM)"
+
+aws-judge-down: infra-tools  ## 6.5: destroy the judge box (asks; CONFIRM=yes-destroy skips the question)
+	$(AWS_INFRA) down --env judge --confirm "$(CONFIRM)"
+
+aws-cost-check:  ## 6.5 (read-only): anything still billable in me-central-1 after a destroy? JUDGE=1 when the judge box should be up
+	$(AWS_INFRA) cost-check $(if $(JUDGE),--judge-expected,)
