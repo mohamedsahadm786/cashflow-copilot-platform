@@ -271,7 +271,8 @@ flowchart TB
   BLOB -. restore drill .-> AZPG
 ```
 
-- **Cost discipline:** cloud environments are created for demos (`terraform apply`) and destroyed afterwards. Budget alerts at $25 and $50. The GPU pool scales to zero.
+- **Cost discipline:** cloud environments are created for demos (`terraform apply`) and destroyed afterwards. Budget alerts at $10 / $50 / $150 of gross spend. The GPU pool scales to zero.
+- **As built in 6.5 (ADR-041, `infra/aws`):** a kept bootstrap (state bucket, KMS data + signing keys, ECR, budgets, GitHub OIDC roles), a per-session demo env (VPC with one NAT, EKS 1.37 + Karpenter IAM with Pod Identity, RDS PostgreSQL 18.7, ElastiCache Valkey with TLS + AUTH, S3, Secrets Manager; ~$0.29/hour) and a separate always-on judge box (one t4g.medium with k3s running the same chart). Runbook `docs/runbooks/aws.md`.
 
 ## 13. Laptop profiles (8 GB RAM, no GPU)
 

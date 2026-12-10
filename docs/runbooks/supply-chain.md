@@ -103,8 +103,22 @@ then `kubectl delete` those names; Kyverno re-creates them when it is back). Nev
 | `no SLSA v1 provenance ... builder ...` | provenance missing, wrong builder (repo renamed?) or not built from main | build on main; after a rename update `provenance.builderId` in the same PR |
 | `not from the Cashflow registry and not an allowlisted third-party digest` | a third-party image not on the list (an upgrade changed the digest?) | add the exact `repo:tag@sha256:` to `thirdParty`; `make helm-check` tells you which |
 
-## 8. The 6.5 seam (not built yet)
+## 8. The 6.5 seam: the key in AWS KMS (key built in 6.5, switch-over in 6.6)
 
-`cosign generate-key-pair --kms awskms:///alias/cashflow-signing` creates the key inside AWS KMS;
-CI signs with `--key awskms:///alias/cashflow-signing` (OIDC role, no stored key); the policy sets
-`signing.kms` instead of `signing.publicKey`. The GitHub secrets are then deleted.
+**6.5 (built):** the Terraform bootstrap creates the key itself (`infra/aws/bootstrap/kms.tf`:
+ECC_NIST_P256, SIGN_VERIFY, alias `alias/cashflow-signing`), so no `cosign generate-key-pair
+--kms` is needed and the key is in code review like everything else. Only the GitHub role
+`cashflow-ci-release` (workflows on `refs/heads/main`) may call `kms:Sign`; the workload
+boundary denies `kms:Sign` to every other role the envs create.
+
+**6.6 (to do, with the first ECR push):**
+
+1. Export the public key and commit it next to the current one:
+   `cosign public-key --key awskms:///alias/cashflow-signing > deploy/signing/cosign-kms.pub`
+   (any admin session; the private half never leaves KMS).
+2. Trust both keys during the overlap (section 5's rotation), with `signing.publicKey` set to the
+   exported PEM. Kyverno keeps verifying offline with the public key, so it needs no AWS
+   credentials (no Pod Identity for Kyverno; `signing.kms` stays unused on purpose).
+3. CI's sign step uses `--key awskms:///alias/cashflow-signing` with the release role
+   (`AWS_RELEASE_ROLE_ARN`, `id-token: write` on that job only); then delete the GitHub secrets
+   `COSIGN_PRIVATE_KEY` / `COSIGN_PASSWORD` and drop the old key after the overlap.
