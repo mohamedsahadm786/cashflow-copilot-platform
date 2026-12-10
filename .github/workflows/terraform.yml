@@ -1,0 +1,93 @@
+name: terraform
+
+# 6.5 (ADR-041): the Terraform for AWS me-central-1 (infra/aws). Runs only when the
+# Terraform, its tools / waivers or this workflow change: CI minutes are budgeted like cloud
+# money. Not a required status check (a path-filtered workflow doesn't report on PRs that
+# don't touch it). Never applies: `plan` only, and only with the read-only role.
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - "scripts/infra_tools.py"
+      - "scripts/aws_infra.py"
+      - ".trivyignore.yaml"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - "scripts/infra_tools.py"
+      - "scripts/aws_infra.py"
+      - ".trivyignore.yaml"
+      - ".github/workflows/terraform.yml"
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: terraform · fmt · validate · tflint · trivy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      # terraform 1.17.2, tflint 0.66.0 + AWS ruleset 0.50.0, trivy 0.76.2, SHA-256 checked.
+      - name: Pinned tools
+        timeout-minutes: 5
+        run: make infra-tools
+
+      # Trivy (MEDIUM+, waivers inline with expiry) on the tree before any init, then fmt,
+      # init -backend=false -lockfile=readonly + validate for each root, tflint, and the
+      # judge's cloud-init rendered + parsed + bash -n.
+      - name: make tf-check
+        timeout-minutes: 15
+        run: make tf-check
+
+      - name: Plan skipped?
+        if: ${{ vars.AWS_PLAN_ROLE_ARN == '' }}
+        run: echo "terraform plan skipped - the repository variable AWS_PLAN_ROLE_ARN is not set (docs/runbooks/aws.md section 5)." >> "$GITHUB_STEP_SUMMARY"
+
+  plan:
+    name: terraform plan (envs/demo, read-only role)
+    needs: check
+    # Only once the bootstrap made the role (repository variable), and never for a fork's PR
+    # (GitHub gives forks no OIDC token anyway).
+    if: >-
+      ${{ vars.AWS_PLAN_ROLE_ARN != '' &&
+          (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write  # the OIDC token for AWS; this job only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - name: Pinned tools
+        timeout-minutes: 5
+        run: make infra-tools
+
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          role-session-name: gha-plan-${{ github.run_id }}
+          aws-region: me-central-1
+          role-duration-seconds: 3600
+
+      # The plan (never an apply) goes into the job summary.
+      - name: terraform plan
+        timeout-minutes: 15
+        run: uv run --no-project python scripts/aws_infra.py ci-plan --env demo
