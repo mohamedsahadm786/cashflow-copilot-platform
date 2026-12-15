@@ -674,5 +674,5 @@ aws-judge-up: infra-tools  ## 6.5: the judge box, only when approved (CONFIRM=ye
 aws-judge-down: infra-tools  ## 6.5: destroy the judge box (asks; CONFIRM=yes-destroy skips the question)
 	$(AWS_INFRA) down --env judge --confirm "$(CONFIRM)"
 
-aws-cost-check:  ## 6.5 (read-only): anything still billable in me-central-1 after a destroy? JUDGE=1 when the judge box should be up
+aws-cost-check:  ## 6.5 (read-only; CloudShell or CI): everything billable in the account, ours and other projects; JUDGE=1 when the judge box should be up
 	$(AWS_INFRA) cost-check $(if $(JUDGE),--judge-expected,)

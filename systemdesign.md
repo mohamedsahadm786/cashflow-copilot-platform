@@ -271,8 +271,8 @@ flowchart TB
   BLOB -. restore drill .-> AZPG
 ```
 
-- **Cost discipline:** cloud environments are created for demos (`terraform apply`) and destroyed afterwards. Budget alerts at $10 / $50 / $150 of gross spend. The GPU pool scales to zero.
-- **As built in 6.5 (ADR-041, `infra/aws`):** a kept bootstrap (state bucket, KMS data + signing keys, ECR, budgets, GitHub OIDC roles), a per-session demo env (VPC with one NAT, EKS 1.37 + Karpenter IAM with Pod Identity, RDS PostgreSQL 18.7, ElastiCache Valkey with TLS + AUTH, S3, Secrets Manager; ~$0.29/hour) and a separate always-on judge box (one t4g.medium with k3s running the same chart). Runbook `docs/runbooks/aws.md`.
+- **Cost discipline:** cloud environments are created for demos (`terraform apply`) and destroyed afterwards. Budget alerts at $10 / $40 / $80 of gross spend. The GPU pool scales to zero.
+- **As built in 6.5 / 6.5b (ADR-041 + amendment, `infra/aws`):** the project's account is eu-north-1 (Stockholm, Free plan, synthetic data only); UAE customers use me-central-1 with the same code. A kept bootstrap (state bucket, KMS data + signing keys, ECR, budgets, GitHub OIDC roles), a per-session demo env (VPC with one NAT, EKS 1.37 on x86 c7i/m7i-flex nodes + Karpenter IAM with Pod Identity, RDS PostgreSQL 18.7, ElastiCache Valkey with TLS + AUTH, S3, Secrets Manager; ~$0.38/hour) and a separate judge box (one m7i-flex.large with k3s running the same chart). No AWS keys: bootstrap from CloudShell, sessions from GitHub Actions via OIDC. Runbook `docs/runbooks/aws.md`.
 
 ## 13. Laptop profiles (8 GB RAM, no GPU)
 

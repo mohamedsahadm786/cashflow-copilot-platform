@@ -93,15 +93,15 @@ CRM_ERP_Application/
 │   └── k3d/                     ← cluster.yaml (6.2a: 1 server + 1 agent, k3s v1.37.2 by digest, 8080/8443)
 │
 ├── infra/
-│   ├── aws/                     ← 6.5 Terraform, me-central-1 (ADR-041, runbook docs/runbooks/aws.md, README.md: pins + costs)
+│   ├── aws/                     ← 6.5 Terraform, Region variable (eu-north-1 for the project's account, me-central-1 for UAE customers; ADR-041, runbook docs/runbooks/aws.md, README.md: pins + costs)
 │   │   ├── .tflint.hcl          ← tflint preset all + AWS ruleset 0.50.0 (every root and module)
 │   │   ├── bootstrap/           ← once per account, kept: state bucket, KMS data + signing keys, ECR, budgets, GitHub OIDC roles (plan / apply / release), workload boundary, optional Route 53 zone
 │   │   ├── envs/demo/           ← one session, destroyed after: VPC, EKS 1.37 + Karpenter IAM, RDS PG 18.7, Valkey, S3, Secrets Manager, Pod Identity roles; policies/ (LB Controller v3.7.0 reference IAM policy)
-│   │   ├── envs/judge/          ← the competition box: t4g.medium, k3s by cloud-init (cloud-init.yaml.tftpl), SSM only
+│   │   ├── envs/judge/          ← the competition box: m7i-flex.large, k3s by cloud-init (cloud-init.yaml.tftpl, amd64), SSM only
 │   │   └── modules/pod-identity-role/ ← one IAM role for one workload via EKS Pod Identity (+ the boundary)
 │   └── azure/                   ← 6.7 (Terraform, UAE North: VNet, AKS, Postgres Flexible, Blob, Key Vault)
 │
 ├── observability/               ← otel-collector, prometheus rules, grafana dashboards, loki, tempo
 ├── loadtest/                    ← k6 or Locust scenarios
-└── .github/workflows/           ← ci.yml (every job, incl. images + supply-chain), terraform.yml (6.5: path-filtered tf-check + plan)
+└── .github/workflows/           ← ci.yml (every job, incl. images + supply-chain), terraform.yml (6.5: path-filtered tf-check + plan), aws-apply.yml (6.5b: manual OIDC up / down / plan / cost-check, reviewed)
 ```

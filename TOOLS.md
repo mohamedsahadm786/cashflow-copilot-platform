@@ -91,13 +91,14 @@
 | terraform-aws-modules **vpc** / **eks** (+ `//modules/karpenter`) | **6.9.0** (25 Nov 2026) / **21.30.2** (17 Nov 2026) | 6.5 |
 | **tflint** + **tflint-ruleset-aws** (preinstalled into `TFLINT_PLUGIN_DIR` by checksum, no `--init` download) | **v0.66.0** (8 Nov 2026) / **0.50.0** (23 Oct 2026) | 6.5 |
 | Trivy for Terraform (`trivy config`, MEDIUM+ fails, inline waivers with expiry; binary from `make infra-tools`, same version as CI) | v0.76.2 | 6.5 |
-| **AWS CLI v2** (laptop: `winget install --id Amazon.AWSCLI -e --version 2.42.4`; CI: the runner's) | **2.42.4** (25 Nov 2026) | 6.5 |
+| **AWS CLI v2**: AWS CloudShell's own and the CI runner's (6.5b: no AWS credentials on the laptop; 2.42.4 if ever installed there) | **2.42.4** (25 Nov 2026) | 6.5 |
 | aws-actions/configure-aws-credentials (SHA-pinned, OIDC, the `plan` job only) | **v6.3.1** @ `45666896…` (25 Nov 2026) | 6.5 |
 | **EKS** Kubernetes 1.37 (standard support until 1 Dec 2027); add-ons vpc-cni `v1.23.2-eksbuild.12`, coredns `v1.14.7-eksbuild.35`, kube-proxy `v1.37.0-eksbuild.39`; eks-pod-identity-agent + aws-ebs-csi-driver = AWS's DEFAULT for 1.37 (printed by the plan; pin after the first session) | **1.37** | 6.5 |
+| **AWS Region / account (6.5b)**: eu-north-1 (Stockholm), the project's projects-based Free plan account (home Region fixed; synthetic data only); me-central-1 for UAE customer accounts. EC2 types: the Free plan's six (c7i-flex.large system nodes, m7i-flex.large / c7i-flex.large for Karpenter, m7i-flex.large judge box), x86_64 | eu-north-1 | 6.5b |
 | **RDS PostgreSQL** db.t4g.micro (pgvector **0.8.6** there; 0.8.7 on the laptop / CNPG: 6.6 proves the app on 0.8.6) | **18.7** | 6.5 |
-| **ElastiCache Valkey** cache.t3.micro (no t4g cache nodes in me-central-1), TLS + AUTH | **8.2** | 6.5 |
+| **ElastiCache Valkey** cache.t4g.micro in eu-north-1 (cache.t3.micro in me-central-1: no t4g cache nodes there), TLS + AUTH | **8.2** | 6.5 |
 | Add-ons, IAM in 6.5, installed in 6.6: **Karpenter** (OCI chart `public.ecr.aws/karpenter/karpenter:1.15.3`, manifest `sha256:7fadb557…`), **AWS Load Balancer Controller** (chart 3.7.0; reference IAM policy committed, sha256 `0d028fc8…`), **External Secrets Operator**, **cert-manager**, **ExternalDNS** (chart 1.24.0) | **1.15.3** (20 Nov) / **3.7.0** (24 Nov) / **2.15.0** (10 Nov) / **1.21.3** (23 Oct) / **0.24.0** (23 Oct 2026) | 6.5 |
-| **Judge box**: Ubuntu 24.04 LTS arm64 (Canonical's SSM parameter), **k3s v1.37.2+k3s1** arm64 (SHA-256 `a779ccf1…`), install.sh at that tag (`ed01f89f…`), **ecr-credential-provider v1.37.0** arm64 (`dd4748d1…`), all checked by cloud-init | k3s **v1.37.2+k3s1** (3 Nov 2026) | 6.5 |
+| **Judge box** (m7i-flex.large, 6.5b): Ubuntu 24.04 LTS amd64 (Canonical's SSM parameter), **k3s v1.37.2+k3s1** amd64 (SHA-256 `265b3ee6…`), install.sh at that tag (`ed01f89f…`), **ecr-credential-provider v1.37.0** linux/amd64 (`842e0fd8…`), all checked by cloud-init | k3s **v1.37.2+k3s1** (3 Nov 2026) | 6.5 |
 
 ## Application
 | Tool | Why | ADR | Milestone |
@@ -158,7 +159,7 @@
 | GitHub Actions + OIDC | CI/CD with no stored cloud keys | 013 | M0/M6 |
 | Trivy, cosign | Scan, SBOM (CycloneDX), sign + attest with our key (6.4, runbook `docs/runbooks/supply-chain.md`) | 013, 040 | M6 |
 | Terraform | AWS (6.5: `infra/aws`, runbook `docs/runbooks/aws.md`) and Azure (6.7) infrastructure as code | 012, 041 | M6 |
-| AWS me-central-1: EKS (Pod Identity), Karpenter, RDS, ElastiCache Valkey, S3, KMS, Secrets Manager, ECR, Budgets | Primary cloud (6.5: bootstrap kept, demo env per session, judge box) | 012, 041 | M6 |
+| AWS (eu-north-1 for the project's account, me-central-1 for UAE customers): EKS (Pod Identity), Karpenter, RDS, ElastiCache Valkey, S3, KMS, Secrets Manager, ECR, Budgets | Primary cloud (6.5: bootstrap kept, demo env per session, judge box) | 012, 041 | M6 |
 | Azure UAE North: AKS, Postgres Flexible, Blob, Key Vault | DR and BYOC proof | 012 | M6 |
 | External Secrets Operator | Cloud secrets into Kubernetes | — | M6 |
 | KEDA | Scale workers on queue depth; GPU scale-to-zero | 014 | M8 |
@@ -185,7 +186,7 @@
 - **No CUDA or GPU packages on the laptop.** Torch comes from the CPU index only (`https://download.pytorch.org/whl/cpu`). GPU dependencies live in a separate group and are installed only on GPU machines.
 - **Never leave GPU nodes or clusters running after a demo.** Run `terraform destroy`.
 - **Cloud accounts:**
-  - Budget alerts in the first apply (the bootstrap): AWS $10 / $50 / $150 actual, gross of credits (6.5, ADR-041).
+  - Budget alerts in the first apply (the bootstrap): AWS $10 / $40 / $80 actual, gross of credits, forecast alert at the $91 credit (6.5b, ADR-041).
   - MFA on, no root use, no keys in Git (CI uses OIDC).
   - Everything via Terraform.
   - Request GPU quota weeks early.

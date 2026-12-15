@@ -101,7 +101,7 @@ Each heavy component gets an ADR in `docs/DECISIONS.md` with the alternative and
    - Milestones 1–3 are already interview-ready on their own.
    - The heavy infrastructure comes after the product works.
 4. **Laptop limits** (8 GB RAM, no GPU). Work in profiles, use k3d for Kubernetes work, cloud only for demo sessions, GPU only on demand.
-5. **Cloud cost.** Run `terraform destroy` after every demo, with budget alerts at $10 / $50 / $150 of gross spend (6.5 as built: ~$2.93/month kept + ~$2.26 per 6-hour demo session).
+5. **Cloud cost.** Run `terraform destroy` after every demo, with budget alerts at $10 / $40 / $80 of gross spend (6.5b as built in eu-north-1: ~$2.92/month kept + ~$2.72-3.33 per 6-hour demo session; synthetic data only in Stockholm, UAE customers in me-central-1).
 6. **Gulf hiring runs on networks** (research H). Track B builds the network in parallel: interviews, meetups, articles.
 
 ## 9. What changed from the April 2026 plan
