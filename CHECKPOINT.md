@@ -30,11 +30,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | **M6 🔄**. 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99) · 6.3 ✅ (#101, #102) · 6.4 ✅ (#103). M1–M5 ✅. BUILD_PLAN order, no skipped phases; entry shows what is ✅ on submit day (deadline 4 Jan 2027 23:59 GST; Mentor Circle closes 29 Dec) |
-| **Current phase** | **6.5 next (not started): Terraform AWS me-central-1** — the first cloud money. Plan first with EXACT prices + references and the AWS Free plan limits (account ends ~late May 2027 or when the $200 credit is used); the judge demo must stay up to 6 May 2027 (user: derive the judge prototype from the real platform on the AWS free-credit account) |
-| **Last finished step** | 10 Dec 2026: **6.4 merged** (#103): own-key signing + SBOM + provenance, Kyverno Enforce, all refusal proofs green; backend 459 MB. 6.3 merged 9 Dec (#101). BUILD_LOG #066, #067. **Repo made PUBLIC on 9 Dec** (Actions minutes ran out; make private again later) |
-| **Next step** | **0. RAM (one line).** **1. 6.3 plan** (short: values + references → OK → helper): ArgoCD (version ≥ 14 days) app-of-apps on k3d, the charts as Applications, sync from Git, the proof = change a value in Git → the cluster updates. **Restart the cluster first:** Docker Desktop → `var\tools\windows\k3d.exe cluster start cashflow`. Carried: Loading… instead of a blank page while refresh waits; Redis password + TLS in the cloud (6.5); slim the backend image (6.4); lag/DLQ/paused alerts; outbox cleanup. **Pinned 1, 3, 7, 13, 15** |
+| **Current phase** | **6.5 🔄**: Terraform code merged (#105); **6.5b re-targeting to the real account in progress** (branch `feat/m6-6.5b-account-fit`, helper; region eu-north-1, Free-plan types, CloudShell bootstrap + GitHub OIDC applies). Then the first real apply (bootstrap + one EKS session) |
+| **Last finished step** | 15 Dec 2026: #105 merged (Terraform, offline-validated, $0). Account facts received (projects account, Stockholm, $91, no Identity Center); all old Elastic IPs released by the user. BUILD_LOG #068 |
+| **Next step** | **0. RAM (one line).** **1.** Review + PR + CI + merge `feat/m6-6.5b-account-fit`. **2. Deploy session with the user (click by click):** CloudShell → bootstrap (≈ $3/month) → `gh variable set AWS_PLAN_ROLE_ARN` + GitHub environment `aws-apply` → first EKS demo session from GitHub Actions (create → verify → destroy ≈ $2–3) → `make aws-cost-check` → report the real cost + credit left. **3.** 6.6 (app on EKS, public URL; app needs Pod Identity for S3 instead of static keys, an AWS KMS adapter, pgvector 0.8.6 on RDS) → judge box → **book the mentor (Mentor Circle closes 29 Dec)** → deck + videos → submit before 4 Jan 23:59 GST. 6.6b–6.9 continue after submission, in order. **Pinned:** root MFA (IAM → Dashboard), optional Explore-AWS credit (+$100), make the repo private again later |
 | **Waiting on** | The user: pinned 1–15 (portal 4 Dec, contract/IP check, live SSO proof ~8 Dec, Anthropic/OpenAI top-ups (optional), Docker update, exams, Google hold (~6 Dec), Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec); optional SPOTCHECK_20 labels |
-| **Last updated** | 6 Dec 2026. **Environment:** k3d cluster `cashflow` **stopped** (data kept; demo tenant seeded in its DB, password `Demo-Rimalcrest-2026`); Docker Desktop quit; `.wslconfig` memory=5GB; tools in `var/tools/`; local CA in `var/k3d-tls/` (not trusted in Windows: the browser warning is clicked through); cloud: none |
+| **Last updated** | 15 Dec 2026, wind-up. **Environment:** nothing running locally; k3d cluster stopped; **repo PUBLIC** (since 9 Dec); AWS: **no resources created by this project**; credit $91 (164 days); cosign key in GitHub secrets only |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -69,6 +69,14 @@
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
+
+## Session hand-off (10–15 Dec 2026): 6.5 Terraform + the real AWS account
+
+**In one line:** 6.4 merged (#103), docs (#104); 6.5 Terraform written and validated offline (#105, $0); the account is a projects account (Stockholm, $91, Free-plan types, no Identity Center) → re-targeting on `feat/m6-6.5b-account-fit`.
+
+**AWS account facts (keep):** "Sign up for AWS (new)" projects account, Free plan; home Region **eu-north-1** fixed; usable: EC2, EKS, ECR, S3, EBS, RDS, ElastiCache, VPC, ELB, Route 53, KMS, Secrets Manager, ACM, CloudWatch, SSM, Budgets, CloudShell; **not**: Identity Center, Organizations/Control Tower (would upgrade to Paid and wipe credits — never), GuardDuty, Security Hub; EC2 types: t3/t4g micro/small, c7i-flex.large, m7i-flex.large; credit $91 on 15 Dec (+ up to $100 via Explore AWS); account closes when the credit hits $0 or after 6 months (~28 May 2027) unless upgraded; CloudShell sets AWS_REGION itself (export AWS_REGION and AWS_DEFAULT_REGION=eu-north-1). The user (not Claude) runs everything in the console/CloudShell; Claude never holds AWS credentials. The user will add credit after the submission.
+
+**Lessons:** read the real account's limits before designing to a price list; state residency honestly (demo: synthetic data in Stockholm; UAE region for customers' own accounts).
 
 ## Session hand-off (8–10 Dec 2026): M6 6.3 + 6.4
 
