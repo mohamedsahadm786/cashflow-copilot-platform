@@ -1,4 +1,4 @@
-# Two customer-managed keys, kept between sessions ($1 / key-month each, me-central-1):
+# Two customer-managed keys, kept between sessions ($1 / key-month each):
 #  - data:    symmetric, yearly automatic rotation. Encrypts the state bucket, the demo's RDS,
 #             S3 buckets, Secrets Manager secrets, EKS Kubernetes Secrets (envelope), the
 #             ElastiCache data and the log groups, and is the app's KMS_KEY_ID (connection

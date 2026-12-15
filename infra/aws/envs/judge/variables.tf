@@ -1,7 +1,7 @@
 variable "region" {
-  description = "AWS region (UAE)."
+  description = "AWS Region: eu-north-1 for the project's own Free plan account (synthetic data only); me-central-1 for a UAE account."
   type        = string
-  default     = "me-central-1"
+  default     = "eu-north-1"
 }
 
 variable "project" {
@@ -28,9 +28,9 @@ variable "expires_at" {
 }
 
 variable "az" {
-  description = "The one availability zone of the box."
+  description = "The one availability zone of the box (null = <region>a)."
   type        = string
-  default     = "me-central-1a"
+  default     = null
 }
 
 variable "vpc_cidr" {
@@ -40,9 +40,31 @@ variable "vpc_cidr" {
 }
 
 variable "instance_type" {
-  description = "Graviton, 2 vCPU / 4 GiB: k3s + the app (worker-agents off, as on the 8 GB laptop)."
+  description = <<-EOT
+    x86_64 (our images are linux/amd64). m7i-flex.large (2 vCPU / 8 GiB), chosen by measurement:
+    the k3d core stack used 2,944 Mi (CI job helm, 6.2a) + Argo CD ~0.5 GiB + Kyverno ~0.2 GiB
+    = ~3.6 GiB before the OS and k3s itself; c7i-flex.large's 4 GiB leaves no headroom (and no
+    room for worker-agents' 2.7 GB embedding model). Must be in allowed_instance_types.
+  EOT
   type        = string
-  default     = "t4g.medium"
+  default     = "m7i-flex.large"
+
+  validation {
+    condition     = contains(var.allowed_instance_types, var.instance_type)
+    error_message = "instance_type must be in allowed_instance_types (the account's plan refuses other types)."
+  }
+}
+
+variable "allowed_instance_types" {
+  description = "The EC2 types this account may launch (the Free plan's six, 15 Dec 2026)."
+  type        = list(string)
+  default     = ["t3.micro", "t3.small", "t4g.micro", "t4g.small", "c7i-flex.large", "m7i-flex.large"]
+}
+
+variable "use_elastic_ip" {
+  description = "true (default) = a fixed Elastic IP (survives stop / start; $0.005/h like any public IPv4). false = the fallback when the account's Elastic IP quota (5 per Region by default) is used up: the instance's own public IPv4 (same price, but a new address after every stop / start: re-run the apply to update the DNS record)."
+  type        = bool
+  default     = true
 }
 
 variable "root_volume_gb" {
@@ -70,9 +92,9 @@ variable "hostname" {
 }
 
 variable "ubuntu_ami_parameter" {
-  description = "Canonical's public SSM parameter for Ubuntu 24.04 LTS arm64 (gp3). Read at the first apply; later AMI releases don't replace the box (security updates arrive through unattended-upgrades)."
+  description = "Canonical's public SSM parameter for Ubuntu 24.04 LTS amd64 (gp3). Read at the first apply; later AMI releases don't replace the box (security updates arrive through unattended-upgrades)."
   type        = string
-  default     = "/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id"
+  default     = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
 }
 
 # k3s and the ECR credential provider, by checksum (copied from the releases' own
@@ -83,10 +105,10 @@ variable "k3s_version" {
   default     = "v1.37.2+k3s1"
 }
 
-variable "k3s_arm64_sha256" {
-  description = "SHA-256 of k3s-arm64 (sha256sum-arm64.txt of the release)."
+variable "k3s_amd64_sha256" {
+  description = "SHA-256 of the amd64 binary `k3s` (sha256sum-amd64.txt of the release)."
   type        = string
-  default     = "a779ccf1e5e2e33a62f5a29c2f1c0bbf99431e100579d4c10f0aa0742a6aa84b"
+  default     = "265b3ee6a3198ef14033c63ef46cbb32370d83795199fb6d1b01f21575eddbda"
 }
 
 variable "k3s_install_sha256" {
@@ -102,9 +124,9 @@ variable "ecr_credential_provider_version" {
 }
 
 variable "ecr_credential_provider_sha256" {
-  description = "SHA-256 of ecr-credential-provider-linux-arm64 (artifacts.k8s.io .sha256)."
+  description = "SHA-256 of ecr-credential-provider-linux-amd64 (artifacts.k8s.io .sha256)."
   type        = string
-  default     = "dd4748d167b0167cd4a66779dbbe4964e17a29a076aaa3d2b63cfc36ae84b52c"
+  default     = "842e0fd8159f5ed8df2f38e6521e1e4f0a1ee80cf1e1ac119bbf20bf9c20681c"
 }
 
 variable "ecr_repositories" {

@@ -48,6 +48,7 @@ output "karpenter" {
     node_role_name      = module.karpenter.node_iam_role_name
     interruption_queue  = module.karpenter.queue_name
     discovery_tag       = local.name
+    instance_types      = var.karpenter_instance_types # the NodePool requirement (arch amd64)
   }
 }
 

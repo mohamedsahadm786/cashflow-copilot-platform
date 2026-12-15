@@ -1,7 +1,7 @@
 variable "region" {
-  description = "AWS region (UAE)."
+  description = "AWS Region. eu-north-1 (Stockholm) = the project's own Free plan account (home Region fixed; synthetic data only); me-central-1 (UAE) = a UAE / BYOC customer account."
   type        = string
-  default     = "me-central-1"
+  default     = "eu-north-1"
 }
 
 variable "project" {
@@ -52,18 +52,18 @@ variable "vpc_cidr" {
 }
 
 variable "azs" {
-  description = "Two availability zones (EKS needs two; the cheapest shape that is still multi-AZ for the control plane and RDS subnet groups)."
+  description = "Two availability zones (EKS needs two; the cheapest shape that is still multi-AZ for the control plane and RDS subnet groups). null = <region>a and <region>b."
   type        = list(string)
-  default     = ["me-central-1a", "me-central-1b"]
+  default     = null
 
   validation {
-    condition     = length(var.azs) == 2
+    condition     = var.azs == null ? true : length(var.azs) == 2
     error_message = "Exactly two AZs (the subnet plan below is written for two)."
   }
 }
 
 variable "one_nat_gateway_per_az" {
-  description = "false (demo) = ONE NAT gateway for both AZs: $0.0528/h saved, but an AZ outage of the NAT's zone cuts the other zone's egress. true = the HA shape (production)."
+  description = "false (demo) = ONE NAT gateway for both AZs: one NAT-hour saved ($0.046 in eu-north-1, $0.0528 in me-central-1), but an AZ outage of the NAT's zone cuts the other zone's egress. true = the HA shape (production)."
   type        = bool
   default     = false
 }
@@ -87,10 +87,32 @@ variable "kubernetes_version" {
   default     = "1.37"
 }
 
-variable "system_node_instance_type" {
-  description = "The managed node group that runs the add-ons and Karpenter (Graviton)."
-  type        = string
-  default     = "t4g.medium"
+variable "allowed_instance_types" {
+  description = "The EC2 instance types this ACCOUNT may launch. The project's Free plan account allows only these six (15 Dec 2026); a Paid or customer account widens the list. Every node type below must be in it, and Karpenter's controller is denied any other type at the IAM level."
+  type        = list(string)
+  default     = ["t3.micro", "t3.small", "t4g.micro", "t4g.small", "c7i-flex.large", "m7i-flex.large"]
+}
+
+variable "system_node_instance_types" {
+  description = "The managed node group that runs the add-ons and Karpenter: x86_64 (our images are linux/amd64). c7i-flex.large = 2 vCPU / 4 GiB, Free-plan eligible."
+  type        = list(string)
+  default     = ["c7i-flex.large"]
+
+  validation {
+    condition     = length(var.system_node_instance_types) > 0 && length(setsubtract(var.system_node_instance_types, var.allowed_instance_types)) == 0
+    error_message = "system_node_instance_types must be non-empty and within allowed_instance_types (the account's plan refuses other types)."
+  }
+}
+
+variable "karpenter_instance_types" {
+  description = "What Karpenter may launch for the app (6.6's NodePool uses this output as its instance-type requirement, arch amd64): m7i-flex.large (8 GiB) first, c7i-flex.large (4 GiB)."
+  type        = list(string)
+  default     = ["m7i-flex.large", "c7i-flex.large"]
+
+  validation {
+    condition     = length(var.karpenter_instance_types) > 0 && length(setsubtract(var.karpenter_instance_types, var.allowed_instance_types)) == 0
+    error_message = "karpenter_instance_types must be non-empty and within allowed_instance_types."
+  }
 }
 
 variable "system_node_count" {
@@ -123,7 +145,7 @@ variable "db_engine_version" {
 }
 
 variable "db_instance_class" {
-  description = "RDS instance class (Graviton)."
+  description = "RDS instance class. db.t4g.micro ($0.016/h in eu-north-1); if the Free plan refuses it at create, db.t3.micro ($0.019/h) is the fallback (runbook section 9)."
   type        = string
   default     = "db.t4g.micro"
 }
@@ -172,9 +194,9 @@ variable "danger_db_skip_final_snapshot" {
 
 # ------------------------------------------------------------------ ElastiCache (Valkey)
 variable "cache_node_type" {
-  description = "No t4g cache nodes in me-central-1 (10 Dec 2026): cache.t3.micro."
+  description = "Valkey node type: cache.t4g.micro in eu-north-1 ($0.016/h); me-central-1 has no t4g cache nodes, use cache.t3.micro there (and on a Free plan refusal)."
   type        = string
-  default     = "cache.t3.micro"
+  default     = "cache.t4g.micro"
 }
 
 variable "cache_engine_version" {
