@@ -271,6 +271,9 @@ Last updated: 10 Nov 2026
 - 6.5 Terraform written and validated offline (#105): bootstrap / demo EKS env / judge box, cost guards, CI checks; $0.
 - The user's AWS account is a projects account: Stockholm only, Free-plan instance types, no Identity Center, $91 left. Re-targeting to eu-north-1 with CloudShell + GitHub OIDC (branch `feat/m6-6.5b-account-fit`, helper running). The user released all old Elastic IPs; will add credit after the submission. Next: merge 6.5b → deploy session (CloudShell bootstrap → first EKS create/check/destroy) → 6.6 → judge box → mentor → submit.
 
+### Session 15–16 Dec 2026: M6 6.5 live on AWS
+- 6.5b (#107) fit the Terraform to the projects account (eu-north-1, Free-plan types, CloudShell + GitHub OIDC). Bootstrap applied from CloudShell; GitHub variables + environment `aws-apply` set; the demo env applied from GitHub Actions after 7 real-world findings (#108–#110); verified healthy in CloudShell (EKS 1.37, nodes, 5 add-ons, RDS 18.7, Valkey). Destroyed (146 resources) and cost-check clean; session ≈ $3–4; burn now ≈ $13/month (bootstrap ≈ $2.9 + the user's old projects' volumes ≈ $10.5). Doubts 73–75. Next: confirm destroy + cost-check → 6.6 app changes (Pod Identity S3, AWS KMS adapter, pgvector 0.8.6, EKS API access for the deploy) → judge box → mentor → submit.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
