@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import httpx2
 import pytest
 
-from cashflow.connectors.mail.gmail import GMAIL_READONLY
+from cashflow.connectors.mail.gmail import GMAIL_READONLY, GMAIL_SEND
 from cashflow.connectors.mail.gmail_connect import (
     AUTH_URL,
     ConnectError,
@@ -53,13 +53,14 @@ class Browser:
         await asyncio.gather(*self._tasks)
 
 
-async def test_the_consent_url_asks_for_read_only_offline_access(google: FakeGoogle) -> None:
+async def test_the_consent_url_asks_for_read_and_send_offline_access(google: FakeGoogle) -> None:
     browser = Browser(google)
     grant = await authorize(google.app(), MAILBOX, open_browser=browser, timeout_s=10)
     (url,) = browser.urls
     assert url.startswith(AUTH_URL + "?")
     q = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
-    assert q["scope"] == GMAIL_READONLY
+    # 6.6: read + send, nothing more (send is what approved replies need; no modify / full).
+    assert q["scope"] == f"{GMAIL_READONLY} {GMAIL_SEND}"
     assert (q["access_type"], q["prompt"], q["login_hint"]) == ("offline", "consent", MAILBOX)
     assert q["code_challenge_method"] == "S256" and len(q["code_challenge"]) == 43
     assert len(q["state"]) == 43 and q["response_type"] == "code"
@@ -87,16 +88,37 @@ async def test_a_refused_consent_is_reported(google: FakeGoogle) -> None:
         await authorize(google.app(), MAILBOX, open_browser=browser, timeout_s=10)
 
 
-async def test_more_than_read_only_is_refused(google: FakeGoogle) -> None:
-    google.granted_scope = f"{GMAIL_READONLY} https://www.googleapis.com/auth/gmail.send"
-    with pytest.raises(ConnectError, match=r"not exactly gmail.readonly"):
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "https://www.googleapis.com/auth/gmail.modify",
+        "https://mail.google.com/",
+        "https://www.googleapis.com/auth/gmail.compose",
+    ],
+)
+async def test_more_than_read_and_send_is_refused(google: FakeGoogle, extra: str) -> None:
+    google.granted_scope = f"{GMAIL_READONLY} {GMAIL_SEND} {extra}"
+    with pytest.raises(ConnectError, match=r"not gmail\.readonly \(\+ gmail\.send\)"):
         await authorize(google.app(), MAILBOX, open_browser=Browser(google), timeout_s=10)
 
 
-async def test_no_scope_granted_is_refused(google: FakeGoogle) -> None:
-    google.granted_scope = "openid email"
-    with pytest.raises(ConnectError, match=r"not exactly gmail.readonly"):
+@pytest.mark.parametrize("granted", ["openid email", GMAIL_SEND])
+async def test_no_read_scope_is_refused(google: FakeGoogle, granted: str) -> None:
+    google.granted_scope = granted  # send alone can't read the inbox: refused too
+    with pytest.raises(ConnectError, match=r"not gmail\.readonly \(\+ gmail\.send\)"):
         await authorize(google.app(), MAILBOX, open_browser=Browser(google), timeout_s=10)
+
+
+@pytest.mark.parametrize(
+    ("granted", "can_send"),
+    [(f"{GMAIL_READONLY} {GMAIL_SEND}", True), (GMAIL_READONLY, False)],
+)
+async def test_read_with_or_without_send_is_kept_as_granted(
+    google: FakeGoogle, granted: str, can_send: bool
+) -> None:
+    google.granted_scope = granted  # the person may untick "send" on Google's screen
+    grant = await authorize(google.app(), MAILBOX, open_browser=Browser(google), timeout_s=10)
+    assert grant.scopes == frozenset(granted.split()) and grant.can_send is can_send
 
 
 async def test_no_callback_times_out(google: FakeGoogle) -> None:

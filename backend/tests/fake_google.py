@@ -10,6 +10,10 @@ It keeps what the connector depends on, as Google documents it:
   returns the records after `startHistoryId` (INBOX only, `maxResults` per page,
   `nextPageToken`), `404` when the start is older than `oldest_history`; `messages.get`
   with `format=raw` (base64url, padding stripped, as Google sends it) and `sizeEstimate`.
+- **Sending (6.6)**: `messages.send` (base64url RFC 5322 in `raw`) puts the message in SENT;
+  `messages.list` answers `q=rfc822msgid:<id>` and `q=in:sent to:<address> ...`;
+  `messages.get` with `format=metadata` returns the asked headers. `rewrite_message_id` plays
+  Google replacing a client's Message-ID (ours kept as X-Google-Original-Message-ID).
 - **Errors**: queue a status per endpoint (`fail("history", 503)`); each error body holds
   `SECRET_IN_BODY`, so a test can check our messages never repeat a body.
 """
@@ -17,12 +21,14 @@ It keeps what the connector depends on, as Google documents it:
 from __future__ import annotations
 
 import base64
+import email
 import hashlib
 import json
 import time
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
+from email import policy
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -68,6 +74,8 @@ class FakeGoogle:
     calls: Counter[str] = field(default_factory=Counter)
     requests: list[httpx2.Request] = field(default_factory=list)
     watches: list[dict[str, Any]] = field(default_factory=list)
+    sent: dict[str, bytes] = field(default_factory=dict)  # gmail id -> the stored message
+    rewrite_message_id: bool = False
     _errors: dict[str, list[int]] = field(default_factory=dict)
     _codes: dict[str, _Code] = field(default_factory=dict)
 
@@ -148,7 +156,13 @@ class FakeGoogle:
             )
         if request.method == "GET" and rest == "history":
             return self._history(request)
+        if request.method == "POST" and rest == "messages/send":
+            return self._send(request)
+        if request.method == "GET" and rest == "messages":
+            return self._list(request)
         if request.method == "GET" and endpoint == "messages":
+            if request.url.params.get("format") == "metadata":
+                return self._metadata(rest.split("/", 1)[1], request)
             return self._message(rest.split("/", 1)[1], request)
         return httpx2.Response(404)
 
@@ -241,3 +255,45 @@ class FakeGoogle:
         encoded = base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
         size = self.size_override.get(message_id, len(raw))
         return httpx2.Response(200, json={"id": message_id, "sizeEstimate": size, "raw": encoded})
+
+    # ---------------------------------------------------------------- sending (6.6)
+    def _send(self, request: httpx2.Request) -> httpx2.Response:
+        raw_b64 = json.loads(request.content)["raw"]
+        raw = base64.urlsafe_b64decode(raw_b64 + "=" * (-len(raw_b64) % 4))
+        if self.rewrite_message_id:
+            msg = email.message_from_bytes(raw, policy=policy.default)
+            ours = msg["Message-ID"]
+            del msg["Message-ID"]
+            msg["Message-ID"] = f"<CAfake{uuid.uuid4().hex}@mail.gmail.com>"
+            msg["X-Google-Original-Message-ID"] = ours
+            raw = msg.as_bytes()
+        gid = f"{0x19C0000000000000 + len(self.sent) + 1:016x}"
+        self.sent[gid] = raw
+        return httpx2.Response(200, json={"id": gid, "threadId": gid, "labelIds": ["SENT"]})
+
+    def _headers(self, gid: str) -> Any:
+        return email.message_from_bytes(self.sent[gid], policy=policy.default)
+
+    def _list(self, request: httpx2.Request) -> httpx2.Response:
+        q = request.url.params.get("q", "")
+        found: list[str] = []
+        if q.startswith("rfc822msgid:"):
+            wanted = "<" + q.split(":", 1)[1].strip() + ">"
+            found = [g for g in self.sent if str(self._headers(g)["Message-ID"]) == wanted]
+        elif q.startswith("in:sent to:"):
+            address = q.split()[1].split(":", 1)[1]
+            found = [g for g in self.sent if str(self._headers(g)["To"]) == address]
+        limit = int(request.url.params.get("maxResults") or 100)
+        found = list(reversed(found))[:limit]  # newest first, as Gmail lists
+        body: dict[str, Any] = {"resultSizeEstimate": len(found)}
+        if found:  # Google leaves `messages` out when there is none
+            body["messages"] = [{"id": g, "threadId": g} for g in found]
+        return httpx2.Response(200, json=body)
+
+    def _metadata(self, gid: str, request: httpx2.Request) -> httpx2.Response:
+        if gid not in self.sent:
+            return self._error(404)
+        msg = self._headers(gid)
+        names = request.url.params.get_list("metadataHeaders")
+        headers = [{"name": n, "value": str(msg[n])} for n in names if msg[n] is not None]
+        return httpx2.Response(200, json={"id": gid, "payload": {"headers": headers}})

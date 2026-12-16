@@ -35,6 +35,7 @@ from cashflow.api import (
     einvoice_webhook,
     health,
     inbox,
+    mailbox,
     oauth,
     sales_holds,
     sso,
@@ -100,8 +101,8 @@ def create_app(
         # Clients are created here, not at import time, and closed on shutdown.
         engine = create_async_engine(
             settings.database_url.get_secret_value(),
-            pool_size=5,
-            max_overflow=5,
+            pool_size=settings.api_db_pool_size,
+            max_overflow=settings.api_db_max_overflow,
             pool_pre_ping=True,
             connect_args={"timeout": 5},
         )
@@ -181,6 +182,7 @@ def create_app(
     app.include_router(collections.router)  # 4.1: collection cases
     app.include_router(dashboard.router)  # 4.6: the AR dashboard
     app.include_router(webhooks.router)
+    app.include_router(mailbox.router)  # 6.6: connect Gmail from the app (web OAuth flow)
     app.include_router(einvoice_webhook.router)  # 4.3: the ASP's MLS status
     # 4.4: the OAuth authorization server for MCP clients (ADR-030).
     app.include_router(oauth.router)

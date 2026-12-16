@@ -173,14 +173,24 @@ class Settings(BaseSettings):
     # The origin the browser uses: SSO's callback and the redirect after login (2.7). On the
     # laptop the Vite app proxies /api, so the cookie lands where the web app runs.
     public_web_url: str = "http://localhost:5173"
+    # The api's database pool (6.6 amendment): per api process. The EKS demo shares one
+    # db.t4g.micro (max_connections 100) with Temporal and Odoo, so it sets 2 + 2.
+    api_db_pool_size: int = Field(default=5, ge=1, le=50)
+    api_db_max_overflow: int = Field(default=5, ge=0, le=50)
     # Gmail push (3.1a): Pub/Sub signs each push with a Google OIDC token for this audience
     # and this service account. Either unset → `POST /webhooks/gmail` answers 404.
     gmail_push_audience: str | None = None
     gmail_push_service_account: str | None = None
-    # Our OAuth client at Google (3.1b), type "Desktop app": `make gmail-connect` asks the
-    # mailbox owner for gmail.readonly with it, and the worker refreshes access tokens with it.
+    # Our OAuth client at Google (3.1b): `make gmail-connect` asks the mailbox owner for
+    # gmail.readonly (+ gmail.send since 6.6) with it, and the worker refreshes access tokens
+    # with it. A "Desktop app" client serves the laptop's loopback flow; the cloud's web flow
+    # (Settings -> Mailbox, `/api/v1/connections/gmail/*`) needs a "Web application" client
+    # whose redirect URI is <public_web_url>/api/v1/connections/gmail/callback.
     gmail_oauth_client_id: str | None = None
     gmail_oauth_client_secret: SecretStr | None = None
+    # The Pub/Sub topic Gmail publishes to, `projects/<id>/topics/<name>` (6.6): the default of
+    # the app's Connect form (Settings -> Mailbox). Empty = the form asks for it.
+    gmail_pubsub_topic: str | None = None
     # Salesforce (4.0; docs/runbooks/salesforce.md). The sync's External Client App (client
     # credentials flow, run as a read-only integration user): `make crm-connect` reads them
     # here once and stores the secret sealed in the connection. Empty = no CRM.

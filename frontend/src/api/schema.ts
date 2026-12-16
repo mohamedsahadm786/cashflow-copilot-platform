@@ -387,6 +387,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/connections/gmail": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Mailboxes */
+    get: operations["list_mailboxes_api_v1_connections_gmail_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/connections/gmail/callback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Callback */
+    get: operations["callback_api_v1_connections_gmail_callback_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/connections/gmail/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start */
+    post: operations["start_api_v1_connections_gmail_start_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/dashboard": {
     parameters: {
       query?: never;
@@ -2327,6 +2378,30 @@ export interface components {
        */
       tenant: string;
     };
+    /** MailboxRow */
+    MailboxRow: {
+      /** Can Send */
+      can_send: boolean;
+      /** Last Error */
+      last_error: string | null;
+      /** Mailbox */
+      mailbox: string;
+      /** Real */
+      real: boolean;
+      /** Status */
+      status: string;
+    };
+    /** MailboxesOut */
+    MailboxesOut: {
+      /** Available */
+      available: boolean;
+      /** Default Topic */
+      default_topic: string | null;
+      /** Mailboxes */
+      mailboxes: components["schemas"]["MailboxRow"][];
+      /** Redirect Uri */
+      redirect_uri: string;
+    };
     /** ManualAllocation */
     ManualAllocation: {
       /** Amount */
@@ -2701,6 +2776,18 @@ export interface components {
      * @enum {string}
      */
     SsoProvider: "entra" | "google";
+    /** StartBody */
+    StartBody: {
+      /** Mailbox */
+      mailbox: string;
+      /** Topic */
+      topic?: string | null;
+    };
+    /** StartOut */
+    StartOut: {
+      /** Authorization Url */
+      authorization_url: string;
+    };
     /** StopIn */
     StopIn: {
       /** Comment */
@@ -3504,6 +3591,92 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CollectionCaseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_mailboxes_api_v1_connections_gmail_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailboxesOut"];
+        };
+      };
+    };
+  };
+  callback_api_v1_connections_gmail_callback_get: {
+    parameters: {
+      query?: {
+        code?: string | null;
+        state?: string | null;
+        error?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: {
+        "__Secure-gmail-flow"?: string | null;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description To /settings?gmail=connected (or an error code) */
+      303: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_api_v1_connections_gmail_start_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StartOut"];
         };
       };
       /** @description Validation Error */

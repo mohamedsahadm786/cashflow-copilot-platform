@@ -4031,6 +4031,84 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MailboxRow": {
+        "properties": {
+          "can_send": {
+            "title": "Can Send",
+            "type": "boolean"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "mailbox": {
+            "title": "Mailbox",
+            "type": "string"
+          },
+          "real": {
+            "title": "Real",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mailbox",
+          "status",
+          "real",
+          "can_send",
+          "last_error"
+        ],
+        "title": "MailboxRow",
+        "type": "object"
+      },
+      "MailboxesOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "default_topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Topic"
+          },
+          "mailboxes": {
+            "items": {
+              "$ref": "#/components/schemas/MailboxRow"
+            },
+            "title": "Mailboxes",
+            "type": "array"
+          },
+          "redirect_uri": {
+            "title": "Redirect Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "redirect_uri",
+          "default_topic",
+          "mailboxes"
+        ],
+        "title": "MailboxesOut",
+        "type": "object"
+      },
       "ManualAllocation": {
         "properties": {
           "amount": {
@@ -5108,6 +5186,46 @@
         ],
         "title": "SsoProvider",
         "type": "string"
+      },
+      "StartBody": {
+        "properties": {
+          "mailbox": {
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Mailbox",
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "required": [
+          "mailbox"
+        ],
+        "title": "StartBody",
+        "type": "object"
+      },
+      "StartOut": {
+        "properties": {
+          "authorization_url": {
+            "title": "Authorization Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorization_url"
+        ],
+        "title": "StartOut",
+        "type": "object"
       },
       "StopIn": {
         "properties": {
@@ -6591,6 +6709,171 @@
         "summary": "Stop Collection",
         "tags": [
           "collections"
+        ]
+      }
+    },
+    "/api/v1/connections/gmail": {
+      "get": {
+        "operationId": "list_mailboxes_api_v1_connections_gmail_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Mailboxes",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/connections/gmail/callback": {
+      "get": {
+        "operationId": "callback_api_v1_connections_gmail_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "__Secure-gmail-flow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "  Secure-Gmail-Flow"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "To /settings?gmail=connected (or an error code)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Callback",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/connections/gmail/start": {
+      "post": {
+        "operationId": "start_api_v1_connections_gmail_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start",
+        "tags": [
+          "connections"
         ]
       }
     },

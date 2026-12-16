@@ -12,7 +12,7 @@ import { BankAccountsPage } from "./BankAccountsPage";
  *  audit row on the server. The forms check the same ranges the API does, so a person sees
  *  the reason before saving; the server's answer is shown if it still refuses. */
 
-export type SettingsTab = "limits" | "dual" | "caps" | "hold" | "dunning" | "bank";
+export type SettingsTab = "limits" | "dual" | "caps" | "hold" | "dunning" | "bank" | "mailbox";
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: "limits", label: "Approval limits" },
@@ -21,6 +21,7 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: "hold", label: "Sales hold" },
   { id: "dunning", label: "Reminders" },
   { id: "bank", label: "Bank accounts" },
+  { id: "mailbox", label: "Mailbox" },
 ];
 
 const ROLES = ["analyst", "controller", "tenant_admin"] as const;
@@ -97,6 +98,7 @@ export function SettingsPage({ initialTab = "limits" }: { initialTab?: SettingsT
       {tab === "hold" && <HoldTab />}
       {tab === "dunning" && <DunningTab />}
       {tab === "bank" && <BankAccountsPage />}
+      {tab === "mailbox" && <MailboxTab />}
     </section>
   );
 }
@@ -646,6 +648,156 @@ function DunningForm({ current }: { current: Schemas["DunningSettings"] }) {
         saved={save.isSuccess}
         note="Each case uses it at its next check."
       />
+    </form>
+  );
+}
+
+// ------------------------------------------------------------------ mailbox (6.6)
+/** What Google's redirect back to /settings?gmail=… means (the API's callback sets it). */
+export function gmailResult(search: string): { ok: boolean; text: string } | null {
+  const q = new URLSearchParams(search);
+  const result = q.get("gmail");
+  if (result === null) return null;
+  if (result === "connected" || result === "reconnected") {
+    const send =
+      q.get("send") === "yes"
+        ? "It reads new mail and sends approved replies."
+        : "It reads new mail only: sending was not allowed, so approved replies wait for a person.";
+    const schedules =
+      q.get("schedules") === "ok" ? "" : " Its sync starts at the next schedules run.";
+    return { ok: true, text: `Mailbox ${result}. ${send}${schedules}` };
+  }
+  const why: Record<string, string> = {
+    expired: "The sign-in took too long or was not started here. Start again.",
+    cancelled: "Google's consent was cancelled. Nothing was connected.",
+    failed: "That answer did not belong to this sign-in. Nothing was connected.",
+    refused:
+      q.get("reason") === "wrong_account"
+        ? "You signed in to Google with another account. Sign in as the mailbox itself."
+        : `Google's answer was refused (${q.get("reason") ?? "google"}). Nothing was connected.`,
+  };
+  return { ok: false, text: why[result] ?? "The mailbox was not connected." };
+}
+
+function MailboxTab() {
+  const mailboxes = useQuery({
+    queryKey: ["gmail-mailboxes"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/connections/gmail")),
+  });
+  const result = gmailResult(globalThis.location.search);
+  if (mailboxes.error) return <Saved error={mailboxes.error} saved={false} />;
+  if (!mailboxes.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  return (
+    <div className="max-w-2xl space-y-4">
+      {result && (
+        <p
+          role={result.ok ? "status" : "alert"}
+          className={result.ok ? "text-sm text-green-700" : "text-sm text-red-700"}
+        >
+          {result.text}
+        </p>
+      )}
+      <MailboxList rows={mailboxes.data.mailboxes} />
+      <ConnectGmail current={mailboxes.data} />
+    </div>
+  );
+}
+
+function MailboxList({ rows }: { rows: Schemas["MailboxRow"][] }) {
+  if (rows.length === 0) return <p className="text-sm text-slate-600">No mailbox is connected.</p>;
+  return (
+    <table className="text-sm">
+      <thead>
+        <tr className="text-left text-slate-500">
+          <th className="pr-4">Mailbox</th>
+          <th className="pr-4">Status</th>
+          <th className="pr-4">Sends replies</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.mailbox}>
+            <td className="pr-4 font-mono">
+              {r.mailbox}
+              {!r.real && " (demo)"}
+            </td>
+            <td className="pr-4">
+              {r.status}
+              {r.last_error ? `: ${r.last_error}` : ""}
+            </td>
+            <td className="pr-4">{r.can_send ? "yes" : "no"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function ConnectGmail({ current }: { current: Schemas["MailboxesOut"] }) {
+  const [mailbox, setMailbox] = useState("");
+  const [topic, setTopic] = useState(current.default_topic ?? "");
+  const start = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/api/v1/connections/gmail/start", {
+          body: { mailbox: mailbox.trim(), topic: topic.trim() || null },
+        }),
+      ),
+    onSuccess: (answer) => {
+      // A top-level navigation to Google: it comes back to /settings?gmail=… (the API's callback).
+      globalThis.location.assign(answer.authorization_url);
+    },
+  });
+  if (!current.available) {
+    return (
+      <p className="text-sm text-slate-600">
+        Gmail can&apos;t be connected here: the app has no Google OAuth client configured.
+      </p>
+    );
+  }
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    if (mailbox.includes("@")) start.mutate();
+  };
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <p className="text-sm text-slate-600">
+        Connect the AR mailbox: Google asks its owner to allow reading mail and sending replies.
+        Only mail that arrives after this is read. Google must list this redirect address for our
+        OAuth client: <span className="font-mono">{current.redirect_uri}</span>
+      </p>
+      <label className="flex flex-col text-sm text-slate-700">
+        Mailbox address
+        <input
+          value={mailbox}
+          onChange={(e) => {
+            start.reset();
+            setMailbox(e.target.value);
+          }}
+          placeholder="ar@your-company.com"
+          className="w-80 rounded border border-slate-300 px-2 py-1 font-mono"
+        />
+      </label>
+      <label className="flex flex-col text-sm text-slate-700">
+        Pub/Sub topic
+        <input
+          value={topic}
+          onChange={(e) => {
+            start.reset();
+            setTopic(e.target.value);
+          }}
+          placeholder="projects/<project-id>/topics/<name>"
+          className="w-96 rounded border border-slate-300 px-2 py-1 font-mono"
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={!mailbox.includes("@") || start.isPending}
+        className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+      >
+        {start.isPending ? "Opening Google…" : "Connect with Google"}
+      </button>
+      <Saved error={start.error} saved={false} />
     </form>
   );
 }

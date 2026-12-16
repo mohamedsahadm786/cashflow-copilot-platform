@@ -29,6 +29,15 @@ the OIDC client (`auth/oidc.py`). What this module decides:
   mailbox's current position). Stopped early → the id of the last history record read,
   and `more=True`. No cursor at all → nothing is listed: the first watch sets it (the
   connect tool), so the inbox from before the connection is never backfilled.
+- **Sending (6.6 amendment, `users.messages.send`)**: only on a connection whose consent
+  included `gmail.send` (else `MailboxSendNotAllowed`, as before: the message stays approved
+  and a person gets a task). Once per idempotency key: our `Message-ID` is
+  `<{key}@{mailbox domain}>`; before sending, the mailbox is searched for it
+  (`rfc822msgid:`), and, because Google may keep a client's Message-ID only as
+  `X-Google-Original-Message-ID`, the last 7 days of SENT mail to the same address are checked
+  header by header (at most 25 messages). Found = sent before: nothing is sent again (a retry
+  after a lost answer). Every guard before this (approval, role limit, maker-checker,
+  allowlist, daily caps, send last in the saga) is `mail/outbound.py`'s, unchanged.
 - **Size.** A fetch reads at most what a 70 MB message needs in base64 inside JSON, and
   checks `sizeEstimate` before decoding: past `MAX_RAW_EMAIL_BYTES` only the size comes
   back. One `format=raw` call per message, not a `format=minimal` call first: the quota
@@ -44,8 +53,10 @@ import hashlib
 import json
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from email.message import EmailMessage
+from email.utils import format_datetime
 from typing import Any
 
 import httpx2
@@ -68,6 +79,13 @@ from cashflow.mail.limits import MAX_RAW_EMAIL_BYTES
 GMAIL_API = "https://gmail.googleapis.com"
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - a URL, not a password
 GMAIL_READONLY = "https://www.googleapis.com/auth/gmail.readonly"
+# Send only (Google: "Send email on your behalf", a sensitive scope, not restricted); neither
+# read nor modify. With gmail.readonly: read the inbox + send replies, nothing else.
+GMAIL_SEND = "https://www.googleapis.com/auth/gmail.send"
+SENT_LOOKBACK = "newer_than:7d"  # a retry happens within minutes; a week is ample
+SENT_SCAN_MAX = 25
+_SEND_KEY = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+_SCOPE_REASONS = frozenset({"insufficientPermissions", "ACCESS_TOKEN_SCOPE_INSUFFICIENT"})
 TIMEOUT = httpx2.Timeout(30.0, connect=5.0)
 TOKEN_EARLY_S = 60  # a cached access token is renewed this long before it expires
 HISTORY_MAX_RESULTS = 500  # Gmail's cap for history.list
@@ -224,8 +242,12 @@ class GmailMailbox:
         topic: str | None,
         *,
         base_url: str = GMAIL_API,
+        can_send: bool = False,
+        clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
     ) -> None:
         self.mailbox = mailbox.lower()
+        self.can_send = can_send
+        self._clock = clock
         self._app, self._refresh_token, self._topic = app, refresh_token, topic
         self._key = app.cache_key(refresh_token)
         self._base = base_url.rstrip("/") + "/gmail/v1/users/me"
@@ -250,7 +272,7 @@ class GmailMailbox:
         method: str,
         path: str,
         *,
-        params: dict[str, str] | None = None,
+        params: Mapping[str, str | list[str]] | None = None,
         body: dict[str, Any] | None = None,
         cap: int = 1024 * 1024,
     ) -> bytes | None:
@@ -386,14 +408,94 @@ class GmailMailbox:
             return RawEmail(b"", len(data))
         return RawEmail(data, len(data))
 
-    # ---------------------------------------------------------------- sending (M4)
-    async def send(self, email: OutboundEmail) -> SentEmail:
-        """Not yet: the mailbox was connected with read scopes only (3.1b). Sending needs
-        the `gmail.send` scope and a reconnect (M4). Refused loudly, never dropped: the
-        message stays `approved` and a person gets a task."""
-        raise MailboxSendNotAllowed(
-            "sending needs the gmail.send scope (M4): reconnect the mailbox with it"
+    # ---------------------------------------------------------------- sending (6.6)
+    def message_id_for(self, key: str) -> str:
+        return f"<{key}@{self.mailbox.rsplit('@', 1)[-1]}>"
+
+    async def _already_sent(self, email: OutboundEmail, message_id: str) -> str | None:
+        """The Gmail id of a message we sent before with this Message-ID, else None."""
+        bare = message_id.strip("<>")
+        found = await self._call_json(
+            "messages.list",
+            "GET",
+            "/messages",
+            params={"q": f"rfc822msgid:{bare}", "includeSpamTrash": "true", "maxResults": "1"},
         )
+        for item in found.get("messages") or []:
+            if isinstance(item.get("id"), str) and _MESSAGE_ID.match(item["id"]):
+                return str(item["id"])
+        # Google may rewrite a client's Message-ID and keep ours as X-Google-Original-Message-ID.
+        recent = await self._call_json(
+            "messages.list",
+            "GET",
+            "/messages",
+            params={
+                "q": f"in:sent to:{email.to} {SENT_LOOKBACK}",
+                "maxResults": str(SENT_SCAN_MAX),
+            },
+        )
+        for item in recent.get("messages") or []:
+            gid = item.get("id")
+            if not isinstance(gid, str) or not _MESSAGE_ID.match(gid):
+                continue
+            meta = await self._call_json(
+                "messages.get",
+                "GET",
+                f"/messages/{gid}",
+                params={
+                    "format": "metadata",
+                    "metadataHeaders": ["Message-ID", "X-Google-Original-Message-ID"],
+                    "fields": "id,payload/headers",
+                },
+            )
+            headers = (meta.get("payload") or {}).get("headers") or []
+            if any(
+                isinstance(h, dict) and str(h.get("value", "")).strip() == message_id
+                for h in headers
+            ):
+                return gid
+        return None
+
+    async def send(self, email: OutboundEmail) -> SentEmail:
+        """`users.messages.send` from this mailbox, once per `email.idempotency_key`."""
+        if not self.can_send:
+            raise MailboxSendNotAllowed(
+                "this mailbox was connected without the gmail.send scope: connect it again"
+                " (Settings -> Mailbox) and allow sending"
+            )
+        if not _SEND_KEY.match(email.idempotency_key):
+            raise PermanentConnectorError("an idempotency key is letters, digits and dashes")
+        message_id = self.message_id_for(email.idempotency_key)
+        try:
+            earlier = await self._already_sent(email, message_id)
+            if earlier is not None:
+                return SentEmail(earlier, created=False)
+            msg = EmailMessage()
+            msg["Message-ID"] = message_id
+            msg["Date"] = format_datetime(self._clock())
+            msg["From"] = self.mailbox
+            msg["To"] = email.to
+            msg["Subject"] = email.subject
+            if email.in_reply_to:
+                msg["In-Reply-To"] = email.in_reply_to
+                msg["References"] = email.in_reply_to
+            msg.set_content(email.body, charset="utf-8")
+            raw = base64.urlsafe_b64encode(msg.as_bytes()).decode().rstrip("=")
+            answer = await self._call_json(
+                "messages.send", "POST", "/messages/send", body={"raw": raw}
+            )
+        except _NotFound:
+            raise PermanentConnectorError("gmail send: the mailbox answered 404") from None
+        except PermanentConnectorError as exc:
+            if any(reason in str(exc) for reason in _SCOPE_REASONS):
+                raise MailboxSendNotAllowed(
+                    "Google refused: the mailbox's consent has no gmail.send: connect it again"
+                ) from None
+            raise
+        sent_id = answer.get("id")
+        if not isinstance(sent_id, str) or not sent_id:
+            raise PermanentConnectorError("gmail messages.send: no message id in the answer")
+        return SentEmail(sent_id, created=True)
 
 
 def gmail_app_from_settings(settings: Settings) -> GmailApp | None:
