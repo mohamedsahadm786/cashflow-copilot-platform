@@ -36,6 +36,7 @@ locals {
   data_key_arn = data.aws_kms_alias.data.target_key_arn
   boundary_arn = data.aws_iam_policy.boundary.arn
   zone_id      = var.domain_name == "" ? "" : data.aws_route53_zone.this[0].zone_id
+  azs          = var.azs != null ? var.azs : ["${var.region}a", "${var.region}b"]
 
   # 10.0.0.0/16 (matches values-byoc.yaml's managed-service ranges):
   #   private  10.0.0.0/19, 10.0.32.0/19   nodes + pods (VPC CNI: pods take VPC addresses)
@@ -55,7 +56,7 @@ module "vpc" {
 
   name = local.name
   cidr = var.vpc_cidr
-  azs  = var.azs
+  azs  = local.azs
 
   private_subnets     = local.private_subnets
   public_subnets      = local.public_subnets

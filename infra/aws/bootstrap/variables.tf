@@ -1,7 +1,7 @@
 variable "region" {
-  description = "The AWS region (UAE). me-central-1 is an opt-in region: enable it in the account first (runbook section 2)."
+  description = "The AWS Region of everything regional. eu-north-1 (Stockholm) = the project's own account (a projects-based Free plan account whose home Region is fixed); me-central-1 (UAE) = a UAE / BYOC customer account (an opt-in Region: enable it first). Synthetic data only in eu-north-1 (ADR-041 amendment)."
   type        = string
-  default     = "me-central-1"
+  default     = "eu-north-1"
 }
 
 variable "project" {
@@ -38,15 +38,15 @@ variable "budget_alert_emails" {
 }
 
 variable "budget_limit_usd" {
-  description = "Monthly budget (USD, gross of credits). Alerts fire at each of budget_alert_thresholds_usd."
+  description = "Monthly budget (USD, gross of credits): the credit left on the account (15 Dec 2026: $91). Alerts fire at each of budget_alert_thresholds_usd and when the forecast passes it."
   type        = number
-  default     = 150
+  default     = 91
 }
 
 variable "budget_alert_thresholds_usd" {
-  description = "Absolute monthly spend (USD, actual, gross of credits) at which an alert e-mail goes out."
+  description = "Absolute monthly spend (USD, actual, gross of credits) at which an alert e-mail goes out (sized to the $91 credit)."
   type        = list(number)
-  default     = [10, 50, 150]
+  default     = [10, 40, 80]
 }
 
 variable "ecr_repositories" {

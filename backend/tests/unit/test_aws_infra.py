@@ -164,14 +164,101 @@ def test_no_secret_value_reaches_state_or_outputs() -> None:
 
 # ------------------------------------------------------------------ cost guards
 def test_costs_meet_the_approved_targets() -> None:
+    """eu-north-1 (the project's Free plan account, 15 Dec 2026 prices). The session target
+    moved from $2.50 (me-central-1, t4g) to $3.50 because the Free plan allows only x86
+    *-flex types for nodes (ADR-041 amendment), not because a measurement failed."""
     m = load_script()
-    assert sum(line.usd_per_hour for line in m.bootstrap_monthly()) < 4.0
-    assert m.session_cost(6) <= 2.50
-    judge = sum(line.usd_per_hour for line in m.judge_hourly())
-    assert judge == pytest.approx(0.0408 + 0.005 + 30 * 0.0968 / 730)
-    hours, cost = m.judge_until(m.date(2027, 1, 4))
+    assert m.REGION == "eu-north-1"
+    assert sum(x.usd for x in m.bootstrap_monthly()) < 4.0
+    assert m.session_cost(6, karpenter_node=True) <= 3.50
+    judge = sum(x.usd for x in m.judge_hourly("m7i-flex.large"))
+    assert judge == pytest.approx(0.10175 + 0.005 + 30 * 0.0836 / 730)
+    hours, cost = m.judge_until(m.date(2027, 1, 4), "m7i-flex.large")
     assert hours == 123 * 24
     assert cost == pytest.approx(hours * judge)
+    # The me-central-1 reading is kept for UAE customer accounts.
+    assert m.price("eks_cluster_h", "me-central-1") == 0.10
+    assert m.price("nat_h", "me-central-1") == 0.0528
+
+
+def test_the_credit_covers_the_bootstrap_and_sessions_but_not_an_always_on_judge() -> None:
+    """The number the owner decides on: $91 pays the bootstrap to 6 May and 4 sessions,
+    but an always-on judge box (either Free-plan type) is several times over it."""
+    m = load_script()
+    rows = dict(m.credit_scenarios(4))
+    left = rows["left for the judge box"]
+    assert 50 < left < m.CREDIT_USD
+    for itype in m.JUDGE_TYPES:
+        assert rows[f"judge {itype} always on to {m.JUDGE_END}"] < -200
+
+
+def test_instance_types_stay_within_the_free_plan() -> None:
+    demo = (INFRA / "envs" / "demo" / "variables.tf").read_text(encoding="utf-8")
+    judge = (INFRA / "envs" / "judge" / "variables.tf").read_text(encoding="utf-8")
+    free = '["t3.micro", "t3.small", "t4g.micro", "t4g.small", "c7i-flex.large", "m7i-flex.large"]'
+    assert demo.count(free) == 1 and judge.count(free) == 1
+    assert 'default     = ["c7i-flex.large"]' in demo  # system nodes
+    assert 'default     = ["m7i-flex.large", "c7i-flex.large"]' in demo  # Karpenter
+    assert re.search(r'variable "instance_type" \{.*?default\s*=\s*"m7i-flex.large"', judge, re.S)
+    eks = (INFRA / "envs" / "demo" / "eks.tf").read_text(encoding="utf-8")
+    assert 'ami_type        = "AL2023_x86_64_STANDARD"' in eks
+    assert '"OnlyApprovedInstanceTypes"' in eks and "var.karpenter_instance_types" in eks
+    envs = [p for p in (INFRA / "envs").rglob("*.t*") if ".terraform" not in p.parts]
+    everything = "\n".join(p.read_text(encoding="utf-8") for p in envs)
+    assert (
+        "arm64" not in everything and "ARM_64" not in everything and "t4g.medium" not in everything
+    )
+
+
+def test_region_defaults_to_the_accounts_home_region() -> None:
+    for root in ROOTS:
+        text = (root / "variables.tf").read_text(encoding="utf-8")
+        assert re.search(r'variable "region" \{.*?default\s*=\s*"eu-north-1"', text, re.S), root
+        assert "me-central-1a" not in text  # AZs follow the Region
+    boot = (INFRA / "bootstrap" / "variables.tf").read_text(encoding="utf-8")
+    assert "default     = 91" in boot and "default     = [10, 40, 80]" in boot
+
+
+def test_cloudshell_script_pins_the_same_terraform() -> None:
+    script = (ROOT / "scripts" / "cloudshell_bootstrap.sh").read_text(encoding="utf-8")
+    tools = (ROOT / "scripts" / "infra_tools.py").read_text(encoding="utf-8")
+    assert 'TF_VERSION="1.17.2"' in script
+    amd64 = re.search(r'TF_SHA256_AMD64="([0-9a-f]{64})"', script)
+    assert amd64 and amd64.group(1) in tools  # the linux_amd64 sum of infra_tools.py
+    assert (
+        "sha256sum -c" in script
+        and 'export AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"' in script
+    )
+    assert "--confirm" in script and "aws_access_key" not in script.lower()
+
+
+def test_apply_workflow_is_reviewed_main_only_and_phrase_gated() -> None:
+    wf = (ROOT / ".github" / "workflows" / "aws-apply.yml").read_text(encoding="utf-8")
+    assert "workflow_dispatch:" in wf and "push:" not in wf and "pull_request" not in wf
+    assert "environment: aws-apply" in wf
+    assert 'test "$GITHUB_REF" = "refs/heads/main"' in wf
+    assert "yes-i-accept-charges" in wf and "yes-destroy" in wf
+    assert "cancel-in-progress: false" in wf
+    for line in wf.splitlines():
+        if "uses:" in line:
+            assert re.search(r"@[0-9a-f]{40}\b", line), line
+
+
+def test_cost_check_separates_ours_from_other_projects(capsys: pytest.CaptureFixture[str]) -> None:
+    m = load_script()
+    items = [
+        m.Billable("Elastic IP", "eipalloc-1", "203.0.113.9 in use", 3.65, True, "judge"),
+        m.Billable("EC2 instance", "i-judge", "m7i-flex.large running", 74.28, True, "judge"),
+        m.Billable("NAT gateway", "nat-1", "", 33.58, True, "demo"),
+        m.Billable("Elastic IP", "eipalloc-2", "198.51.100.7 IDLE", 3.65, False, ""),
+        m.Billable("EBS volume", "vol-9", "8 GB gp3 unattached", 0.67, False, ""),
+    ]
+    assert m.report(items, ["2 KMS keys"], judge_expected=True) == 1  # only the NAT is wrong
+    out = capsys.readouterr().out
+    assert "nat-1" in out.split("OURS, STILL BILLABLE")[1].split("Other projects")[0]
+    assert "eipalloc-2" in out.split("Other projects")[1]
+    assert "of which other projects: ~$4.32/month" in out
+    assert m.report(items, [], judge_expected=False) == 3  # without the judge, its parts too
 
 
 def test_nothing_is_created_without_the_confirm_phrase(

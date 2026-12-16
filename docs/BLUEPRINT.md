@@ -131,7 +131,7 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `REDIS_URL` | `redis://localhost:6379/0`; AWS (6.5): `rediss://:<token>@<Valkey primary endpoint>:6379/0` (TLS required + AUTH; the token is the secret `cashflow/<env>/cache-auth`) | api, workers |
 | `TEMPORAL_ADDRESS` / `TEMPORAL_NAMESPACE` | `localhost:7233` / `default` | api, workers, signaller |
 | `S3_ENDPOINT_URL` / `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `http://localhost:9000` / `cashflow-dev`; AWS (6.5): no endpoint, bucket `cashflow-<env>-documents-<account>`, and the app's IAM role comes through EKS Pod Identity (6.6 makes the two keys optional so the default credential chain is used) | api, workers |
-| `S3_REGION` | `me-central-1` (default, AWS UAE); `us-east-1` on the laptop (RustFS refuses to create a bucket in any other region) | api, workers |
+| `S3_REGION` | `me-central-1` (default, AWS UAE; the project's own account: `eu-north-1`, 6.5b); `us-east-1` on the laptop (RustFS refuses to create a bucket in any other region) | api, workers |
 | `EVENTS_BACKEND` | `postgres` or `kafka` | poller, consumers |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | consumers (kafka mode) |
 | `KAFKA_CONNECT_URL` | `http://localhost:8083` | `make debezium-register` (5.2) |

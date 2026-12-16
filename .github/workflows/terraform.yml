@@ -1,6 +1,6 @@
 name: terraform
 
-# 6.5 (ADR-041): the Terraform for AWS me-central-1 (infra/aws). Runs only when the
+# 6.5 (ADR-041): the Terraform for AWS (infra/aws; eu-north-1 for the project's account). Runs only when the
 # Terraform, its tools / waivers or this workflow change: CI minutes are budgeted like cloud
 # money. Not a required status check (a path-filtered workflow doesn't report on PRs that
 # don't touch it). Never applies: `plan` only, and only with the read-only role.
@@ -27,6 +27,9 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  CASHFLOW_AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }}
 
 jobs:
   check:
@@ -84,7 +87,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           role-session-name: gha-plan-${{ github.run_id }}
-          aws-region: me-central-1
+          aws-region: ${{ env.CASHFLOW_AWS_REGION }}
           role-duration-seconds: 3600
 
       # The plan (never an apply) goes into the job summary.

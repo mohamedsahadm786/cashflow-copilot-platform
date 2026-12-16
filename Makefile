@@ -638,12 +638,13 @@ supply-chain-diagnose:  ## 6.4: per pushed image, the registry's referrers and `
 supply-chain-proof:  ## 6.4 proof: signed images admitted; unsigned, other key, no SBOM, non-allowlisted, tag refused; RAM (scripts/supply_chain_proof.py)
 	uv run --no-project python scripts/supply_chain_proof.py $(if $(ONLY),--only $(ONLY),)
 
-# ------------------------------------------------------------------ AWS me-central-1 (6.5, ADR-041)
+# ------------------------------------------------------------------ AWS (6.5, ADR-041; eu-north-1 for this account)
 # docs/runbooks/aws.md. Terraform under infra/aws: bootstrap (once, kept), envs/demo (per
 # session, destroyed after), envs/judge (the always-on competition box). Tools from
 # `make infra-tools` (checksums). Nothing is created without CONFIRM=yes-i-accept-charges, and
-# every apply is of a plan printed first. The AWS CLI uses your short-lived login (aws login /
-# IAM Identity Center); no access keys anywhere.
+# every apply is of a plan printed first. The laptop has NO AWS credentials: the aws-* targets
+# that call AWS run where credentials are short-lived (AWS CloudShell: scripts/cloudshell_bootstrap.sh;
+# GitHub Actions: .github/workflows/aws-apply.yml). On the laptop: tf-check and aws-cost only.
 AWS_INFRA := uv run --no-project python scripts/aws_infra.py
 HOURS ?= 6
 
@@ -673,5 +674,5 @@ aws-judge-up: infra-tools  ## 6.5: the judge box, only when approved (CONFIRM=ye
 aws-judge-down: infra-tools  ## 6.5: destroy the judge box (asks; CONFIRM=yes-destroy skips the question)
 	$(AWS_INFRA) down --env judge --confirm "$(CONFIRM)"
 
-aws-cost-check:  ## 6.5 (read-only): anything still billable in me-central-1 after a destroy? JUDGE=1 when the judge box should be up
+aws-cost-check:  ## 6.5 (read-only; CloudShell or CI): everything billable in the account, ours and other projects; JUDGE=1 when the judge box should be up
 	$(AWS_INFRA) cost-check $(if $(JUDGE),--judge-expected,)

@@ -2,7 +2,8 @@
 # Secrets envelope-encrypted with the data key, control-plane logging = audit only (who did
 # what; api/authenticator/scheduler logs cost CloudWatch money a demo doesn't need), access
 # entries (API mode, no aws-auth ConfigMap), EKS Pod Identity for every AWS-calling add-on
-# (no IRSA OIDC provider). Two t4g.medium system nodes; Karpenter adds the rest.
+# (no IRSA OIDC provider). Two x86_64 system nodes of a type the account's plan allows
+# (c7i-flex.large on the Free plan); Karpenter adds the rest, limited to karpenter_instance_types.
 
 data "aws_eks_addon_version" "default" {
   for_each = { for k, v in var.addon_versions : k => v if v == null }
@@ -110,8 +111,8 @@ module "eks" {
     system = {
       name            = "${local.name}-system"
       use_name_prefix = false
-      ami_type        = "AL2023_ARM_64_STANDARD"
-      instance_types  = [var.system_node_instance_type]
+      ami_type        = "AL2023_x86_64_STANDARD" # our images are linux/amd64
+      instance_types  = var.system_node_instance_types
       capacity_type   = "ON_DEMAND"
       min_size        = var.system_node_count
       max_size        = var.system_node_count + 1
@@ -172,6 +173,20 @@ module "karpenter" {
   iam_role_use_name_prefix          = false
   iam_role_permissions_boundary_arn = local.boundary_arn
   enable_inline_policy              = true
+
+  # Fail fast and clearly: Karpenter may launch only karpenter_instance_types (the Free plan
+  # would refuse anything else after a slow retry loop; a customer account still wants a cap).
+  iam_policy_statements = [{
+    sid       = "OnlyApprovedInstanceTypes"
+    effect    = "Deny"
+    actions   = ["ec2:RunInstances", "ec2:CreateFleet"]
+    resources = ["arn:${local.partition}:ec2:*:*:instance/*"]
+    condition = [{
+      test     = "StringNotEquals"
+      variable = "ec2:InstanceType"
+      values   = var.karpenter_instance_types
+    }]
+  }]
 
   node_iam_role_name                 = "${local.name}-karpenter-node"
   node_iam_role_use_name_prefix      = false

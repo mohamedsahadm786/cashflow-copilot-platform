@@ -1,5 +1,5 @@
 #cloud-config
-# The judge box (ADR-041): Ubuntu 24.04 arm64 -> security updates on, k3s ${k3s_version}
+# The judge box (ADR-041): Ubuntu 24.04 amd64 -> security updates on, k3s ${k3s_version}
 # and the ECR credential provider installed from pinned downloads checked by SHA-256.
 # Progress and failures: `cloud-init status --long` and /var/log/cashflow-k3s-install.log
 # (through SSM Session Manager; there is no SSH).
@@ -64,12 +64,12 @@ write_files:
         install -m 0755 "$tmp" "$2"
         rm -f "$tmp"
       }
-      fetch "https://github.com/k3s-io/k3s/releases/download/${k3s_version_url}/k3s-arm64" \
+      fetch "https://github.com/k3s-io/k3s/releases/download/${k3s_version_url}/k3s" \
             /usr/local/bin/k3s "${k3s_sha256}"
       fetch "https://raw.githubusercontent.com/k3s-io/k3s/${k3s_version_url}/install.sh" \
             /usr/local/sbin/k3s-install.sh "${k3s_install_sha256}"
       mkdir -p /var/lib/rancher/credentialprovider/bin
-      fetch "https://artifacts.k8s.io/binaries/cloud-provider-aws/${ecr_provider_ver}/linux/arm64/ecr-credential-provider-linux-arm64" \
+      fetch "https://artifacts.k8s.io/binaries/cloud-provider-aws/${ecr_provider_ver}/linux/amd64/ecr-credential-provider-linux-amd64" \
             /var/lib/rancher/credentialprovider/bin/ecr-credential-provider "${ecr_provider_sha256}"
       INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_VERSION="${k3s_version}" /usr/local/sbin/k3s-install.sh
       for _ in $(seq 1 60); do

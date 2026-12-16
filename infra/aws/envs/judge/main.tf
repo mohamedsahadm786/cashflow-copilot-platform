@@ -33,6 +33,9 @@ locals {
   account_id   = data.aws_caller_identity.current.account_id
   partition    = data.aws_partition.current.partition
   ecr_registry = "${local.account_id}.dkr.ecr.${var.region}.amazonaws.com"
+  az           = var.az != null ? var.az : "${var.region}a"
+  burstable    = startswith(var.instance_type, "t")
+  public_ip    = var.use_elastic_ip ? aws_eip.judge[0].public_ip : aws_instance.judge.public_ip
 }
 
 # ------------------------------------------------------------------ network (own, small, no NAT)
@@ -63,8 +66,8 @@ resource "aws_internet_gateway" "this" {
 resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.this.id
   cidr_block              = cidrsubnet(var.vpc_cidr, 2, 0)
-  availability_zone       = var.az
-  map_public_ip_on_launch = false # the box gets its Elastic IP explicitly
+  availability_zone       = local.az
+  map_public_ip_on_launch = false # the instance asks for its address explicitly
 
   tags = {
     Name = "${local.name}-public"
@@ -178,13 +181,19 @@ resource "aws_instance" "judge" {
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.judge.id]
   iam_instance_profile   = aws_iam_instance_profile.judge.name
-  ebs_optimized          = true
-  monitoring             = false # detailed monitoring is billed; basic 5-minute metrics are free
+  # Without an Elastic IP the instance takes an auto-assigned public IPv4 (same $0.005/h;
+  # a new address after a stop / start).
+  associate_public_ip_address = !var.use_elastic_ip
+  ebs_optimized               = true
+  monitoring                  = false # detailed monitoring is billed; basic 5-minute metrics are free
 
-  # "standard" = a t4g that runs out of CPU credits slows down instead of billing surplus
-  # credits (the default "unlimited" can add charges on a box that is up for months).
-  credit_specification {
-    cpu_credits = "standard"
+  # Burstable (t3 / t4g) types only: "standard" = out of CPU credits it slows down instead
+  # of billing surplus credits. The *-flex types are not burstable (no credits to bill).
+  dynamic "credit_specification" {
+    for_each = local.burstable ? [1] : []
+    content {
+      cpu_credits = "standard"
+    }
   }
 
   metadata_options {
@@ -205,7 +214,7 @@ resource "aws_instance" "judge" {
   user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     k3s_version         = var.k3s_version
     k3s_version_url     = replace(var.k3s_version, "+", "%2B")
-    k3s_sha256          = var.k3s_arm64_sha256
+    k3s_sha256          = var.k3s_amd64_sha256
     k3s_install_sha256  = var.k3s_install_sha256
     ecr_provider_ver    = var.ecr_credential_provider_version
     ecr_provider_sha256 = var.ecr_credential_provider_sha256
@@ -224,6 +233,7 @@ resource "aws_instance" "judge" {
 }
 
 resource "aws_eip" "judge" {
+  count  = var.use_elastic_ip ? 1 : 0
   domain = "vpc"
 
   tags = {
@@ -232,8 +242,9 @@ resource "aws_eip" "judge" {
 }
 
 resource "aws_eip_association" "judge" {
+  count         = var.use_elastic_ip ? 1 : 0
   instance_id   = aws_instance.judge.id
-  allocation_id = aws_eip.judge.id
+  allocation_id = aws_eip.judge[0].id
 }
 
 resource "aws_route53_record" "judge" {
@@ -243,5 +254,5 @@ resource "aws_route53_record" "judge" {
   name    = "${var.hostname}.${var.domain_name}"
   type    = "A"
   ttl     = 300
-  records = [aws_eip.judge.public_ip]
+  records = [local.public_ip]
 }

@@ -1,0 +1,130 @@
+name: aws-apply
+
+# 6.5 (ADR-041 amendment): demo / judge sessions are created and destroyed HERE, by hand
+# (workflow_dispatch), through GitHub OIDC: no AWS key exists anywhere. `up` / `down` run in
+# the environment `aws-apply` (a required reviewer approves each run; deployment branch main
+# only) with the apply role; `plan` and `cost-check` use the read-only plan role.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "plan | up | down | cost-check"
+        type: choice
+        options: [plan, up, down, cost-check]
+        default: plan
+      env:
+        description: "demo (EKS session) or judge (the competition box)"
+        type: choice
+        options: [demo, judge]
+        default: demo
+      confirm:
+        description: "up: yes-i-accept-charges / down: yes-destroy (anything else is refused)"
+        type: string
+        default: ""
+      hours:
+        description: "demo up: the session length for the expires tag"
+        type: string
+        default: "6"
+      api_cidr:
+        description: "demo up: YOUR public IP as x.x.x.x/32 (the only address that may reach the EKS API)"
+        type: string
+        default: ""
+
+concurrency:
+  group: aws-apply-${{ inputs.env }}
+  cancel-in-progress: false  # never cancel a half-done apply / destroy
+
+permissions:
+  contents: read
+
+env:
+  CASHFLOW_AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }}
+
+jobs:
+  read-only:
+    if: ${{ inputs.action == 'plan' || inputs.action == 'cost-check' }}
+    name: ${{ inputs.action }} (${{ inputs.env }}, read-only role)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - name: Pinned tools
+        timeout-minutes: 5
+        run: make infra-tools
+
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          role-session-name: gha-${{ inputs.action }}-${{ github.run_id }}
+          aws-region: ${{ env.CASHFLOW_AWS_REGION }}
+          role-duration-seconds: 3600
+
+      - name: terraform plan
+        if: ${{ inputs.action == 'plan' }}
+        timeout-minutes: 15
+        run: uv run --no-project python scripts/aws_infra.py ci-plan --env "${{ inputs.env }}"
+
+      - name: cost check (ours + other projects in the account)
+        if: ${{ inputs.action == 'cost-check' }}
+        timeout-minutes: 10
+        run: uv run --no-project python scripts/aws_infra.py cost-check | tee -a "$GITHUB_STEP_SUMMARY"
+
+  apply:
+    if: ${{ inputs.action == 'up' || inputs.action == 'down' }}
+    name: ${{ inputs.action }} ${{ inputs.env }} (apply role, reviewed)
+    runs-on: ubuntu-latest
+    environment: aws-apply
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Refuse unless on main with the right phrase
+        env:
+          ACTION: ${{ inputs.action }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "REFUSED: apply / destroy run from main only (got $GITHUB_REF)"; exit 1; }
+          if [ "$ACTION" = "up" ]; then want="yes-i-accept-charges"; else want="yes-destroy"; fi
+          test "$CONFIRM" = "$want" || { echo "REFUSED: $ACTION needs confirm=$want"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - name: Pinned tools
+        timeout-minutes: 5
+        run: make infra-tools
+
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          role-session-name: gha-${{ inputs.action }}-${{ inputs.env }}-${{ github.run_id }}
+          aws-region: ${{ env.CASHFLOW_AWS_REGION }}
+          role-duration-seconds: 3600
+
+      # The plan is printed in the log before it is applied (scripts/aws_infra.py).
+      - name: ${{ inputs.action }} ${{ inputs.env }}
+        timeout-minutes: 65
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          HOURS: ${{ inputs.hours }}
+          API_CIDR: ${{ inputs.api_cidr }}
+          EKS_ADMIN_ARNS: ${{ vars.EKS_ADMIN_ARNS }}
+        run: |
+          if [ "${{ inputs.action }}" = "up" ]; then
+            uv run --no-project python scripts/aws_infra.py up --env "${{ inputs.env }}" --confirm "$CONFIRM" \
+              --hours "$HOURS" ${API_CIDR:+--cidr "$API_CIDR"}
+          else
+            uv run --no-project python scripts/aws_infra.py down --env "${{ inputs.env }}" --confirm "$CONFIRM"
+          fi

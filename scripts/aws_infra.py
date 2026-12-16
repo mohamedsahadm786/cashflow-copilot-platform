@@ -1,18 +1,19 @@
 # ruff: noqa: T201, S603  (a command-line tool: it prints and runs terraform / the AWS CLI)
-"""Terraform for AWS me-central-1 (6.5, ADR-041): checks, cost estimates, guarded sessions.
+"""Terraform for AWS (6.5, ADR-041): checks, cost estimates, guarded sessions.
 
     make tf-check        offline: fmt, init (no backend) + validate, tflint, trivy, cloud-init
-    make aws-cost        the expected costs (bootstrap / demo / judge), nothing called
-    make aws-bootstrap CONFIRM=yes-i-accept-charges   once per account (local state -> S3)
-    make aws-demo-up   CONFIRM=yes-i-accept-charges [HOURS=6]
-    make aws-demo-down   destroy the session (asks; CONFIRM=yes-destroy skips the question)
-    make aws-cost-check  read-only: anything still billable after a destroy?
-    make aws-judge-up  CONFIRM=yes-i-accept-charges / aws-judge-down
+    make aws-cost        the expected costs + the credit scenarios, nothing called
+    make aws-cost-check  read-only: what is billable in the account now (ours AND other projects)
 
-Nothing here runs `apply` without the exact CONFIRM phrase, and every apply is of a saved plan
-the script printed first. Every external call is bounded (timeout) and a failure prints its
-cause. The AWS CLI (v2) uses whatever short-lived credentials the shell has (`aws login` or
-IAM Identity Center); the script never reads or stores a credential.
+Where it runs (no access keys anywhere, ADR-041 amendment):
+    AWS CloudShell   the bootstrap, once (scripts/cloudshell_bootstrap.sh), and cost checks
+    GitHub Actions   demo / judge up and down through OIDC (.github/workflows/aws-apply.yml,
+                     environment `aws-apply` with a required reviewer) and the PR plan
+
+Nothing here applies without the exact CONFIRM phrase, and every apply is of a plan saved and
+printed first. Every external call is bounded (timeout) and a failure prints its cause. The
+script never reads or stores a credential: the AWS CLI and Terraform use the environment's
+short-lived ones (CloudShell's session, the OIDC role). Python >= 3.9 (CloudShell's python3).
 """
 
 from __future__ import annotations
@@ -20,13 +21,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import urllib.request
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -37,95 +39,149 @@ ROOTS = {
     "demo": INFRA / "envs" / "demo",
     "judge": INFRA / "envs" / "judge",
 }
-REGION = "me-central-1"
+# The project's own account: a projects-based Free plan account whose home Region is fixed to
+# eu-north-1 (Stockholm). A UAE / BYOC customer account sets CASHFLOW_AWS_REGION=me-central-1.
+REGION = os.environ.get("CASHFLOW_AWS_REGION", "eu-north-1")
 PROJECT = "cashflow"
 CONFIRM_APPLY = "yes-i-accept-charges"
 CONFIRM_DESTROY = "yes-destroy"
 TF_TIMEOUT_S = 60 * 60  # EKS create / destroy take ~15-20 min each; RDS ~10
 AWS_TIMEOUT_S = 90
 JUDGE_END = date(2027, 5, 6)
+CREDIT_USD = 91.0  # left on the account on 15 Dec 2026 (expires in 164 days, ~28 May 2027)
+CREDIT_AS_OF = date(2026, 12, 15)
+HOURS_PER_MONTH = 730.0
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)  # noqa: UP017 (CloudShell python3 is 3.9: no datetime.UTC)
+
 
 # ------------------------------------------------------------------ prices
-# me-central-1, USD, AWS Price List API on 10 Dec 2026 (EBS gp3 / snapshots: the EC2 offer
-# file of 9 Dec 2026). Change them only with a new reading and its date.
-PRICES: dict[str, float] = {
-    "eks_cluster_h": 0.10,
-    "t4g_medium_h": 0.0408,
-    "t4g_large_h": 0.0816,
-    "nat_h": 0.0528,
-    "nat_gb": 0.0528,
-    "public_ipv4_h": 0.005,
-    "alb_h": 0.028224,
-    "alb_lcu_h": 0.00896,
-    "rds_t4g_micro_h": 0.019,
-    "rds_t4g_small_h": 0.038,
-    "rds_gp3_gb_month": 0.14,
-    "cache_t3_micro_h": 0.01584,
-    "ebs_gp3_gb_month": 0.0968,
-    "ebs_snapshot_gb_month": 0.055,
-    "s3_gb_month": 0.025,
-    "kms_key_month": 1.00,
-    "secret_month": 0.40,
-    "ecr_gb_month": 0.10,
-    "route53_zone_month": 0.50,
-    "cw_logs_ingest_gb": 0.63,
+# USD, AWS Price List API (offer files of 10-14 Dec 2026 for eu-north-1; the 10 Dec reading
+# for me-central-1). Change them only with a new reading and its date.
+PRICES: dict[str, dict[str, float]] = {
+    "eu-north-1": {
+        "eks_cluster_h": 0.10,
+        "c7i_flex_large_h": 0.09077,
+        "m7i_flex_large_h": 0.10175,
+        "t3_small_h": 0.0216,
+        "nat_h": 0.046,
+        "nat_gb": 0.046,
+        "public_ipv4_h": 0.005,
+        "alb_h": 0.02394,
+        "alb_lcu_h": 0.0076,
+        "rds_micro_h": 0.016,  # db.t4g.micro (db.t3.micro: 0.019)
+        "rds_gp3_gb_month": 0.12,
+        "cache_micro_h": 0.016,  # cache.t4g.micro Valkey (cache.t3.micro: 0.0168)
+        "ebs_gp3_gb_month": 0.0836,
+        "ebs_snapshot_gb_month": 0.0475,
+        "s3_gb_month": 0.023,
+        "kms_key_month": 1.00,
+        "secret_month": 0.40,
+        "ecr_gb_month": 0.10,
+        "route53_zone_month": 0.50,
+        "cw_logs_ingest_gb": 0.54,
+    },
+    "me-central-1": {
+        "eks_cluster_h": 0.10,
+        "c7i_flex_large_h": 0.0408,  # no Free plan limits there: t4g.medium stands in
+        "m7i_flex_large_h": 0.0816,  # t4g.large
+        "t3_small_h": 0.0408,
+        "nat_h": 0.0528,
+        "nat_gb": 0.0528,
+        "public_ipv4_h": 0.005,
+        "alb_h": 0.028224,
+        "alb_lcu_h": 0.00896,
+        "rds_micro_h": 0.019,
+        "rds_gp3_gb_month": 0.14,
+        "cache_micro_h": 0.01584,  # cache.t3.micro (no t4g cache nodes there)
+        "ebs_gp3_gb_month": 0.0968,
+        "ebs_snapshot_gb_month": 0.055,
+        "s3_gb_month": 0.025,
+        "kms_key_month": 1.00,
+        "secret_month": 0.40,
+        "ecr_gb_month": 0.10,
+        "route53_zone_month": 0.50,
+        "cw_logs_ingest_gb": 0.63,
+    },
 }
-HOURS_PER_MONTH = 730.0
+JUDGE_TYPES = ("m7i-flex.large", "c7i-flex.large")
+
+
+def price(key: str, region: str = REGION) -> float:
+    if region not in PRICES:
+        sys.exit(f"No price table for {region} (scripts/aws_infra.py PRICES): add one first")
+    return PRICES[region][key]
+
+
+def type_price(instance_type: str, region: str = REGION) -> float:
+    key = instance_type.replace("-", "_").replace(".", "_") + "_h"
+    if key not in PRICES.get(region, {}):
+        sys.exit(f"No price for {instance_type} in {region}")
+    return price(key, region)
 
 
 @dataclass(frozen=True)
 class Line:
     item: str
-    usd_per_hour: float
+    usd: float  # per hour, or per month where the table says so
 
 
-def demo_hourly(nodes: int = 2, secrets: int = 8, db_gb: int = 20, node_gb: int = 30) -> list[Line]:
-    """The demo env as built in 6.5 (fixed hourly part). 6.6 adds an ALB (see demo_extras)."""
-    p = PRICES
+def demo_hourly(region: str = REGION, nodes: int = 2, secrets: int = 8) -> list[Line]:
+    """The demo env as built (fixed hourly part). 6.6 adds an ALB (see demo_extras)."""
+    p = PRICES[region]
     return [
         Line("EKS control plane", p["eks_cluster_h"]),
-        Line(f"{nodes} x t4g.medium system nodes", nodes * p["t4g_medium_h"]),
+        Line(f"{nodes} x c7i-flex.large system nodes", nodes * p["c7i_flex_large_h"]),
         Line(
-            f"{nodes} x {node_gb} GB gp3 node volumes",
-            nodes * node_gb * p["ebs_gp3_gb_month"] / HOURS_PER_MONTH,
+            f"{nodes} x 30 GB gp3 node volumes",
+            nodes * 30 * p["ebs_gp3_gb_month"] / HOURS_PER_MONTH,
         ),
         Line("NAT gateway (one, both AZs)", p["nat_h"]),
-        Line("public IPv4 (the NAT's Elastic IP)", p["public_ipv4_h"]),
-        Line("RDS db.t4g.micro single-AZ", p["rds_t4g_micro_h"]),
-        Line(f"RDS {db_gb} GB gp3", db_gb * p["rds_gp3_gb_month"] / HOURS_PER_MONTH),
-        Line("ElastiCache cache.t3.micro (Valkey)", p["cache_t3_micro_h"]),
+        Line("public IPv4 (the NAT's address)", p["public_ipv4_h"]),
+        Line("RDS db.t4g.micro single-AZ", p["rds_micro_h"]),
+        Line("RDS 20 GB gp3", 20 * p["rds_gp3_gb_month"] / HOURS_PER_MONTH),
+        Line("ElastiCache Valkey micro node", p["cache_micro_h"]),
         Line(f"{secrets} Secrets Manager secrets", secrets * p["secret_month"] / HOURS_PER_MONTH),
     ]
 
 
-def demo_extras() -> list[Line]:
-    """Usage-based or added later: shown separately so the fixed rate stays honest."""
-    p = PRICES
+def demo_extras(region: str = REGION) -> list[Line]:
+    p = PRICES[region]
     return [
         Line(
             "6.6: ALB (1 LCU) + its 2 public IPv4",
             p["alb_h"] + p["alb_lcu_h"] + 2 * p["public_ipv4_h"],
         ),
-        Line("Karpenter: one t4g.large while it runs", p["t4g_large_h"]),
+        Line("Karpenter: one m7i-flex.large while it runs", p["m7i_flex_large_h"]),
     ]
 
 
 def session_cost(
-    hours: float, nat_gb: float = 2.0, log_gb: float = 0.2, with_66: bool = True
+    hours: float,
+    region: str = REGION,
+    karpenter_node: bool = False,
+    nat_gb: float = 2.0,
+    log_gb: float = 0.2,
 ) -> float:
-    fixed = sum(line.usd_per_hour for line in demo_hourly()) * hours
-    extras = sum(line.usd_per_hour for line in demo_extras()[:1]) * hours if with_66 else 0.0
-    usage = nat_gb * PRICES["nat_gb"] + log_gb * PRICES["cw_logs_ingest_gb"]
-    return fixed + extras + usage
+    p = PRICES[region]
+    extras = demo_extras(region)
+    rate = sum(x.usd for x in demo_hourly(region)) + extras[0].usd
+    if karpenter_node:
+        rate += extras[1].usd
+    return rate * hours + nat_gb * p["nat_gb"] + log_gb * p["cw_logs_ingest_gb"]
 
 
-def bootstrap_monthly(ecr_gb: float = 4.0, with_zone: bool = True) -> list[Line]:
-    """Per MONTH (the `usd_per_hour` field holds USD per month here)."""
-    p = PRICES
+def bootstrap_monthly(
+    region: str = REGION, ecr_gb: float = 4.0, with_zone: bool = True
+) -> list[Line]:
+    """Per MONTH."""
+    p = PRICES[region]
     lines = [
         Line("2 KMS keys (data + signing)", 2 * p["kms_key_month"]),
         Line(f"ECR images (~{ecr_gb:g} GB kept)", ecr_gb * p["ecr_gb_month"]),
-        Line("S3 state bucket (< 1 GB)", 1 * p["s3_gb_month"]),
+        Line("S3 state bucket (< 1 GB)", p["s3_gb_month"]),
         Line("AWS Budgets (monitoring)", 0.0),
     ]
     if with_zone:
@@ -133,49 +189,77 @@ def bootstrap_monthly(ecr_gb: float = 4.0, with_zone: bool = True) -> list[Line]
     return lines
 
 
-def judge_hourly(volume_gb: int = 30) -> list[Line]:
-    p = PRICES
+def judge_hourly(instance_type: str = "m7i-flex.large", region: str = REGION) -> list[Line]:
+    p = PRICES[region]
     return [
-        Line("t4g.medium", p["t4g_medium_h"]),
+        Line(instance_type, type_price(instance_type, region)),
         Line("public IPv4 (Elastic IP)", p["public_ipv4_h"]),
-        Line(
-            f"{volume_gb} GB gp3 root volume", volume_gb * p["ebs_gp3_gb_month"] / HOURS_PER_MONTH
-        ),
+        Line("30 GB gp3 root volume", 30 * p["ebs_gp3_gb_month"] / HOURS_PER_MONTH),
     ]
 
 
-def judge_until(start: date, end: date = JUDGE_END) -> tuple[int, float]:
+def judge_until(
+    start: date, instance_type: str = "m7i-flex.large", end: date = JUDGE_END, region: str = REGION
+) -> tuple[int, float]:
     """Hours from `start` 00:00 to the end of `end` (inclusive days) and their cost."""
-    days = (end - start).days + 1
-    hours = days * 24
-    return hours, hours * sum(line.usd_per_hour for line in judge_hourly())
+    hours = ((end - start).days + 1) * 24
+    return hours, hours * sum(x.usd for x in judge_hourly(instance_type, region))
 
 
-def print_estimate(hours: float) -> None:
+def credit_scenarios(
+    sessions: int = 4, region: str = "eu-north-1", start: date = CREDIT_AS_OF
+) -> list[tuple[str, float]]:
+    """What the $91 credit buys until 6 May: bootstrap + N demo sessions first; the rest is
+    judge-box hours. Returns (scenario, USD left after it) rows; negative = over the credit."""
+    months = ((JUDGE_END - start).days + 1) / (365 / 12)
+    boot = sum(x.usd for x in bootstrap_monthly(region)) * months
+    demos = sessions * session_cost(6, region, karpenter_node=True)
+    rows = [
+        (f"bootstrap to {JUDGE_END} ({months:.1f} months)", boot),
+        (f"{sessions} demo sessions of 6 h", demos),
+    ]
+    left = CREDIT_USD - boot - demos
+    rows.append(("left for the judge box", left))
+    for itype in JUDGE_TYPES:
+        rate = sum(x.usd for x in judge_hourly(itype, region))
+        _, full = judge_until(start, itype, region=region)
+        rows.append((f"judge {itype} always on to {JUDGE_END}", left - full))
+        rows.append((f"  = judge {itype} hours the credit covers", left / rate))
+    return rows
+
+
+def print_estimate(hours: float, sessions: int = 4) -> None:
     def table(title: str, lines: list[Line], unit: str) -> float:
         print(f"\n{title}")
         total = 0.0
         for line in lines:
-            print(f"  {line.item:<44} ${line.usd_per_hour:>9.4f} {unit}")
-            total += line.usd_per_hour
-        print(f"  {'TOTAL':<44} ${total:>9.4f} {unit}")
+            print(f"  {line.item:<46} ${line.usd:>9.4f} {unit}")
+            total += line.usd
+        print(f"  {'TOTAL':<46} ${total:>9.4f} {unit}")
         return total
 
-    print("Prices: me-central-1, AWS Price List API, 10 Dec 2026 (scripts/aws_infra.py PRICES).")
+    print(f"Prices: {REGION}, AWS Price List API, Dec 2026 (scripts/aws_infra.py PRICES).")
     table("Bootstrap (kept between sessions)", bootstrap_monthly(), "/ month")
-    rate = table("Demo env, fixed part (6.5 as built)", demo_hourly(), "/ hour")
+    rate = table("Demo env, fixed part", demo_hourly(), "/ hour")
     table("Demo env, added in 6.6 / by load", demo_extras(), "/ hour")
     print(
-        f"\n  A {hours:g} h session: fixed ${rate * hours:.2f}; with 6.6's ALB, ~2 GB through NAT"
+        f"\n  A {hours:g} h session: fixed ${rate * hours:.2f}; with 6.6's ALB, ~2 GB NAT, ~0.2 GB logs:"
     )
     print(
-        f"  and ~0.2 GB of logs: ${session_cost(hours):.2f} (partial hours may bill as full hours)."
+        f"  ${session_cost(hours):.2f}, or ${session_cost(hours, karpenter_node=True):.2f} with one Karpenter node"
     )
-    jrate = table("Judge box (always on)", judge_hourly(), "/ hour")
-    print(f"  = ${jrate * HOURS_PER_MONTH:.2f} / month")
-    for start in (date(2026, 12, 15), date(2027, 1, 4)):
-        h, cost = judge_until(start)
-        print(f"  from {start} to {JUDGE_END} (inclusive): {h} h x ${jrate:.4f} = ${cost:.2f}")
+    print("  (partial hours may bill as full hours).")
+    for itype in JUDGE_TYPES:
+        jrate = table(f"Judge box, {itype} (always on)", judge_hourly(itype), "/ hour")
+        print(f"  = ${jrate * HOURS_PER_MONTH:.2f} / month")
+        for start in (date(2026, 12, 15), date(2027, 1, 4)):
+            h, cost = judge_until(start, itype)
+            print(f"  from {start} to {JUDGE_END}: {h} h x ${jrate:.4f} = ${cost:.2f}")
+    if REGION == "eu-north-1":
+        print(f"\nCredit ${CREDIT_USD:.0f} (as of {CREDIT_AS_OF}):")
+        for label, usd in credit_scenarios(sessions):
+            unit = "h" if label.strip().startswith("=") else "USD"
+            print(f"  {label:<52} {usd:>9.2f} {unit}")
 
 
 # ------------------------------------------------------------------ tools
@@ -184,6 +268,9 @@ def os_dir() -> Path:
 
 
 def tool(name: str) -> str:
+    override = os.environ.get(f"{name.upper()}_BIN")  # CloudShell: TERRAFORM_BIN
+    if override:
+        return override
     path = os_dir() / (f"{name}.exe" if sys.platform == "win32" else name)
     if not path.exists():
         sys.exit(f"{name} not found at {path}: run `make infra-tools` first")
@@ -191,14 +278,21 @@ def tool(name: str) -> str:
 
 
 def tool_env() -> dict[str, str]:
-    cache = ROOT / "var" / "tools" / "tf-plugin-cache"
-    cache.mkdir(parents=True, exist_ok=True)
-    return os.environ | {
-        "TF_PLUGIN_CACHE_DIR": str(cache),
-        "TF_IN_AUTOMATION": "1",
-        "CHECKPOINT_DISABLE": "1",
-        "TFLINT_PLUGIN_DIR": str(os_dir() / "tflint-plugins"),
-    }
+    env = dict(os.environ)
+    if "TF_PLUGIN_CACHE_DIR" not in env:
+        cache = ROOT / "var" / "tools" / "tf-plugin-cache"
+        cache.mkdir(parents=True, exist_ok=True)
+        env["TF_PLUGIN_CACHE_DIR"] = str(cache)
+    env.update(
+        {
+            "TF_IN_AUTOMATION": "1",
+            "CHECKPOINT_DISABLE": "1",
+            "TFLINT_PLUGIN_DIR": str(os_dir() / "tflint-plugins"),
+            "AWS_REGION": REGION,  # CloudShell sets its own AWS_REGION: ours wins
+            "AWS_DEFAULT_REGION": REGION,
+        }
+    )
+    return env
 
 
 def run(
@@ -210,22 +304,18 @@ def run(
     stdin: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     shown = " ".join(Path(cmd[0]).name if i == 0 else c for i, c in enumerate(cmd))
-    print(
-        f"$ {shown}"
-        + (f"   (in {cwd.relative_to(ROOT)})" if cwd and cwd.is_relative_to(ROOT) else ""),
-        flush=True,
-    )
+    where = ""
+    if cwd is not None:
+        try:
+            where = f"   (in {cwd.relative_to(ROOT)})"
+        except ValueError:
+            where = ""
+    print(f"$ {shown}{where}", flush=True)
     try:
         result = subprocess.run(
-            cmd,
-            cwd=cwd,
-            env=tool_env(),
-            timeout=timeout,
-            text=True,
-            capture_output=capture,
-            input=stdin,
-            check=False,
-        )
+            cmd, cwd=cwd, env=tool_env(), timeout=timeout, text=True,
+            capture_output=capture, input=stdin, check=False,
+        )  # fmt: skip
     except subprocess.TimeoutExpired:
         sys.exit(f"TIMED OUT after {timeout} s: {shown}")
     if result.returncode != 0:
@@ -258,8 +348,6 @@ def find_bash() -> str | None:
 def render_cloud_init() -> str:
     """The judge's cloud-init rendered by Terraform's own templatefile (no provider, no
     backend), with the judge's default pins."""
-    import re
-
     variables = (ROOTS["judge"] / "variables.tf").read_text(encoding="utf-8")
 
     def default(name: str) -> str:
@@ -272,11 +360,11 @@ def render_cloud_init() -> str:
     values = {
         "k3s_version": k3s,
         "k3s_version_url": k3s.replace("+", "%2B"),
-        "k3s_sha256": default("k3s_arm64_sha256"),
+        "k3s_sha256": default("k3s_amd64_sha256"),
         "k3s_install_sha256": default("k3s_install_sha256"),
         "ecr_provider_ver": default("ecr_credential_provider_version"),
         "ecr_provider_sha256": default("ecr_credential_provider_sha256"),
-        "ecr_registry": "000000000000.dkr.ecr.me-central-1.amazonaws.com",
+        "ecr_registry": f"000000000000.dkr.ecr.{default('region')}.amazonaws.com",
         "tls_san": "judge.example.com",
     }
     with tempfile.TemporaryDirectory() as tmp:
@@ -306,6 +394,8 @@ def check_cloud_init() -> None:
     script = paths.get("/usr/local/sbin/cashflow-install-k3s.sh")
     if not script or "sha256sum -c" not in script:
         sys.exit("cloud-init: the k3s install script (with its checksum checks) is missing")
+    if "arm64" in script or "/linux/amd64/" not in script:
+        sys.exit("cloud-init: the downloads must be the amd64 builds (our images are linux/amd64)")
     if "tls-san" not in paths["/etc/rancher/k3s/config.yaml"]:
         sys.exit("cloud-init: tls-san was not rendered into the k3s config")
     bash = find_bash()
@@ -324,51 +414,20 @@ def check() -> None:
     rel = str(INFRA.relative_to(ROOT))
     # 1. Trivy first, on the tree as committed (CI scans before any `terraform init`).
     run(
-        [
-            tool("trivy"),
-            "config",
-            "--quiet",
-            "--exit-code",
-            "1",
-            "--severity",
-            "MEDIUM,HIGH,CRITICAL",
-            "--ignorefile",
-            ".trivyignore.yaml",
-            "--skip-dirs",
-            "**/.terraform",
-            rel,
-        ],
-        cwd=ROOT,
-        timeout=900,
-    )
+        [tool("trivy"), "config", "--quiet", "--exit-code", "1", "--severity", "MEDIUM,HIGH,CRITICAL",
+         "--ignorefile", ".trivyignore.yaml", "--skip-dirs", "**/.terraform", rel],
+        cwd=ROOT, timeout=900,
+    )  # fmt: skip
     # 2. Formatting.
     run([tool("terraform"), "fmt", "-check", "-recursive", "-diff", "-no-color", rel], cwd=ROOT)
     # 3. Every root: init without a backend, from the committed lock file only, then validate.
     for name in ROOTS:
-        terraform(
-            name,
-            "init",
-            "-backend=false",
-            "-input=false",
-            "-lockfile=readonly",
-            "-no-color",
-            timeout=900,
-            capture=True,
-        )
+        terraform(name, "init", "-backend=false", "-input=false", "-lockfile=readonly", "-no-color",
+                  timeout=900, capture=True)  # fmt: skip
         terraform(name, "validate", "-no-color")
     # 4. tflint (+ the AWS ruleset), every root and module.
-    run(
-        [
-            tool("tflint"),
-            "--recursive",
-            "--config",
-            str(INFRA / ".tflint.hcl"),
-            "--format",
-            "compact",
-        ],
-        cwd=INFRA,
-        timeout=600,
-    )
+    run([tool("tflint"), "--recursive", "--config", str(INFRA / ".tflint.hcl"), "--format", "compact"],
+        cwd=INFRA, timeout=600)  # fmt: skip
     # 5. The judge's cloud-init.
     check_cloud_init()
     print("tf-check: all green")
@@ -383,8 +442,7 @@ def aws_cli() -> str:
     if candidate.exists():
         return str(candidate)
     sys.exit(
-        "The AWS CLI v2 is not installed (docs/runbooks/aws.md section 1: "
-        "winget install --id Amazon.AWSCLI -e --version 2.42.4)"
+        "The AWS CLI v2 is not here: run this in AWS CloudShell or GitHub Actions (docs/runbooks/aws.md)"
     )
 
 
@@ -403,10 +461,9 @@ def aws(*args: str, region: str | None = REGION) -> Any:
 
 def account_id() -> str:
     ident = aws("sts", "get-caller-identity")
-    arn = str(ident["Arn"])
-    if arn.endswith(":root"):
+    if str(ident["Arn"]).endswith(":root"):
         sys.exit(
-            "Refusing to run as the account ROOT user: sign in as your admin (runbook section 1)"
+            "Refusing to run as the account ROOT user: sign in as the IAM admin user (runbook section 1)"
         )
     return str(ident["Account"])
 
@@ -437,6 +494,10 @@ def write_backend(root: str, account: str) -> Path:
     return path
 
 
+def in_ci() -> bool:
+    return os.environ.get("GITHUB_ACTIONS") == "true"
+
+
 def my_public_cidr() -> str:
     with urllib.request.urlopen("https://checkip.amazonaws.com", timeout=20) as r:
         ip = r.read().decode().strip()
@@ -444,7 +505,7 @@ def my_public_cidr() -> str:
 
 
 def expires_at(hours: float) -> str:
-    return (datetime.now(UTC) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%MZ")
+    return (utcnow() + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%MZ")
 
 
 def require(confirm: str | None, phrase: str, what: str) -> None:
@@ -457,36 +518,32 @@ def require(confirm: str | None, phrase: str, what: str) -> None:
 
 # ------------------------------------------------------------------ sessions
 def env_vars(root: str, hours: float, cidr: str | None) -> list[str]:
+    args = ["-var", f"region={REGION}"]
     if root == "bootstrap":
-        return []
-    args = []
+        return args
+    args += ["-var", f"expires_at={expires_at(hours) if root == 'demo' else '2027-05-06T23:59Z'}"]
     if root == "demo":
-        args += ["-var", f"expires_at={expires_at(hours)}"]
-        if not (ROOTS["demo"] / "terraform.tfvars").exists() or "api_allowed_cidrs" not in (
-            ROOTS["demo"] / "terraform.tfvars"
-        ).read_text(encoding="utf-8"):
-            cidr = cidr or my_public_cidr()
-            print(
-                f"EKS API reachable from {cidr} only "
-                "(set api_allowed_cidrs in envs/demo/terraform.tfvars to change)"
-            )
+        tfvars = ROOTS["demo"] / "terraform.tfvars"
+        if not (tfvars.exists() and "api_allowed_cidrs" in tfvars.read_text(encoding="utf-8")):
+            if not cidr:
+                if in_ci():
+                    sys.exit(
+                        "REFUSED: in CI the EKS API allowlist must be given (workflow input api_cidr = your IP /32)"
+                    )
+                cidr = my_public_cidr()
+            print(f"EKS API reachable from {cidr} only")
             args += ["-var", f'api_allowed_cidrs=["{cidr}"]']
+        admins = os.environ.get("EKS_ADMIN_ARNS", "").strip()  # JSON list, a GitHub variable
+        if admins:
+            args += ["-var", f"cluster_admin_arns={admins}"]
     return args
 
 
 def plan_and_apply(root: str, extra: list[str]) -> None:
     plan_file = ROOT / "var" / "aws" / f"{root}.tfplan"
     plan_file.parent.mkdir(parents=True, exist_ok=True)
-    terraform(
-        root,
-        "plan",
-        "-input=false",
-        "-no-color",
-        "-lock-timeout=120s",
-        f"-out={plan_file}",
-        *extra,
-        timeout=1800,
-    )
+    terraform(root, "plan", "-input=false", "-no-color", "-lock-timeout=120s", f"-out={plan_file}", *extra,
+              timeout=1800)  # fmt: skip
     terraform(
         root,
         "apply",
@@ -496,46 +553,37 @@ def plan_and_apply(root: str, extra: list[str]) -> None:
         str(plan_file),
         timeout=TF_TIMEOUT_S,
     )
-    plan_file.unlink(missing_ok=True)
+    plan_file.unlink()
+
+
+def init_backend(root: str, account: str) -> None:
+    write_backend(root, account)
+    terraform(root, "init", "-input=false", "-no-color", "-reconfigure", "-lockfile=readonly",
+              "-backend-config=backend.hcl", timeout=900, capture=True)  # fmt: skip
 
 
 def up(root: str, confirm: str | None, hours: float, cidr: str | None) -> None:
     if root == "demo":
-        rate = sum(line.usd_per_hour for line in demo_hourly())
-        print(
-            f"Demo env: ${rate:.4f}/h fixed "
-            f"(~${session_cost(hours):.2f} for {hours:g} h with 6.6's ALB and usage)."
-        )
-        print("Destroy it the same day: make aws-demo-down, then make aws-cost-check.")
+        rate = sum(x.usd for x in demo_hourly())
+        print(f"Demo env ({REGION}): ${rate:.4f}/h fixed; ~${session_cost(hours):.2f} for {hours:g} h "
+              f"(${session_cost(hours, karpenter_node=True):.2f} with one Karpenter node).")  # fmt: skip
+        print("Destroy it the same day (aws-apply workflow, action down), then run the cost check.")
     elif root == "judge":
-        rate = sum(line.usd_per_hour for line in judge_hourly())
-        h, cost = judge_until(datetime.now(UTC).date())
-        print(
-            f"Judge box: ${rate:.4f}/h = ${rate * HOURS_PER_MONTH:.2f}/month; "
-            f"until {JUDGE_END}: {h} h = ${cost:.2f}."
-        )
+        for itype in JUDGE_TYPES:
+            rate = sum(x.usd for x in judge_hourly(itype))
+            h, cost = judge_until(utcnow().date(), itype)
+            print(f"Judge box {itype}: ${rate:.4f}/h = ${rate * HOURS_PER_MONTH:.2f}/month; "
+                  f"until {JUDGE_END}: {h} h = ${cost:.2f}.")  # fmt: skip
     else:
         print(
-            f"Bootstrap: ~${sum(line.usd_per_hour for line in bootstrap_monthly()):.2f}/month, "
-            "kept between sessions."
+            f"Bootstrap ({REGION}): ~${sum(x.usd for x in bootstrap_monthly()):.2f}/month, kept between sessions."
         )
     require(confirm, CONFIRM_APPLY, f"creating the {root} resources")
     account = account_id()
     if root == "bootstrap":
         bootstrap(account)
         return
-    write_backend(root, account)
-    terraform(
-        root,
-        "init",
-        "-input=false",
-        "-no-color",
-        "-reconfigure",
-        "-lockfile=readonly",
-        "-backend-config=backend.hcl",
-        timeout=900,
-        capture=True,
-    )
+    init_backend(root, account)
     plan_and_apply(root, env_vars(root, hours, cidr))
     terraform(root, "output", "-no-color")
 
@@ -544,74 +592,32 @@ def bootstrap(account: str) -> None:
     """First run: the state bucket doesn't exist yet, so apply on LOCAL state (a git-ignored
     override file), then migrate that state into the bucket it created. Later runs: the
     bucket exists, so the S3 backend is used directly."""
-    exists = (
-        subprocess.run(
-            [
-                aws_cli(),
-                "s3api",
-                "head-bucket",
-                "--bucket",
-                state_bucket(account),
-                "--region",
-                REGION,
-            ],
-            capture_output=True,
-            timeout=AWS_TIMEOUT_S,
-            check=False,
-        ).returncode
-        == 0
-    )
+    head = subprocess.run(
+        [aws_cli(), "s3api", "head-bucket", "--bucket", state_bucket(account), "--region", REGION],
+        capture_output=True, timeout=AWS_TIMEOUT_S, check=False,
+    )  # fmt: skip
+    extra = env_vars("bootstrap", 0, None)
     override = ROOTS["bootstrap"] / "bootstrap_override.tf"  # git-ignored (*_override.tf)
-    if not exists:
+    if head.returncode != 0:
         print("First bootstrap: local state until the bucket exists, then migrated into it.")
         override.write_text('terraform {\n  backend "local" {}\n}\n', encoding="utf-8")
         try:
-            terraform(
-                "bootstrap",
-                "init",
-                "-input=false",
-                "-no-color",
-                "-reconfigure",
-                "-lockfile=readonly",
-                timeout=900,
-                capture=True,
-            )
-            plan_and_apply("bootstrap", [])
+            terraform("bootstrap", "init", "-input=false", "-no-color", "-reconfigure", "-lockfile=readonly",
+                      timeout=900, capture=True)  # fmt: skip
+            plan_and_apply("bootstrap", extra)
         finally:
-            override.unlink(missing_ok=True)
+            if override.exists():
+                override.unlink()
         write_backend("bootstrap", account)
-        terraform(
-            "bootstrap",
-            "init",
-            "-input=false",
-            "-no-color",
-            "-migrate-state",
-            "-force-copy",
-            "-lockfile=readonly",
-            "-backend-config=backend.hcl",
-            timeout=900,
-        )
-        local_state = ROOTS["bootstrap"] / "terraform.tfstate"
+        terraform("bootstrap", "init", "-input=false", "-no-color", "-migrate-state", "-force-copy",
+                  "-lockfile=readonly", "-backend-config=backend.hcl", timeout=900)  # fmt: skip
         print(f"State migrated to s3://{state_bucket(account)}/bootstrap/terraform.tfstate.")
+        local_state = ROOTS["bootstrap"] / "terraform.tfstate"
         if local_state.exists():
-            print(
-                "Delete the local copy once `terraform state list` works against S3: "
-                f"{local_state.relative_to(ROOT)}"
-            )
+            print(f"Delete the local copy once `terraform state list` reads from S3: {local_state}")
     else:
-        write_backend("bootstrap", account)
-        terraform(
-            "bootstrap",
-            "init",
-            "-input=false",
-            "-no-color",
-            "-reconfigure",
-            "-lockfile=readonly",
-            "-backend-config=backend.hcl",
-            timeout=900,
-            capture=True,
-        )
-        plan_and_apply("bootstrap", [])
+        init_backend("bootstrap", account)
+        plan_and_apply("bootstrap", extra)
     terraform("bootstrap", "output", "-no-color")
 
 
@@ -621,117 +627,181 @@ def down(root: str, confirm: str | None) -> None:
             "REFUSED: the bootstrap is kept (prevent_destroy on the state bucket and keys). "
             "See the runbook to retire an account."
         )
-    account = account_id()
-    write_backend(root, account)
-    terraform(
-        root,
-        "init",
-        "-input=false",
-        "-no-color",
-        "-reconfigure",
-        "-lockfile=readonly",
-        "-backend-config=backend.hcl",
-        timeout=900,
-        capture=True,
-    )
+    if in_ci() and confirm != CONFIRM_DESTROY:
+        sys.exit(
+            f"REFUSED: in CI a destroy needs CONFIRM={CONFIRM_DESTROY} (there is no one to answer yes/no)"
+        )
+    init_backend(root, account_id())
     # Destroy needs values for the required variables; they don't matter for deletion.
-    extra = ["-var", f"expires_at={expires_at(0)}"]
+    extra = ["-var", f"region={REGION}", "-var", f"expires_at={expires_at(0)}"]
     if root == "demo":
         extra += ["-var", 'api_allowed_cidrs=["192.0.2.1/32"]']
     args = ["destroy", "-input=true", "-no-color", "-lock-timeout=120s", *extra]
     if confirm == CONFIRM_DESTROY:
         args.insert(1, "-auto-approve")
     run([tool("terraform"), *args], cwd=ROOTS[root], timeout=TF_TIMEOUT_S)
-    print("Destroyed. Now: make aws-cost-check")
+    print("Destroyed. Now run the cost check (aws-apply workflow `cost-check`, or CloudShell).")
 
 
 # ------------------------------------------------------------------ cost check (read-only)
 EXPECTED_BOOTSTRAP_KEYS = 2
 
 
-def cost_check(judge_expected: bool) -> int:
-    """Lists what is still billable in me-central-1 (+ S3, global) and returns the number
-    of unexpected items. Read-only: Describe / List calls only."""
-    problems: list[str] = []
-    kept: list[str] = []
-    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%MZ")
+@dataclass
+class Billable:
+    kind: str
+    ident: str
+    note: str
+    usd_month: float
+    ours: bool
+    env: str = ""
 
-    def flag(kind: str, ident: str, note: str = "") -> None:
-        problems.append(f"{kind:<26} {ident} {note}".rstrip())
+
+def tags_of(obj: dict[str, Any]) -> dict[str, str]:
+    return {t["Key"]: t["Value"] for t in obj.get("Tags", []) or []}
+
+
+def collect_billable() -> tuple[list[Billable], list[str]]:
+    """Everything billable in the Region, ours (project=cashflow or a cashflow- name) and other
+    projects', with a monthly estimate. Read-only: Describe / List calls only."""
+    p = PRICES.get(REGION, PRICES["eu-north-1"])
+    ipv4_month = p["public_ipv4_h"] * HOURS_PER_MONTH
+    items: list[Billable] = []
+    kept: list[str] = []
 
     for name in aws("eks", "list-clusters")["clusters"]:
-        flag("EKS cluster ($0.10/h)", name)
-    for res in aws(
-        "ec2",
-        "describe-instances",
-        "--filters",
-        "Name=instance-state-name,Values=pending,running,stopping,stopped",
-    )["Reservations"]:
+        items.append(
+            Billable(
+                "EKS cluster",
+                name,
+                "",
+                p["eks_cluster_h"] * HOURS_PER_MONTH,
+                name.startswith(PROJECT),
+            )
+        )
+    instance_state: dict[str, str] = {}
+    for res in aws("ec2", "describe-instances", "--filters",
+                   "Name=instance-state-name,Values=pending,running,stopping,stopped")["Reservations"]:  # fmt: skip
         for inst in res["Instances"]:
-            tags = {t["Key"]: t["Value"] for t in inst.get("Tags", [])}
-            if judge_expected and tags.get("env") == "judge":
-                kept.append(f"judge instance {inst['InstanceId']} ({inst['State']['Name']})")
-            else:
-                flag(
-                    "EC2 instance",
-                    inst["InstanceId"],
-                    f"{inst['InstanceType']} {inst['State']['Name']} env={tags.get('env')}",
+            tags = tags_of(inst)
+            state = inst["State"]["Name"]
+            instance_state[inst["InstanceId"]] = state
+            ours = tags.get("project") == PROJECT
+            key = inst["InstanceType"].replace("-", "_").replace(".", "_") + "_h"
+            rate = p.get(key, 0.0) if state == "running" else 0.0
+            note = f"{inst['InstanceType']} {state} {tags.get('Name', '')}".strip()
+            env = tags.get("env", "")
+            items.append(
+                Billable(
+                    "EC2 instance", inst["InstanceId"], note, rate * HOURS_PER_MONTH, ours, env
+                )
+            )
+            # An auto-assigned public IPv4 (owner "amazon"); an Elastic IP is counted below.
+            assoc = (inst.get("NetworkInterfaces") or [{}])[0].get("Association") or {}
+            if state == "running" and assoc.get("IpOwnerId") == "amazon":
+                items.append(
+                    Billable(
+                        "public IPv4 (instance)", inst["InstanceId"], "", ipv4_month, ours, env
+                    )
                 )
     for nat in aws(
         "ec2", "describe-nat-gateways", "--filter", "Name=state,Values=pending,available"
     )["NatGateways"]:
-        flag("NAT gateway ($0.0528/h)", nat["NatGatewayId"])
+        ours = tags_of(nat).get("project") == PROJECT
+        items.append(
+            Billable("NAT gateway", nat["NatGatewayId"], "", p["nat_h"] * HOURS_PER_MONTH, ours)
+        )
     for addr in aws("ec2", "describe-addresses")["Addresses"]:
-        tags = {t["Key"]: t["Value"] for t in addr.get("Tags", [])}
-        if judge_expected and tags.get("env") == "judge":
-            kept.append(f"judge Elastic IP {addr.get('PublicIp')}")
-        else:
-            flag("Elastic IP ($0.005/h)", addr.get("AllocationId", "?"), str(addr.get("PublicIp")))
+        ours = tags_of(addr).get("project") == PROJECT
+        env = tags_of(addr).get("env", "")
+        bound = addr.get("InstanceId") or addr.get("NetworkInterfaceId")
+        idle = not bound or instance_state.get(addr.get("InstanceId", ""), "running") != "running"
+        note = f"{addr.get('PublicIp')} {'IDLE (unattached or on a stopped instance)' if idle else 'in use'}"
+        items.append(
+            Billable("Elastic IP", addr.get("AllocationId", "?"), note, ipv4_month, ours, env)
+        )
     for vol in aws("ec2", "describe-volumes")["Volumes"]:
-        attached = bool(vol.get("Attachments"))
-        if not attached:
-            flag("EBS volume (unattached)", vol["VolumeId"], f"{vol['Size']} GB")
+        ours = tags_of(vol).get("project") == PROJECT
+        env = tags_of(vol).get("env", "")
+        att = vol.get("Attachments") or []
+        on = att[0]["InstanceId"] if att else ""
+        state = "unattached" if not att else f"on {on} ({instance_state.get(on, '?')})"
+        note = f"{vol['Size']} GB {vol['VolumeType']} {state}"
+        items.append(
+            Billable(
+                "EBS volume", vol["VolumeId"], note, vol["Size"] * p["ebs_gp3_gb_month"], ours, env
+            )
+        )
     for snap in aws("ec2", "describe-snapshots", "--owner-ids", "self")["Snapshots"]:
-        flag("EBS snapshot", snap["SnapshotId"], f"{snap['VolumeSize']} GB")
+        ours = tags_of(snap).get("project") == PROJECT
+        note = f"{snap['VolumeSize']} GB (upper bound: snapshots are incremental)"
+        items.append(Billable("EBS snapshot", snap["SnapshotId"], note,
+                              snap["VolumeSize"] * p["ebs_snapshot_gb_month"], ours))  # fmt: skip
     for ep in aws("ec2", "describe-vpc-endpoints")["VpcEndpoints"]:
         if ep["VpcEndpointType"] != "Gateway" and ep["State"] not in ("deleted", "deleting"):
-            flag("VPC interface endpoint", ep["VpcEndpointId"], ep["ServiceName"])
+            items.append(Billable("VPC interface endpoint", ep["VpcEndpointId"], ep["ServiceName"], 0.0,
+                                  tags_of(ep).get("project") == PROJECT))  # fmt: skip
     for lb in aws("elbv2", "describe-load-balancers")["LoadBalancers"]:
-        flag("Load balancer", lb["LoadBalancerName"], lb["Type"])
+        items.append(Billable("Load balancer", lb["LoadBalancerName"], lb["Type"],
+                              (p["alb_h"] + 2 * p["public_ipv4_h"]) * HOURS_PER_MONTH,
+                              lb["LoadBalancerName"].startswith(PROJECT) or lb["LoadBalancerName"].startswith("k8s-")))  # fmt: skip
     for db in aws("rds", "describe-db-instances")["DBInstances"]:
-        flag("RDS instance", db["DBInstanceIdentifier"], db["DBInstanceClass"])
+        name = db["DBInstanceIdentifier"]
+        note = f"{db['DBInstanceClass']} {db['DBInstanceStatus']} {db['AllocatedStorage']} GB"
+        items.append(Billable("RDS instance", name, note, (p["rds_micro_h"] * HOURS_PER_MONTH
+                              + db["AllocatedStorage"] * p["rds_gp3_gb_month"]), name.startswith(PROJECT)))  # fmt: skip
     for snap in aws("rds", "describe-db-snapshots", "--snapshot-type", "manual")["DBSnapshots"]:
-        flag("RDS manual snapshot", snap["DBSnapshotIdentifier"], f"{snap['AllocatedStorage']} GB")
+        items.append(Billable("RDS manual snapshot", snap["DBSnapshotIdentifier"], f"{snap['AllocatedStorage']} GB",
+                              0.0, snap["DBSnapshotIdentifier"].startswith(PROJECT)))  # fmt: skip
     for rg in aws("elasticache", "describe-replication-groups")["ReplicationGroups"]:
-        flag("ElastiCache", rg["ReplicationGroupId"])
+        items.append(Billable("ElastiCache", rg["ReplicationGroupId"], "", p["cache_micro_h"] * HOURS_PER_MONTH,
+                              rg["ReplicationGroupId"].startswith(PROJECT)))  # fmt: skip
     for secret in aws("secretsmanager", "list-secrets")["SecretList"]:
-        flag("Secrets Manager secret", secret["Name"], "($0.40/month)")
+        ours = secret["Name"].startswith(f"{PROJECT}/") or secret["Name"].startswith("rds!db-")
+        items.append(
+            Billable("Secrets Manager secret", secret["Name"], "", p["secret_month"], ours)
+        )
     for group in aws("logs", "describe-log-groups")["logGroups"]:
         if group.get("storedBytes", 0) > 0 and PROJECT in group["logGroupName"]:
-            flag("CloudWatch log group", group["logGroupName"], f"{group['storedBytes']} bytes")
+            items.append(
+                Billable(
+                    "CloudWatch log group",
+                    group["logGroupName"],
+                    f"{group['storedBytes']} bytes",
+                    0.0,
+                    True,
+                )
+            )
     customer_keys = 0
     for key in aws("kms", "list-keys")["Keys"]:
         meta = aws("kms", "describe-key", "--key-id", key["KeyId"])["KeyMetadata"]
         if meta["KeyManager"] == "CUSTOMER" and meta["KeyState"] == "Enabled":
             customer_keys += 1
     if customer_keys > EXPECTED_BOOTSTRAP_KEYS:
-        flag(
-            "KMS keys ($1/month each)",
-            f"{customer_keys} enabled",
-            f"(bootstrap keeps {EXPECTED_BOOTSTRAP_KEYS})",
-        )
-    else:
-        kept.append(f"{customer_keys} KMS keys (bootstrap)")
+        items.append(Billable("KMS keys", f"{customer_keys} enabled", f"(bootstrap keeps {EXPECTED_BOOTSTRAP_KEYS})",
+                              (customer_keys - EXPECTED_BOOTSTRAP_KEYS) * p["kms_key_month"], True))  # fmt: skip
+    kept.append(
+        f"{min(customer_keys, EXPECTED_BOOTSTRAP_KEYS)} KMS keys (bootstrap, $1/month each)"
+    )
     for bucket in aws("s3api", "list-buckets", region=None)["Buckets"]:
         if bucket["Name"].startswith(f"{PROJECT}-tfstate-"):
             kept.append(f"state bucket {bucket['Name']}")
         else:
-            flag("S3 bucket", bucket["Name"])
-    repos = aws("ecr", "describe-repositories")["repositories"]
-    kept.append(f"{len(repos)} ECR repositories")
-    zones = aws("route53", "list-hosted-zones", region=None)["HostedZones"]
-    kept.extend(f"Route 53 zone {z['Name']}" for z in zones)
-    # Anything of ours whose `expires` tag is in the past.
+            items.append(
+                Billable(
+                    "S3 bucket",
+                    bucket["Name"],
+                    "(per GB stored)",
+                    0.0,
+                    bucket["Name"].startswith(PROJECT),
+                )
+            )
+    kept.append(f"{len(aws('ecr', 'describe-repositories')['repositories'])} ECR repositories")
+    kept.extend(
+        f"Route 53 zone {z['Name']}"
+        for z in aws("route53", "list-hosted-zones", region=None)["HostedZones"]
+    )
+    now = utcnow().strftime("%Y-%m-%dT%H:%MZ")
     tagged = aws(
         "resourcegroupstaggingapi",
         "get-resources",
@@ -741,63 +811,76 @@ def cost_check(judge_expected: bool) -> int:
     for res in tagged["ResourceTagMappingList"]:
         tags = {t["Key"]: t["Value"] for t in res.get("Tags", [])}
         if tags.get("expires") and tags["expires"] < now:
-            flag("past its expires tag", res["ResourceARN"].split(":")[-1], tags["expires"])
+            items.append(
+                Billable(
+                    "past its expires tag",
+                    res["ResourceARN"].split(":")[-1],
+                    tags["expires"],
+                    0.0,
+                    True,
+                )
+            )
+    return items, kept
 
-    print(f"aws-cost-check ({REGION}, {now})")
-    print("Kept on purpose:")
+
+def is_expected(item: Billable, judge_expected: bool) -> bool:
+    """Ours and meant to exist between sessions (the judge box when it should be up)."""
+    return item.ours and judge_expected and item.env == "judge"
+
+
+def report(items: list[Billable], kept: list[str], judge_expected: bool) -> int:
+    print(f"aws-cost-check ({REGION}, {utcnow():%Y-%m-%d %H:%M} UTC), read-only")
+    print("Kept on purpose (bootstrap):")
     for line in kept:
         print(f"  ok   {line}")
-    if problems:
-        print("STILL BILLABLE (not expected after a destroy):")
-        for line in problems:
-            print(f"  !!   {line}")
+    ours_bad = [i for i in items if i.ours and not is_expected(i, judge_expected)]
+    ours_ok = [i for i in items if i.ours and is_expected(i, judge_expected)]
+    others = [i for i in items if not i.ours]
+    for title, group in (("Ours, expected (judge box)", ours_ok),
+                         ("OURS, STILL BILLABLE (not expected after a destroy)", ours_bad),
+                         ("Other projects in this account (the credit pays these too)", others)):  # fmt: skip
+        if group:
+            print(title + ":")
+            for i in group:
+                print(
+                    f"  {'!!' if group is ours_bad else '--'}   {i.kind:<24} {i.ident:<26} ~${i.usd_month:7.2f}/mo  {i.note}"
+                )
+    burn = sum(i.usd_month for i in items) + sum(x.usd for x in bootstrap_monthly(with_zone=False))
+    print(f"Burn rate now: ~${burn:.2f}/month (estimate; Billing -> Bills has the truth).")
+    if others:
+        idle = sum(i.usd_month for i in others)
         print(
-            "Destroy what Terraform owns (make aws-demo-down); anything else by hand, "
-            "then run this again."
+            f"  of which other projects: ~${idle:.2f}/month. Release idle Elastic IPs and delete unused"
         )
-    else:
-        print("Nothing unexpected is running.")
-    return len(problems)
+        print("  volumes / snapshots of stopped projects if the credit should go to this one.")
+    if not ours_bad:
+        print("Nothing of ours is billable that shouldn't be.")
+    return len(ours_bad)
+
+
+def cost_check(judge_expected: bool) -> int:
+    items, kept = collect_billable()
+    return report(items, kept, judge_expected)
 
 
 # ------------------------------------------------------------------ CI plan (read-only role)
 def ci_plan(root: str) -> None:
     """`terraform plan` for the PR with the ci-plan role: never applies, never locks for long."""
-    account = account_id()
-    write_backend(root, account)
-    terraform(
-        root,
-        "init",
-        "-input=false",
-        "-no-color",
-        "-reconfigure",
-        "-lockfile=readonly",
-        "-backend-config=backend.hcl",
-        timeout=900,
-        capture=True,
-    )
-    extra = ["-var", f"expires_at={expires_at(6)}"]
+    init_backend(root, account_id())
+    extra = ["-var", f"region={REGION}", "-var", f"expires_at={expires_at(6)}"]
     if root == "demo":
         # A documentation address (TEST-NET-1): the plan's shape doesn't depend on it.
         extra += ["-var", 'api_allowed_cidrs=["192.0.2.1/32"]']
     plan_file = ROOT / "var" / "aws" / f"{root}-ci.tfplan"
     plan_file.parent.mkdir(parents=True, exist_ok=True)
-    terraform(
-        root,
-        "plan",
-        "-input=false",
-        "-no-color",
-        "-lock-timeout=120s",
-        f"-out={plan_file}",
-        *extra,
-        timeout=1800,
-    )
+    terraform(root, "plan", "-input=false", "-no-color", "-lock-timeout=120s", f"-out={plan_file}", *extra,
+              timeout=1800)  # fmt: skip
     shown = terraform(root, "show", "-no-color", str(plan_file), capture=True).stdout
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         body = shown if len(shown) < 60_000 else shown[:60_000] + "\n... (truncated)"
         with open(summary, "a", encoding="utf-8") as fh:
-            fh.write(f"## terraform plan: infra/aws/envs/{root}\n\n```\n{body}\n```\n")
+            fh.write(f"## terraform plan: infra/aws/envs/{root} ({REGION})\n\n```\n{body}\n```\n")
     print(shown[-3000:])
 
 
@@ -807,6 +890,7 @@ def main() -> None:
     sub.add_parser("check", help="offline checks (CI + make tf-check)")
     est = sub.add_parser("estimate", help="print the expected costs")
     est.add_argument("--hours", type=float, default=6)
+    est.add_argument("--sessions", type=int, default=4)
     for name in ("up", "down"):
         p = sub.add_parser(name)
         p.add_argument("--env", choices=list(ROOTS), required=True)
@@ -818,7 +902,7 @@ def main() -> None:
                 default=None,
                 help="EKS API allowlist (default: this machine's public IP /32)",
             )
-    cc = sub.add_parser("cost-check", help="read-only: anything still billable?")
+    cc = sub.add_parser("cost-check", help="read-only: what is billable now?")
     cc.add_argument("--judge-expected", action="store_true")
     plan = sub.add_parser("ci-plan")
     plan.add_argument("--env", choices=["demo", "judge"], default="demo")
@@ -827,7 +911,7 @@ def main() -> None:
     if args.cmd == "check":
         check()
     elif args.cmd == "estimate":
-        print_estimate(args.hours)
+        print_estimate(args.hours, args.sessions)
     elif args.cmd == "up":
         up(args.env, args.confirm, args.hours, args.cidr)
     elif args.cmd == "down":
