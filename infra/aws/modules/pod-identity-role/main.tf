@@ -42,9 +42,19 @@ variable "service_accounts" {
 }
 
 variable "policy_json" {
-  description = "Inline policy (least privilege, written for this workload). Empty = none."
+  description = "Inline policy (least privilege, written for this workload). Used only when attach_inline_policy is true."
   type        = string
-  default     = ""
+  default     = null
+}
+
+variable "attach_inline_policy" {
+  description = <<-EOT
+    Whether policy_json is attached. A plain bool known at plan time: deciding from
+    policy_json itself fails `count` when the JSON depends on resources created in the same
+    apply (first CI plan, 16 Dec 2026: "Invalid count argument").
+  EOT
+  type        = bool
+  default     = false
 }
 
 variable "managed_policy_arns" {
@@ -77,7 +87,7 @@ resource "aws_iam_role" "this" {
 }
 
 resource "aws_iam_role_policy" "this" {
-  count  = var.policy_json == "" ? 0 : 1
+  count  = var.attach_inline_policy ? 1 : 0
   name   = "least-privilege"
   role   = aws_iam_role.this.id
   policy = var.policy_json

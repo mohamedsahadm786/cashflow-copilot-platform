@@ -44,6 +44,7 @@ module "role_app" {
   cluster_name             = module.eks.cluster_name
   permissions_boundary_arn = local.boundary_arn
   policy_json              = data.aws_iam_policy_document.app.json
+  attach_inline_policy     = true
   service_accounts         = [for sa in var.app_service_accounts : { namespace = var.app_namespace, name = sa }]
 }
 
@@ -74,6 +75,7 @@ module "role_external_secrets" {
   cluster_name             = module.eks.cluster_name
   permissions_boundary_arn = local.boundary_arn
   policy_json              = data.aws_iam_policy_document.external_secrets.json
+  attach_inline_policy     = true
   service_accounts         = [{ namespace = "external-secrets", name = "external-secrets" }]
 }
 
@@ -87,6 +89,7 @@ module "role_lb_controller" {
   cluster_name             = module.eks.cluster_name
   permissions_boundary_arn = local.boundary_arn
   policy_json              = file("${path.module}/policies/aws-load-balancer-controller-v3.7.0.json")
+  attach_inline_policy     = true
   service_accounts         = [{ namespace = "kube-system", name = "aws-load-balancer-controller" }]
 }
 
@@ -127,6 +130,7 @@ module "role_external_dns" {
   cluster_name             = module.eks.cluster_name
   permissions_boundary_arn = local.boundary_arn
   policy_json              = data.aws_iam_policy_document.external_dns[0].json
+  attach_inline_policy     = true
   service_accounts         = [{ namespace = "external-dns", name = "external-dns" }]
 }
 
@@ -175,5 +179,6 @@ module "role_cert_manager" {
   cluster_name             = module.eks.cluster_name
   permissions_boundary_arn = local.boundary_arn
   policy_json              = data.aws_iam_policy_document.cert_manager[0].json
+  attach_inline_policy     = true
   service_accounts         = [{ namespace = "cert-manager", name = "cert-manager" }]
 }
