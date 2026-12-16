@@ -18,9 +18,12 @@ locals {
   # using-managed-cache-policies.html / using-managed-origin-request-policies.html).
   cache_policy_disabled  = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad" # Managed-CachingDisabled
   cache_policy_optimized = "658327ea-f89d-4fab-a63d-7e88639e58f6" # Managed-CachingOptimized
-  # Managed-AllViewerExceptHostHeader: every viewer header (Authorization, cookies, query
-  # strings) except Host; CloudFront sets Host to the origin's name.
-  origin_request_all_viewer = "b689b0a8-53d0-40ab-baf2-68738e2966ac"
+  # Managed-AllViewer: every viewer header (Authorization, cookies, query strings) INCLUDING
+  # Host, so the app sees the public host name (an absolute redirect, e.g. FastAPI's
+  # trailing-slash one, points at https://<id>.cloudfront.net, not at the internal ALB). The
+  # ALB has no host-based rule, so any Host is fine for it. (AllViewerExceptHostHeader,
+  # b689b0a8-..., is for origins that need their own Host, e.g. API Gateway: not ours.)
+  origin_request_all_viewer = "216adef6-5c7f-47e4-b989-5492eafa07d3"
   app_origin_id             = "app-alb"
   has_domain                = length(var.app_domain_aliases) > 0
 }
