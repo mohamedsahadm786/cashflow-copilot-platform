@@ -1,0 +1,14 @@
+apiVersion: v2
+name: odoo
+description: >-
+  The demo ERP on EKS (6.6 amendment of ADR-042): Odoo 19 (the same image as the laptop's
+  `erp` Compose profile, by digest) in its own namespace, its database on the environment's
+  RDS (role odoo, database rimalcrest, TLS verify-full), its filestore on a gp3 volume, set up
+  by an init container with the laptop's own `make odoo-init` steps (files/company.py,
+  files/keys.py), served to the app's connector in the cluster and to the person through its own
+  CloudFront distribution (the Terraform-owned ALB's host rule; a TargetGroupBinding here).
+  Stands in for a customer's ERP: in real life it is the customer's system, never ours.
+type: application
+version: 0.1.0
+appVersion: "19.0-20261112"
+kubeVersion: ">=1.33.0-0"

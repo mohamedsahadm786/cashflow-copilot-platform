@@ -89,7 +89,7 @@ tests:
       ours: {registries: ["000000000000.dkr.ecr.eu-north-1.amazonaws.com"]}
     asserts:
       - failedTemplate: {errorPattern: "cosign-kms.pub"}
-  - it: eks-demo with a KMS-style PEM key, ECR via the amazon provider, cashflow + temporal only
+  - it: eks-demo with a KMS-style PEM key, ECR via the amazon provider, cashflow + temporal + odoo only
     template: templates/signed-images.yaml
     values: [../values-eks-demo.yaml]
     set:
@@ -103,7 +103,7 @@ tests:
     asserts:
       - equal: {path: spec.credentials, value: {providers: [amazon]}}
       - equal: {path: "spec.matchImageReferences[0].glob", value: "000000000000.dkr.ecr.eu-north-1.amazonaws.com/cashflow-*"}
-      - equal: {path: "spec.matchConstraints.namespaceSelector.matchExpressions[0].values", value: [cashflow, temporal]}
+      - equal: {path: "spec.matchConstraints.namespaceSelector.matchExpressions[0].values", value: [cashflow, temporal, odoo]}
       - matchRegex: {path: "spec.attestors[0].cosign.key.data", pattern: "BEGIN PUBLIC KEY"}
       - notExists: {path: "spec.attestors[0].cosign.key.kms"}
       - equal: {path: "spec.attestors[0].cosign.ctlog.insecureIgnoreTlog", value: true}

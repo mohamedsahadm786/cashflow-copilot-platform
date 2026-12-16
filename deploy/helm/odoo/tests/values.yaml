@@ -1,0 +1,8 @@
+# TEST FIXTURE (helm-unittest only): this session's infrastructure as the eks-demo root passes
+# it (documentation values; deploy/argocd/envs/eks-demo/tests/infra.yaml has the same shape).
+infra:
+  dbHost: cashflow-demo-pg.example.eu-north-1.rds.amazonaws.com
+  odooUrl: https://d222222abcdef8.cloudfront.net
+  targetGroupArn: arn:aws:elasticloadbalancing:eu-north-1:000000000000:targetgroup/cashflow-demo-odoo/00112233aabbccdd
+  privateSubnetCidrs: [10.0.0.0/19, 10.0.32.0/19]
+  databaseCidrs: [10.0.100.0/24, 10.0.101.0/24]

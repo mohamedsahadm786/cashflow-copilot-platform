@@ -1,5 +1,9 @@
 {{- if .Values.seed.enabled }}
 {{- $s := .Values.seed }}
+{{- $real := eq $s.mode "real" }}
+{{- if and $real (not $s.real.odooUrl) }}
+{{- fail "seed.mode=real needs seed.real.odooUrl (the in-cluster Odoo's service URL)" }}
+{{- end }}
 {{- $env := list
   (dict "name" "SERVICE_NAME" "value" "seed")
   (dict "name" "APP_ENV" "value" "test")
@@ -14,6 +18,13 @@ model call) override the ConfigMap's prod values for this Job only; KMS_KEY_ID (
 seals the demo connections with the real key. The pod's AWS credentials: EKS Pod Identity
 (service account cashflow-seed, Terraform's app role). Kept after it finishes (logs) until
 the next sync replaces it. Re-run by hand: docs/runbooks/aws.md section 11.
+6.6 amendment, seed.mode=real (EKS: real systems, no fakes): `cashflow.demo.cloud_seed` loads
+the demo customers and invoices into the in-cluster Odoo (its seed key), creates the tenant
+with its REAL Odoo connection (the connector key, sealed with KMS before it is stored) and
+syncs it, connects Salesforce when cashflow-salesforce has a login, then makes every tenant's
+Temporal schedules (ERP / CRM sync, bank poll, ...). The keys come from Secrets made by
+External Secrets for this Job only. Roads: + the ERP (odoo namespace), the internet
+(Salesforce), Temporal.
 */}}
 apiVersion: v1
 kind: ServiceAccount
@@ -40,7 +51,7 @@ spec:
     metadata:
       labels:
         {{- include "cashflow.componentLabels" (list . "seed") | nindent 8 }}
-        {{- include "cashflow.egressLabels" (dict "postgres" true "redis" true "s3" true "aws" .Values.networkPolicy.egress.aws.enabled) | trim | nindent 8 }}
+        {{- include "cashflow.egressLabels" (dict "postgres" true "redis" true "s3" true "aws" .Values.networkPolicy.egress.aws.enabled "erp" $real "internet" $real "temporal" $real) | trim | nindent 8 }}
     spec:
       serviceAccountName: {{ include "cashflow.componentName" (list . "seed") }}
       automountServiceAccountToken: false
@@ -81,11 +92,25 @@ spec:
         - name: seed
           image: {{ include "cashflow.image" (list . .Values.image.backend) }}
           imagePullPolicy: {{ .Values.image.backend.pullPolicy }}
+          {{- if $real }}
+          command: ["python", "-m", "cashflow.demo.cloud_seed"]
+          {{- else }}
           command: ["python", "-m", "cashflow.demo.seed"]
+          {{- end }}
           envFrom:
             {{- include "cashflow.backendEnvFrom" . | nindent 12 }}
+            {{- if $real }}
+            - secretRef: {name: {{ $s.real.odooKeysSecret }}}
+            # Optional keys: an empty Salesforce secret means "CRM off" (said in the log).
+            - secretRef: {name: {{ $s.real.salesforceSecret }}, optional: true}
+            {{- end }}
           env:
             {{- toYaml $env | nindent 12 }}
+            {{- if $real }}
+            - {name: ODOO_URL, value: {{ $s.real.odooUrl | quote }}}
+            - {name: ODOO_DB, value: {{ $s.real.odooDatabase | quote }}}
+            - {name: CRM_CURRENCY, value: {{ $s.real.crmCurrency | quote }}}
+            {{- end }}
             - name: DEMO_PASSWORD
               valueFrom:
                 secretKeyRef:

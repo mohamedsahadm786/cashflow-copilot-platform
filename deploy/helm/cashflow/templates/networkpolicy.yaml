@@ -171,7 +171,7 @@ spec:
               {{- include "cashflow.selectorLabels" (list . "web") | nindent 14 }}
       ports:
         - {protocol: TCP, port: 8080}
-{{- range $road := list "postgres" "redis" "temporal" "s3" "kafka" }}
+{{- range $road := list "postgres" "redis" "temporal" "s3" "kafka" "erp" }}
 {{- $r := index $np.egress $road }}
 ---
 # Road {{ $road }}: pods labelled cashflow.io/egress-{{ $road }}=true reach it.

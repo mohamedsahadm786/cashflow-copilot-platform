@@ -89,6 +89,7 @@ WAVE_ORDER = [
     {"cnpg-operator", "strimzi-operator"},
     {"platform-dev", "eks-platform"},  # the data services (k3d) / their cloud glue (EKS)
     {"temporal"},
+    {"odoo"},  # 6.6 amendment: the in-cluster demo ERP (EKS), before the app's seed connects to it
     {"kafka-platform"},
     {"cashflow"},
     {"kafka-cdc"},
@@ -692,6 +693,12 @@ def cmd_teardown(args: argparse.Namespace) -> None:
     driver deletes the volume). Whatever is left, `aws_infra.py down` sweeps after destroy."""
     kubectl("-n", ARGOCD_NS, "scale", "statefulset/argocd-application-controller", "--replicas=0",
             capture=True, check=False, timeout=60)  # fmt: skip
+    # The pods holding a volume let go of it first (a PVC in use waits for its pod: the
+    # pvc-protection finalizer), so the EBS CSI driver can delete the volume before destroy.
+    for ns in ("cashflow", "odoo", "temporal"):
+        for kind in ("deployment", "statefulset"):
+            kubectl("-n", ns, "scale", kind, "--all", "--replicas=0",
+                    capture=True, check=False, timeout=60)  # fmt: skip
     for kind in ("ingress", "service"):
         items = kjson("get", kind, "-A").get("items", [])
         for it in items:

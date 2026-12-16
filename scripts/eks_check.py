@@ -17,6 +17,11 @@ shape and a release's digests, documentation values only).
 6. The image allowlist of eks-demo is complete and minimal (as image_policy_check for k3d).
 7. Facts that must agree: AS_OF_DATE = corpus/CORPUS.json; the committed KMS public key (when
    present) = the eks-demo policy's key; the RDS CA bundle parses and is in date.
+8. (6.6 amendment) Real systems, no fakes: the in-cluster Odoo 19 is the laptop's image by
+   digest, bound to the ALB's odoo target group, restricted, its filestore on gp3, its company
+   = corpus/master_data.json's; the app's seed connects the REAL Odoo (no fake:// anywhere),
+   the ERP road reaches only the odoo namespace; the Gmail push audience is this session's
+   webhook URL; Terraform outputs Odoo's own CloudFront URL into gitops_values.
 """
 
 from __future__ import annotations
@@ -40,6 +45,10 @@ PLATFORM_CHART = ROOT / "deploy/helm/eks-platform"
 POLICY_EKS = k3d.POLICY_CHART / "values-eks-demo.yaml"
 KMS_PUB = ROOT / "deploy/signing/cosign-kms.pub"
 CORPUS_META = ROOT / "corpus/CORPUS.json"
+MASTER = ROOT / "corpus/master_data.json"
+COMPOSE = ROOT / "deploy/compose/docker-compose.yml"
+ODOO_CHART = ROOT / "deploy/helm/odoo"
+DEMO_TF = ROOT / "infra/aws/envs/demo"
 # Our backend processes that open the database (they must verify RDS's certificate).
 DB_USERS = {
     "cashflow-api", "cashflow-mcp", "cashflow-worker-workflows", "cashflow-worker-agents",
@@ -50,6 +59,9 @@ EXPECTED_SECRETS = {
     ("cashflow", "cashflow-app-env"), ("cashflow", "cashflow-app-conn"),
     ("cashflow", "cashflow-migrator"), ("cashflow", "cashflow-jwt"), ("cashflow", "cashflow-demo"),
     ("cashflow", "cashflow-db-bootstrap"), ("temporal", "temporal-db"),
+    # 6.6 amendment: the seed Job's Odoo keys and Salesforce login; Odoo's own two.
+    ("cashflow", "cashflow-odoo"), ("cashflow", "cashflow-salesforce"),
+    ("odoo", "odoo-db"), ("odoo", "odoo-admin"),
 }  # fmt: skip
 STATIC_KEY_MARKERS = ("S3_ACCESS_KEY", "S3_SECRET_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "LOCAL_MASTER_KEY")
 
@@ -167,10 +179,26 @@ def check_app(rendered: str, inf: dict[str, Any]) -> None:
             problems.append("the seed Job must run APP_ENV=test + LLM_MODE=replay (no model call)")
         if "secretKeyRef" not in (e.get("DEMO_PASSWORD") or {}).get("valueFrom", {}):
             problems.append("the seed Job's DEMO_PASSWORD must come from a Secret")
+        main = seed["spec"]["template"]["spec"]["containers"][0]
+        if main["command"] != ["python", "-m", "cashflow.demo.cloud_seed"]:
+            problems.append("the seed Job must run cashflow.demo.cloud_seed (real systems on EKS, no fakes)")
+        if not str(e.get("ODOO_URL", {}).get("value", "")).startswith("http://odoo.odoo.svc"):
+            problems.append("the seed Job's ODOO_URL must be the in-cluster Odoo (odoo.odoo.svc)")
     pvc = [d for d in ds if d["kind"] == "PersistentVolumeClaim"]
     if not pvc or pvc[0]["spec"].get("storageClassName") != "gp3":
         problems.append("the embedding model's PVC must use the gp3 StorageClass (eks-platform)")
+    if "fake://" in text:
+        problems.append("a fake:// connector appears in the EKS app (prod refuses fakes; ADR-042 amendment)")
+    if config.get("GMAIL_PUSH_AUDIENCE") != f"{inf['appUrl']}/webhooks/gmail":
+        problems.append("GMAIL_PUSH_AUDIENCE must be this session's <appUrl>/webhooks/gmail")
     policies = {d["metadata"]["name"]: d for d in ds if d["kind"] == "NetworkPolicy"}
+    erp = policies.get("cashflow-egress-erp")
+    erp_to = (erp or {}).get("spec", {}).get("egress", [{}])[0].get("to") or []
+    if not erp_to or any(
+        (peer.get("namespaceSelector") or {}).get("matchLabels") != {"kubernetes.io/metadata.name": "odoo"}
+        for peer in erp_to
+    ):
+        problems.append("the ERP road (cashflow.io/egress-erp) must reach the odoo namespace only")
     aws = policies.get("cashflow-egress-aws")
     if not aws or aws["spec"]["egress"][0]["to"][0]["ipBlock"]["cidr"] != "169.254.170.23/32":
         problems.append("no egress road to the EKS Pod Identity agent (169.254.170.23/32:80)")
@@ -178,7 +206,65 @@ def check_app(rendered: str, inf: dict[str, Any]) -> None:
     if problems:
         sys.exit("EKS app check failed:\n  " + "\n  ".join(problems))
     print(f"[cashflow eks-demo] no static keys, {len(image_policy_check.images_of(rendered))} ECR images by digest, "
-          "2 TargetGroupBindings, no Ingress, no Kafka, TLS to RDS, Pod Identity road, seed Job")  # fmt: skip
+          "2 TargetGroupBindings, no Ingress, no Kafka, TLS to RDS, Pod Identity road, the real-systems seed Job")  # fmt: skip
+
+
+# ------------------------------------------------------------------ 8. Odoo (6.6 amendment)
+def check_odoo(rendered: str, inf: dict[str, Any]) -> None:
+    problems: list[str] = []
+    ds = docs(rendered)
+    deploy = next((d for d in ds if d["kind"] == "Deployment" and d["metadata"]["name"] == "odoo"), None)
+    if deploy is None:
+        sys.exit("Odoo check failed: no Deployment odoo in the eks-demo odoo app")
+    spec = deploy["spec"]["template"]["spec"]
+    images = {c["image"] for c in spec["containers"] + spec.get("initContainers", [])}
+    compose_tag = next(
+        line.split("image:", 1)[1].strip() for line in COMPOSE.read_text(encoding="utf-8").splitlines()
+        if line.strip().startswith("image: odoo:")
+    )  # fmt: skip
+    if len(images) != 1 or not next(iter(images)).startswith(f"{compose_tag}@sha256:"):
+        problems.append(f"Odoo images {sorted(images)}: want the compose erp profile's {compose_tag} by digest")
+    allowed = set(_yaml().safe_load(POLICY_EKS.read_text(encoding="utf-8"))["thirdParty"])
+    problems += [f"Odoo image {i} is not on the eks-demo allowlist" for i in sorted(images - allowed)]
+    tgb = [d for d in ds if d["kind"] == "TargetGroupBinding"]
+    if [d["spec"]["targetGroupARN"] for d in tgb] != [inf["targetGroups"]["odoo"]]:
+        problems.append("Odoo's TargetGroupBinding must name the ALB's odoo target group")
+    pvc = [d for d in ds if d["kind"] == "PersistentVolumeClaim"]
+    if not pvc or pvc[0]["spec"].get("storageClassName") != "gp3":
+        problems.append("Odoo's filestore must be a gp3 PVC (deleted by `down`)")
+    setup = next(c for c in spec["initContainers"] if c["name"] == "setup")
+    env = {e["name"]: e for e in setup.get("env") or []}
+    tenant = json.loads(MASTER.read_text(encoding="utf-8"))["tenant"]
+    if env.get("TENANT_NAME", {}).get("value") != tenant["name"] or env.get("TENANT_TRN", {}).get("value") != tenant["trn"]:
+        problems.append("Odoo's company (chart values tenant) != corpus/master_data.json's tenant")
+    if env.get("ODOO_BASE_URL", {}).get("value") != inf["odooUrl"]:
+        problems.append("Odoo's web.base.url must be this session's Odoo CloudFront URL")
+    for name in ("ODOO_ADMIN_PASSWORD", "ODOO_MASTER_PASSWORD", "ODOO_CONNECTOR_KEY", "ODOO_SEED_KEY"):
+        if (env.get(name) or {}).get("valueFrom", {}).get("secretKeyRef", {}).get("name") != "odoo-admin":
+            problems.append(f"Odoo's {name} must come from the Secret odoo-admin (External Secrets)")
+    for c in spec["containers"] + spec["initContainers"]:
+        for ef in c.get("envFrom") or []:
+            ref = (ef.get("secretRef") or {}).get("name")
+            if ref and ("odoo", ref) not in EXPECTED_SECRETS:
+                problems.append(f"odoo/{c['name']}: envFrom Secret {ref} is not built by External Secrets")
+        if {"name": "PGSSLMODE", "value": "verify-full"} not in (c.get("env") or []):
+            problems.append(f"odoo/{c['name']}: no PGSSLMODE=verify-full (TLS to RDS)")
+    setup_sh = next(d for d in ds if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "odoo-setup")["data"]["setup.sh"]
+    for needle in ("list_db = False", "db_sslmode = verify-full", "proxy_mode = True", "ODOO_KEYS_MODE=preset"):
+        if needle not in setup_sh:
+            problems.append(f"Odoo's set-up lacks {needle!r}")
+    problems += [f"restricted: {v}" for v in argocd.restricted_violations(rendered)]
+    outputs = (DEMO_TF / "outputs.tf").read_text(encoding="utf-8")
+    ingress = (DEMO_TF / "ingress.tf").read_text(encoding="utf-8")
+    for needle, where in (('output "odoo_url"', outputs), ("odooUrl ", outputs),
+                          ('resource "aws_cloudfront_distribution" "odoo"', ingress),
+                          ('resource "aws_lb_listener_rule" "odoo"', ingress)):  # fmt: skip
+        if needle not in where:
+            problems.append(f"Terraform lacks {needle!r} (Odoo's own CloudFront distribution and its output)")
+    if problems:
+        sys.exit("EKS Odoo check failed:\n  " + "\n  ".join(problems))
+    print("[odoo eks-demo] the laptop's Odoo 19 by digest, ALB odoo target group, gp3 filestore, restricted, "
+          "TLS to RDS, keys from External Secrets, its own CloudFront URL")  # fmt: skip
 
 
 # ------------------------------------------------------------------ 4. secrets
@@ -297,6 +383,7 @@ def check() -> None:
     check_app(children["cashflow"], inf)
     check_platform(children["eks-platform"])
     check_temporal(children["temporal"], inf)
+    check_odoo(children["odoo"], inf)
     check_allowlist(children, inf)
     check_facts(_yaml().safe_load((k3d.CHART / "values-eks-demo.yaml").read_text(encoding="utf-8")))
     if set(argocd.LAST_RENDERS.get((ENV, True), {})) != set(children):

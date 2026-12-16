@@ -30,6 +30,7 @@ data:
     \getenv app_pw APP_PASSWORD
     \getenv migrator_pw MIGRATOR_PASSWORD
     \getenv temporal_pw TEMPORAL_PASSWORD
+    \getenv odoo_pw ODOO_PASSWORD
     -- cashflow_migrator: owns the schema (Alembic); no superuser, no BYPASSRLS.
     SELECT format('CREATE ROLE cashflow_migrator LOGIN PASSWORD %L', :'migrator_pw')
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cashflow_migrator') \gexec
@@ -51,13 +52,21 @@ data:
     SELECT format('CREATE ROLE temporal LOGIN PASSWORD %L', :'temporal_pw')
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'temporal') \gexec
     SELECT format('ALTER ROLE temporal LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'temporal_pw') \gexec
+    -- odoo (6.6 amendment): the in-cluster demo ERP. Owner of its one database, nothing else:
+    -- no CREATEDB (Odoo creates a database only when it is missing; this one exists, and
+    -- list_db = False keeps the database manager off), no CREATEROLE, no BYPASSRLS.
+    SELECT format('CREATE ROLE odoo LOGIN PASSWORD %L', :'odoo_pw')
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'odoo') \gexec
+    SELECT format('ALTER ROLE odoo LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS CONNECTION LIMIT 12 PASSWORD %L', :'odoo_pw') \gexec
     -- The master may act AS these roles to hand them objects, never inherits their rights.
     SELECT format('GRANT %I TO %I WITH INHERIT FALSE, SET TRUE', r, current_user)
-      FROM unnest(ARRAY['cashflow_migrator', 'temporal']) AS r \gexec
+      FROM unnest(ARRAY['cashflow_migrator', 'temporal', 'odoo']) AS r \gexec
     SELECT 'CREATE DATABASE temporal OWNER temporal'
       WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'temporal') \gexec
     SELECT 'CREATE DATABASE temporal_visibility OWNER temporal'
       WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'temporal_visibility') \gexec
+    SELECT 'CREATE DATABASE {{ .Values.odooDatabase }} OWNER odoo'
+      WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '{{ .Values.odooDatabase }}') \gexec
   cashflow-db.sql: |
     -- Extensions need rds_superuser; created here so migrations don't have to.
     -- RDS PostgreSQL 18.7 ships pgvector 0.8.6 (the app uses vector(1024), HNSW cosine and
@@ -84,6 +93,14 @@ data:
       GRANT USAGE, SELECT ON SEQUENCES TO cashflow_app;
     RESET ROLE;
     SELECT 'pgvector ' || extversion FROM pg_extension WHERE extname = 'vector';
+  odoo-db.sql: |
+    -- Odoo makes pg_trgm itself only when IT creates the database (not here). pg_trgm is a
+    -- trusted extension (PostgreSQL 13+), so the database's owner creates it, in `public`
+    -- (PostgreSQL 15+: owned by pg_database_owner = odoo, no CREATE for PUBLIC): the master
+    -- acts as odoo for that one statement (it holds odoo WITH SET TRUE, INHERIT FALSE).
+    SET ROLE odoo;
+    CREATE EXTENSION IF NOT EXISTS pg_trgm;
+    RESET ROLE;
   bootstrap.sh: |
     #!/bin/sh
     set -eu
@@ -97,7 +114,8 @@ data:
     done
     psql -v ON_ERROR_STOP=1 -d postgres -f /scripts/roles.sql
     psql -v ON_ERROR_STOP=1 -d cashflow -f /scripts/cashflow-db.sql
-    echo "cashflow databases and roles ready"
+    psql -v ON_ERROR_STOP=1 -d {{ .Values.odooDatabase }} -f /scripts/odoo-db.sql
+    echo "cashflow, temporal and odoo databases and roles ready"
 ---
 apiVersion: batch/v1
 kind: Job
@@ -147,6 +165,8 @@ spec:
               valueFrom: {secretKeyRef: {name: cashflow-db-bootstrap, key: MIGRATOR_PASSWORD}}
             - name: TEMPORAL_PASSWORD
               valueFrom: {secretKeyRef: {name: cashflow-db-bootstrap, key: TEMPORAL_PASSWORD}}
+            - name: ODOO_PASSWORD
+              valueFrom: {secretKeyRef: {name: cashflow-db-bootstrap, key: ODOO_PASSWORD}}
           resources:
             {{- toYaml $b.resources | nindent 12 }}
           securityContext:

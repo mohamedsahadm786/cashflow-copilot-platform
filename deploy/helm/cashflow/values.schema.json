@@ -342,6 +342,11 @@
         },
         "extraEnv": {
           "$ref": "#/$defs/envmap"
+        },
+        "gmailPushAudience": {
+          "type": "string",
+          "description": "GMAIL_PUSH_AUDIENCE (6.6): the Pub/Sub push subscription's audience; empty = from the secret or off",
+          "pattern": "^(|https://.+)$"
         }
       }
     },
@@ -971,7 +976,8 @@
             "temporal",
             "s3",
             "kafka",
-            "internet"
+            "internet",
+            "erp"
           ],
           "properties": {
             "postgres": {
@@ -1037,6 +1043,9 @@
                   }
                 }
               }
+            },
+            "erp": {
+              "$ref": "#/$defs/road"
             }
           }
         },
@@ -1207,7 +1216,9 @@
         "passwordSecret",
         "backoffLimit",
         "activeDeadlineSeconds",
-        "resources"
+        "resources",
+        "mode",
+        "real"
       ],
       "properties": {
         "enabled": {
@@ -1245,6 +1256,46 @@
         },
         "resources": {
           "$ref": "#/$defs/resources"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "demo",
+            "real"
+          ],
+          "description": "demo: the corpus' fake ERP + fake mailbox (k3d); real (EKS): the in-cluster Odoo, Salesforce, schedules"
+        },
+        "real": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "odooUrl",
+            "odooDatabase",
+            "odooKeysSecret",
+            "salesforceSecret",
+            "crmCurrency"
+          ],
+          "properties": {
+            "odooUrl": {
+              "type": "string",
+              "pattern": "^(|https?://[^/]+)$"
+            },
+            "odooDatabase": {
+              "type": "string"
+            },
+            "odooKeysSecret": {
+              "type": "string",
+              "minLength": 1
+            },
+            "salesforceSecret": {
+              "type": "string",
+              "minLength": 1
+            },
+            "crmCurrency": {
+              "type": "string",
+              "pattern": "^(|[A-Z]{3})$"
+            }
+          }
         }
       }
     }

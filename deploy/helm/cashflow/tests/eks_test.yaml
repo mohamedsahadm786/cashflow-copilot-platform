@@ -72,3 +72,43 @@ tests:
       - notExists: {path: data.S3_ENDPOINT_URL}
       - equal: {path: data.APP_ENV, value: prod}
       - equal: {path: data.EVENTS_BACKEND, value: postgres}
+  - it: (6.6 amendment) the seed connects REAL systems on EKS, with the Odoo keys and Salesforce login
+    template: templates/seed-job.yaml
+    documentSelector: {path: kind, value: Job}
+    asserts:
+      - equal: {path: "spec.template.spec.containers[0].command", value: ["python", "-m", "cashflow.demo.cloud_seed"]}
+      - contains: {path: "spec.template.spec.containers[0].envFrom", content: {secretRef: {name: cashflow-odoo}}}
+      - contains: {path: "spec.template.spec.containers[0].envFrom", content: {secretRef: {name: cashflow-salesforce, optional: true}}}
+      - contains: {path: "spec.template.spec.containers[0].env", content: {name: ODOO_URL, value: "http://odoo.odoo.svc.cluster.local:8069"}}
+      - equal: {path: 'spec.template.metadata.labels["cashflow.io/egress-erp"]', value: "true"}
+      - equal: {path: 'spec.template.metadata.labels["cashflow.io/egress-internet"]', value: "true"}
+      - equal: {path: 'spec.template.metadata.labels["cashflow.io/egress-temporal"]', value: "true"}
+  - it: (6.6 amendment) seed.mode=real without an Odoo URL refuses to render
+    template: templates/seed-job.yaml
+    set:
+      seed: {real: {odooUrl: ""}}
+    asserts:
+      - failedTemplate: {errorPattern: "seed.mode=real needs seed.real.odooUrl"}
+  - it: (6.6 amendment) the ERP road reaches the odoo namespace's pod on 8069 only
+    template: templates/networkpolicy.yaml
+    documentSelector: {path: metadata.name, value: cashflow-egress-erp}
+    asserts:
+      - equal: {path: "spec.egress[0].ports", value: [{protocol: TCP, port: 8069}]}
+      - equal:
+          path: "spec.egress[0].to"
+          value:
+            - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: odoo}}
+              podSelector: {matchLabels: {app.kubernetes.io/name: odoo}}
+  - it: (6.6 amendment) the workers and the events process carry the ERP road
+    template: templates/worker-workflows.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - equal: {path: 'spec.template.metadata.labels["cashflow.io/egress-erp"]', value: "true"}
+  - it: (6.6 amendment) the api's pool and the Gmail push audience come from the values
+    template: templates/configmap.yaml
+    set:
+      app: {gmailPushAudience: https://d111111abcdef8.cloudfront.net/webhooks/gmail}
+    asserts:
+      - equal: {path: data.GMAIL_PUSH_AUDIENCE, value: https://d111111abcdef8.cloudfront.net/webhooks/gmail}
+      - equal: {path: data.API_DB_POOL_SIZE, value: "2"}
+      - equal: {path: data.API_DB_MAX_OVERFLOW, value: "2"}

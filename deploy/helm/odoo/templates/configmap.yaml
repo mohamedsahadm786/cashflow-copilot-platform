@@ -1,0 +1,15 @@
+# The set-up steps (files/: the laptop's `make odoo-init` snippets + the init container's
+# script). No secret in here: passwords and keys reach the container as environment variables.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: odoo-setup
+  labels:
+    {{- include "odoo.labels" . | nindent 4 }}
+data:
+  setup.sh: |
+    {{- .Files.Get "files/setup.sh" | nindent 4 }}
+  company.py: |
+    {{- .Files.Get "files/company.py" | nindent 4 }}
+  keys.py: |
+    {{- .Files.Get "files/keys.py" | nindent 4 }}

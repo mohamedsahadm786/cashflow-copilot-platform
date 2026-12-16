@@ -1,0 +1,74 @@
+{{- $private := include "odoo.infra" (list . "privateSubnetCidrs") | fromJsonArray }}
+{{- $database := include "odoo.infra" (list . "databaseCidrs") | fromJsonArray }}
+# Zero trust in the namespace, as the app's (ADR-037): nothing in or out, then one road each.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: odoo-default-deny
+  labels:
+    {{- include "odoo.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: odoo-allow-dns
+  labels:
+    {{- include "odoo.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            {{- toYaml .Values.dns.namespaceSelector | nindent 12 }}
+          podSelector:
+            {{- toYaml .Values.dns.podSelector | nindent 12 }}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+# In: 8069 from the ALB and the nodes (its traffic, health checks, kubelet probes: the private
+# subnets) and from the app's namespace (the ERP connector, the seed Job).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: odoo-allow-http
+  labels:
+    {{- include "odoo.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "odoo.selector" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- range $private }}
+        - ipBlock: {cidr: {{ . | quote }}}
+        {{- end }}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .Values.clientNamespace }}}
+      ports:
+        - {protocol: TCP, port: 8069}
+---
+# Out: RDS only (no internet: Odoo's phone-home and IAP calls fail closed and are logged).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: odoo-egress-postgres
+  labels:
+    {{- include "odoo.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "odoo.selector" . | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- range $database }}
+        - ipBlock: {cidr: {{ . | quote }}}
+        {{- end }}
+      ports:
+        - {protocol: TCP, port: 5432}

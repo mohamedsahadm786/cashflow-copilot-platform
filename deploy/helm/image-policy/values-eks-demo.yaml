@@ -3,8 +3,9 @@
 # by the AWS KMS release key (awskms:///alias/cashflow-signing) in the `release` job of ci.yml.
 # Production rules: Enforce, fail closed, refs/heads/main only, no local-build exception.
 
-# The product's namespaces on EKS (Kyverno, the add-ons' namespaces and kube-system are out).
-namespaces: [cashflow, temporal]
+# The product's namespaces on EKS (Kyverno, the add-ons' namespaces and kube-system are out);
+# 6.6 amendment: + odoo (the in-cluster demo ERP).
+namespaces: [cashflow, temporal, odoo]
 
 # ECR needs a login: Kyverno's admission controller uses its own AWS credentials (EKS Pod
 # Identity: infra/aws/envs/demo role_kyverno, ECR read-only on our repositories).
@@ -24,7 +25,7 @@ provenance:
 
 localDevImages: []
 
-# Third-party images in cashflow / temporal on EKS, exact references (`make helm-check`
+# Third-party images in cashflow / temporal / odoo on EKS, exact references (`make helm-check`
 # renders the eks-demo environment and fails on an unlisted or unused entry).
 thirdParty:
   # Temporal 1.32.2: server, and admin-tools (schema / namespace jobs)
@@ -32,3 +33,6 @@ thirdParty:
   - temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
   # PostgreSQL 18.7 client tools: eks-platform's database bootstrap Job (psql, pg_isready)
   - ghcr.io/cloudnative-pg/postgresql:18.7-202611201711-standard-trixie@sha256:5827829071060876c4029650c04183e4ee562da3ebb9e88c914d67c8dc8669d6
+  # Odoo 19 (the demo ERP, deploy/helm/odoo): the laptop's `erp` profile tag, by its OCI index
+  # digest (registry-1.docker.io, 17 Dec 2026; built 20 Nov 2026)
+  - odoo:19.0-20261112@sha256:03a47921f9eef2c225ded1167fe7828465d2b3177883f30d173bb1c3c792949b

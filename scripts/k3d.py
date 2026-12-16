@@ -66,6 +66,7 @@ HTTPS_PORT = 8443
 CHART = ROOT / "deploy/helm/cashflow"
 PLATFORM_CHART = ROOT / "deploy/helm/platform-dev"
 EKS_PLATFORM_CHART = ROOT / "deploy/helm/eks-platform"  # 6.6, ADR-042
+ODOO_CHART = ROOT / "deploy/helm/odoo"  # 6.6 amendment: the in-cluster demo ERP (EKS)
 TEMPORAL_VALUES = ROOT / "deploy/helm/values/temporal-k3d.yaml"
 CNPG_VALUES = ROOT / "deploy/helm/values/cnpg-k3d.yaml"
 KAFKA_CHART = ROOT / "deploy/helm/kafka-platform"
@@ -414,7 +415,8 @@ def cmd_check(_: argparse.Namespace) -> None:
     run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), "-f", str(kafka_k3d)], timeout=120)
     run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), *[a for s in KAFKA_CLOUD_SETS for a in ("--set", s)]], timeout=120)
     # 2. unit tests (helm-unittest), every chart of ours.
-    run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART), str(KAFKA_CHART), str(EKS_PLATFORM_CHART)], timeout=300)
+    run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART), str(KAFKA_CHART), str(EKS_PLATFORM_CHART), str(ODOO_CHART)], timeout=300)
+    run([tool("helm"), "lint", "--strict", str(ODOO_CHART), "-f", str(ODOO_CHART / "tests/values.yaml")], timeout=120)
     run([tool("helm"), "lint", "--strict", str(EKS_PLATFORM_CHART), "-f", str(ROOT / "deploy/argocd/envs/eks-demo/tests/infra.yaml")], timeout=120)
     run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), "-f", str(kafka_k3d), "--set", "cluster.enabled=false,networkPolicy.enabled=false,cdc.enabled=true"], timeout=120)
     # 3. schemas: every rendered object against Kubernetes 1.37.2 (+ CRDs), strict.

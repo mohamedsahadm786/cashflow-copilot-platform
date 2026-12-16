@@ -1,7 +1,7 @@
 {{- if not .Values.repoURL }}
 {{- fail "repoURL is required: scripts/argocd.py bootstrap sets it (the aws-apply up job: this repository's HTTPS URL)" }}
 {{- end }}
-{{- range $key := list "region" "clusterName" "vpcId" "appUrl" "ecrRegistry" "kmsKeyArn" "documentsBucket" "dbHost" "dbMasterSecretArn" "cacheHost" "secretsPrefix" "targetGroups" "privateSubnetCidrs" "databaseCidrs" "cacheCidrs" "vpcCidr" }}
+{{- range $key := list "region" "clusterName" "vpcId" "appUrl" "ecrRegistry" "kmsKeyArn" "documentsBucket" "dbHost" "dbMasterSecretArn" "cacheHost" "secretsPrefix" "targetGroups" "privateSubnetCidrs" "databaseCidrs" "cacheCidrs" "vpcCidr" "odooUrl" }}
 {{- if not (index $.Values.infra $key) }}
 {{- fail (printf "infra.%s is required: the aws-apply up job passes Terraform's gitops_values output (infra/aws/envs/demo/outputs.tf)" $key) }}
 {{- end }}

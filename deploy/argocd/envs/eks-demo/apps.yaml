@@ -5,7 +5,9 @@
 #
 # Waves: namespaces -> AWS Load Balancer Controller + External Secrets -> Kyverno -> the image
 # policies -> eks-platform (secret store, ExternalSecrets, RDS CA, gp3, the DB bootstrap) ->
-# Temporal (on RDS) -> the app (migrations PreSync, TargetGroupBindings, the seed PostSync).
+# Temporal (on RDS) -> Odoo 19, the demo ERP (6.6 amendment: set up by its init container,
+# Healthy only once its keys are installed) -> the app (migrations PreSync,
+# TargetGroupBindings, the seed PostSync: the tenant, its REAL Odoo connection, Salesforce).
 # Not here: CloudNativePG, platform-dev, Strimzi / Kafka / Debezium (managed data services;
 # no Kafka on EKS: EVENTS_BACKEND=postgres, the outbox poller, as the Compose `core` profile).
 environment: eks-demo
@@ -20,9 +22,11 @@ helmRepos:
 project:
   # Our namespaces, plus kube-system for the AWS Load Balancer Controller only (its Pod
   # Identity association is kube-system/aws-load-balancer-controller, Terraform).
-  namespaces: [cashflow, temporal, kyverno, external-secrets, kube-system]
+  # 6.6 amendment: + odoo (the in-cluster demo ERP).
+  namespaces: [cashflow, temporal, kyverno, external-secrets, kube-system, odoo]
   clusterResourceWhitelist:
     - {group: "", kind: Namespace, name: cashflow}
+    - {group: "", kind: Namespace, name: odoo}
     - {group: "", kind: Namespace, name: temporal}
     - {group: "", kind: Namespace, name: kyverno}
     - {group: "", kind: Namespace, name: external-secrets}
@@ -154,8 +158,30 @@ apps:
                   connectAddr: "{{ .Values.infra.dbHost }}:5432"
                   tls: {enabled: true, caFile: /etc/rds-ca/ca.pem, enableHostVerification: true, serverName: {{ .Values.infra.dbHost | quote }}}
 
-  cashflow:
+  # 6.6 amendment (ADR-042): real systems on EKS. Odoo 19, the same image as the laptop's
+  # `erp` profile, on the environment's RDS; the app's seed (next wave) connects the tenant to
+  # it, and the person sees it through its own CloudFront distribution (infra.odooUrl).
+  odoo:
     wave: 6
+    namespace: odoo
+    releaseName: odoo
+    source: {type: git, path: deploy/helm/odoo}
+    valuesTemplate: |
+      infra:
+        dbHost: {{ .Values.infra.dbHost | quote }}
+        odooUrl: {{ .Values.infra.odooUrl | quote }}
+        targetGroupArn: {{ .Values.infra.targetGroups.odoo | quote }}
+        privateSubnetCidrs:
+          {{- range .Values.infra.privateSubnetCidrs }}
+          - {{ . | quote }}
+          {{- end }}
+        databaseCidrs:
+          {{- range .Values.infra.databaseCidrs }}
+          - {{ . | quote }}
+          {{- end }}
+
+  cashflow:
+    wave: 7
     valueFiles:
       - deploy/helm/cashflow/values-eks-demo.yaml
       - deploy/argocd/envs/eks-demo/cashflow.yaml
@@ -169,6 +195,9 @@ apps:
       app:
         publicUrl: {{ .Values.infra.appUrl | quote }}
         kmsKeyId: {{ .Values.infra.kmsKeyArn | quote }}
+        # Gmail push (6.6 amendment): the webhook's own URL is the OIDC audience, so the
+        # per-session Google step sets the subscription's endpoint and audience to one value.
+        gmailPushAudience: "{{ .Values.infra.appUrl }}/webhooks/gmail"
         # The proxies in front of the api: the ALB and the web pods (the VPC): uvicorn takes
         # the client address from X-Forwarded-For only from them (the ALB preserves
         # CloudFront's header, which starts with the viewer).

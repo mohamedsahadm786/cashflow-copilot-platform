@@ -5,7 +5,20 @@
 # from this session's infrastructure (apps.yaml valuesTemplate). The password: Secret
 # temporal-db (External Secrets, <prefix>/db-temporal), key `password`, as on k3d.
 # numHistoryShards stays 4 (permanent per cluster; the demo cluster is new each session).
+# Pools (6.6 amendment): the RDS db.t4g.micro is shared with the app and Odoo (max_connections
+# 100): 4 services x (4 + 2) = 24 at most, instead of k3d's 4 x (10 + 5) = 60.
 server:
+  config:
+    persistence:
+      datastores:
+        default:
+          sql:
+            maxConns: 4
+            maxIdleConns: 2
+        visibility:
+          sql:
+            maxConns: 2
+            maxIdleConns: 1
   additionalVolumes:
     - name: rds-ca
       configMap:

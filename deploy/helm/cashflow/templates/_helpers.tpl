@@ -103,7 +103,7 @@ The labels the NetworkPolicies select on (templates/networkpolicy.yaml): a pod g
 roads it needs. Call with (dict "postgres" true "redis" true ...).
 */}}
 {{- define "cashflow.egressLabels" -}}
-{{- range $road := list "postgres" "redis" "temporal" "s3" "internet" "kafka" "aws" }}
+{{- range $road := list "postgres" "redis" "temporal" "s3" "internet" "kafka" "aws" "erp" }}
 {{- if index $ $road }}
 cashflow.io/egress-{{ $road }}: "true"
 {{- end }}

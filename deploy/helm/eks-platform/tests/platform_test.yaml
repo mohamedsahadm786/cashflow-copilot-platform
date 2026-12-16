@@ -16,7 +16,8 @@ tests:
     asserts:
       - equal: {path: kind, value: ClusterSecretStore}
       - equal: {path: spec.provider.aws, value: {service: SecretsManager, region: eu-north-1}}
-      - equal: {path: "spec.conditions[0].namespaces", value: [cashflow, temporal]}
+      # 6.6 amendment: + odoo (the in-cluster demo ERP's database login and keys).
+      - equal: {path: "spec.conditions[0].namespaces", value: [cashflow, temporal, odoo]}
   - it: the connection URLs verify TLS and stay External Secrets templates (escaped from Helm)
     template: templates/external-secrets.yaml
     documentSelector: {path: metadata.name, value: cashflow-app-conn}
@@ -35,10 +36,10 @@ tests:
       - equal:
           path: "spec.data[0].remoteRef.key"
           value: "arn:aws:secretsmanager:eu-north-1:000000000000:secret:rds!db-00000000-0000-4000-8000-000000000002-AbCdEf"
-  - it: the RDS CA bundle of the Region, in the app's and Temporal's namespaces
+  - it: the RDS CA bundle of the Region, in the app's, Temporal's and Odoo's namespaces
     template: templates/rds-ca.yaml
     asserts:
-      - hasDocuments: {count: 2}
+      - hasDocuments: {count: 3}
       - matchRegex: {path: 'data["ca.pem"]', pattern: "BEGIN CERTIFICATE"}
   - it: a Region without a committed bundle refuses to render
     template: templates/rds-ca.yaml
@@ -60,3 +61,34 @@ tests:
       - matchRegex: {path: 'data["roles.sql"]', pattern: "ALTER ROLE cashflow_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"}
       - matchRegex: {path: 'data["cashflow-db.sql"]', pattern: "CREATE EXTENSION IF NOT EXISTS vector"}
       - matchRegex: {path: 'data["bootstrap.sh"]', pattern: "PGSSLMODE=verify-full"}
+  - it: the odoo role owns only its database, no CREATEDB, a connection cap; pg_trgm as the owner
+    template: templates/db-bootstrap.yaml
+    documentSelector: {path: kind, value: ConfigMap}
+    asserts:
+      - matchRegex: {path: 'data["roles.sql"]', pattern: "ALTER ROLE odoo LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS CONNECTION LIMIT 12"}
+      - matchRegex: {path: 'data["roles.sql"]', pattern: "CREATE DATABASE rimalcrest OWNER odoo"}
+      - matchRegex: {path: 'data["odoo-db.sql"]', pattern: 'SET ROLE odoo;\s+CREATE EXTENSION IF NOT EXISTS pg_trgm'}
+      - matchRegex: {path: 'data["bootstrap.sh"]', pattern: "-d rimalcrest -f /scripts/odoo-db.sql"}
+  - it: Odoo's database login is templated with the session's RDS host, never stored in Git
+    template: templates/external-secrets.yaml
+    documentSelector: {path: metadata.name, value: odoo-db}
+    asserts:
+      - equal: {path: metadata.namespace, value: odoo}
+      - equal: {path: spec.target.template.data.PGHOST, value: cashflow-demo-pg.example.eu-north-1.rds.amazonaws.com}
+      - equal: {path: spec.target.template.data.PGPASSWORD, value: "{{ .password }}"}
+      - equal: {path: "spec.data[1].remoteRef", value: {key: cashflow/demo/db-odoo, property: password}}
+  - it: the seed Job gets the two Odoo keys; the app's Gmail client comes with app-env
+    template: templates/external-secrets.yaml
+    asserts:
+      - equal:
+          path: spec.data
+          value:
+            - {secretKey: ODOO_API_KEY, remoteRef: {key: cashflow/demo/odoo-admin, property: connector_key}}
+            - {secretKey: ODOO_ADMIN_API_KEY, remoteRef: {key: cashflow/demo/odoo-admin, property: seed_key}}
+        documentSelector: {path: metadata.name, value: cashflow-odoo}
+      - equal:
+          path: spec.dataFrom
+          value:
+            - extract: {key: cashflow/demo/app-env}
+            - extract: {key: cashflow/demo/gmail}
+        documentSelector: {path: metadata.name, value: cashflow-app-env}

@@ -31,6 +31,10 @@ app:
     # The demo corpus's "today" (corpus/CORPUS.json as_of_date; `make helm-check` checks they
     # are equal).
     AS_OF_DATE: "2026-11-10"
+    # The api's database pool on the shared db.t4g.micro (max_connections 100, ADR-042
+    # amendment's budget): 2 + 2 overflow per pod, 3 pods at most = 12 (default 5 + 5).
+    API_DB_POOL_SIZE: "2"
+    API_DB_MAX_OVERFLOW: "2"
 
 secrets:
   app:
@@ -52,6 +56,15 @@ ingress:
 
 seed:
   enabled: true
+  # 6.6 amendment: real systems on EKS (APP_ENV=prod refuses the fake ERP / mailbox): the
+  # in-cluster Odoo 19 (deploy/helm/odoo), the Salesforce DE org, the Temporal schedules.
+  mode: real
+  real:
+    odooUrl: http://odoo.odoo.svc.cluster.local:8069
+    odooDatabase: rimalcrest
+    odooKeysSecret: cashflow-odoo
+    salesforceSecret: cashflow-salesforce
+    crmCurrency: AED
 
 tests:
   enabled: false
@@ -113,6 +126,12 @@ networkPolicy:
         - ipBlock:
             cidr: 0.0.0.0/0
             except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+    # The in-cluster Odoo only (namespace odoo, its pod, port 8069).
+    erp:
+      ports: [8069]
+      to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: odoo}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: odoo}}
     temporal:
       to:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: temporal}}
