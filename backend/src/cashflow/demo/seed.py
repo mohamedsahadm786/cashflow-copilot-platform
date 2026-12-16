@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import secrets
 import sys
 import uuid
@@ -68,7 +69,7 @@ PEOPLE = (
 )
 
 
-async def seed(password: str) -> int:
+async def seed(password: str, *, password_given: bool = False) -> int:
     settings = load_settings()
     master = json.loads((CORPUS / "master_data.json").read_text(encoding="utf-8"))
     slug, name = master["tenant"]["slug"], master["tenant"]["name"]
@@ -164,7 +165,8 @@ async def seed(password: str) -> int:
         outcomes = await match_new_lines(sessions, tid)
         counts = {s.value: sum(o.status is s for o in outcomes) for s in BankLineStatus}
         print("matching:", {k: v for k, v in counts.items() if v})
-        print(f"\nlog in at http://localhost:5173 - tenant {slug} - password: {password}")
+        shown = "(the DEMO_PASSWORD you gave)" if password_given else password
+        print(f"\nlog in at {settings.public_web_url} - tenant {slug} - password: {shown}")
         for login, _, role in PEOPLE:
             print(f"  {login}@{domain:<24} {role.value}")
         return 0
@@ -175,16 +177,20 @@ async def seed(password: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Load the Rimalcrest demo tenant")
     parser.add_argument(
-        "--password", help="the demo users' password, 15+ characters (default: a random one)"
+        "--password",
+        help="the demo users' password, 15+ characters (default: DEMO_PASSWORD, else a random one)",
     )
     args = parser.parse_args()
-    password = args.password or secrets.token_urlsafe(16)
+    # 6.6: the cluster's seed Job passes it in the environment (from Secrets Manager), never
+    # on a command line; a given password is never printed.
+    given = args.password or os.environ.get("DEMO_PASSWORD") or None
+    password = given or secrets.token_urlsafe(16)
     try:
         hash_password(password)  # the password policy (12.3), before anything is written
     except WeakPasswordError as exc:
         print(f"refused: {exc}")
         return 2
-    return asyncio.run(seed(password))
+    return asyncio.run(seed(password, password_given=given is not None))
 
 
 if __name__ == "__main__":

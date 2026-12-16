@@ -118,6 +118,7 @@ select = [
 "**/corpus/tools/generate_emails_extra.py" = ["T201", "E501", "RUF001"]   # the 3.2 email texts, same reason
 "**/evals/**/*.py" = ["T201"]
 "**/cashflow/demo/seed.py" = ["T201"]
+"**/cashflow/demo/seed_fetch.py" = ["T201"]   # 6.6 command-line tool: printing is its output
 "**/cashflow/demo/disputes.py" = ["T201"]
 "**/cashflow/einvoice/run.py" = ["T201"]   # 4.3 command-line tool: printing is its output
 "**/cashflow/collections/run.py" = ["T201"]   # a command-line tool: printing is its output   # a command-line tool: printing is its output
