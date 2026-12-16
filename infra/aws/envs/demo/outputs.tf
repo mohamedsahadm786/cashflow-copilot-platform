@@ -96,6 +96,11 @@ output "operator_secret_arns" {
   value       = { for k, s in aws_secretsmanager_secret.operator : k => s.arn }
 }
 
+output "odoo_admin_secret_arn" {
+  description = "Odoo's admin login (Secrets Manager; read the password in the console to sign in)."
+  value       = aws_secretsmanager_secret.odoo_admin.arn
+}
+
 output "kms_key_id" {
   description = "The app's KMS_KEY_ID (6.6)."
   value       = local.data_key_arn
@@ -105,6 +110,11 @@ output "kms_key_id" {
 output "app_url" {
   description = "The app's public origin (CloudFront; a domain later adds an alternate name)."
   value       = local.has_domain ? "https://${var.app_domain_aliases[0]}" : "https://${aws_cloudfront_distribution.app.domain_name}"
+}
+
+output "odoo_url" {
+  description = "The in-cluster Odoo 19's UI (its own CloudFront distribution, 6.6 amendment)."
+  value       = "https://${aws_cloudfront_distribution.odoo.domain_name}"
 }
 
 output "cloudfront_distribution_id" {
@@ -135,5 +145,6 @@ output "gitops_values" {
     cacheHost          = aws_elasticache_replication_group.cache.primary_endpoint_address
     secretsPrefix      = "${var.project}/${var.env}"
     targetGroups       = { for k, tg in aws_lb_target_group.app : k => tg.arn }
+    odooUrl            = "https://${aws_cloudfront_distribution.odoo.domain_name}"
   }
 }

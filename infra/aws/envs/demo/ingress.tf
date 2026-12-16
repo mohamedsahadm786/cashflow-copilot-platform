@@ -26,6 +26,9 @@ locals {
   origin_request_all_viewer = "216adef6-5c7f-47e4-b989-5492eafa07d3"
   app_origin_id             = "app-alb"
   has_domain                = length(var.app_domain_aliases) > 0
+  # The pods behind the ALB, by target group: web 8080, mcp 8001, and (6.6 amendment) the
+  # in-cluster Odoo 19 on 8069 (its own CloudFront distribution, routed by Host below).
+  alb_targets = { web = 8080, mcp = 8001, odoo = 8069 }
 }
 
 # ------------------------------------------------------------------ the internal ALB
@@ -56,7 +59,7 @@ resource "aws_vpc_security_group_ingress_rule" "alb_from_cloudfront" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "alb_to_pods" {
-  for_each = { web = 8080, mcp = 8001 }
+  for_each = local.alb_targets
 
   security_group_id            = aws_security_group.alb.id
   description                  = "To the ${each.key} pods (VPC CNI: pods use the node security group)"
@@ -67,7 +70,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_pods" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "pods_from_alb" {
-  for_each = { web = 8080, mcp = 8001 }
+  for_each = local.alb_targets
 
   security_group_id            = module.eks.node_security_group_id
   description                  = "ALB to the ${each.key} pods (traffic + health checks)"
@@ -103,8 +106,9 @@ resource "aws_lb" "app" {
 
 resource "aws_lb_target_group" "app" {
   for_each = {
-    web = { port = 8080, health = "/healthz" }
-    mcp = { port = 8001, health = "/healthz" }
+    web  = { port = 8080, health = "/healthz" }
+    mcp  = { port = 8001, health = "/healthz" }
+    odoo = { port = 8069, health = "/web/health" } # Odoo's own health route (no database needed)
   }
 
   name                 = "${local.name}-${each.key}" # <= 32 characters
@@ -160,6 +164,28 @@ resource "aws_lb_listener_rule" "mcp" {
   condition {
     path_pattern {
       values = ["/mcp", "/mcp/*", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/*"]
+    }
+  }
+}
+
+# 6.6 amendment: Odoo's UI shares the ALB and its listener. Its CloudFront distribution
+# forwards the viewer's Host (AllViewer), i.e. its own *.cloudfront.net name, so a host rule
+# (checked before the path rules) sends every request for that name to Odoo; the app's
+# distribution carries another Host and never reaches Odoo. No second port, VPC origin or
+# security group rule from CloudFront is needed (one VPC origin may serve up to 50
+# distributions: CloudFront quotas, "Distributions associated with the same VPC origin").
+resource "aws_lb_listener_rule" "odoo" {
+  listener_arn = aws_lb_listener.http.arn
+  priority     = 5
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app["odoo"].arn
+  }
+
+  condition {
+    host_header {
+      values = [aws_cloudfront_distribution.odoo.domain_name]
     }
   }
 }
@@ -259,4 +285,54 @@ resource "aws_cloudfront_distribution" "app" {
       error_message = "app_domain_aliases needs app_certificate_arn (an ACM certificate in us-east-1 covering them)."
     }
   }
+}
+
+# 6.6 amendment: the demo ERP's UI (Odoo 19 in the cluster, namespace odoo) for the person
+# running the demo: sign in as admin and see the credit note the saga created. The SAME VPC
+# origin (the internal ALB); the listener's host rule above routes this distribution's Host to
+# the odoo target group. Nothing is cached (Odoo pages, its JSON-RPC and websocket are all
+# per-session); every viewer header, cookie and query string is forwarded, Host included.
+# Same waivers as the app's distribution (no logs bucket, no WAF in the demo).
+#trivy:ignore:AVD-AWS-0010:exp:2027-06-30
+#trivy:ignore:AVD-AWS-0011:exp:2027-06-30
+resource "aws_cloudfront_distribution" "odoo" {
+  enabled         = true
+  comment         = "${local.name}: the demo ERP's UI (Odoo 19; VPC origin -> internal ALB, host rule)"
+  is_ipv6_enabled = true
+  http_version    = "http2and3"
+  price_class     = var.cloudfront_price_class
+
+  origin {
+    origin_id   = local.app_origin_id
+    domain_name = aws_lb.app.dns_name
+
+    vpc_origin_config {
+      vpc_origin_id            = aws_cloudfront_vpc_origin.app.id
+      origin_keepalive_timeout = 5
+      origin_read_timeout      = 60
+    }
+  }
+
+  default_cache_behavior {
+    target_origin_id         = local.app_origin_id
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = local.cache_policy_disabled
+    origin_request_policy_id = local.origin_request_all_viewer
+    compress                 = true
+  }
+
+  restrictions {
+    geo_restriction {
+      restriction_type = "none"
+    }
+  }
+
+  viewer_certificate {
+    cloudfront_default_certificate = true
+    minimum_protocol_version       = "TLSv1"
+  }
+
+  wait_for_deployment = true
 }

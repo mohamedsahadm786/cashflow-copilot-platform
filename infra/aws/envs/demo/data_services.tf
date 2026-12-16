@@ -63,6 +63,17 @@ resource "aws_db_parameter_group" "pg" {
     value        = "2048"
     apply_method = "immediate"
   }
+  # 6.6 (ADR-042 amendment): a fixed connection ceiling instead of the class formula
+  # (LEAST(DBInstanceClassMemory/9531392, 5000): ~80-110 on 1 GiB, not published exactly), so
+  # the pool budget is checkable: app ~40 + Temporal 24 + Odoo 8 + Jobs 6 = 78 at peak, under
+  # 100 - 5 reserved (superuser 3 + rds_superuser 2). Static: applied at create. The Free plan
+  # allows only db.t4g.micro / db.t3.micro (aws.amazon.com/rds/free), so the pools are sized to
+  # the class, not the class to the pools.
+  parameter {
+    name         = "max_connections"
+    value        = "100"
+    apply_method = "pending-reboot"
+  }
   parameter {
     name         = "rds.force_ssl"
     value        = "1"
