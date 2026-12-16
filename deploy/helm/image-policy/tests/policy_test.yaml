@@ -82,11 +82,12 @@ tests:
       - notMatchRegex: {path: "spec.variables[2].expression", pattern: "\\*"}
   # 6.6 (ADR-042): the EKS environment, with a KMS-style key (an ECDSA P-256 PEM, as
   # `aws kms get-public-key` + openssl print it) and ECR login through the amazon provider.
-  - it: eks-demo refuses to render until the KMS public key is committed
+  - it: eks-demo refuses to render without the KMS public key (fail closed)
     template: templates/signed-images.yaml
     values: [../values-eks-demo.yaml]
     set:
       ours: {registries: ["000000000000.dkr.ecr.eu-north-1.amazonaws.com"]}
+      signing.publicKey: ""
     asserts:
       - failedTemplate: {errorPattern: "cosign-kms.pub"}
   - it: eks-demo with a KMS-style PEM key, ECR via the amazon provider, cashflow + temporal + odoo only

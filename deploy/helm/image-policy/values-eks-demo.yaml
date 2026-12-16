@@ -17,7 +17,11 @@ signing:
   # deploy/signing/cosign-kms.pub (`make helm-check` fails if they differ). Empty until the
   # first release: the chart then refuses to render (fail closed), so nothing of ours can run
   # unverified. How to fill it: docs/runbooks/aws.md section 10 (the release job prints it).
-  publicKey: ""
+  publicKey: |
+    -----BEGIN PUBLIC KEY-----
+    MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEnOgAY1RKhklK/be+1+OzUSM7ED9H
+    pmop/1Kq3ac99UAtLCCgj7a3w20LpQydoWeWrlkulCL7XGoCyoLddnuQQg==
+    -----END PUBLIC KEY-----
   kms: ""
 
 provenance:
