@@ -65,6 +65,9 @@ seed:
     odooKeysSecret: cashflow-odoo
     salesforceSecret: cashflow-salesforce
     crmCurrency: AED
+  # The real-systems seed does more than the demo one: ~500 JSON-2 calls into Odoo (customers,
+  # 100 invoices, payments) and a Salesforce sync before the original steps; 40 minutes at most.
+  activeDeadlineSeconds: 2400
 
 tests:
   enabled: false

@@ -103,9 +103,10 @@ jobs:
     name: ${{ inputs.action }} ${{ inputs.env }} (apply role, reviewed)
     runs-on: ubuntu-latest
     environment: aws-apply
-    # demo up: Terraform (~30-45 min with CloudFront) + the GitOps sync (~25-40 min: Temporal
-    # schema, migrations, the embedding model download, the seed).
-    timeout-minutes: 150
+    # demo up: Terraform (~30-45 min with two CloudFront distributions) + the GitOps sync
+    # (~35-55 min: Temporal schema, Odoo's first set-up ~5-10, migrations, the embedding model
+    # download, the real-systems seed).
+    timeout-minutes: 175
     permissions:
       contents: read
       id-token: write
@@ -252,12 +253,12 @@ jobs:
 
       - name: Up - Argo CD 3.6.2 + the eks-demo root Application, then wait for every Application
         if: ${{ inputs.action == 'up' && inputs.env == 'demo' }}
-        timeout-minutes: 55
+        timeout-minutes: 75
         run: |
           aws eks update-kubeconfig --name "$CLUSTER" --alias "$CASHFLOW_KUBE_CONTEXT" --region "$CASHFLOW_AWS_REGION"
           uv run --no-project --with pyyaml==6.0.3 python scripts/argocd.py deploy --git public \
             --repo-url "https://github.com/${GITHUB_REPOSITORY}.git" --revision main --env eks-demo \
-            --infra var/aws/infra.json --argocd-values deploy/helm/values/argocd-eks.yaml --timeout 2700
+            --infra var/aws/infra.json --argocd-values deploy/helm/values/argocd-eks.yaml --timeout 3900
 
       - name: Up - the app's URL, Odoo's, and this session's two Google values
         if: ${{ inputs.action == 'up' && inputs.env == 'demo' }}
