@@ -99,8 +99,19 @@ resource "aws_iam_role_policy_attachment" "managed" {
   policy_arn = each.value
 }
 
+variable "create_associations" {
+  description = <<-EOT
+    Create the Pod Identity associations here. False when an EKS add-on carries its own
+    association (aws_eks_addon.pod_identity_association): a separate association is created
+    in parallel with the add-on, its pods start without credentials and crash-loop (first
+    apply, 16 Dec 2026: the EBS CSI driver "no EC2 IMDS role found", add-on CREATE_FAILED).
+  EOT
+  type        = bool
+  default     = true
+}
+
 resource "aws_eks_pod_identity_association" "this" {
-  for_each = { for sa in var.service_accounts : "${sa.namespace}/${sa.name}" => sa }
+  for_each = var.create_associations ? { for sa in var.service_accounts : "${sa.namespace}/${sa.name}" => sa } : {}
 
   cluster_name    = var.cluster_name
   namespace       = each.value.namespace

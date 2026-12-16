@@ -276,6 +276,18 @@ data "aws_iam_policy_document" "apply" {
     actions   = ["secretsmanager:GetRandomPassword"]
     resources = ["*"]
   }
+  statement {
+    # RDS `manage_master_user_password`: RDS creates the master-password secret as the
+    # caller, named `rds!db-<id>` (outside our `cashflow/*` prefix). First apply, 16 Dec 2026:
+    # "The user isn't authorized to create a secret in AWS Secrets Manager".
+    sid = "RdsManagedMasterSecret"
+    actions = [
+      "secretsmanager:CreateSecret", "secretsmanager:TagResource", "secretsmanager:DeleteSecret",
+      "secretsmanager:DescribeSecret", "secretsmanager:PutSecretValue", "secretsmanager:UpdateSecret",
+      "secretsmanager:RotateSecret", "secretsmanager:CancelRotateSecret",
+    ]
+    resources = ["arn:${local.partition}:secretsmanager:${var.region}:${local.account_id}:secret:rds!*"]
+  }
 
   statement {
     sid = "EnvBuckets"
