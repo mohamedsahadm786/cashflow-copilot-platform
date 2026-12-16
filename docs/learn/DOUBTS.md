@@ -2619,3 +2619,23 @@ Same tool (`docker build` prints the same lines everywhere); different **place**
 old:  code → SSH into EC2 → docker build + compose up → one server, by hand
 now:  code → CI builds + scans + signs → registry → Kubernetes pulls → many pods, self-healing
 ```
+
+
+## Doubt 73 (16 Dec 2026): "Do you now have access to my AWS and run things without me?" (phase 6.5)
+
+| What Claude can do | What Claude can't do |
+|---|---|
+| Start a GitHub Actions run of this repo (Claude uses the user's GitHub login on the laptop) | Hold an AWS password or key: none exist anywhere |
+| A `plan` run gets temporary, read-only AWS access (the `cashflow-ci-plan` role through OIDC) to look | Create or delete anything: `up` / `down` run in the GitHub environment `aws-apply`, which waits for the user's Approve click |
+
+**Mind map:** `Claude → starts a GitHub run → OIDC → read-only role (plan)`; `… → apply role → ONLY after the user's Approve`.
+
+## Doubt 74 (16 Dec 2026): "Is Terraform an AWS service like EKS, or software we download?" (phase 6.5)
+
+Terraform is a program (from HashiCorp), not a cloud service. It runs anywhere (laptop, CloudShell, a GitHub runner); we download a pinned version and check its SHA-256 each time. It calls the cloud's API to create things. The same Terraform works for AWS and Azure; only the provider plugin and the code folder differ. The clouds' own built-in equivalents are AWS CloudFormation and Azure Bicep (each works on its own cloud only).
+
+**Mind map:** `Terraform (program) --provider plugin--> AWS API / Azure API --> resources`.
+
+## Doubt 75 (16 Dec 2026): "Is the 'up demo' run just merging into main?" (phase 6.5)
+
+No. **Merging** puts the code (the blueprint) into `main`. **Deploying** (`up`) is a GitHub machine reading that code from `main` and running Terraform to build real resources in the AWS account (EKS, RDS, network), which cost money while they exist; `down` (destroy) deletes them. CI tests only check the code on paper (format, rules, a read-only plan) and cost nothing.

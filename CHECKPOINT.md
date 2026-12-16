@@ -29,12 +29,12 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | **M6 🔄**. 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99) · 6.3 ✅ (#101, #102) · 6.4 ✅ (#103). M1–M5 ✅. BUILD_PLAN order, no skipped phases; entry shows what is ✅ on submit day (deadline 4 Jan 2027 23:59 GST; Mentor Circle closes 29 Dec) |
-| **Current phase** | **6.5 🔄**: Terraform code merged (#105); **6.5b re-targeting to the real account in progress** (branch `feat/m6-6.5b-account-fit`, helper; region eu-north-1, Free-plan types, CloudShell bootstrap + GitHub OIDC applies). Then the first real apply (bootstrap + one EKS session) |
-| **Last finished step** | 15 Dec 2026: #105 merged (Terraform, offline-validated, $0). Account facts received (projects account, Stockholm, $91, no Identity Center); all old Elastic IPs released by the user. BUILD_LOG #068 |
-| **Next step** | **0. RAM (one line).** **1.** Review + PR + CI + merge `feat/m6-6.5b-account-fit`. **2. Deploy session with the user (click by click):** CloudShell → bootstrap (≈ $3/month) → `gh variable set AWS_PLAN_ROLE_ARN` + GitHub environment `aws-apply` → first EKS demo session from GitHub Actions (create → verify → destroy ≈ $2–3) → `make aws-cost-check` → report the real cost + credit left. **3.** 6.6 (app on EKS, public URL; app needs Pod Identity for S3 instead of static keys, an AWS KMS adapter, pgvector 0.8.6 on RDS) → judge box → **book the mentor (Mentor Circle closes 29 Dec)** → deck + videos → submit before 4 Jan 23:59 GST. 6.6b–6.9 continue after submission, in order. **Pinned:** root MFA (IAM → Dashboard), optional Explore-AWS credit (+$100), make the repo private again later |
+| **Current milestone** | **M6 🔄**. 6.1 ✅ · 6.2a ✅ · 6.2b ✅ · 6.3 ✅ · 6.4 ✅ · **6.5 ✅ live on AWS (16 Dec)**. M1–M5 ✅. BUILD_PLAN order; entry shows what is ✅ on submit day (deadline 4 Jan 2027 23:59 GST; Mentor Circle closes 29 Dec) |
+| **Current phase** | **6.6 next: the app on EKS** (public URL). Needed first: app code for Pod Identity S3 (no static keys), an AWS KMS adapter (KMS_KEY_ID; prod refuses the dev key service), pgvector 0.8.6 on RDS, how CI reaches the EKS API (public endpoint allowlisted to the user's /32 → add the runner's IP per run, or Argo CD pulling from Git), External Secrets from Secrets Manager, images pushed + signed to ECR by the `release` role (awskms signing), Kyverno policy with the KMS public key |
+| **Last finished step** | 16 Dec 2026: **demo env created and verified healthy** (EKS ACTIVE 1.37, 2 nodes, 5 add-ons ACTIVE, RDS 18.7 available, Valkey available) after #108–#110; **`down` (destroy) run started — needs the user's Approve: https://github.com/mohamedsahadm786/cashflow-copilot-platform/actions/runs/49831723469**. BUILD_LOG #069 |
+| **Next step** | **0. FIRST: make sure the demo env is destroyed** (the run above approved and green; else `gh workflow run aws-apply.yml --ref main -f action=down -f env=demo -f confirm=yes-destroy` and the user approves) — while it exists it costs ≈ $0.40/h. Then `gh workflow run aws-apply.yml --ref main -f action=cost-check -f env=demo` → report the real cost + credit left (was $90.38 on 16 Dec before the session). **1.** RAM line. **2.** 6.6 plan (see Current phase) → helper → PR → CI → one EKS session: up → deploy app → live checks in the user's browser → screenshots → down. **3.** Judge box (option A: on only during judging windows) → **book the mentor** → deck + 2-min demo video + 6-min pitch → submit before 4 Jan. **Pinned:** MFA via https://settings.aws.com (the IAM security-credentials page needs 'advanced features' — never activate), optional Explore-AWS credit (+$100), make the repo private again after the competition |
 | **Waiting on** | The user: pinned 1–15 (portal 4 Dec, contract/IP check, live SSO proof ~8 Dec, Anthropic/OpenAI top-ups (optional), Docker update, exams, Google hold (~6 Dec), Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec); optional SPOTCHECK_20 labels |
-| **Last updated** | 15 Dec 2026, wind-up. **Environment:** nothing running locally; k3d cluster stopped; **repo PUBLIC** (since 9 Dec); AWS: **no resources created by this project**; credit $91 (164 days); cosign key in GitHub secrets only |
+| **Last updated** | 16 Dec 2026, deep wind-up (context ~70%). **Environment:** laptop: nothing running, k3d stopped; **AWS: bootstrap kept (~$2.92/month); demo env destroy pending approval (see Next step 0)**; repo PUBLIC; credit $90.38 before the session |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -65,10 +65,28 @@
 | **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ✅ · 3.10 ✅ |
 | **M4** | 4.0 ✅ · 4.1 ✅ · 4.2 ✅ (designed labels; spot check ⬜) · 4.3 ✅ · 4.4 ✅ · 4.5 → 6.6b (ADR-032) · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) |
 | **M5** | 5.1 ✅ · 5.2 ✅ (#90, live 11/11) · 5.3 ✅ (#91, live 25/25) · 5.4 ✅ (#92) · 5.5 ✅ (#92, chaos drill 19/19, incident-001) — tag `m5-done` |
-| **M6** | 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99) · 6.3 ✅ (#101) · 6.4 ✅ (#103) · 6.5 ⬜ · 6.6 ⬜ · 6.6b ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
+| **M6** | 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99) · 6.3 ✅ (#101) · 6.4 ✅ (#103) · 6.5 ✅ (#105, #107–#110; live 16 Dec) · 6.6 ⬜ · 6.6b ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
+
+## Session hand-off (15–16 Dec 2026): 6.5 live on AWS — READ THIS FIRST
+
+**In one line:** the Terraform was fitted to the projects account (#107), the bootstrap applied from CloudShell, and the 145-resource demo env created from GitHub Actions after 7 fixes (#108–#110); verified healthy; destroy pending the user's approval.
+
+**How AWS work runs now (keep exactly):**
+- **No AWS keys anywhere.** Bootstrap changes: the user pastes in **AWS CloudShell** (console identity `assumed-role/AccountFullAccessRole`; its ARN has a path: `role/managed/AccountFullAccessRole`):
+  `curl -fsSLO https://raw.githubusercontent.com/mohamedsahadm786/cashflow-copilot-platform/<REF>/scripts/cloudshell_bootstrap.sh && CONFIRM=yes-i-accept-charges REPO=mohamedsahadm786/cashflow-copilot-platform REF=<REF> SUB_PREFIX="repo:mohamedsahadm786@110733460/cashflow-copilot-platform@1451519263" bash cloudshell_bootstrap.sh` (asks for the budget e-mail; re-runs update in place from the S3 state).
+- **Environments:** `gh workflow run aws-apply.yml --ref main -f action=plan|up|down|cost-check -f env=demo|judge [-f confirm=yes-i-accept-charges|yes-destroy] [-f hours=N] [-f api_cidr=<ip>/32]`; `up`/`down` wait for the user's **Approve** in the GitHub environment `aws-apply` (send the run link). The user's IP: `curl -s https://checkip.amazonaws.com`.
+- **GitHub repo variables set:** AWS_REGION=eu-north-1, AWS_PLAN_ROLE_ARN / AWS_APPLY_ROLE_ARN / AWS_RELEASE_ROLE_ARN (`cashflow-ci-plan|apply|release`), EKS_ADMIN_ARNS (the managed/AccountFullAccessRole ARN). The repo uses GitHub's **immutable OIDC subject**.
+- **CloudShell read-only checks:** always `export AWS_REGION=eu-north-1 AWS_DEFAULT_REGION=eu-north-1` first.
+- Account: projects account, Free plan, eu-north-1 only, Free-plan EC2 types, no Identity Center; never click "Activate advanced features".
+
+**Cost so far:** bootstrap ≈ $2.92/month; the demo env ran ~07:20 → destroy on 16 Dec (≈ $0.40/h while up) — read the real figure with cost-check after the destroy. Credit was $90.38 before.
+
+**Open items for 6.6:** EKS public API allowlisted to the user's /32 (CI can't reach it — design the deploy path); app S3 via Pod Identity; AWS KMS adapter; pgvector 0.8.6 on RDS. Later: the Kafka erp-writer sometimes doesn't recover after a broker kill in CI (flaky helm-events (d), 16 Dec; passed on rerun).
+
+**New lessons (add to every helper brief):** check GitHub's OIDC subject format (`gh api repos/<o>/<r>/actions/oidc/customization/sub`) before writing trust policies; IAM role ARNs may carry a path; AWS name limits (EventBridge 64); ephemeral resources run during plan (the plan role needs their calls); an EKS add-on must carry its own Pod Identity association (a separate one races it); after a failed add-on, look for orphan associations; `terraform fmt` changes spacing that a scripted text replace may depend on — re-read before replacing.
 
 ## Session hand-off (10–15 Dec 2026): 6.5 Terraform + the real AWS account
 

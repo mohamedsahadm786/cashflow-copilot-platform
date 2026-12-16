@@ -2303,3 +2303,21 @@ Also: the low-memory reaper stopped a long background build twice → long lapto
 **Problem → cause → fix.** The plan assumed a standard account in me-central-1 with $200. The user's account facts (15 Dec): a **"Sign up for AWS (new)" projects account on the Free plan**: home Region **eu-north-1 (Stockholm), fixed**; no IAM Identity Center or Organizations (which would silently upgrade to Paid and wipe the credit); only Free-plan EC2 types (t3/t4g micro/small, c7i-flex.large, m7i-flex.large); **$91** credit left, 164 days; 5/5 Elastic IPs held by stopped old projects (~$25–30/month of idle cost). → Re-targeting in progress (`feat/m6-6.5b-account-fit`): the region becomes a variable (eu-north-1 here; me-central-1 documented for customer/BYOC accounts), Free-plan instance types, the bootstrap applied from **AWS CloudShell** and the environments from **GitHub Actions via OIDC** (no AWS keys anywhere), budgets $10/$40/$80. The user released all old Elastic IPs.
 
 **Lesson.** Read the real account's limits before designing to a price list: the account type (projects vs standard) fixed the Region, the instance types and the admin path. Residency must be said honestly: the demo runs synthetic data in Stockholm; UAE-region deployment is for customers' own accounts.
+
+
+## #069 · Phase 6.5 · The first real AWS apply: bootstrap from CloudShell, the demo env from GitHub Actions, seven real-world findings, then healthy · 16 Dec 2026
+
+**What.** Bootstrap applied from AWS CloudShell (as the console's `AccountFullAccessRole`, never root): state bucket with native lock files, data + signing KMS keys, 4 IMMUTABLE ECR repos, budgets, GitHub OIDC with `plan` / `apply` / `release` roles. GitHub repo variables set (AWS_REGION, the 3 role ARNs, EKS_ADMIN_ARNS) and the environment `aws-apply` created (the user is the required reviewer; `main` only). The demo env (145 resources) was created from GitHub Actions in four `up` runs, each approved by the user.
+
+**Findings → fixes (PRs #108, #109, #110).**
+1. CI could not assume any role: the repo uses GitHub's **immutable OIDC subject** (`repo:<owner>@<owner-id>/<name>@<repo-id>:…`, `gh api …/actions/oidc/customization/sub`) → `github_sub_prefix` variable (SUB_PREFIX in the CloudShell script). Safer: a re-registered repo name can't assume the roles.
+2. `terraform plan` calls `secretsmanager:GetRandomPassword` for ephemeral passwords; ReadOnlyAccess lacks it → granted to the plan role (returns random characters only).
+3. `count` derived from a policy JSON that depends on new resources → a plan-time bool `attach_inline_policy` (and its default bug, caught by the PR's real plan).
+4. RDS `manage_master_user_password` creates secret `rds!db-<id>` as the caller → the apply role may manage `rds!*` secrets only.
+5. The EBS CSI add-on crash-looped ("no EC2 IMDS role found"): a separate Pod Identity association raced the add-on → the add-on carries its own association; later `resolve_conflicts = OVERWRITE` for leftovers, and one orphan association deleted by hand (`aws eks delete-pod-identity-association`).
+6. EKS access entry "invalid principal": the console role's ARN has a path (`role/managed/AccountFullAccessRole`) → EKS_ADMIN_ARNS uses the full ARN.
+7. Karpenter EventBridge rule names exceeded 64 chars → `rule_name_prefix = "cf-kp-"`.
+
+**Proof (live, CloudShell, read-only).** EKS ACTIVE 1.37; node group ACTIVE (2 × c7i-flex.large); add-ons vpc-cni, coredns, kube-proxy, eks-pod-identity-agent, aws-ebs-csi-driver all ACTIVE; RDS PostgreSQL 18.7 available; ElastiCache Valkey available. `Apply complete! Resources: 1 added, 80 changed, 0 destroyed` (final run). Then `down` started (needs the user's approval) — the real session cost is read after the destroy with `cost-check`.
+
+**Lesson.** Real clouds disagree with docs in small ways (immutable OIDC subjects, ARN paths, name length limits, ephemeral calls during plan, add-on/association races). Each was found by a real run within minutes because every apply is a reviewed, re-runnable GitHub job that resumes from state — not a console click.
