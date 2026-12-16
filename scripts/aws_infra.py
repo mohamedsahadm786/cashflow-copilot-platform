@@ -129,11 +129,12 @@ class Line:
 
 
 def demo_hourly(region: str = REGION, nodes: int = 2, secrets: int = 8) -> list[Line]:
-    """The demo env as built (fixed hourly part). 6.6 adds an ALB (see demo_extras)."""
+    """The demo env as built (fixed hourly part): 6.6 runs the add-ons AND the app on two
+    m7i-flex.large nodes (8 GiB each; the embedding worker requests 3 GiB)."""
     p = PRICES[region]
     return [
         Line("EKS control plane", p["eks_cluster_h"]),
-        Line(f"{nodes} x c7i-flex.large system nodes", nodes * p["c7i_flex_large_h"]),
+        Line(f"{nodes} x m7i-flex.large nodes", nodes * p["m7i_flex_large_h"]),
         Line(
             f"{nodes} x 30 GB gp3 node volumes",
             nodes * 30 * p["ebs_gp3_gb_month"] / HOURS_PER_MONTH,
@@ -144,17 +145,19 @@ def demo_hourly(region: str = REGION, nodes: int = 2, secrets: int = 8) -> list[
         Line("RDS 20 GB gp3", 20 * p["rds_gp3_gb_month"] / HOURS_PER_MONTH),
         Line("ElastiCache Valkey micro node", p["cache_micro_h"]),
         Line(f"{secrets} Secrets Manager secrets", secrets * p["secret_month"] / HOURS_PER_MONTH),
+        # 6.6 (ADR-042): an INTERNAL ALB (no public IPv4) behind CloudFront's VPC origin.
+        # CloudFront itself: the always-free tier (1 TB out + 10 M requests / month) covers a
+        # demo; VPC origins have no charge of their own.
+        Line("internal ALB (1 LCU)", p["alb_h"] + p["alb_lcu_h"]),
+        Line("CloudFront + VPC origin (free tier)", 0.0),
+        Line("5 GB gp3 PVC (embedding model)", 5 * p["ebs_gp3_gb_month"] / HOURS_PER_MONTH),
     ]
 
 
 def demo_extras(region: str = REGION) -> list[Line]:
     p = PRICES[region]
     return [
-        Line(
-            "6.6: ALB (1 LCU) + its 2 public IPv4",
-            p["alb_h"] + p["alb_lcu_h"] + 2 * p["public_ipv4_h"],
-        ),
-        Line("Karpenter: one m7i-flex.large while it runs", p["m7i_flex_large_h"]),
+        Line("Karpenter: one m7i-flex.large while it runs (not installed in 6.6)", p["m7i_flex_large_h"]),
     ]
 
 
@@ -162,14 +165,15 @@ def session_cost(
     hours: float,
     region: str = REGION,
     karpenter_node: bool = False,
-    nat_gb: float = 2.0,
+    nat_gb: float = 5.0,
     log_gb: float = 0.2,
 ) -> float:
+    """nat_gb 5: the embedding model download (~2.3 GB from Hugging Face), chart and image
+    pulls from public registries (ECR's layers go through the free S3 gateway endpoint)."""
     p = PRICES[region]
-    extras = demo_extras(region)
-    rate = sum(x.usd for x in demo_hourly(region)) + extras[0].usd
+    rate = sum(x.usd for x in demo_hourly(region))
     if karpenter_node:
-        rate += extras[1].usd
+        rate += demo_extras(region)[0].usd
     return rate * hours + nat_gb * p["nat_gb"] + log_gb * p["cw_logs_ingest_gb"]
 
 
@@ -240,11 +244,9 @@ def print_estimate(hours: float, sessions: int = 4) -> None:
 
     print(f"Prices: {REGION}, AWS Price List API, Dec 2026 (scripts/aws_infra.py PRICES).")
     table("Bootstrap (kept between sessions)", bootstrap_monthly(), "/ month")
-    rate = table("Demo env, fixed part", demo_hourly(), "/ hour")
-    table("Demo env, added in 6.6 / by load", demo_extras(), "/ hour")
-    print(
-        f"\n  A {hours:g} h session: fixed ${rate * hours:.2f}; with 6.6's ALB, ~2 GB NAT, ~0.2 GB logs:"
-    )
+    rate = table("Demo env (6.6: nodes, data services, ALB, CloudFront)", demo_hourly(), "/ hour")
+    table("Demo env, by load", demo_extras(), "/ hour")
+    print(f"\n  A {hours:g} h session: fixed ${rate * hours:.2f}; with ~5 GB NAT, ~0.2 GB logs:")
     print(
         f"  ${session_cost(hours):.2f}, or ${session_cost(hours, karpenter_node=True):.2f} with one Karpenter node"
     )

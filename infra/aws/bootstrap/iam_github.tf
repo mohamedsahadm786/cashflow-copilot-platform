@@ -258,7 +258,9 @@ data "aws_iam_policy_document" "apply" {
     sid = "EnvServices"
     actions = [
       "ec2:*", "eks:*", "rds:*", "elasticache:*", "autoscaling:*", "logs:*", "events:*",
-      "sqs:*", "route53:*", "elasticloadbalancing:Describe*", "ssm:GetParameter",
+      # 6.6 (ADR-042): the env's own internal ALB + target groups, and the CloudFront
+      # distribution with its VPC origin (Terraform owns them, so `down` removes them).
+      "sqs:*", "route53:*", "elasticloadbalancing:*", "cloudfront:*", "ssm:GetParameter",
       "ssm:GetParameters", "sts:GetCallerIdentity", "kms:ListAliases", "kms:DescribeKey",
       "kms:ListResourceTags", "kms:GetKeyPolicy", "kms:GetKeyRotationStatus",
       "iam:Get*", "iam:List*", "ecr:Describe*", "ecr:List*", "tag:GetResources",
@@ -359,6 +361,8 @@ data "aws_iam_policy_document" "apply" {
         "eks.amazonaws.com", "eks-nodegroup.amazonaws.com", "rds.amazonaws.com",
         "elasticache.amazonaws.com", "autoscaling.amazonaws.com",
         "elasticloadbalancing.amazonaws.com", "spot.amazonaws.com",
+        # 6.6: CloudFront VPC origins (AWSServiceRoleForCloudFrontVPCOrigin, made on first use).
+        "vpcorigin.cloudfront.amazonaws.com",
       ]
     }
   }
