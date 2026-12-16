@@ -69,6 +69,9 @@ echo "   commit $(git -C "$WORK" rev-parse --short HEAD)"
 echo "== inputs (kept in this shell only)"
 read -r -p "Budget alert e-mail: " EMAIL
 export TF_VAR_github_repository="$REPO"
+# GitHub's OIDC `sub` uses immutable IDs when the repo opts in (`use_immutable_subject`); pass the
+# prefix from `gh api repos/<owner>/<name>/actions/oidc/customization/sub` -> sub_claim_prefix.
+export TF_VAR_github_sub_prefix="${SUB_PREFIX:-}"
 export TF_VAR_budget_alert_emails="[\"$EMAIL\"]"
 
 echo "== pre-flight: what this Region offers"

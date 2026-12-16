@@ -20,6 +20,23 @@ variable "github_repository" {
   }
 }
 
+variable "github_sub_prefix" {
+  description = <<-EOT
+    The repository part of GitHub's OIDC `sub` claim. Empty = the classic `repo:<owner>/<name>`.
+    Repositories using GitHub's immutable subject (`use_immutable_subject`, see
+    `gh api repos/<owner>/<name>/actions/oidc/customization/sub` -> `sub_claim_prefix`) must set
+    it, e.g. `repo:<owner>@<owner-id>/<name>@<repo-id>`; the IDs survive a rename, so a
+    re-registered name can't assume our roles. Found in the first CI plan (16 Dec 2026).
+  EOT
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.github_sub_prefix == "" || can(regex("^repo:[A-Za-z0-9_.-]+(@[0-9]+)?/[A-Za-z0-9_.-]+(@[0-9]+)?$", var.github_sub_prefix))
+    error_message = "github_sub_prefix must look like repo:<owner>[@id]/<name>[@id]."
+  }
+}
+
 variable "github_apply_environment" {
   description = "The GitHub environment (required reviewers, deployment branch main only) a job must run in to assume the apply role."
   type        = string

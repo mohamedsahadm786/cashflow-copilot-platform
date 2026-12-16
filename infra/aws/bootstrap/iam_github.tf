@@ -10,7 +10,7 @@
 
 locals {
   oidc_host      = "token.actions.githubusercontent.com"
-  repo_sub       = "repo:${var.github_repository}"
+  repo_sub       = var.github_sub_prefix != "" ? var.github_sub_prefix : "repo:${var.github_repository}"
   ci_role_prefix = "${var.project}-ci-"
   # Roles and policies the apply role may create: named "<project>-*" (never "<project>-ci-*").
   workload_role_arn   = "arn:${local.partition}:iam::${local.account_id}:role/${var.project}-*"
