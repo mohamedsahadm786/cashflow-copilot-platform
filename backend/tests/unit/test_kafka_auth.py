@@ -102,6 +102,9 @@ def test_prod_kafka_mode_refuses_anything_but_sasl_ssl(tmp_path: Path) -> None:
         "local_master_key": None,
         "llm_mode": "live",
         "events_backend": EventsBackend.KAFKA,
+        # 6.6: prod refuses static S3 keys (Pod Identity); the test's subject is Kafka.
+        "s3_access_key": None,
+        "s3_secret_key": None,
     }
     with pytest.raises(ValidationError, match="SASL_SSL"):
         make_settings(**prod)

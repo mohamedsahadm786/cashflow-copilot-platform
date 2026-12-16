@@ -349,7 +349,10 @@ def test_resource_uri_rules() -> None:
 
 
 def test_prod_needs_https_for_mcp() -> None:
-    prod = make_settings(app_env="prod", local_master_key=None, kms_key_id="k", llm_mode="live")
+    prod = make_settings(
+        app_env="prod", local_master_key=None, kms_key_id="k", llm_mode="live",
+        s3_access_key=None, s3_secret_key=None,  # 6.6: prod refuses static S3 keys
+    )  # fmt: skip
     assert mcp_https_problem(prod) == "MCP_RESOURCE_URL, MCP_AUTH_ISSUER must be https:// in prod"
     with pytest.raises(RuntimeError, match="refuses to start"):
         create_mcp_app(prod)

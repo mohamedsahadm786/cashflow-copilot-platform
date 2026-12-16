@@ -236,7 +236,7 @@ strategy:
 {{- fail "app.publicUrl is required: the browser's origin, e.g. https://cashflow.example.com (PUBLIC_WEB_URL, the MCP issuer)" -}}
 {{- end -}}
 {{- if and (eq .Values.app.env "prod") (not .Values.app.kmsKeyId) -}}
-{{- fail "app.env=prod needs app.kmsKeyId (AWS KMS / Azure Key Vault). Until those adapters exist (ADR-036), run app.env=test with LOCAL_MASTER_KEY in the app Secret" -}}
+{{- fail "app.env=prod needs app.kmsKeyId (the AWS KMS key ARN; 6.6 AwsKms, ADR-042). Azure Key Vault has no adapter yet: there, run app.env=test with LOCAL_MASTER_KEY in the app Secret" -}}
 {{- end -}}
 {{- if and (eq .Values.app.env "prod") (ne .Values.app.llmMode "live") -}}
 {{- fail "app.env=prod needs app.llmMode=live (replay and record are for tests)" -}}
