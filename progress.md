@@ -267,6 +267,10 @@ Last updated: 10 Nov 2026
 - 6.3 (#101): one proof check (Argo CD reporting a broken commit) failed four CI rounds; a one-job debug dispatch (#102) + 10 s timeline found the cause (grace period parsed as a duration: "60" → "60s"). 6.4 (#103): own-key signing, SBOM + provenance, Kyverno Enforce; found a Kyverno HTTP/HTTPS referrer bug (fixed with verified TLS) and registry:3's missing referrers API. Backend image 486 → 459 MB.
 - GitHub Actions minutes ran out; the user made the repo public (warned of the risks; to be made private again later). Next: 6.5 Terraform AWS plan with exact costs (first cloud money).
 
+### Session 10–15 Dec 2026: M6 6.5 Terraform (code) + the account reality check
+- 6.5 Terraform written and validated offline (#105): bootstrap / demo EKS env / judge box, cost guards, CI checks; $0.
+- The user's AWS account is a projects account: Stockholm only, Free-plan instance types, no Identity Center, $91 left. Re-targeting to eu-north-1 with CloudShell + GitHub OIDC (branch `feat/m6-6.5b-account-fit`, helper running). The user released all old Elastic IPs; will add credit after the submission. Next: merge 6.5b → deploy session (CloudShell bootstrap → first EKS create/check/destroy) → 6.6 → judge box → mentor → submit.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
