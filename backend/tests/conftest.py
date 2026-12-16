@@ -58,6 +58,7 @@ NO_OUTSIDE_SECRETS: dict[str, Any] = {
     "sf_client_secret": None,
     "sf_seed_client_id": None,
     "sf_seed_client_secret": None,
+    "aws_region": None,  # 6.6: a CloudShell / CI AWS_REGION must not decide a unit test
 }
 
 
