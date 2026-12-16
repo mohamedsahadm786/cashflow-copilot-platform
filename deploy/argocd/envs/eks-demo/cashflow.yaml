@@ -8,6 +8,6 @@
 # root Application's infra values add it. Until the first release the digests are empty and
 # the chart refuses to render (fail closed: docs/runbooks/aws.md section 10).
 image:
-  backend: {tag: "", digest: ""}
-  backendEmbed: {tag: "", digest: ""}
-  web: {tag: "", digest: ""}
+  backend: {tag: "82c1bb1158e15553c2cdfc12803792d2a8691792", digest: "sha256:c0244021e3e45a992d4006cc498a8fdf2614f8aff5410de45a52f4eb813528aa"}
+  backendEmbed: {tag: "82c1bb1158e15553c2cdfc12803792d2a8691792", digest: "sha256:21a6192467ebc8f8cff24a0c4dc573b62d7bc544c5739db7cca78332859bcfa4"}
+  web: {tag: "82c1bb1158e15553c2cdfc12803792d2a8691792", digest: "sha256:a12d80cb4e5351e528861569550b217b50929bb602234857bf9a0a7aac9e3b07"}
