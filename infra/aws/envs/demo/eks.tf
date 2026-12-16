@@ -103,7 +103,12 @@ module "eks" {
     aws-ebs-csi-driver = {
       addon_version = local.addon_versions["aws-ebs-csi-driver"]
       most_recent   = false
-      # Its role comes from the Pod Identity association in addons_iam.tf.
+      # The association is part of the add-on, so its pods get credentials from the start
+      # (a separate association raced the add-on and left them crash-looping, 16 Dec 2026).
+      pod_identity_association = [{
+        role_arn        = module.role_ebs_csi.role_arn
+        service_account = "ebs-csi-controller-sa"
+      }]
     }
   }
 

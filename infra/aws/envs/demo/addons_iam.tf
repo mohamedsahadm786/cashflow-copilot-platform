@@ -103,6 +103,7 @@ module "role_ebs_csi" {
   permissions_boundary_arn = local.boundary_arn
   managed_policy_arns      = ["arn:${local.partition}:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"]
   service_accounts         = [{ namespace = "kube-system", name = "ebs-csi-controller-sa" }]
+  create_associations      = false # the add-on carries it (eks.tf)
 }
 
 # ------------------------------------------------------------------ DNS (only with a zone)
