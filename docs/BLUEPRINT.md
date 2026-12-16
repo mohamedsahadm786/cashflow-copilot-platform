@@ -126,11 +126,14 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | Variable | Example (laptop) | Used by |
 |---|---|---|
 | `APP_ENV` | `dev` / `test` / `prod` | all |
-| `DATABASE_URL` | `postgresql+asyncpg://cashflow_app:…@localhost:5433/cashflow` | all (app role, **no** BYPASSRLS) |
+| `DATABASE_URL` | `postgresql+asyncpg://cashflow_app:…@localhost:5433/cashflow`; EKS (6.6): `…@<RDS endpoint>:5432/cashflow?ssl=verify-full`, built by External Secrets from `cashflow/<env>/db-app` (Secret `cashflow-app-conn`) | all (app role, **no** BYPASSRLS) |
+| `PGSSLROOTCERT` (6.6, libpq / asyncpg's own) | unset (laptop, k3d); EKS: `/etc/cashflow/db-ca/ca.pem`, the Region's RDS CA bundle (eks-platform ConfigMap `rds-ca`) | every process that opens the database: `ssl=verify-full` checks RDS's certificate and host name against it |
 | `DATABASE_MIGRATOR_URL` | `postgresql+psycopg://cashflow_migrator:…@localhost:5433/cashflow` | Alembic only |
 | `REDIS_URL` | `redis://localhost:6379/0`; AWS (6.5): `rediss://:<token>@<Valkey primary endpoint>:6379/0` (TLS required + AUTH; the token is the secret `cashflow/<env>/cache-auth`) | api, workers |
 | `TEMPORAL_ADDRESS` / `TEMPORAL_NAMESPACE` | `localhost:7233` / `default` | api, workers, signaller |
-| `S3_ENDPOINT_URL` / `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `http://localhost:9000` / `cashflow-dev`; AWS (6.5): no endpoint, bucket `cashflow-<env>-documents-<account>`, and the app's IAM role comes through EKS Pod Identity (6.6 makes the two keys optional so the default credential chain is used) | api, workers |
+| `S3_ENDPOINT_URL` / `S3_BUCKET` | `http://localhost:9000` / `cashflow-dev`; AWS: no endpoint (real S3, virtual-hosted addressing), bucket `cashflow-<env>-documents-<account>` (Terraform output `gitops_values.documentsBucket`, 6.6) | api, workers |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | the RustFS key pair (laptop, k3d: path-style addressing). **AWS: unset** (6.6, ADR-042): boto3's default chain finds the pod's EKS Pod Identity credentials. Rules: both or neither; `S3_ENDPOINT_URL` set needs both; **prod refuses static keys** | api, workers |
+| `AWS_REGION` (6.6, every AWS SDK's own) | unset (laptop); EKS: the Region (`eu-north-1`) | AWS calls other than S3 (KMS); else the Region in `KMS_KEY_ID`'s ARN, else boto3's chain |
 | `S3_REGION` | `me-central-1` (default, AWS UAE; the project's own account: `eu-north-1`, 6.5b); `us-east-1` on the laptop (RustFS refuses to create a bucket in any other region) | api, workers |
 | `EVENTS_BACKEND` | `postgres` or `kafka` | poller, consumers |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | consumers (kafka mode) |
@@ -144,8 +147,9 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `CONNECT_URL`, `CONNECT_PODS`, `POD_NAMESPACE`, `GRACE_S` (90), `FAILED_GRACE_S` (600), `COOLDOWN_S` (300), `MAX_RETAINED_MB` (512), `PG*` | set by the kafka-platform chart | the Connect watchdog (6.2b; not the app's `Settings`) |
 | `CASHFLOW_DEBEZIUM_PASSWORD` | random (`make env`) | the `cashflow_debezium` role; Connect resolves it as `${env:…}` (5.2) |
 | `JWT_PRIVATE_KEY_PATH` / `JWT_PUBLIC_KEY_PATH` / `JWT_ISSUER` | `var/keys/jwt.pem` / `…pub` / `https://app.cashflow.local` | api, mcp |
-| `LOCAL_MASTER_KEY` | 32 random bytes, base64 | `LocalKms` (dev only) |
-| `KMS_KEY_ID` | (cloud only) AWS: the bootstrap's data key (`alias/cashflow-data`; Terraform output `kms_key_id`, 6.5) | envelope encryption |
+| `LOCAL_MASTER_KEY` | 32 random bytes, base64 | `LocalKms` (dev / test only; refused in prod). Outside prod either it or `KMS_KEY_ID` is required (the EKS seed Job runs test mode with the real KMS key) |
+| `KMS_KEY_ID` | (cloud) AWS: the bootstrap's data key ARN (Terraform output `kms_key_id` / `gitops_values.kmsKeyArn`). Required in prod. 6.6: `AwsKms` wraps each data key with `kms:Encrypt` / `kms:Decrypt` and the encryption context `{"cashflow": <tenant + kind JSON>}`; the stored `kms_key_id` of a sealed secret must equal this value (change it and old secrets are refused) | envelope encryption |
+| `DEMO_PASSWORD` (6.6) | unset (the seed prints a random one) | `cashflow.demo.seed`: the demo users' password from the environment (EKS: Secret `cashflow-demo` from `cashflow/<env>/demo`), never printed |
 | `OIDC_ENTRA_CLIENT_ID` / `OIDC_ENTRA_CLIENT_SECRET` | (from our Entra app registration) | api |
 | `OIDC_GOOGLE_CLIENT_ID` / `OIDC_GOOGLE_CLIENT_SECRET` | | api |
 | `GMAIL_OAUTH_CLIENT_ID` / `GMAIL_OAUTH_CLIENT_SECRET` | (our Google OAuth client, type Desktop app; 3.1b) | worker, `make gmail-connect` |
@@ -156,7 +160,7 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `LLM_MODE` | `replay` (tests), `record`, `live` | gateway |
 | `LOCAL_EMBEDDINGS` | `true` (default); `false` = the worker-agents process never loads the local embedding model (3.10, the 8 GB laptop's live demo: embedding steps fail fast, best effort) | worker-agents |
 | `CASHFLOW_HOME` (6.1) | unset on the laptop and in CI (= the checkout); `/app` in the images | all: where repo-relative paths start (`.env`, `var/`, a mounted `corpus/` for the dev fakes, recordings for replay). Nothing is baked under it; prompts, models.toml, event schemas, calibrations and migrations are package data |
-| `FORWARDED_ALLOW_IPS` (6.1, uvicorn's own) | `127.0.0.1` (default); Compose: the `edge` subnet | api: the proxies trusted for `X-Forwarded-For` / `-Proto` (client IP for the per-IP limits) |
+| `FORWARDED_ALLOW_IPS` (6.1, uvicorn's own) | `127.0.0.1` (default); Compose: the `edge` subnet; EKS (6.6): the VPC CIDR (the internal ALB + the web pods). CloudFront writes the viewer first in `X-Forwarded-For`, the ALB **preserves** it (`xff_header_processing_mode`), nginx appends the ALB: uvicorn skips the trusted VPC hops from the right and lands on the viewer. The scheme the api sees is `http` (the ALB's listener); nothing derives URLs from it (`PUBLIC_WEB_URL` / `MCP_*` do; cookies are always `Secure`) | api: the proxies trusted for `X-Forwarded-For` / `-Proto` (client IP for the per-IP limits) |
 | `HF_HOME` / `HF_HUB_OFFLINE` (6.1, Hugging Face's own) | `/models` (a writable volume) / `1` once the volume is filled (`python -m cashflow.llm.prefetch`) | worker-agents (embed image): the model cache; the revision stays pinned in `llm/models.toml` |
 | `API_UPSTREAM` (6.1) | `http://api:8000` | web image: where nginx proxies `/api/`, `/webhooks/`, `/.well-known/` (scheme + host + port, no path) |
 | `DEMO_SENDER_EMAIL` | (empty; the presenter's own address, only in `.env`) | `make demo-contact` (3.10) |
@@ -167,6 +171,7 @@ All read by `cashflow/config.py` (pydantic-settings). `.env` exists **only** on 
 | `CORS_ORIGINS` | `http://localhost:5173` | api |
 | `AS_OF_DATE` | `2026-11-10` | demo data and tests ("today" for the corpus; must equal `corpus/CORPUS.json`) |
 | `LOG_LEVEL` | `INFO` | all |
+| `PUBLIC_WEB_URL` | `http://localhost:5173`; EKS (6.6): `https://<id>.cloudfront.net` (Terraform output `app_url`, through the root Application's `infra` values into the app chart's `app.publicUrl`; a domain later = an alternate domain name, ADR-042) | api: SSO callbacks, the redirect after login; the chart derives `MCP_RESOURCE_URL` / `MCP_AUTH_ISSUER` from it |
 | `MCP_RESOURCE_URL` / `MCP_AUTH_ISSUER` (4.4) | `http://localhost:8001/mcp` / `http://localhost:8000` | api, mcp: the MCP server's canonical URI (the token audience, RFC 8707) and the authorization server's issuer (RFC 8414). https in prod (else the API turns MCP authorization off and `mcp` won't start) |
 | `MCP_HOST` / `MCP_PORT` / `MCP_ALLOWED_ORIGINS` (4.4) | `127.0.0.1` / `8001` / (empty) | mcp: bind address; browser origins allowed at `/mcp` (absent Origin is fine) |
 | `MCP_OAUTH_CLIENTS` (4.4) | `cashflow-claude-code=http://localhost:8721/callback` | api: pre-registered public clients, `client_id=exact redirect URI`, comma-separated |
