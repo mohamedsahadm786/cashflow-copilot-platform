@@ -294,3 +294,66 @@ def test_the_bootstrap_cannot_be_destroyed_by_the_script() -> None:
     assert "REFUSED" in str(stop.value)
     for name in ("main.tf", "kms.tf"):
         assert "prevent_destroy = true" in (INFRA / "bootstrap" / name).read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ 6.6: the app on EKS (ADR-042)
+def test_seed_inputs_exist_and_are_synthetic_corpus_or_recordings() -> None:
+    m = load_script()
+    for rel in m.SEED_INPUTS:
+        assert (ROOT / rel).exists(), rel
+        assert rel.startswith(("corpus/", "backend/tests/fixtures/llm/")), rel
+
+
+def test_the_runner_joins_the_eks_allowlist_only_next_to_yours(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    m = load_script()
+    monkeypatch.setattr(m, "ROOTS", {**m.ROOTS, "demo": ROOT / "var" / "no-such-dir"})
+    monkeypatch.setenv("CASHFLOW_RUNNER_CIDR", "198.51.100.7/32")
+    args = m.env_vars("demo", 1, "203.0.113.5/32")
+    assert 'api_allowed_cidrs=["203.0.113.5/32", "198.51.100.7/32"]' in args
+    monkeypatch.delenv("CASHFLOW_RUNNER_CIDR")
+    assert 'api_allowed_cidrs=["203.0.113.5/32"]' in m.env_vars("demo", 1, "203.0.113.5/32")
+
+
+def test_ingress_is_terraform_owned_and_private() -> None:
+    """The ALB (internal), its target groups and CloudFront are Terraform's, so `down`
+    destroys them; the ALB admits only CloudFront's origin-facing prefix list."""
+    text = (INFRA / "envs" / "demo" / "ingress.tf").read_text(encoding="utf-8")
+    assert "internal           = true" in text
+    assert '"com.amazonaws.global.cloudfront.origin-facing"' in text
+    assert 'resource "aws_cloudfront_vpc_origin" "app"' in text
+    assert 'viewer_protocol_policy   = "redirect-to-https"' in text
+    assert 'xff_header_processing_mode = "preserve"' in text
+    # ALB / target group names <= 32 characters (AWS limit): "<project>-<env>-<suffix>".
+    for suffix in ("app", "web", "mcp"):
+        assert len(f"cashflow-demo-{suffix}") <= 32
+    outputs = (INFRA / "envs" / "demo" / "outputs.tf").read_text(encoding="utf-8")
+    assert 'output "gitops_values"' in outputs and 'output "app_url"' in outputs
+
+
+def test_apply_role_may_manage_the_entrance_and_write_only_our_secrets() -> None:
+    text = (INFRA / "bootstrap" / "iam_github.tf").read_text(encoding="utf-8")
+    assert '"elasticloadbalancing:*", "cloudfront:*"' in text
+    assert '"vpcorigin.cloudfront.amazonaws.com"' in text
+    secrets = ":secretsmanager:${var.region}:${local.account_id}:secret:${var.project}/*"
+    assert f'resources = ["arn:${{local.partition}}{secrets}"]' in text
+
+
+def test_release_values_block_names_tag_and_digest_per_image() -> None:
+    path = ROOT / "scripts" / "supply_chain.py"
+    spec = importlib.util.spec_from_file_location("supply_chain", path)
+    assert spec and spec.loader
+    sc = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    spec.loader.exec_module(sc)
+    digest = "sha256:" + "a" * 64
+    images = {
+        n: {"repository": f"r/{n}", "tag": "abc", "digest": digest, "ref": f"r/{n}@{digest}"}
+        for n in sc.EKS_IMAGES
+    }
+    text = sc.eks_values_text(images, "-----BEGIN PUBLIC KEY-----\nX\n-----END PUBLIC KEY-----")
+    assert f'  backend: {{tag: "abc", digest: "{digest}"}}' in text
+    assert f'  backendEmbed: {{tag: "abc", digest: "{digest}"}}' in text
+    assert "r/" not in text.split("# deploy/signing")[0]  # no registry (account id) in Git
+    assert "    -----BEGIN PUBLIC KEY-----" in text

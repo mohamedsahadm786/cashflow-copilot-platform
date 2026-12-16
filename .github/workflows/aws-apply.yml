@@ -1,16 +1,26 @@
 name: aws-apply
 
 # 6.5 (ADR-041 amendment): demo / judge sessions are created and destroyed HERE, by hand
-# (workflow_dispatch), through GitHub OIDC: no AWS key exists anywhere. `up` / `down` run in
-# the environment `aws-apply` (a required reviewer approves each run; deployment branch main
-# only) with the apply role; `plan` and `cost-check` use the read-only plan role.
+# (workflow_dispatch), through GitHub OIDC: no AWS key exists anywhere. `up` / `down` /
+# `secrets` run in the environment `aws-apply` (a required reviewer approves each run;
+# deployment branch main only) with the apply role; `plan` and `cost-check` use the read-only
+# plan role.
+#
+# 6.6 (ADR-042), demo `up` = the whole session in one run: Terraform (EKS, RDS, Valkey, S3, the
+# internal ALB + CloudFront) -> the app's secrets in Secrets Manager -> the demo seed inputs in
+# S3 -> Argo CD (Helm, from the pinned chart) + the eks-demo root Application, which pulls
+# everything else from Git -> wait until every Application is Synced + Healthy -> the URL in
+# the job summary. The EKS API admits the runner's /32 only during this job (added by the
+# apply, removed at the end ALWAYS); afterwards only your /32 (api_cidr) remains.
+# demo `down`: the cluster's own leftovers first (PVCs -> EBS volumes), then
+# `terraform destroy`, then a sweep of any volume left; then run `cost-check`.
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "plan | up | down | cost-check"
+        description: "plan | up | down | cost-check | secrets (demo: rewrite the app's secrets)"
         type: choice
-        options: [plan, up, down, cost-check]
+        options: [plan, up, down, cost-check, secrets]
         default: plan
       env:
         description: "demo (EKS session) or judge (the competition box)"
@@ -26,9 +36,14 @@ on:
         type: string
         default: "6"
       api_cidr:
-        description: "demo up: YOUR public IP as x.x.x.x/32 (the only address that may reach the EKS API)"
+        description: "demo up / down: YOUR public IP as x.x.x.x/32 (the only address that may reach the EKS API)"
         type: string
         default: ""
+      rotate:
+        description: "secrets: yes = also a new JWT key pair (signs everyone out) and a new demo password"
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
 
 concurrency:
   group: aws-apply-${{ inputs.env }}
@@ -39,6 +54,10 @@ permissions:
 
 env:
   CASHFLOW_AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }}
+  # The EKS cluster of the demo env (infra/aws/envs/demo: <project>-<env>).
+  CLUSTER: cashflow-demo
+  # kubectl / helm in scripts/k3d.py + scripts/argocd.py talk to this context (6.6).
+  CASHFLOW_KUBE_CONTEXT: cashflow-demo
 
 jobs:
   read-only:
@@ -78,11 +97,13 @@ jobs:
         run: uv run --no-project python scripts/aws_infra.py cost-check | tee -a "$GITHUB_STEP_SUMMARY"
 
   apply:
-    if: ${{ inputs.action == 'up' || inputs.action == 'down' }}
+    if: ${{ inputs.action == 'up' || inputs.action == 'down' || inputs.action == 'secrets' }}
     name: ${{ inputs.action }} ${{ inputs.env }} (apply role, reviewed)
     runs-on: ubuntu-latest
     environment: aws-apply
-    timeout-minutes: 75
+    # demo up: Terraform (~30-45 min with CloudFront) + the GitOps sync (~25-40 min: Temporal
+    # schema, migrations, the embedding model download, the seed).
+    timeout-minutes: 150
     permissions:
       contents: read
       id-token: write
@@ -91,10 +112,25 @@ jobs:
         env:
           ACTION: ${{ inputs.action }}
           CONFIRM: ${{ inputs.confirm }}
+          ENV_NAME: ${{ inputs.env }}
+          API_CIDR: ${{ inputs.api_cidr }}
         run: |
           test "$GITHUB_REF" = "refs/heads/main" || { echo "REFUSED: apply / destroy run from main only (got $GITHUB_REF)"; exit 1; }
-          if [ "$ACTION" = "up" ]; then want="yes-i-accept-charges"; else want="yes-destroy"; fi
-          test "$CONFIRM" = "$want" || { echo "REFUSED: $ACTION needs confirm=$want"; exit 1; }
+          case "$ACTION" in
+            up) want="yes-i-accept-charges" ;;
+            down) want="yes-destroy" ;;
+            secrets) want="" ;;
+          esac
+          if [ -n "$want" ]; then
+            test "$CONFIRM" = "$want" || { echo "REFUSED: $ACTION needs confirm=$want"; exit 1; }
+          fi
+          if [ "$ACTION" = "secrets" ] && [ "$ENV_NAME" != "demo" ]; then
+            echo "REFUSED: secrets is for the demo env (the judge box has its own runbook)"; exit 1
+          fi
+          if [ "$ENV_NAME" = "demo" ] && [ "$ACTION" = "up" ]; then
+            echo "$API_CIDR" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}/32$' \
+              || { echo "REFUSED: demo up needs api_cidr = your public IP as x.x.x.x/32 (curl -s https://checkip.amazonaws.com)"; exit 1; }
+          fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -102,9 +138,22 @@ jobs:
         with:
           version: "0.13.7"
 
-      - name: Pinned tools
+      - name: Pinned tools (terraform, tflint, trivy; demo up / down also helm + kubectl)
         timeout-minutes: 5
-        run: make infra-tools
+        run: |
+          make infra-tools
+          if [ "${{ inputs.env }}" = "demo" ] && [ "${{ inputs.action }}" != "secrets" ]; then make k8s-tools; fi
+
+      # The runner's own address, for this job only: it must reach the EKS API to install
+      # Argo CD (up) or delete the cluster's PVCs (down). Removed again at the end, always.
+      - name: This runner's public IP
+        id: runner
+        if: ${{ inputs.env == 'demo' && inputs.action != 'secrets' }}
+        run: |
+          ip=$(curl -fsS --max-time 20 https://checkip.amazonaws.com | tr -d '[:space:]')
+          echo "$ip" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || { echo "could not read this runner's IP (got '$ip')"; exit 1; }
+          echo "cidr=$ip/32" >> "$GITHUB_OUTPUT"
+          echo "runner: $ip/32 (EKS API access for this job only)"
 
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
         with:
@@ -113,14 +162,46 @@ jobs:
           aws-region: ${{ env.CASHFLOW_AWS_REGION }}
           role-duration-seconds: 3600
 
+      # ---------------------------------------------------------------- secrets (demo)
+      - name: The app's secrets in Secrets Manager (values never printed)
+        if: ${{ inputs.action == 'secrets' }}
+        timeout-minutes: 10
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: uv run --no-project python scripts/aws_infra.py app-secrets ${{ inputs.rotate == 'yes' && '--rotate' || '' }}
+
+      # ---------------------------------------------------------------- down (demo): leftovers first
+      - name: Down - let this runner reach the EKS API (if the cluster exists)
+        id: down_access
+        if: ${{ inputs.action == 'down' && inputs.env == 'demo' }}
+        timeout-minutes: 25
+        run: |
+          if aws eks describe-cluster --name "$CLUSTER" >/dev/null 2>&1; then
+            uv run --no-project python scripts/aws_infra.py eks-access --cluster "$CLUSTER" --add "${{ steps.runner.outputs.cidr }}"
+            echo "cluster=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "no cluster $CLUSTER: nothing inside it to clean"
+          fi
+
+      - name: Down - delete what the cluster's controllers made (PVCs -> EBS volumes), bounded
+        if: ${{ inputs.action == 'down' && steps.down_access.outputs.cluster == 'yes' }}
+        timeout-minutes: 15
+        continue-on-error: true  # the post-destroy sweep catches whatever is left
+        run: |
+          aws eks update-kubeconfig --name "$CLUSTER" --alias "$CASHFLOW_KUBE_CONTEXT" --region "$CASHFLOW_AWS_REGION"
+          uv run --no-project --with pyyaml==6.0.3 python scripts/argocd.py teardown --timeout 300
+
+      # ---------------------------------------------------------------- up / down: Terraform
       # The plan is printed in the log before it is applied (scripts/aws_infra.py).
       - name: ${{ inputs.action }} ${{ inputs.env }}
-        timeout-minutes: 65
+        if: ${{ inputs.action == 'up' || inputs.action == 'down' }}
+        timeout-minutes: 70
         env:
           CONFIRM: ${{ inputs.confirm }}
           HOURS: ${{ inputs.hours }}
           API_CIDR: ${{ inputs.api_cidr }}
           EKS_ADMIN_ARNS: ${{ vars.EKS_ADMIN_ARNS }}
+          CASHFLOW_RUNNER_CIDR: ${{ steps.runner.outputs.cidr }}
         run: |
           if [ "${{ inputs.action }}" = "up" ]; then
             uv run --no-project python scripts/aws_infra.py up --env "${{ inputs.env }}" --confirm "$CONFIRM" \
@@ -128,3 +209,85 @@ jobs:
           else
             uv run --no-project python scripts/aws_infra.py down --env "${{ inputs.env }}" --confirm "$CONFIRM"
           fi
+
+      # ---------------------------------------------------------------- up (demo): the app
+      # A fresh 1-hour session: the apply above can take most of the first one.
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
+        if: ${{ inputs.action == 'up' && inputs.env == 'demo' }}
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          role-session-name: gha-app-${{ inputs.env }}-${{ github.run_id }}
+          aws-region: ${{ env.CASHFLOW_AWS_REGION }}
+          role-duration-seconds: 3600
+
+      - name: Up - this session's infrastructure for Git (gitops_values), the app's secrets, the seed inputs
+        if: ${{ inputs.action == 'up' && inputs.env == 'demo' }}
+        timeout-minutes: 15
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          uv run --no-project python scripts/aws_infra.py gitops-values --out var/aws/infra.json
+          uv run --no-project python scripts/aws_infra.py app-secrets
+          uv run --no-project python scripts/aws_infra.py upload-seed --infra var/aws/infra.json
+
+      - name: Up - Argo CD 3.6.2 + the eks-demo root Application, then wait for every Application
+        if: ${{ inputs.action == 'up' && inputs.env == 'demo' }}
+        timeout-minutes: 55
+        run: |
+          aws eks update-kubeconfig --name "$CLUSTER" --alias "$CASHFLOW_KUBE_CONTEXT" --region "$CASHFLOW_AWS_REGION"
+          uv run --no-project --with pyyaml==6.0.3 python scripts/argocd.py deploy --git public \
+            --repo-url "https://github.com/${GITHUB_REPOSITORY}.git" --revision main --env eks-demo \
+            --infra var/aws/infra.json --argocd-values deploy/helm/values/argocd-eks.yaml --timeout 2700
+
+      - name: Up - the app's URL
+        if: ${{ inputs.action == 'up' && inputs.env == 'demo' }}
+        run: |
+          url=$(python3 -c "import json; print(json.load(open('var/aws/infra.json'))['infra']['appUrl'])")
+          {
+            echo "## Cashflow Copilot is up"
+            echo ""
+            echo "Open **$url** (CloudFront; sign in as admin@<tenant domain>, password: runbook docs/runbooks/aws.md section 11)."
+            echo ""
+            echo "Destroy it the same day: aws-apply \`down\` (confirm yes-destroy), then \`cost-check\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "app: $url"
+
+      # Self-explaining failures: Application status, events, pods, logs (never a Secret value).
+      - name: Up - Argo CD / cluster diagnostics (on failure)
+        if: ${{ failure() && inputs.action == 'up' && inputs.env == 'demo' }}
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          aws eks update-kubeconfig --name "$CLUSTER" --alias "$CASHFLOW_KUBE_CONTEXT" --region "$CASHFLOW_AWS_REGION" || exit 0
+          uv run --no-project --with pyyaml==6.0.3 python scripts/argocd.py diagnose || true
+          K="var/tools/linux/kubectl --context $CASHFLOW_KUBE_CONTEXT"
+          $K get nodes -o wide || true
+          $K get pods -A -o wide || true
+          $K get externalsecrets,clustersecretstores -A || true
+          $K get targetgroupbindings -A || true
+          $K get events -A --sort-by=.lastTimestamp | tail -150 || true
+          for ns in cashflow temporal external-secrets kyverno kube-system; do
+            for p in $($K -n "$ns" get pods --field-selector=status.phase!=Running -o name 2>/dev/null); do
+              echo "----- $ns $p"
+              $K -n "$ns" logs "$p" --all-containers --tail=80 || true
+            done
+          done
+          $K -n kyverno logs deploy/kyverno-admission-controller --tail=3000 | grep -E "denied|verif|signature|ecr|referrer" | tail -60 || true
+
+      # ALWAYS: the runner's /32 leaves the EKS allowlist (fresh credentials: the apply may
+      # have used up the first session). Only your api_cidr remains.
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
+        if: ${{ always() && inputs.env == 'demo' && inputs.action != 'secrets' && steps.runner.outputs.cidr != '' }}
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          role-session-name: gha-close-${{ inputs.env }}-${{ github.run_id }}
+          aws-region: ${{ env.CASHFLOW_AWS_REGION }}
+          role-duration-seconds: 3600
+
+      - name: Always - remove this runner's IP from the EKS API allowlist
+        if: ${{ always() && inputs.env == 'demo' && inputs.action != 'secrets' && steps.runner.outputs.cidr != '' }}
+        timeout-minutes: 25
+        run: |
+          uv run --no-project python scripts/aws_infra.py eks-access --cluster "$CLUSTER" --remove "${{ steps.runner.outputs.cidr }}"
+          aws eks describe-cluster --name "$CLUSTER" --query 'cluster.resourcesVpcConfig.publicAccessCidrs' --output text 2>/dev/null \
+            | sed 's/^/EKS API allowlist now: /' || true

@@ -683,6 +683,43 @@ def cmd_deploy(args: argparse.Namespace) -> None:
     wait_apps(args.env, args.kafka, args.timeout)
 
 
+def cmd_teardown(args: argparse.Namespace) -> None:
+    """6.6 (EKS, before `terraform destroy`): remove what controllers made that Terraform
+    doesn't own, bounded. 1. Argo CD stops reconciling (selfHeal would re-create what we
+    delete). 2. Load-balancer objects (Services of type LoadBalancer, Ingresses: none are
+    expected, the ALB is Terraform's) are deleted while the LB controller still runs, so it
+    removes their AWS load balancers. 3. Every PVC is deleted and its PV awaited (the EBS CSI
+    driver deletes the volume). Whatever is left, `aws_infra.py down` sweeps after destroy."""
+    kubectl("-n", ARGOCD_NS, "scale", "statefulset/argocd-application-controller", "--replicas=0",
+            capture=True, check=False, timeout=60)  # fmt: skip
+    for kind in ("ingress", "service"):
+        items = kjson("get", kind, "-A").get("items", [])
+        for it in items:
+            if kind == "service" and (it.get("spec") or {}).get("type") != "LoadBalancer":
+                continue
+            ns, name = it["metadata"]["namespace"], it["metadata"]["name"]
+            kubectl("-n", ns, "delete", kind, name, "--wait=true", "--timeout=180s",
+                    capture=True, check=False, timeout=240)  # fmt: skip
+            print(f"deleted {kind} {ns}/{name}")
+    pvcs = kjson("get", "pvc", "-A").get("items", [])
+    for it in pvcs:
+        ns, name = it["metadata"]["namespace"], it["metadata"]["name"]
+        kubectl("-n", ns, "delete", "pvc", name, "--wait=false", capture=True, check=False, timeout=60)
+        print(f"deleting pvc {ns}/{name} (volume {(it.get('spec') or {}).get('volumeName', '-')})")
+    deadline = time.monotonic() + args.timeout
+    while True:
+        left = [pv["metadata"]["name"] for pv in kjson("get", "pv").get("items", [])
+                if (pv.get("spec") or {}).get("csi", {}).get("driver") == "ebs.csi.aws.com"]  # fmt: skip
+        if not left:
+            print("teardown: no EBS volume left behind by the cluster")
+            return
+        if time.monotonic() > deadline:
+            print(f"teardown: {len(left)} PV(s) still there after {args.timeout:.0f} s: {left} "
+                  "(the post-destroy sweep deletes their volumes)")  # fmt: skip
+            return
+        time.sleep(10)
+
+
 def cmd_status(_: argparse.Namespace) -> None:
     apps = applications()
     if not apps:
@@ -1233,6 +1270,8 @@ def main() -> None:
             default=2700,
             help="seconds for every Application to be Synced + Healthy",
         )
+    td = sub.add_parser("teardown", help="6.6 EKS: before terraform destroy, controller-made leftovers")
+    td.add_argument("--timeout", type=float, default=300)
     sub.add_parser("status")
     sub.add_parser("diagnose")
     sub.add_parser("check")
@@ -1247,6 +1286,7 @@ def main() -> None:
         return
     {
         "deploy": cmd_deploy,
+        "teardown": cmd_teardown,
         "wait": cmd_wait,
         "status": cmd_status,
         "diagnose": cmd_diagnose,

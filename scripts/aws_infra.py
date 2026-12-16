@@ -128,7 +128,7 @@ class Line:
     usd: float  # per hour, or per month where the table says so
 
 
-def demo_hourly(region: str = REGION, nodes: int = 2, secrets: int = 8) -> list[Line]:
+def demo_hourly(region: str = REGION, nodes: int = 2, secrets: int = 9) -> list[Line]:
     """The demo env as built (fixed hourly part): 6.6 runs the add-ons AND the app on two
     m7i-flex.large nodes (8 GiB each; the embedding worker requests 3 GiB)."""
     p = PRICES[region]
@@ -533,8 +533,14 @@ def env_vars(root: str, hours: float, cidr: str | None) -> list[str]:
                         "REFUSED: in CI the EKS API allowlist must be given (workflow input api_cidr = your IP /32)"
                     )
                 cidr = my_public_cidr()
-            print(f"EKS API reachable from {cidr} only")
-            args += ["-var", f'api_allowed_cidrs=["{cidr}"]']
+            cidrs = [cidr]
+            # 6.6: the CI runner's own /32 for this job only (it installs Argo CD); the job
+            # removes it again at the end, always (`eks-access --set <your /32>`).
+            runner = os.environ.get("CASHFLOW_RUNNER_CIDR", "").strip()
+            if runner and runner not in cidrs:
+                cidrs.append(runner)
+            print(f"EKS API reachable from {', '.join(cidrs)} only")
+            args += ["-var", "api_allowed_cidrs=" + json.dumps(cidrs)]
         admins = os.environ.get("EKS_ADMIN_ARNS", "").strip()  # JSON list, a GitHub variable
         if admins:
             args += ["-var", f"cluster_admin_arns={admins}"]
@@ -642,7 +648,189 @@ def down(root: str, confirm: str | None) -> None:
     if confirm == CONFIRM_DESTROY:
         args.insert(1, "-auto-approve")
     run([tool("terraform"), *args], cwd=ROOTS[root], timeout=TF_TIMEOUT_S)
+    if root == "demo":
+        # 6.6: volumes the EBS CSI driver made (PVCs) are not Terraform's; the `down` job
+        # deletes the PVCs first, and this catches any that were left (tagged by the gp3
+        # StorageClass, `available` once the nodes are gone).
+        sweep_volumes()
     print("Destroyed. Now run the cost check (aws-apply workflow `cost-check`, or CloudShell).")
+
+
+# ------------------------------------------------------------------ 6.6: the app on EKS (ADR-042)
+# Run by the aws-apply workflow with the apply role (GitHub OIDC, environment `aws-apply`).
+# Nothing here prints a secret value: generated values go from a 0700 temp folder straight
+# into Secrets Manager (`--secret-string file://`), and the folder is deleted.
+SEED_PREFIX = "seed/"
+# What `cashflow.demo.seed` reads (CASHFLOW_HOME=/seed in the Job): the synthetic corpus and
+# the recorded section summaries (replay: no model call). Paths relative to the repo root.
+SEED_INPUTS = [
+    "corpus/master_data.json",
+    "corpus/CORPUS.json",
+    "corpus/odoo_seeds",
+    "corpus/bank_statements",
+    "corpus/disputes",
+    "corpus/msas",
+    "corpus/policies",
+    "corpus/emails",
+    "corpus/crm",
+    "backend/tests/fixtures/llm/summarize_section",
+]
+
+
+def tf_output(root: str, name: str) -> Any:
+    out = terraform(root, "output", "-json", "-no-color", name, capture=True).stdout
+    return json.loads(out)
+
+
+def mask(value: str) -> None:
+    """GitHub Actions: never show this value in the log, even by accident."""
+    if in_ci() and value and "\n" not in value:
+        print(f"::add-mask::{value}", flush=True)
+
+
+def gitops_values(out: Path) -> dict[str, Any]:
+    """Terraform's gitops_values output -> `infra: {...}` (JSON is YAML) for the eks-demo
+    root Application (scripts/argocd.py deploy --infra)."""
+    init_backend("demo", account_id())
+    infra = tf_output("demo", "gitops_values")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"infra": infra}, indent=2) + "\n", encoding="utf-8")
+    print(f"gitops values -> {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}: app {infra['appUrl']}")
+    return dict(infra)
+
+
+def secret_has_value(name: str) -> bool:
+    """Whether the secret holds a current value (describe only: the value is never read)."""
+    meta = aws("secretsmanager", "describe-secret", "--secret-id", name)
+    return any("AWSCURRENT" in stages for stages in (meta.get("VersionIdsToStages") or {}).values())
+
+
+def put_secret(name: str, payload: dict[str, str], folder: Path) -> None:
+    path = folder / "secret.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    os.chmod(path, 0o600)
+    try:
+        aws("secretsmanager", "put-secret-value", "--secret-id", name,
+            "--secret-string", f"file://{path.as_posix()}")  # fmt: skip
+    finally:
+        path.unlink(missing_ok=True)
+    print(f"secret {name}: new version written ({', '.join(sorted(payload))})")
+
+
+def jwt_pair(folder: Path) -> dict[str, str]:
+    """An ES256 key pair (P-256, PKCS#8 + SubjectPublicKeyInfo PEM), as `make keys` makes it."""
+    openssl = shutil.which("openssl")
+    if not openssl:
+        sys.exit("openssl is not on PATH (the GitHub runner and CloudShell have it)")
+    key, pub = folder / "jwt.pem", folder / "jwt.pub"
+    for cmd in (
+        [openssl, "genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-out", str(key)],
+        [openssl, "pkey", "-in", str(key), "-pubout", "-out", str(pub)],
+    ):
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
+        if r.returncode != 0:
+            sys.exit(f"openssl failed: {r.stderr.strip()[-300:]}")
+    pair = {"jwt.pem": key.read_text(encoding="ascii"), "jwt.pub": pub.read_text(encoding="ascii")}
+    key.unlink()
+    pub.unlink()
+    return pair
+
+
+def app_secrets(rotate: bool) -> None:
+    """Fill <project>/demo/{app-env, jwt, demo} (the containers Terraform made):
+      app-env  OPENROUTER_API_KEY (the GitHub environment secret, required), SSO_FLOW_KEY
+               (32 random bytes; sealing the 10-minute SSO login cookie) - rewritten each run,
+               the SSO key kept unless rotate;
+      jwt      a new ES256 key pair only when empty or rotate (a new pair signs everyone out);
+      demo     DEMO_PASSWORD (the seed's users), only when empty or rotate.
+    The public URL, KMS key, bucket and Region are NOT secrets: they reach the app's ConfigMap
+    from Terraform's gitops_values through the root Application (ADR-042)."""
+    import base64
+    import secrets as pysecrets
+
+    openrouter = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not openrouter:
+        sys.exit(
+            "OPENROUTER_API_KEY is empty: set it as a secret of the GitHub environment `aws-apply` "
+            "(runbook docs/runbooks/aws.md section 10); the app runs LLM_MODE=live on OpenRouter"
+        )
+    prefix = f"{PROJECT}/demo"
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        os.chmod(folder, 0o700)
+        sso = base64.b64encode(pysecrets.token_bytes(32)).decode()
+        mask(sso)
+        put_secret(f"{prefix}/app-env", {"OPENROUTER_API_KEY": openrouter, "SSO_FLOW_KEY": sso}, folder)
+        if rotate or not secret_has_value(f"{prefix}/jwt"):
+            put_secret(f"{prefix}/jwt", jwt_pair(folder), folder)
+        else:
+            print(f"secret {prefix}/jwt: kept (rotate=yes makes a new pair)")
+        if rotate or not secret_has_value(f"{prefix}/demo"):
+            password = pysecrets.token_urlsafe(18)  # 24 characters (policy: 15+)
+            mask(password)
+            put_secret(f"{prefix}/demo", {"DEMO_PASSWORD": password}, folder)
+            print("the demo users' password: read it in CloudShell (runbook section 11), never in a log")
+        else:
+            print(f"secret {prefix}/demo: kept")
+
+
+def upload_seed(bucket: str) -> None:
+    """The demo seed's inputs -> s3://<documents bucket>/seed/ (the seed Job fetches them).
+    Synthetic data only (the corpus); SSE-KMS by the bucket default."""
+    for rel in SEED_INPUTS:
+        src = ROOT / rel
+        if not src.exists():
+            sys.exit(f"seed input missing: {rel}")
+        dest = f"s3://{bucket}/{SEED_PREFIX}{rel}"
+        if src.is_dir():
+            run([aws_cli(), "s3", "sync", str(src), dest, "--delete", "--only-show-errors",
+                 "--exclude", "*.py", "--region", REGION], timeout=600)  # fmt: skip
+        else:
+            run([aws_cli(), "s3", "cp", str(src), dest, "--only-show-errors", "--region", REGION], timeout=300)
+    print(f"seed inputs uploaded to s3://{bucket}/{SEED_PREFIX}")
+
+
+def cluster_exists(cluster: str) -> bool:
+    r = subprocess.run([aws_cli(), "eks", "describe-cluster", "--name", cluster, "--region", REGION,
+                        "--output", "json"], capture_output=True, text=True, timeout=AWS_TIMEOUT_S, check=False)  # fmt: skip
+    return r.returncode == 0
+
+
+def eks_access(cluster: str, cidrs: list[str]) -> None:
+    """Set the EKS public endpoint's allowlist to exactly `cidrs` and wait until it applies."""
+    cidrs = [c.strip() for c in cidrs if c.strip()]
+    if not cidrs or any(c in ("0.0.0.0/0", "::/0") for c in cidrs):
+        sys.exit("eks-access: one or more /32 (or narrower than /16) CIDRs, never 0.0.0.0/0")
+    current = aws("eks", "describe-cluster", "--name", cluster)["cluster"]["resourcesVpcConfig"]
+    if sorted(current.get("publicAccessCidrs") or []) == sorted(cidrs):
+        print(f"EKS API allowlist already {cidrs}")
+        return
+    update = aws("eks", "update-cluster-config", "--name", cluster, "--resources-vpc-config",
+                 f"endpointPublicAccess=true,endpointPrivateAccess=true,publicAccessCidrs={','.join(cidrs)}")["update"]  # fmt: skip
+    deadline = utcnow() + timedelta(minutes=20)
+    while True:
+        status = aws("eks", "describe-update", "--name", cluster, "--update-id", update["id"])["update"]
+        print(f"{utcnow():%H:%M:%S} endpoint update {status['status']}", flush=True)
+        if status["status"] == "Successful":
+            print(f"EKS API allowlist now {cidrs}")
+            return
+        if status["status"] in ("Failed", "Cancelled"):
+            sys.exit(f"EKS endpoint update {status['status']}: {status.get('errors')}")
+        if utcnow() > deadline:
+            sys.exit("EKS endpoint update did not finish within 20 minutes")
+        subprocess.run([sys.executable, "-c", "import time; time.sleep(20)"], check=False, timeout=30)
+
+
+def sweep_volumes() -> int:
+    """After `terraform destroy`: EBS volumes the EBS CSI driver made for this env (tagged by
+    the gp3 StorageClass: project=cashflow, env=demo) and left `available` are deleted."""
+    vols = aws("ec2", "describe-volumes", "--filters", f"Name=tag:project,Values={PROJECT}",
+               "Name=tag:env,Values=demo", "Name=status,Values=available")["Volumes"]  # fmt: skip
+    for v in vols:
+        aws("ec2", "delete-volume", "--volume-id", v["VolumeId"])
+        print(f"deleted leftover volume {v['VolumeId']} ({v['Size']} GB)")
+    print(f"volume sweep: {len(vols)} leftover volume(s) deleted")
+    return len(vols)
 
 
 # ------------------------------------------------------------------ cost check (read-only)
@@ -908,6 +1096,20 @@ def main() -> None:
     cc.add_argument("--judge-expected", action="store_true")
     plan = sub.add_parser("ci-plan")
     plan.add_argument("--env", choices=["demo", "judge"], default="demo")
+    # 6.6 (ADR-042): the app on EKS (aws-apply workflow, apply role).
+    gv = sub.add_parser("gitops-values", help="Terraform gitops_values -> infra values file")
+    gv.add_argument("--out", default=str(ROOT / "var" / "aws" / "infra.json"))
+    sec = sub.add_parser("app-secrets", help="fill <project>/demo/app-env, jwt, demo")
+    sec.add_argument("--rotate", action="store_true", help="also a new JWT pair + demo password")
+    sd = sub.add_parser("upload-seed", help="the demo seed's inputs -> s3://<documents>/seed/")
+    sd.add_argument("--infra", default=str(ROOT / "var" / "aws" / "infra.json"))
+    ea = sub.add_parser("eks-access", help="set the EKS public endpoint allowlist exactly")
+    ea.add_argument("--cluster", default=f"{PROJECT}-demo")
+    how = ea.add_mutually_exclusive_group(required=True)
+    how.add_argument("--set", help="comma-separated CIDRs: exactly these")
+    how.add_argument("--add", help="one CIDR added to the current list (the CI runner's /32)")
+    how.add_argument("--remove", help="one CIDR removed from the current list")
+    sub.add_parser("sweep-volumes", help="after destroy: delete leftover CSI volumes of the demo")
     args = parser.parse_args()
 
     if args.cmd == "check":
@@ -922,6 +1124,27 @@ def main() -> None:
         sys.exit(1 if cost_check(args.judge_expected) else 0)
     elif args.cmd == "ci-plan":
         ci_plan(args.env)
+    elif args.cmd == "gitops-values":
+        gitops_values(Path(args.out))
+    elif args.cmd == "app-secrets":
+        app_secrets(args.rotate)
+    elif args.cmd == "upload-seed":
+        upload_seed(json.loads(Path(args.infra).read_text(encoding="utf-8"))["infra"]["documentsBucket"])
+    elif args.cmd == "eks-access":
+        if not cluster_exists(args.cluster):
+            print(f"no EKS cluster {args.cluster}: nothing to change")
+            return
+        now = aws("eks", "describe-cluster", "--name", args.cluster)["cluster"]["resourcesVpcConfig"]
+        current = list(now.get("publicAccessCidrs") or [])
+        if args.set:
+            wanted = args.set.split(",")
+        elif args.add:
+            wanted = current + ([args.add] if args.add not in current else [])
+        else:
+            wanted = [c for c in current if c != args.remove]
+        eks_access(args.cluster, wanted)
+    elif args.cmd == "sweep-volumes":
+        sweep_volumes()
 
 
 if __name__ == "__main__":

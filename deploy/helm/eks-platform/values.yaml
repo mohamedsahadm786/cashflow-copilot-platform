@@ -33,6 +33,11 @@ rdsCa:
 storageClass:
   name: gp3
   reclaimPolicy: Delete
+  # Tags on every volume it makes (EBS CSI tagSpecification_N): `make aws-cost-check` counts
+  # them as ours, and the aws-apply `down` job's sweep finds any left behind.
+  tags:
+    project: cashflow
+    env: demo
 
 # The database bootstrap (Argo CD PostSync hook): with the RDS master secret, idempotently
 # the roles cashflow_migrator / cashflow_app (NOBYPASSRLS) / cashflow_lookup (NOLOGIN) /

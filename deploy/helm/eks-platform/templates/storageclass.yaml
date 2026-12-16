@@ -12,6 +12,11 @@ provisioner: ebs.csi.aws.com
 parameters:
   type: gp3
   encrypted: "true"
+  {{- $i := 0 }}
+  {{- range $k, $v := .Values.storageClass.tags }}
+  {{- $i = add1 $i }}
+  tagSpecification_{{ $i }}: {{ printf "%s=%s" $k $v | quote }}
+  {{- end }}
 reclaimPolicy: {{ .Values.storageClass.reclaimPolicy }}
 volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
