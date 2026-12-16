@@ -2,8 +2,11 @@
 # Secrets envelope-encrypted with the data key, control-plane logging = audit only (who did
 # what; api/authenticator/scheduler logs cost CloudWatch money a demo doesn't need), access
 # entries (API mode, no aws-auth ConfigMap), EKS Pod Identity for every AWS-calling add-on
-# (no IRSA OIDC provider). Two x86_64 system nodes of a type the account's plan allows
-# (c7i-flex.large on the Free plan); Karpenter adds the rest, limited to karpenter_instance_types.
+# (no IRSA OIDC provider). Two x86_64 nodes of a type the account's plan allows
+# (m7i-flex.large on the Free plan, 6.6: add-ons + the app); Karpenter (IAM ready below, the
+# controller not installed in 6.6) can add more, limited to karpenter_instance_types.
+# The VPC CNI enforces Kubernetes NetworkPolicies (6.6): the app chart's default-deny roads
+# (ADR-037) are real on EKS, not only on k3d.
 
 data "aws_eks_addon_version" "default" {
   for_each = { for k, v in var.addon_versions : k => v if v == null }
@@ -86,6 +89,9 @@ module "eks" {
       addon_version  = local.addon_versions["vpc-cni"]
       most_recent    = false
       before_compute = true
+      # The network policy agent (VPC CNI >= v1.14): NetworkPolicy objects are enforced
+      # (eBPF on the nodes), default "standard" mode (pods without a policy stay open).
+      configuration_values = jsonencode({ enableNetworkPolicy = "true" })
     }
     eks-pod-identity-agent = {
       addon_version  = local.addon_versions["eks-pod-identity-agent"]

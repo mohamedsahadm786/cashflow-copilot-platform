@@ -13,6 +13,10 @@
     supply_chain.py verify            cosign verify + verify-attestation against
                                       deploy/signing/cosign.pub; the predicates' content checked
     supply_chain.py values            a values file for the app chart: our images by digest
+    supply_chain.py ecr-push          6.6 (ADR-042): docker push of the built images to ECR, digests read
+                                      back from ECR (aws ecr describe-images) -> images.json
+    supply_chain.py eks-values        6.6: the block for deploy/argocd/envs/eks-demo/cashflow.yaml (tag +
+                                      digest per image) and the KMS public key, printed for a small PR
 
 The registry is known by ONE name everywhere a signature is made or checked:
 `k3d-cashflow-registry:5000` (the k3d registry container's name, which the cluster's nodes and
@@ -82,12 +86,19 @@ REGISTRY_DIR = VAR / "registry"
 REGISTRY_CA = REGISTRY_DIR / "tls" / "ca.crt"
 NODE_CA_PATH = "/etc/rancher/k3s/cashflow-registry-ca.crt"
 PLAIN_HTTP = os.environ.get("SUPPLY_CHAIN_PLAIN_HTTP") == "1"
+# 6.6: a registry with a publicly trusted certificate (ECR): no CA of ours to pass.
+PUBLIC_TLS = os.environ.get("SUPPLY_CHAIN_PUBLIC_TLS") == "1"
+KMS_PUBLIC_KEY = VAR / "cosign-kms.pub"
+# The images the EKS environment runs (no Kafka Connect there: ADR-042).
+EKS_IMAGES = ["cashflow-backend", "cashflow-backend-embed", "cashflow-web"]
 
 
 def registry_tls_args() -> list[str]:
     """cosign's flags to reach the registry: trust our CA (never --allow-insecure-registry)."""
     if PLAIN_HTTP:
         return ["--allow-http-registry"]
+    if PUBLIC_TLS:
+        return []
     if not REGISTRY_CA.exists():
         sys.exit(
             f"{REGISTRY_CA.relative_to(ROOT)} is missing: run `supply_chain.py registry-up` first"
@@ -574,12 +585,31 @@ def sbom_file(name: str) -> Path:
     return path
 
 
+def kms_public_key(key: str) -> str:
+    """6.6: the AWS KMS signing key's public half, as cosign reads it (kms:GetPublicKey):
+    printed for deploy/signing/cosign-kms.pub and saved for the job's artifact."""
+    r = run([cosign(), "public-key", "--key", key], capture=True, timeout=60, echo=False)
+    pem = r.stdout.strip()
+    if not pem.startswith("-----BEGIN PUBLIC KEY-----"):
+        sys.exit(f"cosign public-key --key {key}: no PEM public key ({r.stderr.strip()[-300:]})")
+    VAR.mkdir(parents=True, exist_ok=True)
+    KMS_PUBLIC_KEY.write_text(pem + "\n", encoding="ascii")
+    return pem
+
+
 def cmd_sign(args: argparse.Namespace) -> None:
-    env = signing_env()
-    check_key_pair(env)
-    resolvable(REF_HOST)
-    images = load_images()
     key = args.key or "env://COSIGN_PRIVATE_KEY"
+    if key.startswith("awskms://"):
+        # 6.6 (ADR-042): the private key never leaves AWS KMS; cosign signs through kms:Sign
+        # with the job's short-lived OIDC credentials (the release role). No secret here.
+        env = os.environ.copy()
+        print("ok: signing with AWS KMS; the public key:\n" + kms_public_key(key))
+    else:
+        env = signing_env()
+        check_key_pair(env)
+    if not PUBLIC_TLS:
+        resolvable(REF_HOST)
+    images = load_images()
     for name in selected(args.images):
         ref = images[name]["ref"]
         sbom = sbom_file(name)
@@ -671,6 +701,72 @@ def cmd_verify(args: argparse.Namespace) -> None:
 
 
 # ------------------------------------------------------------------ values
+def ecr_digest(region: str, repo: str, tag: str) -> str:
+    r = run(["aws", "ecr", "describe-images", "--region", region, "--repository-name", repo,
+             "--image-ids", f"imageTag={tag}", "--query", "imageDetails[0].imageDigest", "--output", "text"],
+            capture=True, timeout=90, echo=False)  # fmt: skip
+    digest = r.stdout.strip()
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        sys.exit(f"ECR {repo}:{tag}: no digest ({digest or r.stderr.strip()[-200:]})")
+    return digest
+
+
+def cmd_ecr_push(args: argparse.Namespace) -> None:
+    """6.6 (ADR-042): push the built images to ECR as <registry>/<name>:<git sha>; the tag is
+    IMMUTABLE there, so a re-run of the same commit is refused instead of re-pointing it.
+    The digest comes from ECR itself (what the cluster will pull)."""
+    VAR.mkdir(parents=True, exist_ok=True)
+    region = args.region or os.environ.get("AWS_REGION", "")
+    if not region:
+        sys.exit("ecr-push needs --region (or AWS_REGION)")
+    result: dict[str, dict[str, str]] = {}
+    for name in [n.strip() for n in args.images.split(",") if n.strip()]:
+        if name not in IMAGES:
+            sys.exit(f"unknown image {name}")
+        local = IMAGES[name]["local"]
+        pushed = f"{args.registry}/{name}:{args.tag}"
+        run(["docker", "tag", local, pushed], timeout=60)
+        for attempt in (1, 2, 3):
+            r = run(["docker", "push", pushed], timeout=1200, check=False)
+            if r.returncode == 0:
+                break
+            print(f"push of {pushed} failed (attempt {attempt}/3)", flush=True)
+            if attempt == 3:
+                sys.exit(f"docker push {pushed} failed 3 times (an existing tag is IMMUTABLE in ECR: one release per commit)")
+            time.sleep(10 * attempt)
+        digest = ecr_digest(region, name, args.tag)
+        result[name] = {"repository": f"{args.registry}/{name}", "tag": args.tag, "digest": digest,
+                        "ref": f"{args.registry}/{name}@{digest}"}  # fmt: skip
+        print(f"ok: {name} -> {result[name]['ref']}")
+    (VAR / "images.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    github_output({k.replace("cashflow-", ""): v["ref"] for k, v in result.items()})
+
+
+def eks_values_text(images: dict[str, dict[str, str]], pem: str) -> str:
+    keys = {"cashflow-backend": "backend", "cashflow-backend-embed": "backendEmbed", "cashflow-web": "web"}
+    lines = ["# deploy/argocd/envs/eks-demo/cashflow.yaml -> image: (tag = the release commit)", "image:"]
+    for name in EKS_IMAGES:
+        if name not in images:
+            sys.exit(f"{name} is not in images.json: the release pushed {sorted(images)}")
+        i = images[name]
+        lines.append(f'  {keys[name]}: {{tag: "{i["tag"]}", digest: "{i["digest"]}"}}')
+    if pem:
+        lines += ["", "# deploy/signing/cosign-kms.pub (the whole file):", pem, "",
+                  "# deploy/helm/image-policy/values-eks-demo.yaml -> signing.publicKey:",
+                  "  publicKey: |", *[f"    {line}" for line in pem.splitlines()]]  # fmt: skip
+    return "\n".join(lines) + "\n"
+
+
+def cmd_eks_values(args: argparse.Namespace) -> None:
+    """6.6: what a release changes in Git, printed (never committed by CI: a small PR)."""
+    images = load_images()
+    pem = KMS_PUBLIC_KEY.read_text(encoding="ascii").strip() if KMS_PUBLIC_KEY.exists() else ""
+    text = eks_values_text(images, pem)
+    print(text, end="")
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+
+
 def cmd_values(args: argparse.Namespace) -> None:
     """The app chart's image values for our signed images, by digest (the chart renders
     repository@digest when `digest` is set; no tag, so nothing mutable is ever pulled)."""
@@ -753,6 +849,13 @@ def main() -> None:
     p.add_argument("--builder", help="default: the image policy's provenance.builderId")
     p.add_argument("--ref", action="append", help="accepted source refs (default: any)")
     sub.add_parser("diagnose")
+    p = sub.add_parser("ecr-push")
+    p.add_argument("--registry", required=True, help="<account>.dkr.ecr.<region>.amazonaws.com")
+    p.add_argument("--tag", required=True, help="the git SHA")
+    p.add_argument("--images", default=",".join(EKS_IMAGES))
+    p.add_argument("--region", default=None)
+    p = sub.add_parser("eks-values")
+    p.add_argument("--out", default=None)
     p = sub.add_parser("values")
     p.add_argument("--out", default=str(VAR / "cashflow-images.yaml"))
     args = parser.parse_args()
@@ -764,6 +867,8 @@ def main() -> None:
         "verify": cmd_verify,
         "values": cmd_values,
         "diagnose": cmd_diagnose,
+        "ecr-push": cmd_ecr_push,
+        "eks-values": cmd_eks_values,
     }[args.command](args)
 
 

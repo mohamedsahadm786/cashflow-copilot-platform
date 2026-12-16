@@ -8,18 +8,23 @@ on:
   # that job runs; push / pull_request runs are unchanged (every job, every step).
   # only=supply-chain: the `supply-chain` job alone (its image builds come from the build cache
   # of earlier `images` runs; the images gates are not re-run in that debug dispatch).
+  # only=release (6.6, ADR-042; main only): build the three EKS images, push them to ECR, SBOM +
+  # provenance, sign + attest with the AWS KMS key (release role through GitHub OIDC). Never
+  # automatic: each release keeps ~2.5 GB in ECR (cost), and its digests reach the cluster
+  # through a reviewed PR (scripts/release_digests.sh), not a commit by CI.
   workflow_dispatch:
     inputs:
       only:
-        description: "all = every job; argocd-e1 = the argocd job's setup + proof step e1 with a 10 s timeline; supply-chain = only the supply-chain job"
+        description: "all = every job; argocd-e1 = the argocd job's setup + proof step e1 with a 10 s timeline; supply-chain = only the supply-chain job; release = images to ECR, signed with AWS KMS (main only)"
         type: choice
-        options: [all, argocd-e1, supply-chain]
+        options: [all, argocd-e1, supply-chain, release]
         default: all
 
-# One run per branch: a newer push cancels the older run.
+# One run per branch: a newer push cancels the older run. A release dispatch has its own
+# group, so a push to main never cancels a half-signed release (and vice versa).
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ inputs.only == 'release' && 'release' || 'ci' }}
+  cancel-in-progress: ${{ inputs.only != 'release' }}
 
 # Least privilege: CI only needs to read the code.
 permissions:
@@ -691,7 +696,7 @@ jobs:
   # selfHeal, prune, a bad change -> Degraded with the old pods serving, revert, RAM. Kafka off
   # (RAM). The runner (2 CPU / 7-8 GB) holds k3d core + Argo CD (~4 GB of pods).
   argocd:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only != 'supply-chain' }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.only != 'supply-chain' && inputs.only != 'release') }}
     name: argocd (k3d · Argo CD app-of-apps · GitOps proof)
     runs-on: ubuntu-latest
     timeout-minutes: 115
@@ -1072,3 +1077,191 @@ jobs:
           done
           $K top pods -A || true
           docker stats --no-stream || true
+
+  # 6.6 (ADR-042): the release to AWS. The same builds as `images` (from its cache), pushed to
+  # the bootstrap's ECR repositories as <sha>; a CycloneDX SBOM (Trivy, of the pushed digest)
+  # and a SLSA v1 provenance per image (builder = this workflow, ref = main: what the cluster's
+  # policy demands); `cosign sign` + 2 x `cosign attest` with awskms:///alias/cashflow-signing
+  # (kms:Sign through the release role; the private key never leaves KMS; no transparency
+  # log, as 6.4); then verified with the same KMS key. No secret in the job: GitHub OIDC only.
+  # The digests and the public key are printed (job summary + artifact `release`): put them in
+  # Git with a small PR (scripts/release_digests.sh <run id>).
+  release:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.only == 'release' && github.ref == 'refs/heads/main' }}
+    name: release (ECR · SBOM · provenance · sign + attest with AWS KMS · verify)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write  # the OIDC token for the release role; this job only
+    env:
+      SIGNING_KEY: awskms:///alias/cashflow-signing
+      SUPPLY_CHAIN_PUBLIC_TLS: "1"   # ECR's certificate is publicly trusted
+    steps:
+      - name: Refuse unless the release role is configured
+        run: |
+          test -n "${{ vars.AWS_RELEASE_ROLE_ARN }}" || { echo "REFUSED: the repository variable AWS_RELEASE_ROLE_ARN is not set (docs/runbooks/aws.md section 5)"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Build start time (provenance startedOn)
+        run: echo "BUILD_STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - name: Free disk space
+        timeout-minutes: 5
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - name: Tools (cosign v3.1.6 and the rest; SHA-256 verified)
+        timeout-minutes: 5
+        run: |
+          make k8s-tools
+          var/tools/linux/cosign version
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Build cashflow-backend (target runtime)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 15
+        with:
+          context: backend
+          target: runtime
+          tags: cashflow-backend:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=${{ github.sha }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=backend
+
+      - name: Build cashflow-backend-embed (target runtime-embed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 20
+        with:
+          context: backend
+          target: runtime-embed
+          tags: cashflow-backend-embed:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=${{ github.sha }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=backend-embed
+
+      - name: Build cashflow-web
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 10
+        with:
+          context: frontend
+          tags: cashflow-web:dev
+          load: true
+          push: false
+          build-args: |
+            VERSION=${{ github.sha }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=web
+
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_RELEASE_ROLE_ARN }}
+          role-session-name: gha-release-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-north-1' }}
+          role-duration-seconds: 3600
+
+      # The registry host carries the account id: read at run time, never committed.
+      - name: ECR login (the release role; the password goes through stdin)
+        id: ecr
+        timeout-minutes: 5
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          registry="${account}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+          aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
+          echo "registry=$registry" >> "$GITHUB_OUTPUT"
+
+      - name: Push the three EKS images (tag = the commit; digests read back from ECR)
+        id: push
+        timeout-minutes: 25
+        run: uv run --no-project python scripts/supply_chain.py ecr-push --registry "${{ steps.ecr.outputs.registry }}" --tag "${{ github.sha }}"
+
+      - name: SBOM cashflow-backend (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.76.2
+          scan-type: image
+          image-ref: ${{ steps.push.outputs.backend }}
+          format: cyclonedx
+          output: var/supply-chain/sbom-cashflow-backend.cdx.json
+
+      - name: SBOM cashflow-backend-embed (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.76.2
+          skip-setup-trivy: true
+          scan-type: image
+          image-ref: ${{ steps.push.outputs.backend-embed }}
+          format: cyclonedx
+          output: var/supply-chain/sbom-cashflow-backend-embed.cdx.json
+
+      - name: SBOM cashflow-web (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        timeout-minutes: 10
+        env:
+          TRIVY_IMAGE_SRC: remote
+        with:
+          version: v0.76.2
+          skip-setup-trivy: true
+          scan-type: image
+          image-ref: ${{ steps.push.outputs.web }}
+          format: cyclonedx
+          output: var/supply-chain/sbom-cashflow-web.cdx.json
+
+      - name: SLSA v1 provenance per image (from this run)
+        timeout-minutes: 2
+        run: uv run --no-project python scripts/supply_chain.py provenance --images cashflow-backend,cashflow-backend-embed,cashflow-web
+
+      - name: Sign + attest (SBOM, provenance) by digest with the AWS KMS key, no transparency log
+        timeout-minutes: 20
+        run: uv run --no-project python scripts/supply_chain.py sign --key "$SIGNING_KEY" --images cashflow-backend,cashflow-backend-embed,cashflow-web
+
+      - name: Verify every signature and attestation with the same KMS key (main only)
+        timeout-minutes: 10
+        run: uv run --no-project python scripts/supply_chain.py verify --key "$SIGNING_KEY" --ref refs/heads/main --images cashflow-backend,cashflow-backend-embed,cashflow-web
+
+      - name: What goes into Git (a small PR) - job summary
+        run: |
+          {
+            echo "## Release ${GITHUB_SHA::12}: signed with awskms:///alias/cashflow-signing"
+            echo ""
+            echo "Put this into Git with a small PR (\`scripts/release_digests.sh ${GITHUB_RUN_ID}\` prints the same):"
+            echo ""
+            echo '```yaml'
+            uv run --no-project python scripts/supply_chain.py eks-values
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          uv run --no-project python scripts/supply_chain.py eks-values
+
+      - name: Upload the release record (digests, KMS public key, SBOMs, provenance)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        timeout-minutes: 5
+        with:
+          name: release
+          path: |
+            var/supply-chain/images.json
+            var/supply-chain/cosign-kms.pub
+            var/supply-chain/sbom-*.cdx.json
+            var/supply-chain/provenance-*.json
+          if-no-files-found: warn
+          retention-days: 90

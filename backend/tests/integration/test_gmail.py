@@ -25,7 +25,8 @@ from temporalio.testing import ActivityEnvironment, WorkflowEnvironment
 from temporalio.worker import Worker
 
 from cashflow.connectors.base import PermanentConnectorError
-from cashflow.connectors.mail.gmail import GmailApp, GmailMailbox
+from cashflow.connectors.mail.base import MailboxSendNotAllowed, OutboundEmail
+from cashflow.connectors.mail.gmail import GMAIL_READONLY, GMAIL_SEND, GmailApp, GmailMailbox
 from cashflow.connectors.mail.gmail_connect import (
     Connected,
     connect_mailbox,
@@ -157,6 +158,8 @@ async def test_connect_seals_the_token_and_starts_at_the_watch(gm: Gmail) -> Non
         "url": "https://gmail.googleapis.com",
         "mailbox": MAILBOX,
         "pubsub_topic": TOPIC,
+        # 6.6: what the owner granted (the fake Google grants read only here: never sends).
+        "scopes": [GMAIL_READONLY],
     }
     assert row.cursor == {"history_id": "1001"}
     (refresh,) = gm.google.refresh_tokens
@@ -200,6 +203,29 @@ async def test_opening_a_gmail_connection_needs_our_oauth_client(gm: Gmail) -> N
         opened = await open_mailbox_connector(s, gm.connection_id, kms=gm.kms, gmail=gm.gmail_app)
     assert isinstance(opened, GmailMailbox)
     await opened.aclose()
+
+
+@pytest.mark.parametrize("with_send", [True, False])
+async def test_a_mailbox_sends_only_when_its_owner_granted_send(gm: Gmail, with_send: bool) -> None:
+    """6.6: the granted scopes are stored at connect; the opened mailbox sends through
+    `users.messages.send` only with gmail.send, else refuses (the reply waits for a person)."""
+    if with_send:
+        gm.google.granted_scope = f"{GMAIL_READONLY} {GMAIL_SEND}"
+    await gm.connect()
+    assert gm.connection_id is not None
+    mail = OutboundEmail("0193a000-0000-7000-8000-00000000b001", "ap@alnoor.example.com", "CN", "x")
+    async with tenant_transaction(gm.app.state.sessionmaker, gm.tenant_id) as s:
+        opened = await open_mailbox_connector(s, gm.connection_id, kms=gm.kms, gmail=gm.gmail_app)
+    try:
+        if with_send:
+            assert (await opened.send(mail)).created and len(gm.google.sent) == 1
+            assert not (await opened.send(mail)).created  # a retry: found, not sent again
+        else:
+            with pytest.raises(MailboxSendNotAllowed):
+                await opened.send(mail)
+    finally:
+        await opened.aclose()
+    assert len(gm.google.sent) == (1 if with_send else 0)
 
 
 async def test_the_demo_fake_mailbox_becomes_the_real_one_and_starts_fresh(gm: Gmail) -> None:

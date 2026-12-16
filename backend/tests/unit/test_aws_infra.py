@@ -166,11 +166,19 @@ def test_no_secret_value_reaches_state_or_outputs() -> None:
 def test_costs_meet_the_approved_targets() -> None:
     """eu-north-1 (the project's Free plan account, 15 Dec 2026 prices). The session target
     moved from $2.50 (me-central-1, t4g) to $3.50 because the Free plan allows only x86
-    *-flex types for nodes (ADR-041 amendment), not because a measurement failed."""
+    *-flex types for nodes (ADR-041 amendment), not because a measurement failed.
+    6.6 (ADR-042): the session runs the app too: two m7i-flex.large nodes (instead of
+    c7i-flex.large + a Karpenter node), an internal ALB, CloudFront (free tier), more NAT
+    traffic (the embedding model). The 6.6 shape keeps the $3.50 target; a Karpenter node on
+    top (not installed in 6.6) is bounded separately."""
     m = load_script()
     assert m.REGION == "eu-north-1"
     assert sum(x.usd for x in m.bootstrap_monthly()) < 4.0
-    assert m.session_cost(6, karpenter_node=True) <= 3.50
+    assert m.session_cost(6) <= 3.50
+    assert m.session_cost(6, karpenter_node=True) <= 4.00
+    hourly = {x.item: x.usd for x in m.demo_hourly()}
+    assert hourly["internal ALB (1 LCU)"] == pytest.approx(0.02394 + 0.0076)  # no public IPv4
+    assert hourly["2 x m7i-flex.large nodes"] == pytest.approx(2 * 0.10175)
     judge = sum(x.usd for x in m.judge_hourly("m7i-flex.large"))
     assert judge == pytest.approx(0.10175 + 0.005 + 30 * 0.0836 / 730)
     hours, cost = m.judge_until(m.date(2027, 1, 4), "m7i-flex.large")
@@ -197,7 +205,7 @@ def test_instance_types_stay_within_the_free_plan() -> None:
     judge = (INFRA / "envs" / "judge" / "variables.tf").read_text(encoding="utf-8")
     free = '["t3.micro", "t3.small", "t4g.micro", "t4g.small", "c7i-flex.large", "m7i-flex.large"]'
     assert demo.count(free) == 1 and judge.count(free) == 1
-    assert 'default     = ["c7i-flex.large"]' in demo  # system nodes
+    assert 'default     = ["m7i-flex.large"]' in demo  # system nodes (6.6: + the app)
     assert 'default     = ["m7i-flex.large", "c7i-flex.large"]' in demo  # Karpenter
     assert re.search(r'variable "instance_type" \{.*?default\s*=\s*"m7i-flex.large"', judge, re.S)
     eks = (INFRA / "envs" / "demo" / "eks.tf").read_text(encoding="utf-8")
@@ -286,3 +294,66 @@ def test_the_bootstrap_cannot_be_destroyed_by_the_script() -> None:
     assert "REFUSED" in str(stop.value)
     for name in ("main.tf", "kms.tf"):
         assert "prevent_destroy = true" in (INFRA / "bootstrap" / name).read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ 6.6: the app on EKS (ADR-042)
+def test_seed_inputs_exist_and_are_synthetic_corpus_or_recordings() -> None:
+    m = load_script()
+    for rel in m.SEED_INPUTS:
+        assert (ROOT / rel).exists(), rel
+        assert rel.startswith(("corpus/", "backend/tests/fixtures/llm/")), rel
+
+
+def test_the_runner_joins_the_eks_allowlist_only_next_to_yours(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    m = load_script()
+    monkeypatch.setattr(m, "ROOTS", {**m.ROOTS, "demo": ROOT / "var" / "no-such-dir"})
+    monkeypatch.setenv("CASHFLOW_RUNNER_CIDR", "198.51.100.7/32")
+    args = m.env_vars("demo", 1, "203.0.113.5/32")
+    assert 'api_allowed_cidrs=["203.0.113.5/32", "198.51.100.7/32"]' in args
+    monkeypatch.delenv("CASHFLOW_RUNNER_CIDR")
+    assert 'api_allowed_cidrs=["203.0.113.5/32"]' in m.env_vars("demo", 1, "203.0.113.5/32")
+
+
+def test_ingress_is_terraform_owned_and_private() -> None:
+    """The ALB (internal), its target groups and CloudFront are Terraform's, so `down`
+    destroys them; the ALB admits only CloudFront's origin-facing prefix list."""
+    text = (INFRA / "envs" / "demo" / "ingress.tf").read_text(encoding="utf-8")
+    assert "internal           = true" in text
+    assert '"com.amazonaws.global.cloudfront.origin-facing"' in text
+    assert 'resource "aws_cloudfront_vpc_origin" "app"' in text
+    assert 'viewer_protocol_policy   = "redirect-to-https"' in text
+    assert 'xff_header_processing_mode = "preserve"' in text
+    # ALB / target group names <= 32 characters (AWS limit): "<project>-<env>-<suffix>".
+    for suffix in ("app", "web", "mcp"):
+        assert len(f"cashflow-demo-{suffix}") <= 32
+    outputs = (INFRA / "envs" / "demo" / "outputs.tf").read_text(encoding="utf-8")
+    assert 'output "gitops_values"' in outputs and 'output "app_url"' in outputs
+
+
+def test_apply_role_may_manage_the_entrance_and_write_only_our_secrets() -> None:
+    text = (INFRA / "bootstrap" / "iam_github.tf").read_text(encoding="utf-8")
+    assert '"elasticloadbalancing:*", "cloudfront:*"' in text
+    assert '"vpcorigin.cloudfront.amazonaws.com"' in text
+    secrets = ":secretsmanager:${var.region}:${local.account_id}:secret:${var.project}/*"
+    assert f'resources = ["arn:${{local.partition}}{secrets}"]' in text
+
+
+def test_release_values_block_names_tag_and_digest_per_image() -> None:
+    path = ROOT / "scripts" / "supply_chain.py"
+    spec = importlib.util.spec_from_file_location("supply_chain", path)
+    assert spec and spec.loader
+    sc = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    spec.loader.exec_module(sc)
+    digest = "sha256:" + "a" * 64
+    images = {
+        n: {"repository": f"r/{n}", "tag": "abc", "digest": digest, "ref": f"r/{n}@{digest}"}
+        for n in sc.EKS_IMAGES
+    }
+    text = sc.eks_values_text(images, "-----BEGIN PUBLIC KEY-----\nX\n-----END PUBLIC KEY-----")
+    assert f'  backend: {{tag: "abc", digest: "{digest}"}}' in text
+    assert f'  backendEmbed: {{tag: "abc", digest: "{digest}"}}' in text
+    assert "r/" not in text.split("# deploy/signing")[0]  # no registry (account id) in Git
+    assert "    -----BEGIN PUBLIC KEY-----" in text

@@ -1,0 +1,9 @@
+# Set by the aws-apply `up` job (scripts/argocd.py bootstrap --env eks-demo): this
+# repository's HTTPS URL (public: no credentials; a private repository uses the read-only
+# deploy key path of 6.3, docs/runbooks/aws.md section 11), the branch, and `infra` = the
+# Terraform output gitops_values of this session (never committed).
+repoURL: ""
+targetRevision: main
+environment: eks-demo
+destinationServer: https://kubernetes.default.svc
+infra: {}

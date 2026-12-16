@@ -1,0 +1,41 @@
+# AWS Load Balancer Controller v3.7.0 (chart aws-load-balancer-controller 3.7.0, eks-charts,
+# 24 Nov 2026; .tgz SHA-256 pinned in scripts/k3d.py = the index digest) on EKS (6.6, ADR-042).
+# Its one job here: register the app's pods into the target groups Terraform owns
+# (TargetGroupBinding, deploy/helm/cashflow eks.targetGroupBindings). It creates no load
+# balancer of its own (no Ingress / Service of type LoadBalancer is deployed), so
+# `terraform destroy` never meets a controller-made ALB. AWS credentials: EKS Pod Identity
+# (kube-system/aws-load-balancer-controller -> Terraform's role_lb_controller, the
+# controller's own reference IAM policy for v3.7.0). clusterName / region / vpcId come from
+# this session's infrastructure (apps.yaml valuesTemplate).
+
+image:
+  repository: public.ecr.aws/eks/aws-load-balancer-controller
+  # The multi-arch index digest, read from public.ecr.aws on 16 Dec 2026.
+  tag: "v3.7.0@sha256:abb2f486bfc041d1dba6c8171f04d00f17b1050184d24eade8bb4472aa69897b"
+
+replicaCount: 1                       # demo: one (production: 2 + the PDB below)
+podDisruptionBudget: {}
+
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller  # = the Pod Identity association (Terraform)
+
+# No IngressClass, no Service mutation: this cluster's entrance is Terraform's ALB.
+createIngressClassResource: false
+ingressClassParams:
+  create: false
+enableServiceMutatorWebhook: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  fsGroup: 65534
+  seccompProfile: {type: RuntimeDefault}
+securityContext:
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  capabilities: {drop: [ALL]}
+
+resources:
+  requests: {cpu: 50m, memory: 96Mi}
+  limits: {cpu: 500m, memory: 256Mi}

@@ -56,6 +56,10 @@ app:
   corsOrigins: ""                # CORS_ORIGINS (same origin through web: none needed)
   otelExporterOtlpEndpoint: ""
   mcpOauthClients: ""            # MCP_OAUTH_CLIENTS; empty = the app default
+  # GMAIL_PUSH_AUDIENCE (6.6): the Pub/Sub push's OIDC audience. On EKS the webhook's own URL
+  # (<publicUrl>/webhooks/gmail, from the valuesTemplate), so the per-session Google step sets
+  # endpoint = audience = one value. Empty = from secrets.app (k3d / laptop) or push off.
+  gmailPushAudience: ""
   extraEnv: {}                   # more non-secret settings, NAME: value
 
 # ------------------------------------------------------------------ secrets (references only)
@@ -75,6 +79,60 @@ secrets:
     existingSecret: cashflow-jwt
     privateKeyKey: jwt.pem
     publicKeyKey: jwt.pub
+  # 6.6: more Secrets in every backend process's environment, after secrets.app (the EKS
+  # environment splits it: cashflow-app-env = the operator's settings, cashflow-app-conn =
+  # DATABASE_URL / REDIS_URL templated by External Secrets).
+  extraEnvSecrets: []
+
+# ------------------------------------------------------------------ database TLS (6.6)
+# A ConfigMap holding the database server's CA bundle: mounted read-only in every backend
+# pod (and the migrations / seed Jobs) at /etc/cashflow/db-ca, with PGSSLROOTCERT pointing
+# at it, so DATABASE_URL's `ssl=verify-full` verifies the server (asyncpg and libpq both
+# read PGSSLROOTCERT). Empty = none (k3d: CNPG's own CA is not verified, sslmode require).
+database:
+  caConfigMap: ""
+  caKey: ca.pem
+
+# ------------------------------------------------------------------ EKS (6.6, ADR-042)
+# The AWS Load Balancer Controller registers the pods into target groups that Terraform owns
+# (an internal ALB behind CloudFront's VPC origin): one TargetGroupBinding per ARN set here
+# (web: the React app + its /api proxy; mcp: the MCP endpoint). Empty = none. With any set,
+# every image must be pinned by digest (the chart refuses to render otherwise).
+eks:
+  targetGroupBindings:
+    web: ""
+    mcp: ""
+
+# ------------------------------------------------------------------ demo seed (6.6)
+# A Job after each install / upgrade (Argo CD: PostSync) that loads the Rimalcrest demo
+# tenant once (`cashflow.demo.seed`: it changes nothing when the tenant exists). Its inputs
+# (synthetic corpus + recorded section summaries) are fetched from S3 under `inputsPrefix` of
+# app.s3.bucket (the aws-apply `up` job uploads them). It runs APP_ENV=test + LLM_MODE=replay
+# ($0, the recorded summaries) with the real KMS key, so what it seals the prod pods open.
+# Never in production data environments: demo / judge only.
+seed:
+  enabled: false
+  inputsPrefix: seed/
+  # DEMO_PASSWORD (the demo users' password) from this Secret; never printed.
+  passwordSecret:
+    name: cashflow-demo
+    key: DEMO_PASSWORD
+  # demo: the corpus' fake ERP + fake mailbox (k3d, a laptop). real (6.6 amendment, EKS:
+  # APP_ENV=prod refuses fakes): the demo data into the in-cluster Odoo, the tenant with its
+  # REAL Odoo connection (key sealed with the KMS key at once), Salesforce (crm-connect, when its
+  # Secret has a login), then every tenant's Temporal schedules (`cashflow.demo.cloud_seed`).
+  mode: demo
+  real:
+    odooUrl: ""                  # e.g. http://odoo.odoo.svc.cluster.local:8069
+    odooDatabase: rimalcrest
+    odooKeysSecret: cashflow-odoo        # ODOO_API_KEY (connector) + ODOO_ADMIN_API_KEY (seed)
+    salesforceSecret: cashflow-salesforce  # SF_CLIENT_ID / SF_CLIENT_SECRET / SF_DOMAIN (optional keys)
+    crmCurrency: AED             # the DE org's one currency (crm-connect CURRENCY=)
+  backoffLimit: 2
+  activeDeadlineSeconds: 1200
+  resources:
+    requests: {cpu: 100m, memory: 320Mi}
+    limits: {cpu: "1", memory: 768Mi}
 
 # ------------------------------------------------------------------ Kafka mode (6.2b, ADR-038)
 # Used only with app.eventsBackend=kafka. The Strimzi cluster's one listener is TLS +
@@ -293,6 +351,13 @@ gatewayApi:
 networkPolicy:
   enabled: true
   defaultDeny: true
+  # 6.6: peers that reach web, mcp and api INSTEAD of the ingress controller's pods (e.g. an
+  # ALB in the VPC: [{ipBlock: {cidr: <private subnets>}}]). Empty = ingressController below.
+  ingressFrom: []
+  # 6.6: address ranges that may reach every pod of the release on its probe / serving ports
+  # (the nodes' kubelet probes and the load balancer's health checks when the CNI enforces
+  # policies on host traffic, as the VPC CNI's agent may). Empty = no such policy.
+  nodeFrom: []
   # The ingress controller's pods (they reach web, api and mcp).
   ingressController:
     namespaceSelector:
@@ -324,6 +389,19 @@ networkPolicy:
     kafka:
       ports: [9093]              # 6.2b: the Strimzi TLS + SCRAM listener (no plaintext one)
       to: []
+    # 6.6 amendment: the tenant's ERP (Odoo's HTTP / JSON-2 port): the workers (sync, the
+    # credit-note saga), the events process (erp-writer) and the seed Job. Empty `to` = any
+    # address on the port (an ERP outside the cluster); EKS: the odoo namespace only.
+    erp:
+      ports: [8069]
+      to: []
+    # 6.6: AWS APIs through the pod's own credentials (EKS Pod Identity): the agent on the
+    # node (link-local 169.254.170.23:80) and the AWS endpoints (KMS, S3, ...) on 443 at public
+    # addresses. Every backend pod gets the road when enabled.
+    aws:
+      enabled: false
+      podIdentityAgent: 169.254.170.23/32
+      ports: [443]
     internet:
       ports: [443]
       # Public addresses only: the private ranges and link-local (cloud metadata) are out.

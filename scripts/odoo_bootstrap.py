@@ -9,11 +9,17 @@ Steps (each one is safe to run again):
 5. write the keys into .env (only if those lines are still empty) and start Odoo.
 
 Usage (repo root):  make odoo-init        then  make odoo-seed
+
+Steps 2 and 4 run Odoo-side code inside `odoo shell`: the files deploy/helm/odoo/files/
+company.py and keys.py, the SAME files the in-cluster Odoo on EKS runs in its set-up container
+(6.6). Their inputs travel as environment variables (`docker compose run -e NAME`, values from
+this process's environment: never on a command line).
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -35,11 +41,14 @@ KEY_NAMES = (
     else ("ODOO_API_KEY", "ODOO_ADMIN_API_KEY")
 )
 MARK = "CASHFLOW_BOOTSTRAP:"
+# The Odoo-side steps, shared with the in-cluster Odoo (deploy/helm/odoo).
+SNIPPETS = ROOT / "deploy" / "helm" / "odoo" / "files"
 
 
-def compose(*args: str, stdin: str | None = None) -> str:
+def compose(*args: str, stdin: str | None = None, env: dict[str, str] | None = None) -> str:
     result = subprocess.run(
-        [*COMPOSE, *args], input=stdin, capture_output=True, text=True, encoding="utf-8"
+        [*COMPOSE, *args], input=stdin, capture_output=True, text=True, encoding="utf-8",
+        env={**os.environ, **(env or {})},
     )
     if result.returncode != 0:
         sys.exit(f"docker compose {' '.join(args[:3])} failed:\n{result.stderr[-3000:]}")
@@ -50,51 +59,14 @@ def odoo(*args: str) -> None:
     compose("run", "--rm", "odoo", "odoo", "-d", DB, *args, "--stop-after-init")
 
 
-def shell(code: str) -> str:
-    return compose("run", "--rm", "-T", "odoo", "odoo", "shell", "-d", DB, "--no-http", stdin=code)
-
-
-COMPANY = """
-tenant = {tenant}
-company = env.company
-aed = env.ref("base.AED")
-aed.active = True
-company.write({{
-    "name": tenant["name"],
-    "country_id": env.ref("base.ae").id,
-    "currency_id": aed.id,
-    "vat": tenant["trn"],
-}})
-env.ref("base.user_admin").password = {admin_password}  # never the default admin/admin
-env.cr.commit()
-print("{mark}company=" + company.name)
-"""
-
-KEYS = """
-import datetime
-users = env["res.users"]
-user = users.search([("login", "=", "cashflow-integration")])
-group = env.ref("account.group_account_invoice")  # Invoicing: Billing (no settings, no admin)
-groups_field = "group_ids" if "group_ids" in users._fields else "groups_id"
-if not user:
-    user = users.create({{
-        "name": "Cashflow Copilot integration",
-        "login": "cashflow-integration",
-        groups_field: [(6, 0, [env.ref("base.group_user").id, group.id])],
-    }})
-keys = env["res.users.apikeys"]
-want_connector, want_admin = {want_connector}, {want_admin}
-# Odoo caps non-admin keys at 90 days: rotate with `make odoo-init` after emptying the lines.
-expires = datetime.datetime.now() + datetime.timedelta(days=89)
-if want_connector:
-    k = keys.with_user(user)._generate(None, "cashflow-connector", expires)
-    print("{mark}ODOO_API_KEY=" + k)
-if want_admin:
-    k = keys.with_user(env.ref("base.user_admin"))._generate(None, "cashflow-seed", expires)
-    print("{mark}ODOO_ADMIN_API_KEY=" + k)
-print("{mark}chart=" + (env.company.chart_template or "none"))
-env.cr.commit()
-"""
+def shell(snippet: str, env: dict[str, str]) -> str:
+    """Run deploy/helm/odoo/files/<snippet> in `odoo shell`; `env` reaches it by name only."""
+    names = [a for name in env for a in ("-e", name)]
+    code = (SNIPPETS / snippet).read_text(encoding="utf-8")
+    return compose(
+        "run", "--rm", "-T", *names, "odoo", "odoo", "shell", "-d", DB, "--no-http",
+        stdin=code, env=env,
+    )
 
 
 def env_value(key: str) -> str:
@@ -129,16 +101,23 @@ def main() -> None:
     compose("up", "-d", "--wait", "odoo-db")
     odoo("-i", "base")
     print("2/5 company ...", flush=True)
-    company = COMPANY.format(
-        tenant=repr(tenant), admin_password=repr(env_value("ODOO_ADMIN_PASSWORD")), mark=MARK
-    )
-    print("   ", marked(shell(company)))
+    company_env = {
+        "TENANT_NAME": tenant["name"],
+        "TENANT_TRN": tenant["trn"],
+        "ODOO_ADMIN_PASSWORD": env_value("ODOO_ADMIN_PASSWORD"),
+    }
+    print("   ", marked(shell("company.py", company_env)))
     print("3/5 Invoicing + UAE localisation (a few minutes the first time) ...", flush=True)
     odoo("-i", "account,l10n_ae")
     print("4/5 integration user + API keys ...", flush=True)
     connector_key, admin_key = KEY_NAMES
     want_connector, want_admin = not env_value(connector_key), not env_value(admin_key)
-    out = marked(shell(KEYS.format(want_connector=want_connector, want_admin=want_admin, mark=MARK)))
+    keys_env = {
+        "ODOO_KEYS_MODE": "print",
+        "WANT_CONNECTOR": "1" if want_connector else "0",
+        "WANT_ADMIN": "1" if want_admin else "0",
+    }
+    out = marked(shell("keys.py", keys_env))
     for generic, key in (("ODOO_API_KEY", connector_key), ("ODOO_ADMIN_API_KEY", admin_key)):
         if generic in out:
             set_env(key, out[generic])

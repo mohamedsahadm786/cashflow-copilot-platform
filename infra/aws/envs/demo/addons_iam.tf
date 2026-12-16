@@ -29,6 +29,23 @@ data "aws_iam_policy_document" "app" {
     resources = ["${aws_s3_bucket.this["documents"].arn}/tenants/*"]
   }
   statement {
+    # 6.6: the demo seed Job reads its inputs (synthetic corpus + recorded summaries) that the
+    # aws-apply `up` job uploads under seed/ (read-only; no other prefix).
+    sid       = "ListSeedInputs"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.this["documents"].arn]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["seed/*"]
+    }
+  }
+  statement {
+    sid       = "ReadSeedInputs"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.this["documents"].arn}/seed/*"]
+  }
+  statement {
     # SSE-KMS on the bucket, and the app's own envelope encryption (KMS_KEY_ID).
     sid       = "DataKey"
     actions   = ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
@@ -91,6 +108,38 @@ module "role_lb_controller" {
   policy_json              = file("${path.module}/policies/aws-load-balancer-controller-v3.7.0.json")
   attach_inline_policy     = true
   service_accounts         = [{ namespace = "kube-system", name = "aws-load-balancer-controller" }]
+}
+
+# ------------------------------------------------------------------ Kyverno (image signatures in ECR)
+# Kyverno's admission controller reads our images' signatures and attestations (OCI
+# referrers) from ECR to verify them (ImageValidatingPolicy credentials.providers: amazon).
+# Read-only on our repositories; the public key is in the policy itself (no kms:* here).
+data "aws_iam_policy_document" "kyverno" {
+  statement {
+    sid       = "EcrLogin"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+  statement {
+    sid = "ReadOurRepositories"
+    actions = [
+      "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability",
+      "ecr:DescribeImages", "ecr:ListImages",
+    ]
+    resources = [for r in var.ecr_repositories : "arn:${local.partition}:ecr:${var.region}:${local.account_id}:repository/${r}"]
+  }
+}
+
+module "role_kyverno" {
+  source = "../../modules/pod-identity-role"
+
+  name                     = "${local.name}-kyverno"
+  description              = "Kyverno admission controller: read our ECR images' signatures (no push, no keys)"
+  cluster_name             = module.eks.cluster_name
+  permissions_boundary_arn = local.boundary_arn
+  policy_json              = data.aws_iam_policy_document.kyverno.json
+  attach_inline_policy     = true
+  service_accounts         = [{ namespace = "kyverno", name = "kyverno-admission-controller" }]
 }
 
 # ------------------------------------------------------------------ EBS CSI driver

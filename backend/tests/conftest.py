@@ -54,10 +54,12 @@ NO_OUTSIDE_SECRETS: dict[str, Any] = {
     "gmail_push_service_account": None,
     "gmail_oauth_client_id": None,
     "gmail_oauth_client_secret": None,
+    "gmail_pubsub_topic": None,
     "sf_client_id": None,
     "sf_client_secret": None,
     "sf_seed_client_id": None,
     "sf_seed_client_secret": None,
+    "aws_region": None,  # 6.6: a CloudShell / CI AWS_REGION must not decide a unit test
 }
 
 

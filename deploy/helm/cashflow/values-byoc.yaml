@@ -5,7 +5,7 @@
 # secrets). Secrets still come from existing Secrets (External Secrets, 6.6).
 
 app:
-  env: test                      # prod once the KMS adapters exist (ADR-036); then kmsKeyId
+  env: test                      # AWS: prod + kmsKeyId (AwsKms, 6.6); Azure: test until a Key Vault adapter
   llmMode: live
   publicUrl: https://cashflow.customer.example
   eventsBackend: postgres        # no Kafka in BYOC by default
@@ -14,7 +14,7 @@ app:
     address: temporal-frontend.temporal.svc.cluster.local:7233
     namespace: default
   s3:
-    endpointUrl: ""              # AWS S3 itself (IAM through the app Secret's keys today)
+    endpointUrl: ""              # AWS S3 itself (EKS Pod Identity, no keys; 6.6)
     region: me-central-1
     bucket: cashflow-customer
   # The ingress controller's pod range (VPC CNI: the pods' subnets).

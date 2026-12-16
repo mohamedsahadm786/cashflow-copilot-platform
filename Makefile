@@ -410,12 +410,12 @@ odoo-init: env  ## Create the demo Odoo database, company, UAE chart, integratio
 	uv run --no-project python scripts/odoo_bootstrap.py
 
 odoo-seed:  ## Load the corpus customers + 100 invoices into Odoo (safe to run again)
-	uv run --no-project python corpus/odoo_seeds/seed_odoo.py
+	cd backend && uv run python -m cashflow.connectors.odoo.demo_seed
 
 odoo-init-test: env  ## The same, as the separate contract-test database rimalcrest_test
 	$(COMPOSE) stop temporal s3
 	uv run --no-project python scripts/odoo_bootstrap.py --test
-	ODOO_DB=rimalcrest_test ODOO_ADMIN_API_KEY=$$(grep '^ODOO_TEST_ADMIN_API_KEY=' .env | cut -d= -f2) uv run --no-project python corpus/odoo_seeds/seed_odoo.py
+	cd backend && ODOO_DB=rimalcrest_test ODOO_ADMIN_API_KEY=$$(grep '^ODOO_TEST_ADMIN_API_KEY=' ../.env | cut -d= -f2) uv run python -m cashflow.connectors.odoo.demo_seed
 
 test-odoo:  ## Connector contract tests against the real Odoo (make erp-up first)
 	cd backend && uv run pytest -m odoo

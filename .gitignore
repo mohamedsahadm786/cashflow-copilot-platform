@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 *.pem
+# Public CA bundles (AWS RDS trust store), certificates only: safe to commit
+!deploy/helm/eks-platform/files/rds-ca-*.pem
 *.key
 *.p12
 *.pfx

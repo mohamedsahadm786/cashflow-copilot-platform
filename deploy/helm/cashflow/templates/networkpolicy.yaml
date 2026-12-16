@@ -58,15 +58,43 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
+        {{- if $np.ingressFrom }}
+        {{- toYaml $np.ingressFrom | nindent 8 }}
+        {{- else }}
         - namespaceSelector:
             {{- toYaml $np.ingressController.namespaceSelector | nindent 12 }}
           podSelector:
             {{- toYaml $np.ingressController.podSelector | nindent 12 }}
+        {{- end }}
       ports:
         - {protocol: TCP, port: 8080}
         - {protocol: TCP, port: 8001}
         - {protocol: TCP, port: 8000}
 ---
+{{- with $np.nodeFrom }}
+# 6.6: the nodes (kubelet probes) and the load balancer's health checks reach every pod of the
+# release on its serving / probe ports.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list $root "allow-from-nodes") }}
+  labels:
+    {{- include "cashflow.labels" $root | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $root.Release.Name | quote }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- toYaml . | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 8000}
+        - {protocol: TCP, port: 8001}
+        - {protocol: TCP, port: 8080}
+        - {protocol: TCP, port: {{ $root.Values.healthPort }}}
+---
+{{- end }}
 # In-namespace callers of the api (web's proxy, helm test pods) and of web (helm test).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -143,7 +171,7 @@ spec:
               {{- include "cashflow.selectorLabels" (list . "web") | nindent 14 }}
       ports:
         - {protocol: TCP, port: 8080}
-{{- range $road := list "postgres" "redis" "temporal" "s3" "kafka" }}
+{{- range $road := list "postgres" "redis" "temporal" "s3" "kafka" "erp" }}
 {{- $r := index $np.egress $road }}
 ---
 # Road {{ $road }}: pods labelled cashflow.io/egress-{{ $road }}=true reach it.
@@ -167,6 +195,38 @@ spec:
       to:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+{{- end }}
+{{- if $np.egress.aws.enabled }}
+---
+# Road aws (6.6): the EKS Pod Identity agent on the node (link-local, the pod's short-lived
+# AWS credentials) and the AWS APIs at public addresses (KMS, S3 through the gateway
+# endpoint, ...). AWS: without the agent rule "the agent's request for its AWS credentials
+# times out" (EKS user guide, agents-network-policies).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "cashflow.componentName" (list . "egress-aws") }}
+  labels:
+    {{- include "cashflow.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cashflow.io/egress-aws: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: {cidr: {{ $np.egress.aws.podIdentityAgent }}}
+      ports:
+        - {protocol: TCP, port: 80}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- toYaml $np.egress.internet.except | nindent 14 }}
+      ports:
+        {{- range $np.egress.aws.ports }}
+        - {protocol: TCP, port: {{ . }}}
+        {{- end }}
 {{- end }}
 ---
 # Road internet: public addresses only (LLM providers, connectors), never private ranges.

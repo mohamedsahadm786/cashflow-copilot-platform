@@ -19,7 +19,14 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Self
 
-from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
+from pydantic import (
+    Field,
+    SecretStr,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -114,8 +121,17 @@ class Settings(BaseSettings):
     s3_endpoint_url: str | None = None  # None = real AWS S3
     s3_region: str = "me-central-1"  # AWS UAE; the laptop sets us-east-1 (RustFS)
     s3_bucket: str
-    s3_access_key: SecretStr
-    s3_secret_key: SecretStr
+    # Static keys: RustFS on the laptop / k3d only. On AWS both stay unset and boto3 takes the
+    # pod's own short-lived credentials from its default chain (EKS Pod Identity, 6.6 ADR-042);
+    # prod refuses static keys (`_check_rules`).
+    s3_access_key: SecretStr | None = None
+    # validate_default: the pair rule (below) runs even when this one is missing, so a start
+    # error names it next to every other problem.
+    s3_secret_key: SecretStr | None = Field(default=None, validate_default=True)
+    # The Region of the AWS APIs other than S3 (KMS today). None = from KMS_KEY_ID's ARN, else
+    # boto3's own chain (AWS_DEFAULT_REGION). The field reads AWS_REGION, the variable every
+    # AWS SDK reads too.
+    aws_region: str | None = None
 
     # --- events
     events_backend: EventsBackend = EventsBackend.POSTGRES
@@ -157,14 +173,24 @@ class Settings(BaseSettings):
     # The origin the browser uses: SSO's callback and the redirect after login (2.7). On the
     # laptop the Vite app proxies /api, so the cookie lands where the web app runs.
     public_web_url: str = "http://localhost:5173"
+    # The api's database pool (6.6 amendment): per api process. The EKS demo shares one
+    # db.t4g.micro (max_connections 100) with Temporal and Odoo, so it sets 2 + 2.
+    api_db_pool_size: int = Field(default=5, ge=1, le=50)
+    api_db_max_overflow: int = Field(default=5, ge=0, le=50)
     # Gmail push (3.1a): Pub/Sub signs each push with a Google OIDC token for this audience
     # and this service account. Either unset → `POST /webhooks/gmail` answers 404.
     gmail_push_audience: str | None = None
     gmail_push_service_account: str | None = None
-    # Our OAuth client at Google (3.1b), type "Desktop app": `make gmail-connect` asks the
-    # mailbox owner for gmail.readonly with it, and the worker refreshes access tokens with it.
+    # Our OAuth client at Google (3.1b): `make gmail-connect` asks the mailbox owner for
+    # gmail.readonly (+ gmail.send since 6.6) with it, and the worker refreshes access tokens
+    # with it. A "Desktop app" client serves the laptop's loopback flow; the cloud's web flow
+    # (Settings -> Mailbox, `/api/v1/connections/gmail/*`) needs a "Web application" client
+    # whose redirect URI is <public_web_url>/api/v1/connections/gmail/callback.
     gmail_oauth_client_id: str | None = None
     gmail_oauth_client_secret: SecretStr | None = None
+    # The Pub/Sub topic Gmail publishes to, `projects/<id>/topics/<name>` (6.6): the default of
+    # the app's Connect form (Settings -> Mailbox). Empty = the form asks for it.
+    gmail_pubsub_topic: str | None = None
     # Salesforce (4.0; docs/runbooks/salesforce.md). The sync's External Client App (client
     # credentials flow, run as a read-only integration user): `make crm-connect` reads them
     # here once and stores the secret sealed in the connection. Empty = no CRM.
@@ -252,6 +278,14 @@ class Settings(BaseSettings):
             return [o.strip() for o in value.split(",") if o.strip()]
         return value
 
+    @field_validator("s3_secret_key")
+    @classmethod
+    def _s3_key_pair(cls, value: SecretStr | None, info: ValidationInfo) -> SecretStr | None:
+        """Static S3 keys come as a pair (RustFS) or not at all (AWS: Pod Identity, 6.6)."""
+        if (info.data.get("s3_access_key") is None) != (value is None):
+            raise ValueError("S3_ACCESS_KEY and S3_SECRET_KEY: set both (RustFS) or neither (AWS)")
+        return value
+
     @model_validator(mode="after")
     def _check_rules(self) -> Self:
         problems: list[str] = []
@@ -264,6 +298,7 @@ class Settings(BaseSettings):
         if not url.password:
             problems.append("DATABASE_URL has no password")
         problems += kafka_auth_problems(self)
+        problems += s3_credential_problems(self)
         if self.app_env is AppEnv.PROD:
             if self.local_master_key is not None:
                 problems.append("LOCAL_MASTER_KEY must not be set in prod (use KMS_KEY_ID)")
@@ -271,8 +306,13 @@ class Settings(BaseSettings):
                 problems.append("KMS_KEY_ID is required in prod")
             if self.llm_mode is not LlmMode.LIVE:
                 problems.append("LLM_MODE must be 'live' in prod")
-        elif self.local_master_key is None:
-            problems.append("LOCAL_MASTER_KEY is required outside prod (run `make env`)")
+        elif self.local_master_key is None and self.kms_key_id is None:
+            # A test-mode process may use the real KMS (6.6: the demo seed Job runs
+            # APP_ENV=test + LLM_MODE=replay against the cloud's KMS key, so what it seals the
+            # prod pods can open). Otherwise the laptop's LocalKms key.
+            problems.append(
+                "LOCAL_MASTER_KEY is required outside prod (run `make env`), or KMS_KEY_ID"
+            )
         if problems:
             raise ValueError("; ".join(problems))
         return self
@@ -317,6 +357,27 @@ def kafka_auth_problems(settings: Settings) -> list[str]:
         and protocol is not KafkaSecurityProtocol.SASL_SSL
     ):
         problems.append("Kafka mode in prod needs KAFKA_SECURITY_PROTOCOL=SASL_SSL (TLS + SCRAM)")
+    return problems
+
+
+def s3_credential_problems(settings: Settings) -> list[str]:
+    """6.6 (ADR-042): S3 credentials that can't work, or aren't safe, named before start.
+
+    - (The pair rule, one key without the other, is the field validator `_s3_key_pair`.)
+    - RustFS (S3_ENDPOINT_URL set) has no IAM: it needs the pair.
+    - In prod no static key is allowed: the pods get short-lived credentials from their
+      platform (EKS Pod Identity; Azure workload identity), which leave nothing to leak or
+      rotate. A key left in a Secret would silently win over Pod Identity in boto3's chain."""
+    problems: list[str] = []
+    has_access = settings.s3_access_key is not None
+    has_secret = settings.s3_secret_key is not None
+    if settings.s3_endpoint_url and not (has_access and has_secret):
+        problems.append("S3_ENDPOINT_URL is set (RustFS) but S3_ACCESS_KEY / S3_SECRET_KEY are not")
+    if settings.app_env is AppEnv.PROD and (has_access or has_secret):
+        problems.append(
+            "S3_ACCESS_KEY / S3_SECRET_KEY must not be set in prod (the pods use EKS Pod "
+            "Identity: no static AWS keys)"
+        )
     return problems
 
 

@@ -52,7 +52,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import k8s_tools  # noqa: E402
 
 CLUSTER = "cashflow"
-CONTEXT = f"k3d-{CLUSTER}"
+# The kube context every kubectl / helm call names. k3d by default; 6.6's EKS deploy (the
+# aws-apply `up` job) points the same Argo CD install / bootstrap / wait code at the EKS
+# cluster (`aws eks update-kubeconfig --alias cashflow-demo`, CASHFLOW_KUBE_CONTEXT).
+CONTEXT = os.environ.get("CASHFLOW_KUBE_CONTEXT", f"k3d-{CLUSTER}")
 K3S_IMAGE = "rancher/k3s:v1.37.2-k3s1@sha256:21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332"
 APP_NS, DATA_NS, TEMPORAL_NS, CNPG_NS = "cashflow", "cashflow-data", "temporal", "cnpg-system"
 KAFKA_NS = "kafka"
@@ -62,6 +65,8 @@ HTTPS_PORT = 8443
 
 CHART = ROOT / "deploy/helm/cashflow"
 PLATFORM_CHART = ROOT / "deploy/helm/platform-dev"
+EKS_PLATFORM_CHART = ROOT / "deploy/helm/eks-platform"  # 6.6, ADR-042
+ODOO_CHART = ROOT / "deploy/helm/odoo"  # 6.6 amendment: the in-cluster demo ERP (EKS)
 TEMPORAL_VALUES = ROOT / "deploy/helm/values/temporal-k3d.yaml"
 CNPG_VALUES = ROOT / "deploy/helm/values/cnpg-k3d.yaml"
 KAFKA_CHART = ROOT / "deploy/helm/kafka-platform"
@@ -114,6 +119,19 @@ UPSTREAM_CHARTS = {
     "kyverno": (
         "https://kyverno.github.io/kyverno/kyverno-3.10.0.tgz",
         "55961392dc0821eb367323f0e9585c061dd4407ef7ada921bd56ea1642c2a301",
+    ),
+    # 6.6 (ADR-042), the EKS environment only. AWS Load Balancer Controller v3.7.0 (chart
+    # 3.7.0, appVersion v3.7.0, 24 Nov 2026): the eks-charts index digest = the downloaded
+    # file's SHA-256 (16 Dec 2026).
+    "aws-load-balancer-controller": (
+        "https://aws.github.io/eks-charts/aws-load-balancer-controller-3.7.0.tgz",
+        "18cf3fd4e3281cf52a4d925435ad1f85a4a7659e16ec83163edcaf333345d867",
+    ),
+    # External Secrets Operator v2.15.0 (chart 2.15.0, released 10 Nov 2026; the
+    # charts.external-secrets.io index digest = the release asset's SHA-256, 16 Dec 2026).
+    "external-secrets": (
+        "https://github.com/external-secrets/external-secrets/releases/download/helm-chart-2.15.0/external-secrets-2.15.0.tgz",
+        "ed94d41cc67e392ea45e370345eb491b0fdc21387f1aaaefcf8e2e6c85089e1d",
     ),
 }
 
@@ -397,7 +415,9 @@ def cmd_check(_: argparse.Namespace) -> None:
     run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), "-f", str(kafka_k3d)], timeout=120)
     run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), *[a for s in KAFKA_CLOUD_SETS for a in ("--set", s)]], timeout=120)
     # 2. unit tests (helm-unittest), every chart of ours.
-    run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART), str(KAFKA_CHART)], timeout=300)
+    run([tool("helm"), "unittest", "--strict", str(CHART), str(PLATFORM_CHART), str(KAFKA_CHART), str(EKS_PLATFORM_CHART), str(ODOO_CHART)], timeout=300)
+    run([tool("helm"), "lint", "--strict", str(ODOO_CHART), "-f", str(ODOO_CHART / "tests/values.yaml")], timeout=120)
+    run([tool("helm"), "lint", "--strict", str(EKS_PLATFORM_CHART), "-f", str(ROOT / "deploy/argocd/envs/eks-demo/tests/infra.yaml")], timeout=120)
     run([tool("helm"), "lint", "--strict", str(KAFKA_CHART), "-f", str(kafka_k3d), "--set", "cluster.enabled=false,networkPolicy.enabled=false,cdc.enabled=true"], timeout=120)
     # 3. schemas: every rendered object against Kubernetes 1.37.2 (+ CRDs), strict.
     kubeconform(template(CHART, "cashflow", APP_NS, [k3d_values]), "cashflow k3d")
@@ -451,6 +471,10 @@ def cmd_check(_: argparse.Namespace) -> None:
     import image_policy_check
 
     image_policy_check.check()
+    # 6.6 (ADR-042): the EKS demo environment as Argo CD renders it (from argocd.check above).
+    import eks_check
+
+    eks_check.check()
     print("helm-check: lint, unit tests and schemas all pass")
 
 

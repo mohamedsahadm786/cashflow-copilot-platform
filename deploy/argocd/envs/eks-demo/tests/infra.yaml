@@ -1,0 +1,24 @@
+# TEST FIXTURE for `make helm-check` only (never deployed): the shape of Terraform's
+# gitops_values output (infra/aws/envs/demo/outputs.tf) with documentation values (account
+# 000000000000, example host names), so the eks-demo environment renders offline end to end.
+infra:
+  region: eu-north-1
+  clusterName: cashflow-demo
+  vpcId: vpc-0123456789abcdef0
+  vpcCidr: 10.0.0.0/16
+  privateSubnetCidrs: [10.0.0.0/19, 10.0.32.0/19]
+  databaseCidrs: [10.0.100.0/24, 10.0.101.0/24]
+  cacheCidrs: [10.0.102.0/24, 10.0.103.0/24]
+  appUrl: https://d111111abcdef8.cloudfront.net
+  odooUrl: https://d222222abcdef8.cloudfront.net
+  ecrRegistry: 000000000000.dkr.ecr.eu-north-1.amazonaws.com
+  kmsKeyArn: arn:aws:kms:eu-north-1:000000000000:key/00000000-0000-4000-8000-000000000001
+  documentsBucket: cashflow-demo-documents-000000000000
+  dbHost: cashflow-demo-pg.example.eu-north-1.rds.amazonaws.com
+  dbMasterSecretArn: arn:aws:secretsmanager:eu-north-1:000000000000:secret:rds!db-00000000-0000-4000-8000-000000000002-AbCdEf
+  cacheHost: master.cashflow-demo-cache.example.eun1.cache.amazonaws.com
+  secretsPrefix: cashflow/demo
+  targetGroups:
+    web: arn:aws:elasticloadbalancing:eu-north-1:000000000000:targetgroup/cashflow-demo-web/0123456789abcdef
+    mcp: arn:aws:elasticloadbalancing:eu-north-1:000000000000:targetgroup/cashflow-demo-mcp/fedcba9876543210
+    odoo: arn:aws:elasticloadbalancing:eu-north-1:000000000000:targetgroup/cashflow-demo-odoo/00112233aabbccdd

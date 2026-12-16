@@ -242,7 +242,7 @@ Split into two PRs (decided 15 Nov 2026), like 1.4.
 
 **1.6a Odoo + the connector** (built 15 Nov 2026, BUILD_LOG #014)
 1. The `erp` Compose profile (Odoo + its DB). Decide the Odoo version and its API (BLUEPRINT §22 question 3); log it. → Odoo 19, JSON-2 (ADR-023).
-2. Seed Odoo from the repaired corpus (`corpus/odoo_seeds/seed_odoo.py`, updated).
+2. Seed Odoo from the repaired corpus (`corpus/odoo_seeds/seed_odoo.py`, updated; since 6.6 `cashflow.connectors.odoo.demo_seed`).
 3. `connectors/base.py` (the Protocols in §15) + `connectors/odoo/` + the contract tests (fake + real).
 
 **1.6b The sync** (built 15 Nov 2026, BUILD_LOG #015)

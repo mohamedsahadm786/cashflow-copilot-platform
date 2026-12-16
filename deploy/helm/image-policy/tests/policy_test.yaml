@@ -80,3 +80,31 @@ tests:
     asserts:
       - matchRegex: {path: "spec.variables[2].expression", pattern: "\"cashflow-backend:dev\""}
       - notMatchRegex: {path: "spec.variables[2].expression", pattern: "\\*"}
+  # 6.6 (ADR-042): the EKS environment, with a KMS-style key (an ECDSA P-256 PEM, as
+  # `aws kms get-public-key` + openssl print it) and ECR login through the amazon provider.
+  - it: eks-demo refuses to render until the KMS public key is committed
+    template: templates/signed-images.yaml
+    values: [../values-eks-demo.yaml]
+    set:
+      ours: {registries: ["000000000000.dkr.ecr.eu-north-1.amazonaws.com"]}
+    asserts:
+      - failedTemplate: {errorPattern: "cosign-kms.pub"}
+  - it: eks-demo with a KMS-style PEM key, ECR via the amazon provider, cashflow + temporal + odoo only
+    template: templates/signed-images.yaml
+    values: [../values-eks-demo.yaml]
+    set:
+      ours: {registries: ["000000000000.dkr.ecr.eu-north-1.amazonaws.com"]}
+      signing:
+        publicKey: |
+          -----BEGIN PUBLIC KEY-----
+          MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+VqMEOjfo3HELBUMPdm0Sm7d3KVT
+          7UuVmlLxuidyXrmuHVq6LIY7cd94VK2wYAEC2CPpuAVfyOZuRMSm93d6gg==
+          -----END PUBLIC KEY-----
+    asserts:
+      - equal: {path: spec.credentials, value: {providers: [amazon]}}
+      - equal: {path: "spec.matchImageReferences[0].glob", value: "000000000000.dkr.ecr.eu-north-1.amazonaws.com/cashflow-*"}
+      - equal: {path: "spec.matchConstraints.namespaceSelector.matchExpressions[0].values", value: [cashflow, temporal, odoo]}
+      - matchRegex: {path: "spec.attestors[0].cosign.key.data", pattern: "BEGIN PUBLIC KEY"}
+      - notExists: {path: "spec.attestors[0].cosign.key.kms"}
+      - equal: {path: "spec.attestors[0].cosign.ctlog.insecureIgnoreTlog", value: true}
+      - equal: {path: spec.validationConfigurations, value: {mutateDigest: false, verifyDigest: true, required: true}}

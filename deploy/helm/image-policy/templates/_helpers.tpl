@@ -8,7 +8,7 @@ would verify nothing).
 {{- fail "image-policy: ours.registries is empty: set the registry (host[:port][/path]) that holds our signed images (6.5: the ECR prefix; k3d: values-k3d.yaml)" -}}
 {{- end -}}
 {{- if and (not .Values.signing.publicKey) (not .Values.signing.kms) -}}
-{{- fail "image-policy: signing.publicKey (deploy/signing/cosign.pub) or signing.kms is required: scripts/signing_keygen.py writes the key into values.yaml" -}}
+{{- fail "image-policy: signing.publicKey or signing.kms is required: the own key is deploy/signing/cosign.pub (scripts/signing_keygen.py); on EKS the AWS KMS signing key's PEM, deploy/signing/cosign-kms.pub (the release workflow prints it; docs/runbooks/aws.md section 10)" -}}
 {{- end -}}
 {{- if and .Values.signing.publicKey .Values.signing.kms -}}
 {{- fail "image-policy: set signing.publicKey OR signing.kms, not both (one release key)" -}}

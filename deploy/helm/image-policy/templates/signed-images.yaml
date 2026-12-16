@@ -34,6 +34,12 @@ spec:
     {{- range .Values.ours.registries }}
     - glob: {{ printf "%s/cashflow-*" (trimSuffix "/" .) | quote }}
     {{- end }}
+  {{- with .Values.credentials.providers }}
+  # 6.6: how Kyverno logs in to a private registry to read signatures and attestations
+  # (`amazon` = ECR with the admission controller's own AWS credentials: EKS Pod Identity).
+  credentials:
+    providers: {{ toJson . }}
+  {{- end }}
   validationConfigurations:
     # Refuse tags instead of rewriting them: Git (and the Deployment Argo CD compares) says
     # exactly which digest runs; a webhook that rewrites pods would hide it.

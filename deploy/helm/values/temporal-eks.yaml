@@ -1,0 +1,40 @@
+# Temporal 1.32.2 (chart temporal-1.8.0) on EKS (6.6, ADR-042), on top of temporal-k3d.yaml:
+# persistence and visibility on RDS PostgreSQL 18.7 (databases temporal + temporal_visibility,
+# role temporal: eks-platform's DB bootstrap), TLS with host verification against the RDS CA
+# (the ConfigMap rds-ca in this namespace, eks-platform). The RDS address and serverName come
+# from this session's infrastructure (apps.yaml valuesTemplate). The password: Secret
+# temporal-db (External Secrets, <prefix>/db-temporal), key `password`, as on k3d.
+# numHistoryShards stays 4 (permanent per cluster; the demo cluster is new each session).
+# Pools (6.6 amendment): the RDS db.t4g.micro is shared with the app and Odoo (max_connections
+# 100): 4 services x (4 + 2) = 24 at most, instead of k3d's 4 x (10 + 5) = 60.
+server:
+  config:
+    persistence:
+      datastores:
+        default:
+          sql:
+            maxConns: 4
+            maxIdleConns: 2
+        visibility:
+          sql:
+            maxConns: 2
+            maxIdleConns: 1
+  additionalVolumes:
+    - name: rds-ca
+      configMap:
+        name: rds-ca
+  additionalVolumeMounts:
+    - name: rds-ca
+      mountPath: /etc/rds-ca
+      readOnly: true
+
+# The schema / namespace jobs run admintools' image with these mounts.
+admintools:
+  additionalVolumes:
+    - name: rds-ca
+      configMap:
+        name: rds-ca
+  additionalVolumeMounts:
+    - name: rds-ca
+      mountPath: /etc/rds-ca
+      readOnly: true

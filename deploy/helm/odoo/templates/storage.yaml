@@ -1,0 +1,43 @@
+# Odoo's data_dir: the filestore (attachments) and the web sessions. gp3 (eks-platform's
+# StorageClass, tagged project=cashflow env=demo); `down` deletes it before terraform destroy.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: odoo-data
+  labels:
+    {{- include "odoo.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: {{ .Values.storage.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.storage.size }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: odoo
+  labels:
+    {{- include "odoo.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "odoo.selector" . | nindent 4 }}
+  ports:
+    - {name: http, port: 8069, targetPort: http, protocol: TCP}
+---
+# The pod into the Terraform-owned ALB's odoo target group (its own CloudFront distribution
+# reaches it through the listener's host rule). As the app's bindings: no `networking` block,
+# the security group rules are Terraform's.
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: TargetGroupBinding
+metadata:
+  name: odoo
+  labels:
+    {{- include "odoo.labels" . | nindent 4 }}
+spec:
+  targetGroupARN: {{ include "odoo.infra" (list . "targetGroupArn") | quote }}
+  targetType: ip
+  serviceRef:
+    name: odoo
+    port: http

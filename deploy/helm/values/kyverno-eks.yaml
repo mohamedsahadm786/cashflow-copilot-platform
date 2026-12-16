@@ -1,0 +1,10 @@
+# Kyverno 1.20 on EKS (6.6, ADR-042), on top of kyverno-k3d.yaml (same images by digest, the
+# admission controller only). What changes in the cloud: our images live in ECR, so the
+# admission controller reads their signatures with its own AWS credentials (EKS Pod Identity,
+# service account kyverno/kyverno-admission-controller -> Terraform's role_kyverno, ECR
+# read-only) through the policy's `credentials.providers: [amazon]`. The service account name
+# is fixed here so the association can't drift from a chart rename.
+admissionController:
+  rbac:
+    serviceAccount:
+      name: kyverno-admission-controller

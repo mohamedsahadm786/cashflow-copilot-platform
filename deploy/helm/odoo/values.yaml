@@ -1,0 +1,69 @@
+# The in-cluster Odoo 19 (6.6 amendment, ADR-042). Everything account-specific comes from
+# `infra` (Terraform's gitops_values output through the eks-demo root Application's
+# valuesTemplate); the chart refuses to render without it.
+infra:
+  dbHost: ""                 # RDS endpoint (only for the network road; the login: Secret odoo-db)
+  odooUrl: ""                # https://<id>.cloudfront.net of Odoo's own distribution
+  targetGroupArn: ""         # the ALB's odoo target group (TargetGroupBinding)
+  privateSubnetCidrs: []     # the ALB's and the nodes' addresses (ingress to 8069)
+  databaseCidrs: []          # RDS's subnets (egress 5432)
+
+# Odoo 19 by digest: the same tag as deploy/compose/docker-compose.yml's `erp` profile
+# (odoo:19.0-20261112, built 20 Nov 2026 from odoo/docker@0ea197eb; the OCI index digest read
+# from registry-1.docker.io on 17 Dec 2026). On the eks-demo image allowlist (image-policy
+# values-eks-demo.yaml) exactly as written here.
+image: odoo:19.0-20261112@sha256:03a47921f9eef2c225ded1167fe7828465d2b3177883f30d173bb1c3c792949b
+
+database: rimalcrest
+# The demo company (corpus/master_data.json `tenant`; `make helm-check` checks they agree).
+tenant:
+  name: Rimalcrest Distribution LLC
+  trn: "100000000000099"
+
+# Threaded mode (workers = 0), as the laptop: one demo company and one person; HTTP, its
+# websocket (bus) and the JSON-2 API share port 8069, so one target group serves all of it
+# (prefork workers would put the websocket on 8072: a second target group for nothing). The
+# pool is bounded for the shared db.t4g.micro (max_connections 100; the role's CONNECTION LIMIT
+# is 12): 8 + the set-up container's 1-2 before the server starts.
+server:
+  dbMaxconn: 8
+  cronThreads: 1
+
+# Who may call Odoo inside the cluster: the app's namespace (the ERP connector in the workers
+# and the events process, the seed Job's demo data). Odoo itself reaches only RDS and DNS.
+clientNamespace: cashflow
+
+secrets:
+  db: odoo-db                # PGHOST / PGPORT / PGUSER / PGPASSWORD (External Secrets, eks-platform)
+  admin: odoo-admin          # password, master_password, connector_key, seed_key
+
+rdsCa:
+  configMapName: rds-ca      # eks-platform puts the Region's RDS CA bundle in this namespace too
+  key: ca.pem
+
+# The filestore + sessions (data_dir). Deleted by the aws-apply `down` job (PVCs first).
+storage:
+  size: 2Gi
+  storageClassName: gp3
+
+# A numeric non-root user (the image's `odoo` user is named, not numbered: Pod Security
+# `restricted` needs a number to check); the volume is made writable for it by fsGroup.
+uid: 10001
+
+# Module install (`account` + `l10n_ae`) peaks at ~1 GiB; the server idles at ~250 MiB.
+resources:
+  setup:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {cpu: "2", memory: 1536Mi}
+  server:
+    requests: {cpu: 100m, memory: 384Mi}
+    limits: {cpu: "1", memory: 1Gi}
+
+# The first set-up installs Invoicing + the UAE chart: give it time before Argo CD calls the
+# Deployment degraded (Kubernetes' default progress deadline is 10 minutes).
+progressDeadlineSeconds: 1800
+
+# The nodes' DNS.
+dns:
+  namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+  podSelector: {matchLabels: {k8s-app: kube-dns}}

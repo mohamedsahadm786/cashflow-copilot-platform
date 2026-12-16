@@ -94,9 +94,9 @@ variable "allowed_instance_types" {
 }
 
 variable "system_node_instance_types" {
-  description = "The managed node group that runs the add-ons and Karpenter: x86_64 (our images are linux/amd64). c7i-flex.large = 2 vCPU / 4 GiB, Free-plan eligible."
+  description = "The managed node group: x86_64 (our images are linux/amd64). m7i-flex.large = 2 vCPU / 8 GiB, Free-plan eligible: 6.6 runs the add-ons AND the app on these two nodes (the embedding worker alone requests 3 GiB, more than a 4 GiB c7i-flex.large can give after the system pods); +$0.022/h per node over c7i-flex.large."
   type        = list(string)
-  default     = ["c7i-flex.large"]
+  default     = ["m7i-flex.large"]
 
   validation {
     condition     = length(var.system_node_instance_types) > 0 && length(setsubtract(var.system_node_instance_types, var.allowed_instance_types)) == 0
@@ -243,7 +243,42 @@ variable "app_namespace" {
 }
 
 variable "app_service_accounts" {
-  description = "The app chart's service accounts that call AWS (S3, KMS): release `cashflow` (deploy/helm/cashflow, componentName)."
+  description = "The app chart's service accounts that call AWS (S3, KMS): release `cashflow` (deploy/helm/cashflow, componentName); cashflow-seed = the demo seed Job (6.6)."
   type        = list(string)
-  default     = ["cashflow-api", "cashflow-mcp", "cashflow-worker-workflows", "cashflow-worker-agents", "cashflow-events"]
+  default     = ["cashflow-api", "cashflow-mcp", "cashflow-worker-workflows", "cashflow-worker-agents", "cashflow-events", "cashflow-seed"]
+}
+
+# ------------------------------------------------------------------ the public entrance (6.6)
+variable "cloudfront_price_class" {
+  description = "CloudFront edge locations used: PriceClass_100 (North America + Europe, the cheapest; the demo's viewers are few). PriceClass_200 adds the Middle East (UAE edges) for a production audience there."
+  type        = string
+  default     = "PriceClass_100"
+
+  validation {
+    condition     = contains(["PriceClass_100", "PriceClass_200", "PriceClass_All"], var.cloudfront_price_class)
+    error_message = "cloudfront_price_class must be PriceClass_100, PriceClass_200 or PriceClass_All."
+  }
+}
+
+variable "app_domain_aliases" {
+  description = "Optional: the app's own host names (e.g. [\"app.example.com\"]) as CloudFront alternate domain names. Empty = the distribution's *.cloudfront.net name only (no domain needed). Needs app_certificate_arn."
+  type        = list(string)
+  default     = []
+}
+
+variable "app_certificate_arn" {
+  description = "Optional: an ACM certificate in us-east-1 (CloudFront's Region) covering app_domain_aliases. Empty with no aliases."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.app_certificate_arn == "" || can(regex("^arn:aws[a-z-]*:acm:us-east-1:", var.app_certificate_arn))
+    error_message = "app_certificate_arn must be an ACM certificate in us-east-1 (CloudFront only reads certificates there)."
+  }
+}
+
+variable "ecr_repositories" {
+  description = "The bootstrap's image repositories the cluster pulls (Kyverno reads their signatures; the nodes pull with their own role)."
+  type        = list(string)
+  default     = ["cashflow-backend", "cashflow-backend-embed", "cashflow-web"]
 }

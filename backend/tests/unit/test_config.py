@@ -12,7 +12,15 @@ from tests.conftest import VALID_ENV, make_settings
 def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
     """A clean environment holding VALID_ENV, with the repo .env file switched off."""
     monkeypatch.setitem(Settings.model_config, "env_file", None)
-    for name in [*VALID_ENV, "DATABASE_MIGRATOR_URL", "KMS_KEY_ID", "LLM_MODE", "CORS_ORIGINS"]:
+    for name in [
+        *VALID_ENV,
+        "DATABASE_MIGRATOR_URL",
+        "KMS_KEY_ID",
+        "LLM_MODE",
+        "CORS_ORIGINS",
+        "AWS_REGION",
+        "S3_ENDPOINT_URL",
+    ]:
         monkeypatch.delenv(name, raising=False)
     for name, value in VALID_ENV.items():
         monkeypatch.setenv(name, value)
@@ -79,7 +87,10 @@ def test_prod_needs_kms_and_rejects_the_local_key() -> None:
 
 
 def test_prod_with_kms_is_valid() -> None:
-    s = make_settings(app_env="prod", llm_mode="live", local_master_key=None, kms_key_id="k-1")
+    s = make_settings(
+        app_env="prod", llm_mode="live", local_master_key=None, kms_key_id="k-1",
+        s3_access_key=None, s3_secret_key=None,
+    )  # fmt: skip
     assert s.kms_key_id == "k-1"
 
 
@@ -99,3 +110,47 @@ def test_cashflow_home_moves_the_repo_root(monkeypatch: pytest.MonkeyPatch) -> N
     assert config._repo_root() == Path("/app")
     monkeypatch.delenv("CASHFLOW_HOME")
     assert (config._repo_root() / "backend" / "pyproject.toml").is_file()
+
+
+# ------------------------------------------------------------------ 6.6: S3 via Pod Identity
+def test_s3_keys_are_optional_on_aws() -> None:
+    s = make_settings(s3_access_key=None, s3_secret_key=None)
+    assert s.s3_access_key is None and s.s3_secret_key is None
+
+
+@pytest.mark.parametrize("missing", ["s3_access_key", "s3_secret_key"])
+def test_one_s3_key_without_the_other_is_refused(missing: str) -> None:
+    with pytest.raises(ValueError, match="set both"):
+        make_settings(**{missing: None})
+
+
+def test_rustfs_needs_its_key_pair() -> None:
+    with pytest.raises(ValueError, match="S3_ENDPOINT_URL is set"):
+        make_settings(
+            s3_endpoint_url="http://localhost:9000", s3_access_key=None, s3_secret_key=None
+        )
+
+
+def test_prod_refuses_static_s3_keys() -> None:
+    with pytest.raises(ValueError, match="must not be set in prod"):
+        make_settings(app_env="prod", llm_mode="live", local_master_key=None, kms_key_id="k-1")
+
+
+def test_prod_without_s3_keys_is_valid() -> None:
+    s = make_settings(
+        app_env="prod", llm_mode="live", local_master_key=None, kms_key_id="k-1",
+        s3_access_key=None, s3_secret_key=None,
+    )  # fmt: skip
+    assert s.s3_access_key is None
+
+
+def test_test_mode_may_use_the_real_kms_instead_of_the_local_key() -> None:
+    """The 6.6 seed Job: APP_ENV=test + LLM_MODE=replay, sealing with the cloud's key."""
+    assert make_settings(local_master_key=None, kms_key_id="k-1").kms_key_id == "k-1"
+    with pytest.raises(ValueError, match="LOCAL_MASTER_KEY is required outside prod"):
+        make_settings(local_master_key=None)
+
+
+def test_aws_region_comes_from_the_environment(env: pytest.MonkeyPatch) -> None:
+    env.setenv("AWS_REGION", "eu-north-1")
+    assert load_settings().aws_region == "eu-north-1"

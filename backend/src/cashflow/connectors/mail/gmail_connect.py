@@ -7,13 +7,16 @@ tenant settings screen (3.7b) runs the same steps behind a button.
 Connect, step by step (docs/runbooks/gmail.md has the Google Cloud side):
 1. **Consent in the browser, RFC 8252 loopback flow** (Google's flow for a "Desktop app"
    client): a one-shot listener on `127.0.0.1` at a random free port is the redirect URI.
-   The URL asks for `gmail.readonly` **only**, `access_type=offline` (a refresh token),
+   The URL asks for `gmail.readonly` + (6.6) `gmail.send` **only**, `access_type=offline`
+   (a refresh token),
    `prompt=consent` (Google sends a refresh token only on a consent screen), `login_hint` =
    the mailbox, PKCE S256 (`auth/oidc.py`'s helpers) and a random `state`. The listener
    takes exactly one callback, and waits at most 5 minutes.
 2. `state` must match (else: refused, no code exchange), the code is exchanged with the
-   PKCE verifier, and the granted scope must be **exactly** gmail.readonly: a token that can
-   do more than read is refused, not stored.
+   PKCE verifier, and the granted scopes must be gmail.readonly, optionally with gmail.send
+   (Google lets the person untick send: then the mailbox reads but never sends, and says so
+   at the first approved reply). Anything else (modify, full access, no read) is refused,
+   not stored. The scopes granted are kept in the connection's config.
 3. The authorised account must **be** the mailbox (`users.getProfile`): consenting with the
    wrong Google account in the browser is the easy mistake.
 4. A first watch (`users.watch` on INBOX → the Pub/Sub topic). Its `historyId` becomes the
@@ -23,6 +26,9 @@ Connect, step by step (docs/runbooks/gmail.md has the Google Cloud side):
    cursor, any open "reconnect" task closed, and an audit row `connection.connected` (no
    token in it). A reconnect of the same Gmail mailbox keeps its cursor (mail that arrived
    while it was broken is still read); one that was the demo's fake mailbox starts fresh.
+
+The cloud has no loopback: the same steps 2-5 run behind the app's own callback
+(`cashflow.api.mailbox`, Settings -> Mailbox, 6.6) with a "Web application" OAuth client.
 
 Tokens are never printed or logged; Google's answers only by status code and error code.
 Disconnect: `users.stop`, status `disabled`, the sealed token deleted, the watch row
@@ -55,6 +61,7 @@ from cashflow.connectors.mail.base import Subscription
 from cashflow.connectors.mail.gmail import (
     GMAIL_API,
     GMAIL_READONLY,
+    GMAIL_SEND,
     TOKEN_URL,
     GmailApp,
     GmailMailbox,
@@ -86,11 +93,21 @@ class ConnectError(Exception):
     """The connection was not made. The message is for the operator: no token in it."""
 
 
+# What we ask for, and the only sets we accept back (the person may untick sending).
+REQUESTED_SCOPES = (GMAIL_READONLY, GMAIL_SEND)
+ACCEPTED_GRANTS = (frozenset({GMAIL_READONLY}), frozenset({GMAIL_READONLY, GMAIL_SEND}))
+
+
 @dataclass(frozen=True, slots=True)
 class Grant:
     refresh_token: str
     access_token: str
     expires_in: int
+    scopes: frozenset[str] = frozenset({GMAIL_READONLY})
+
+    @property
+    def can_send(self) -> bool:
+        return GMAIL_SEND in self.scopes
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,7 +181,7 @@ def authorization_url(
         "response_type": "code",
         "client_id": app.client_id,
         "redirect_uri": redirect_uri,
-        "scope": GMAIL_READONLY,
+        "scope": " ".join(REQUESTED_SCOPES),
         "access_type": "offline",
         "prompt": "consent",
         "login_hint": mailbox,
@@ -182,7 +199,7 @@ async def authorize(
     open_browser: Callable[[str], object],
     timeout_s: float = CALLBACK_TIMEOUT_S,
 ) -> Grant:
-    """Steps 1-2: the consent in the browser → a refresh token for gmail.readonly only."""
+    """Steps 1-2: the consent in the browser → a refresh token for read (+ send)."""
     state, verifier = random_value(), random_value()
     listener = _Listener()
     server = await asyncio.start_server(listener.handle, "127.0.0.1", 0)
@@ -205,10 +222,10 @@ async def authorize(
     code = answer.get("code")
     if not code:
         raise ConnectError("the callback has no code")
-    return await _exchange(app, code, redirect_uri, verifier)
+    return await exchange_code(app, code, redirect_uri, verifier)
 
 
-async def _exchange(app: GmailApp, code: str, redirect_uri: str, verifier: str) -> Grant:
+async def exchange_code(app: GmailApp, code: str, redirect_uri: str, verifier: str) -> Grant:
     form = {
         "grant_type": "authorization_code",
         "code": code,
@@ -228,10 +245,10 @@ async def _exchange(app: GmailApp, code: str, redirect_uri: str, verifier: str) 
         body = response.json()
     except ValueError:
         raise ConnectError("the token endpoint answered something other than JSON") from None
-    granted = set(str(body.get("scope", "")).split())
-    if granted != {GMAIL_READONLY}:
-        # More than read (or not even read): never stored. Google lists what was granted.
-        raise ConnectError("the granted scope is not exactly gmail.readonly: refused")
+    granted = frozenset(str(body.get("scope", "")).split())
+    if granted not in ACCEPTED_GRANTS:
+        # More than read + send (or not even read): never stored. Google lists what it granted.
+        raise ConnectError("the granted scopes are not gmail.readonly (+ gmail.send): refused")
     refresh, access = body.get("refresh_token"), body.get("access_token")
     if not isinstance(refresh, str) or not refresh:
         raise ConnectError(
@@ -240,7 +257,7 @@ async def _exchange(app: GmailApp, code: str, redirect_uri: str, verifier: str) 
         )
     if not isinstance(access, str) or not access:
         raise ConnectError("Google sent no access token")
-    return Grant(refresh, access, int(body.get("expires_in", 3600)))
+    return Grant(refresh, access, int(body.get("expires_in", 3600)), granted)
 
 
 # ---------------------------------------------------------------- 3-4. the account + watch
@@ -270,8 +287,17 @@ async def save_connection(
     topic: str,
     refresh_token: str,
     sub: Subscription,
+    *,
+    scopes: frozenset[str] = frozenset({GMAIL_READONLY}),
+    actor_id: uuid.UUID | None = None,
 ) -> Connected:
-    config = {"url": GMAIL_API, "mailbox": mailbox, "pubsub_topic": topic}
+    """`actor_id`: the tenant admin who connected it from the app (None: the operator tool)."""
+    config: dict[str, object] = {
+        "url": GMAIL_API,
+        "mailbox": mailbox,
+        "pubsub_topic": topic,
+        "scopes": sorted(scopes),
+    }
     async with tenant_transaction(sm, tenant_id) as s:
         existing = (
             await s.execute(
@@ -327,15 +353,16 @@ async def save_connection(
         await audit.append(
             s,
             tenant_id=tenant_id,
-            actor_type=ActorType.SYSTEM,
-            actor_id=None,
+            actor_type=ActorType.USER if actor_id else ActorType.SYSTEM,
+            actor_id=actor_id,
             action="connection.connected",
             subject_type="connection",
             subject_id=connection.id,
             details={
                 "provider": "gmail",
                 "mailbox": mailbox,
-                "scope": GMAIL_READONLY,
+                "scope": " ".join(sorted(scopes)),
+                "can_send": GMAIL_SEND in scopes,
                 "reconnected": existing is not None,
                 "cursor_started": cursor_set,
                 "history_id": history_id,
@@ -360,7 +387,9 @@ async def connect_mailbox(
     mailbox, topic = clean_mailbox(mailbox), clean_topic(topic)
     grant = await authorize(app, mailbox, open_browser=open_browser, timeout_s=timeout_s)
     sub = await verify_and_watch(app, mailbox, topic, grant)
-    return await save_connection(sm, kms, tenant_id, mailbox, topic, grant.refresh_token, sub)
+    return await save_connection(
+        sm, kms, tenant_id, mailbox, topic, grant.refresh_token, sub, scopes=grant.scopes
+    )
 
 
 async def disconnect_mailboxes(

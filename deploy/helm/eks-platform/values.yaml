@@ -1,0 +1,58 @@
+# The EKS environment's platform glue (6.6, ADR-042). Everything account-specific comes from
+# `infra` (Terraform's gitops_values output, passed by the eks-demo root Application); the
+# chart refuses to render without it.
+infra:
+  region: ""
+  dbHost: ""
+  dbMasterSecretArn: ""
+  cacheHost: ""
+  secretsPrefix: ""        # e.g. cashflow/demo: the Secrets Manager names below start with it
+
+# Namespaces (the app chart's and Temporal's).
+appNamespace: cashflow
+temporalNamespace: temporal
+# 6.6 amendment: the in-cluster demo ERP (Odoo 19, deploy/helm/odoo) on the same RDS
+# (role odoo, database rimalcrest), its secrets and the RDS CA in its own namespace.
+odooNamespace: odoo
+odooDatabase: rimalcrest
+
+# External Secrets: one ClusterSecretStore for AWS Secrets Manager. No `auth` block: the
+# controller's own pod credentials (EKS Pod Identity: external-secrets/external-secrets ->
+# the Terraform role that may read only <secretsPrefix>/* and the RDS master secret).
+secretStore:
+  name: aws-secrets-manager
+# How often External Secrets re-reads Secrets Manager (a rotated value reaches the Secret
+# within this time; the pods read env at start, so a rotation also needs a rollout).
+refreshInterval: 1h
+
+# The RDS CA bundle for TLS verify-full (PGSSLROOTCERT / Temporal's caFile): the Region's
+# bundle from https://truststore.pki.rds.amazonaws.com/<region>/<region>-bundle.pem, committed
+# under files/ (public CA certificates; `make helm-check` checks it parses and is unexpired).
+rdsCa:
+  configMapName: rds-ca
+  key: ca.pem
+
+# gp3, encrypted, WaitForFirstConsumer (the volume is made in the pod's zone). Not the
+# cluster default (EKS 1.30+ has none): the app chart names it (the embedding model cache).
+storageClass:
+  name: gp3
+  reclaimPolicy: Delete
+  # Tags on every volume it makes (EBS CSI tagSpecification_N): `make aws-cost-check` counts
+  # them as ours, and the aws-apply `down` job's sweep finds any left behind.
+  tags:
+    project: cashflow
+    env: demo
+
+# The database bootstrap (Argo CD PostSync hook): with the RDS master secret, idempotently
+# the roles cashflow_migrator / cashflow_app (NOBYPASSRLS) / cashflow_lookup (NOLOGIN) /
+# temporal, the databases temporal + temporal_visibility, the grants, pgvector + pg_trgm;
+# 6.6 amendment: the role odoo (LOGIN, no CREATEDB: the database exists before Odoo starts, so
+# Odoo's start-up skips its own CREATE DATABASE) owning the database rimalcrest, + pg_trgm there.
+dbBootstrap:
+  # PostgreSQL 18.7 client tools (psql, pg_isready), already on the image allowlist.
+  image: ghcr.io/cloudnative-pg/postgresql:18.7-202611201711-standard-trixie@sha256:5827829071060876c4029650c04183e4ee562da3ebb9e88c914d67c8dc8669d6
+  backoffLimit: 6
+  activeDeadlineSeconds: 900
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 128Mi}

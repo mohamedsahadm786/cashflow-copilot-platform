@@ -6,7 +6,7 @@
   "root" . "component" "worker-workflows" "w" $w "image" .Values.image.backend
   "command" (list "python" "-m" "cashflow.workflows.worker")
   "port" 0 "live" "/livez" "ready" "/readyz" "jwt" false
-  "egress" (dict "postgres" true "redis" true "temporal" true "s3" true "internet" $w.egressInternet)
+  "egress" (dict "postgres" true "redis" true "temporal" true "s3" true "internet" $w.egressInternet "erp" true)
   "resources" $w.resources) }}
 ---
 {{ include "cashflow.pdb" (list . "worker-workflows" $w.pdb) }}

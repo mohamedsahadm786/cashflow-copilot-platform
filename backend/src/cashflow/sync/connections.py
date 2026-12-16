@@ -21,7 +21,7 @@ from cashflow.connectors.base import ErpConnector, PermanentConnectorError
 from cashflow.connectors.fake import FakeErpConnector
 from cashflow.connectors.mail.base import MailboxConnector, Subscription
 from cashflow.connectors.mail.fake import FakeMailbox
-from cashflow.connectors.mail.gmail import GMAIL_API, GmailApp, GmailMailbox
+from cashflow.connectors.mail.gmail import GMAIL_API, GMAIL_SEND, GmailApp, GmailMailbox
 from cashflow.connectors.odoo import OdooConnector
 from cashflow.connectors.salesforce import API_VERSION, SalesforceClient, SalesforceConnector
 from cashflow.connectors.salesforce.fake import (
@@ -185,9 +185,10 @@ async def open_mailbox_connector(
     - `{"url": "fake://corpus", "mailbox": "ar@..."}`: the demo tenant's mailbox (the corpus
       emails, `FakeMailbox`), refused unless `allow_fake` (the worker passes
       `app_env != prod`);
-    - `{"url": "https://gmail.googleapis.com", "mailbox": ..., "pubsub_topic": ...}` (3.1b,
-      written by `make gmail-connect`): `GmailMailbox`, with the refresh token opened by the
-      KMS here, in memory only, and our OAuth client (`gmail`, from the settings);
+    - `{"url": "https://gmail.googleapis.com", "mailbox": ..., "pubsub_topic": ...,
+      "scopes": [...]}` (3.1b, written by `make gmail-connect` or, 6.6, the web connect):
+      `GmailMailbox`, with the refresh token opened by the KMS here, in memory only, and our
+      OAuth client (`gmail`, from the settings); it sends only if "scopes" has gmail.send;
     - Microsoft 365: designed, not built yet."""
     connection = (
         await s.execute(select(Connection).where(Connection.id == connection_id))
@@ -215,11 +216,14 @@ async def open_mailbox_connector(
         if kms is None:
             raise PermanentConnectorError("no KMS to open the mailbox's token")
         topic = connection.config.get("pubsub_topic")
+        scopes = connection.config.get("scopes")
         return GmailMailbox(
             gmail,
             mailbox,
             read_secret(kms, connection),
             topic if isinstance(topic, str) else None,
+            # 6.6: sends only when the owner's consent included gmail.send (stored at connect).
+            can_send=isinstance(scopes, list) and GMAIL_SEND in scopes,
         )
     raise PermanentConnectorError("the m365 connector is designed, not built yet")
 

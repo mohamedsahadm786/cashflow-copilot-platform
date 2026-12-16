@@ -105,7 +105,7 @@ only `api_cidr`. Verify in **CloudShell**:
 ```bash
 export AWS_REGION=eu-north-1 AWS_DEFAULT_REGION=eu-north-1
 aws eks update-kubeconfig --name cashflow-demo --alias cashflow-demo
-kubectl get nodes -o wide        # 2 x c7i-flex.large Ready, amd64  (CloudShell's IP must be in api_cidr, or use the CI output)
+kubectl get nodes -o wide        # 2 x m7i-flex.large Ready, amd64 (6.6)  (CloudShell's IP must be in api_cidr, or use the CI output)
 aws eks list-pod-identity-associations --cluster-name cashflow-demo --query "associations[].[namespace,serviceAccount]" --output table
 aws rds describe-db-instances --db-instance-identifier cashflow-demo-pg --query "DBInstances[0].[DBInstanceStatus,EngineVersion,DBInstanceClass]"
 aws elasticache describe-replication-groups --replication-group-id cashflow-demo-cache --query "ReplicationGroups[0].[Status,TransitEncryptionEnabled,AuthTokenEnabled]"
@@ -114,8 +114,9 @@ aws elasticache describe-replication-groups --replication-group-id cashflow-demo
 If CloudShell has no `kubectl`, fetch the pinned one: `curl -fsSLo ~/bin/kubectl https://dl.k8s.io/release/v1.37.2/bin/linux/amd64/kubectl` and check it against `c04487523e7aa7d1493f7808174c899db93d7a9cf57531420cd76b9bd415f8f4` (`sha256sum`), then `chmod +x`. `kubectl` from CloudShell needs CloudShell's public address in `api_cidr` too (its address
 changes per session: `curl -s checkip.amazonaws.com`); otherwise verify through the workflow's
 outputs. **Destroy the same day**, then run `cost-check` (it exits non-zero if anything of ours
-is left). If a destroy stops on a load balancer or volume 6.6 created outside Terraform, delete
-that object (the Ingress / PVC first) and run `down` again.
+is left). 6.6: `down` deletes the cluster's PVCs (their EBS volumes) before the destroy and
+sweeps any tagged leftover volume after it; the ALB and CloudFront are Terraform's. The full
+6.6 session (the app at a public URL) is section 11.
 
 ## 4. The judge box (only when approved)
 
@@ -227,3 +228,158 @@ and the account's burn rate. Billing → Bills is the truth the next day.
 | `Error acquiring the state lock` | another (or a killed) run holds the `.tflock` object | wait; if dead: `terraform force-unlock <id>` |
 | A secret name "is scheduled for deletion" | a secret created with a recovery window | `aws secretsmanager delete-secret --force-delete-without-recovery --secret-id <name>` |
 | An add-on version "not supported" | AWS published new builds | pin the `addon_versions` output's values |
+
+## 10. The app on EKS: one-time tasks (6.6, ADR-042)
+
+1. **Bootstrap re-run in CloudShell** (the apply role may now create the internal ALB, the
+   CloudFront distribution + VPC origin and CloudFront's VPC-origin service-linked role): the
+   section 2 command with `REF=main` after the 6.6 PR is merged. Plan: `~ aws_iam_role_policy
+   ci_apply` (in place) only.
+2. **GitHub environment secret** `OPENROUTER_API_KEY` in the environment `aws-apply`
+   (*Settings → Environments → aws-apply → Add secret*; or
+   `gh secret set OPENROUTER_API_KEY --env aws-apply`). Only the reviewed jobs see it; it is
+   written into `cashflow/demo/app-env`, never printed.
+3. **The first release** (images in ECR, signed with the KMS key):
+   `gh workflow run ci.yml --ref main -f only=release` → open the run's summary, or run
+   `scripts/release_digests.sh <run id>`: it prints
+   - the `image:` block for `deploy/argocd/envs/eks-demo/cashflow.yaml` (tag + digest per image),
+   - the KMS public key for `deploy/signing/cosign-kms.pub` and the `signing.publicKey` block
+     of `deploy/helm/image-policy/values-eks-demo.yaml`.
+   Put them in a **small PR** (CI never commits); `make helm-check` checks the two key copies
+   are the same bytes. Until that PR, the eks-demo charts refuse to render (fail closed).
+   The key alone, in CloudShell:
+   `aws kms get-public-key --key-id alias/cashflow-signing --output text --query PublicKey | base64 -d | openssl pkey -pubin -inform DER -outform PEM`
+4. A new release later = the same two steps (dispatch, small PR); Argo CD rolls it out within
+   ~2 minutes of the merge. Each release keeps ~2.5 GB in ECR ($0.25/month; the lifecycle keeps
+   the newest 15 tagged images per repository).
+5. **Real systems (6.6 amendment): the GitHub environment `aws-apply` secrets**, copied from
+   `.env` by `python scripts/set_aws_env_secrets.py` (values never printed):
+
+   | Secret | What | Used by |
+   |---|---|---|
+   | `SF_CLIENT_ID`, `SF_CLIENT_SECRET` | the Salesforce **sync** app (client credentials, read-only integration user; docs/runbooks/salesforce.md) | the seed Job's crm-connect, sealed into the connection |
+   | `SF_CONTRACT_DOMAIN` | the DE org's My Domain host (`<my-domain>.develop.my.salesforce.com`) | `crm-connect --domain` |
+   | `GMAIL_WEB_OAUTH_CLIENT_ID`, `GMAIL_WEB_OAUTH_CLIENT_SECRET` | a **Web application** OAuth client (Google Auth Platform → Clients → Create → *Web application*; the laptop's Desktop client can't redirect to the cloud). Put both lines in `.env` first | the app's Settings → Mailbox |
+   | `GMAIL_PUSH_SERVICE_ACCOUNT` | the push subscription's service account (docs/runbooks/gmail.md step 1.6) | the webhook's OIDC check |
+   | `GMAIL_PUBSUB_TOPIC` | `projects/<project-id>/topics/gmail-push` (optional: the Connect form's default) | Settings → Mailbox |
+
+   The Web client's consent screen keeps the same test user (the AR mailbox) and adds the scope
+   `https://www.googleapis.com/auth/gmail.send` next to `gmail.readonly` (Data access). Empty
+   secrets are reported by `up` and are not fatal: no Salesforce login = "CRM off" in the seed's
+   log; no Web client = Settings → Mailbox says "no Google OAuth client configured".
+   `GMAIL_PUSH_AUDIENCE` is **not** a secret on EKS: it is each session's `<app URL>/webhooks/gmail`.
+6. **No Odoo preparation:** Odoo 19 runs in the cluster (namespace `odoo`, on the same RDS) and
+   sets itself up each session (Terraform generates its admin password and both API keys into
+   `cashflow/demo/odoo-admin`).
+
+## 11. A 6.6 session: the app at a public URL
+
+| Step | How | Notes |
+|---|---|---|
+| 0. RAM / credit | settings.aws.com | a 6 h session ≈ $2.94 |
+| 1. release (only if the code changed) | section 10 step 3 | then merge the digest PR |
+| 2. up | aws-apply `up`, env demo, `yes-i-accept-charges`, `hours`, `api_cidr` = your /32 | ~60-90 min: Terraform (CloudFront ~10-15 min), then Argo CD waits wave by wave |
+| 3. check | the job summary's URL | sign in as `admin@<tenant domain>` (corpus/master_data.json) |
+| 3a. Google, this session (~3 min) | below, "The morning Google steps" | the CloudFront host is new each session |
+| 3b. connect Gmail | the app → Settings → Mailbox → Connect with Google | sign in **as the mailbox**, allow read + send |
+| 3c. Odoo | the summary's Odoo URL, user `admin`, password: `aws secretsmanager get-secret-value --secret-id cashflow/demo/odoo-admin --query SecretString --output text` (key `password`) | the credit note the saga makes appears under Invoicing → Credit Notes |
+| 4. secrets (only to change them) | aws-apply `secrets` (`rotate` yes = new JWT pair + demo password) | after a rotate: restart the app's pods (Argo CD UI or kubectl) |
+| 5. down | aws-apply `down`, `yes-destroy` | PVCs first (the runner's /32 joins the allowlist for that), then destroy, then the volume sweep |
+| 6. cost-check | aws-apply `cost-check` | "Nothing of ours is billable that shouldn't be." |
+
+What `up` does after Terraform: `gitops_values` → `var/aws/infra.json` (the runner only) →
+`cashflow/demo/{app-env, jwt, demo, salesforce, gmail}` → the seed inputs to
+`s3://<documents>/seed/` → Argo CD 3.6.2 + the eks-demo root → wait (every Application Synced +
+Healthy; on failure the job prints the Applications, events, failing pods' logs (cashflow,
+odoo, temporal, ...) and Kyverno's verdicts) → the app URL, Odoo's URL and this session's two
+Google values in the summary → **always** the runner's /32 out of the EKS allowlist.
+
+Inside the cluster, in waves: ... → Temporal (5) → **Odoo (6)**: its init container installs
+`base`, the Rimalcrest company, `account` + `l10n_ae` and the integration user + the two API
+keys from Secrets Manager (first time ~5-10 min; the Deployment turns Healthy after it) →
+**the app (7)**: migrations, then the seed Job (`cashflow.demo.cloud_seed`): 1/4 the corpus
+customers + 100 invoices + payments into Odoo, 2/4 the tenant with its **real** Odoo connection
+(key sealed with KMS) and the first ERP sync from Odoo, documents, bank files, matching, 3/4
+Salesforce (`crm-connect … CURRENCY=AED` + one CRM sync, when the login is set), 4/4 every
+tenant's Temporal schedules (ERP sync, CRM sync, bank poll, collections scan).
+
+### The morning Google steps (each session: the CloudFront host is new)
+
+The `up` summary prints the two values; `<app>` = `https://<id>.cloudfront.net`.
+
+1. **OAuth client** (console.cloud.google.com → Google Auth Platform → Clients → the *Web
+   application* client → Authorized redirect URIs → Add URI):
+   `<app>/api/v1/connections/gmail/callback` → Save. (Remove yesterday's; Google may take a
+   few minutes to apply.)
+2. **Push subscription** (Cloud Shell in the Google project; endpoint and audience identical):
+   ```bash
+   U=<app>/webhooks/gmail
+   gcloud pubsub subscriptions modify-push-config gmail-push-to-webhook \
+     --push-endpoint="$U" \
+     --push-auth-service-account=<GMAIL_PUSH_SERVICE_ACCOUNT> \
+     --push-auth-token-audience="$U"
+   ```
+3. **Connect** (the app, as `admin@…`): Settings → Mailbox → the mailbox address (+ the topic
+   if not prefilled) → *Connect with Google* → sign in as the mailbox → allow *read* and *send*
+   → back on Settings: "Mailbox connected. It reads new mail and sends approved replies."
+   The mail sync and watch-renewal schedules are made at once (`schedules=pending` in the
+   address = Temporal was unreachable: the next seed run makes them).
+
+Check: `curl -s -o /dev/null -w "%{http_code}\n" -X POST <app>/webhooks/gmail` → **401** (a push
+without Google's token); 404 = the push settings are missing. A Testing-status consent lasts 7
+days, longer than any session.
+
+Checks (CloudShell; your laptop's kubectl needs your /32, which is the allowlist):
+
+```bash
+export AWS_REGION=eu-north-1 AWS_DEFAULT_REGION=eu-north-1
+# The demo users' password (never in a log):
+aws secretsmanager get-secret-value --secret-id cashflow/demo/demo --query SecretString --output text
+# CloudFront and the ALB targets:
+aws cloudfront list-distributions --query "DistributionList.Items[].[DomainName,Status]" --output table
+aws elbv2 describe-target-health --target-group-arn "$(aws elbv2 describe-target-groups --names cashflow-demo-web --query 'TargetGroups[0].TargetGroupArn' --output text)"
+```
+
+With kubectl (from your /32): `kubectl -n argocd get applications`, `kubectl -n cashflow get pods,externalsecrets,targetgroupbindings`,
+`kubectl -n cashflow logs job/cashflow-seed`, `kubectl -n cashflow logs job/cashflow-db-bootstrap`.
+The Argo CD UI: `kubectl -n argocd port-forward svc/argocd-server 8444:443`, user `admin`, password
+`kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`.
+
+**Re-run the seed** (it changes nothing when the tenant exists): sync the `cashflow` Application
+again (Argo CD UI → cashflow → Sync, or `kubectl -n argocd patch application cashflow --type merge -p '{"operation":{"sync":{}}}'`).
+To start from empty data, the next session starts with a new RDS anyway (`down` + `up`).
+
+**Private repository later:** register the 6.3 read-only deploy key (`make argocd-repo-key`),
+create the repository Secret in `argocd`, and run the deploy step with `--git github` and the SSH URL.
+
+**Real systems on EKS (6.6 amendment):** `APP_ENV=prod` still refuses every fake (fake ERP,
+fake mailbox, fake CRM, mock ASP), so the demo runs on real ones: the in-cluster **Odoo 19**
+(payments and credit notes are written to it; see them in Odoo's UI), the **Salesforce DE org**
+(sales holds), **real Gmail** (mail read through push + the 15-minute sync; approved replies
+**sent** through `users.messages.send`, still only after approval, within the role limits,
+maker-checker, the allowlist and the daily caps). **Not real: e-invoicing.** Accredited UAE ASPs
+contract only with UAE-licensed businesses; prod refuses the mock ASP, so e-invoice submission
+and MLS status do not run on EKS (the laptop's mock-ASP demo stays the proof of that flow).
+The scheme the api sees is `http` (the ALB listener); URLs come from `PUBLIC_WEB_URL`, cookies
+are always `Secure`. Odoo likewise sees `http` from the ALB (it redirects once through
+CloudFront's HTTPS redirect); its links use the frozen `web.base.url` = its CloudFront URL.
+
+## 12. Adding a domain later (no rebuild)
+
+With a domain the morning Google steps go away: the redirect URI and the push endpoint are
+registered once for `https://app.example.com` (the same names every session).
+
+1. An **ACM certificate in us-east-1** (CloudFront reads certificates only there) for e.g.
+   `app.example.com`, validated by DNS.
+2. The envs/demo variables `app_domain_aliases = ["app.example.com"]` and
+   `app_certificate_arn = "<the certificate ARN>"` (from CloudShell / a laptop: `terraform.tfvars`;
+   from the workflow: a small change passes them from GitHub repository variables into
+   `aws_infra.py up`, the way `EKS_ADMIN_ARNS` is passed today) → `up`: the distribution gets the alternate
+   name and TLSv1.2_2021; `app_url` / `gitops_values.appUrl` become `https://app.example.com`,
+   and Argo CD rolls the app's URL settings.
+3. DNS: a CNAME (or a Route 53 alias in the bootstrap's zone) `app.example.com` → the
+   distribution's `*.cloudfront.net` name.
+4. Production hardening that comes with a domain: an ACM certificate on an HTTPS listener of the
+   ALB and `origin_protocol_policy = "https-only"` on the VPC origin; AWS WAF (managed common
+   rules) and CloudFront access logs to a dedicated bucket (the Trivy waivers AVD-AWS-0010 /
+   0011 / 0054 then go).

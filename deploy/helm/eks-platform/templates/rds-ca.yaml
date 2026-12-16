@@ -1,0 +1,15 @@
+{{- $pem := include "eksplatform.rdsCa" . }}
+{{- range $ns := list .Values.appNamespace .Values.temporalNamespace .Values.odooNamespace }}
+---
+# The RDS CA bundle (public certificates) for TLS verify-full to RDS PostgreSQL.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $.Values.rdsCa.configMapName }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "eksplatform.labels" $ | nindent 4 }}
+data:
+  {{ $.Values.rdsCa.key }}: |
+    {{- $pem | trim | nindent 4 }}
+{{- end }}

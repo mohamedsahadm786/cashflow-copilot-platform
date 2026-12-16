@@ -1,0 +1,63 @@
+suite: odoo (the in-cluster demo ERP; 6.6 amendment of ADR-042)
+release:
+  name: odoo
+  namespace: odoo
+values:
+  - values.yaml
+tests:
+  - it: refuses to render without this session's infrastructure
+    template: templates/storage.yaml
+    set:
+      infra: {targetGroupArn: ""}
+    asserts:
+      - failedTemplate: {errorPattern: "infra.targetGroupArn is required"}
+  - it: runs the laptop's image by digest, as a numbered non-root user, read-only root
+    template: templates/deployment.yaml
+    asserts:
+      - matchRegex: {path: "spec.template.spec.containers[0].image", pattern: '^odoo:19\.0-20261112@sha256:[0-9a-f]{64}$'}
+      - equal: {path: spec.template.spec.securityContext.runAsUser, value: 10001}
+      - equal: {path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true}
+      - equal: {path: "spec.template.spec.initContainers[0].command", value: ["sh", "/setup/setup.sh"]}
+      - equal: {path: spec.strategy.type, value: Recreate}
+  - it: talks to RDS with TLS verify-full and never through the image's entrypoint flags
+    template: templates/deployment.yaml
+    asserts:
+      - contains: {path: "spec.template.spec.containers[0].env", content: {name: PGSSLMODE, value: verify-full}}
+      - contains: {path: "spec.template.spec.containers[0].env", content: {name: PGSSLROOTCERT, value: /etc/rds-ca/ca.pem}}
+      - equal: {path: "spec.template.spec.containers[0].command", value: ["odoo", "-c", "/run/odoo/odoo.conf"]}
+  - it: the keys and passwords reach only the set-up container, from Secrets
+    template: templates/deployment.yaml
+    asserts:
+      - contains:
+          path: "spec.template.spec.initContainers[0].env"
+          content: {name: ODOO_CONNECTOR_KEY, valueFrom: {secretKeyRef: {name: odoo-admin, key: connector_key}}}
+      - notContains:
+          path: "spec.template.spec.containers[0].env"
+          content: {name: ODOO_ADMIN_PASSWORD, valueFrom: {secretKeyRef: {name: odoo-admin, key: password}}}
+      - contains:
+          path: "spec.template.spec.initContainers[0].env"
+          content: {name: ODOO_BASE_URL, value: https://d222222abcdef8.cloudfront.net}
+  - it: the set-up script keeps the database manager off and the pool bounded
+    template: templates/configmap.yaml
+    asserts:
+      - matchRegex: {path: 'data["setup.sh"]', pattern: 'list_db = False'}
+      - matchRegex: {path: 'data["setup.sh"]', pattern: 'db_sslmode = verify-full'}
+      - matchRegex: {path: 'data["setup.sh"]', pattern: 'proxy_mode = True'}
+      - matchRegex: {path: 'data["keys.py"]', pattern: 'ODOO_KEYS_MODE'}
+  - it: binds the pod into the ALB's odoo target group, gp3 filestore
+    template: templates/storage.yaml
+    asserts:
+      - equal:
+          path: spec.targetGroupARN
+          value: arn:aws:elasticloadbalancing:eu-north-1:000000000000:targetgroup/cashflow-demo-odoo/00112233aabbccdd
+        documentSelector: {path: kind, value: TargetGroupBinding}
+      - equal: {path: spec.storageClassName, value: gp3}
+        documentSelector: {path: kind, value: PersistentVolumeClaim}
+  - it: default deny; in from the ALB / nodes and the app's namespace only; out to RDS only
+    template: templates/networkpolicy.yaml
+    asserts:
+      - hasDocuments: {count: 4}
+      - equal: {path: "spec.ingress[0].from[2].namespaceSelector.matchLabels", value: {kubernetes.io/metadata.name: cashflow}}
+        documentSelector: {path: metadata.name, value: odoo-allow-http}
+      - equal: {path: "spec.egress[0].to[0].ipBlock.cidr", value: 10.0.100.0/24}
+        documentSelector: {path: metadata.name, value: odoo-egress-postgres}

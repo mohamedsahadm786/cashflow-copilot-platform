@@ -48,6 +48,9 @@ data:
   MCP_RESOURCE_URL: {{ $mcpUrl | quote }}
   MCP_AUTH_ISSUER: {{ trimSuffix "/" .Values.app.publicUrl | quote }}
   MCP_ALLOWED_ORIGINS: {{ join "," .Values.mcp.allowedOrigins | quote }}
+  {{- with .Values.app.gmailPushAudience }}
+  GMAIL_PUSH_AUDIENCE: {{ . | quote }}
+  {{- end }}
   {{- with .Values.app.mcpOauthClients }}
   MCP_OAUTH_CLIENTS: {{ . | quote }}
   {{- end }}

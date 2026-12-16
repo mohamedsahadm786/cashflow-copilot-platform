@@ -1,0 +1,26 @@
+{{- /*
+6.6 (ADR-042): the pods into the target groups of the Terraform-owned internal ALB (behind
+CloudFront's VPC origin). The AWS Load Balancer Controller watches these and registers /
+deregisters pod IPs (target type ip) as endpoints change. No `networking` block: the
+security group rules (ALB -> node security group on 8080 / 8001) are Terraform's, so the
+controller changes no security group. Deleting a binding deregisters the targets; the target
+group itself is Terraform's and goes with `terraform destroy`.
+*/}}
+{{- range $name, $arn := .Values.eks.targetGroupBindings }}
+{{- if $arn }}
+{{- $component := ternary "web" "mcp" (eq $name "web") }}
+---
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: TargetGroupBinding
+metadata:
+  name: {{ include "cashflow.componentName" (list $ $component) }}
+  labels:
+    {{- include "cashflow.componentLabels" (list $ $component) | nindent 4 }}
+spec:
+  targetGroupARN: {{ $arn | quote }}
+  targetType: ip
+  serviceRef:
+    name: {{ include "cashflow.componentName" (list $ $component) }}
+    port: http
+{{- end }}
+{{- end }}

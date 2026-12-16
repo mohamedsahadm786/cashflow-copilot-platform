@@ -1,0 +1,235 @@
+# The EKS demo environment's values for the app-of-apps (6.6, ADR-042), on top of
+# deploy/argocd/apps/values.yaml. The root Application (templates/bootstrap.yaml) adds
+# repoURL / targetRevision and `infra` (Terraform's gitops_values output: this session's
+# endpoints, ARNs and public URL; never in Git).
+#
+# Waves: namespaces -> AWS Load Balancer Controller + External Secrets -> Kyverno -> the image
+# policies -> eks-platform (secret store, ExternalSecrets, RDS CA, gp3, the DB bootstrap) ->
+# Temporal (on RDS) -> Odoo 19, the demo ERP (6.6 amendment: set up by its init container,
+# Healthy only once its keys are installed) -> the app (migrations PreSync,
+# TargetGroupBindings, the seed PostSync: the tenant, its REAL Odoo connection, Salesforce).
+# Not here: CloudNativePG, platform-dev, Strimzi / Kafka / Debezium (managed data services;
+# no Kafka on EKS: EVENTS_BACKEND=postgres, the outbox poller, as the Compose `core` profile).
+environment: eks-demo
+
+kafka:
+  enabled: false
+
+helmRepos:
+  eks-charts: https://aws.github.io/eks-charts
+  external-secrets: https://charts.external-secrets.io
+
+project:
+  # Our namespaces, plus kube-system for the AWS Load Balancer Controller only (its Pod
+  # Identity association is kube-system/aws-load-balancer-controller, Terraform).
+  # 6.6 amendment: + odoo (the in-cluster demo ERP).
+  namespaces: [cashflow, temporal, kyverno, external-secrets, kube-system, odoo]
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace, name: cashflow}
+    - {group: "", kind: Namespace, name: odoo}
+    - {group: "", kind: Namespace, name: temporal}
+    - {group: "", kind: Namespace, name: kyverno}
+    - {group: "", kind: Namespace, name: external-secrets}
+    # Kyverno (as 6.4) and our two image policies.
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.kyverno.io"}
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.wgpolicyk8s.io"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole, name: "kyverno:*"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding, name: "kyverno:*"}
+    - {group: policies.kyverno.io, kind: ImageValidatingPolicy, name: "cashflow-*"}
+    - {group: policies.kyverno.io, kind: ValidatingPolicy, name: "cashflow-*"}
+    # The AWS Load Balancer Controller: its CRDs, RBAC, webhooks, IngressClassParams kind.
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.elbv2.k8s.aws"}
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.gateway.k8s.aws"}
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.aga.k8s.aws"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole, name: "aws-load-balancer-controller*"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding, name: "aws-load-balancer-controller*"}
+    - {group: admissionregistration.k8s.io, kind: MutatingWebhookConfiguration, name: aws-load-balancer-webhook}
+    - {group: admissionregistration.k8s.io, kind: ValidatingWebhookConfiguration, name: aws-load-balancer-webhook}
+    # External Secrets: its CRDs, RBAC, webhook, and our one ClusterSecretStore.
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.external-secrets.io"}
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition, name: "*.generators.external-secrets.io"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole, name: "external-secrets*"}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding, name: "external-secrets*"}
+    - {group: admissionregistration.k8s.io, kind: ValidatingWebhookConfiguration, name: "externalsecret-validate"}
+    - {group: admissionregistration.k8s.io, kind: ValidatingWebhookConfiguration, name: "secretstore-validate"}
+    - {group: external-secrets.io, kind: ClusterSecretStore, name: aws-secrets-manager}
+    # The gp3 StorageClass (eks-platform).
+    - {group: storage.k8s.io, kind: StorageClass, name: gp3}
+
+apps:
+  # k3d's children that EKS replaces with managed services (or doesn't run).
+  cnpg-operator: {enabled: false}
+  platform-dev: {enabled: false}
+  # No Kafka on EKS, even if kafka.enabled were set on the root (ADR-042).
+  strimzi-operator: {enabled: false}
+  kafka-platform: {enabled: false}
+  kafka-cdc: {enabled: false}
+
+  namespaces:
+    source: {type: directory, path: deploy/argocd/envs/eks-demo/namespaces}
+
+  aws-load-balancer-controller:
+    wave: 1
+    namespace: kube-system
+    releaseName: aws-load-balancer-controller
+    source: {type: helm, repo: eks-charts, chart: aws-load-balancer-controller, version: 3.7.0}
+    valueFiles: [deploy/helm/values/aws-load-balancer-controller-eks.yaml]
+    valuesTemplate: |
+      clusterName: {{ .Values.infra.clusterName | quote }}
+      region: {{ .Values.infra.region | quote }}
+      vpcId: {{ .Values.infra.vpcId | quote }}
+    ignoreDifferences:
+      # The chart makes a NEW self-signed webhook certificate at every render (no cert-manager;
+      # Argo CD renders without `lookup`): the first sync's certificate is kept, so the Secret
+      # and the webhooks' caBundle stay as created instead of differing forever (and selfHeal
+      # rotating the CA under the running controller).
+      - group: ""
+        kind: Secret
+        name: aws-load-balancer-tls
+        jqPathExpressions: [".data"]
+      - group: admissionregistration.k8s.io
+        kind: MutatingWebhookConfiguration
+        name: aws-load-balancer-webhook
+        jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
+      - group: admissionregistration.k8s.io
+        kind: ValidatingWebhookConfiguration
+        name: aws-load-balancer-webhook
+        jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
+
+  external-secrets:
+    wave: 1
+    namespace: external-secrets
+    releaseName: external-secrets
+    source: {type: helm, repo: external-secrets, chart: external-secrets, version: 2.15.0}
+    valueFiles: [deploy/helm/values/external-secrets-eks.yaml]
+    ignoreDifferences:
+      # The cert controller writes the webhook's certificate and injects its CA at run time.
+      - group: ""
+        kind: Secret
+        name: external-secrets-webhook
+        jqPathExpressions: [".data"]
+      - group: admissionregistration.k8s.io
+        kind: ValidatingWebhookConfiguration
+        name: secretstore-validate
+        jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
+      - group: admissionregistration.k8s.io
+        kind: ValidatingWebhookConfiguration
+        name: externalsecret-validate
+        jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
+
+  kyverno:
+    wave: 2
+    valueFiles: [deploy/helm/values/kyverno-k3d.yaml, deploy/helm/values/kyverno-eks.yaml]
+
+  image-policy:
+    wave: 3
+    valueFiles: [deploy/helm/image-policy/values-eks-demo.yaml]
+    valuesTemplate: |
+      ours:
+        registries: [{{ .Values.infra.ecrRegistry | quote }}]
+
+  eks-platform:
+    wave: 4
+    namespace: cashflow   # nominal: its objects name their namespaces (cashflow, temporal)
+    releaseName: eks-platform
+    source: {type: git, path: deploy/helm/eks-platform}
+    valuesTemplate: |
+      infra:
+        region: {{ .Values.infra.region | quote }}
+        dbHost: {{ .Values.infra.dbHost | quote }}
+        dbMasterSecretArn: {{ .Values.infra.dbMasterSecretArn | quote }}
+        cacheHost: {{ .Values.infra.cacheHost | quote }}
+        secretsPrefix: {{ .Values.infra.secretsPrefix | quote }}
+
+  temporal:
+    wave: 5
+    valueFiles: [deploy/helm/values/temporal-k3d.yaml, deploy/helm/values/temporal-eks.yaml]
+    valuesTemplate: |
+      server:
+        config:
+          persistence:
+            datastores:
+              default:
+                sql:
+                  connectAddr: "{{ .Values.infra.dbHost }}:5432"
+                  tls: {enabled: true, caFile: /etc/rds-ca/ca.pem, enableHostVerification: true, serverName: {{ .Values.infra.dbHost | quote }}}
+              visibility:
+                sql:
+                  connectAddr: "{{ .Values.infra.dbHost }}:5432"
+                  tls: {enabled: true, caFile: /etc/rds-ca/ca.pem, enableHostVerification: true, serverName: {{ .Values.infra.dbHost | quote }}}
+
+  # 6.6 amendment (ADR-042): real systems on EKS. Odoo 19, the same image as the laptop's
+  # `erp` profile, on the environment's RDS; the app's seed (next wave) connects the tenant to
+  # it, and the person sees it through its own CloudFront distribution (infra.odooUrl).
+  odoo:
+    wave: 6
+    namespace: odoo
+    releaseName: odoo
+    source: {type: git, path: deploy/helm/odoo}
+    valuesTemplate: |
+      infra:
+        dbHost: {{ .Values.infra.dbHost | quote }}
+        odooUrl: {{ .Values.infra.odooUrl | quote }}
+        targetGroupArn: {{ .Values.infra.targetGroups.odoo | quote }}
+        privateSubnetCidrs:
+          {{- range .Values.infra.privateSubnetCidrs }}
+          - {{ . | quote }}
+          {{- end }}
+        databaseCidrs:
+          {{- range .Values.infra.databaseCidrs }}
+          - {{ . | quote }}
+          {{- end }}
+
+  cashflow:
+    wave: 7
+    valueFiles:
+      - deploy/helm/cashflow/values-eks-demo.yaml
+      - deploy/argocd/envs/eks-demo/cashflow.yaml
+    # Never Kafka mode on EKS (ADR-042), whatever kafka.enabled says.
+    kafkaValueFiles: []
+    valuesTemplate: |
+      image:
+        backend: {repository: "{{ .Values.infra.ecrRegistry }}/cashflow-backend"}
+        backendEmbed: {repository: "{{ .Values.infra.ecrRegistry }}/cashflow-backend-embed"}
+        web: {repository: "{{ .Values.infra.ecrRegistry }}/cashflow-web"}
+      app:
+        publicUrl: {{ .Values.infra.appUrl | quote }}
+        kmsKeyId: {{ .Values.infra.kmsKeyArn | quote }}
+        # Gmail push (6.6 amendment): the webhook's own URL is the OIDC audience, so the
+        # per-session Google step sets the subscription's endpoint and audience to one value.
+        gmailPushAudience: "{{ .Values.infra.appUrl }}/webhooks/gmail"
+        # The proxies in front of the api: the ALB and the web pods (the VPC): uvicorn takes
+        # the client address from X-Forwarded-For only from them (the ALB preserves
+        # CloudFront's header, which starts with the viewer).
+        forwardedAllowIps: {{ .Values.infra.vpcCidr | quote }}
+        s3:
+          region: {{ .Values.infra.region | quote }}
+          bucket: {{ .Values.infra.documentsBucket | quote }}
+        extraEnv:
+          AWS_REGION: {{ .Values.infra.region | quote }}
+      mcp:
+        allowedOrigins: [{{ .Values.infra.appUrl | quote }}]
+      eks:
+        targetGroupBindings:
+          web: {{ .Values.infra.targetGroups.web | quote }}
+          mcp: {{ .Values.infra.targetGroups.mcp | quote }}
+      networkPolicy:
+        ingressFrom:
+          {{- range .Values.infra.privateSubnetCidrs }}
+          - ipBlock: {cidr: {{ . | quote }}}
+          {{- end }}
+        nodeFrom:
+          {{- range .Values.infra.privateSubnetCidrs }}
+          - ipBlock: {cidr: {{ . | quote }}}
+          {{- end }}
+        egress:
+          postgres:
+            to:
+              {{- range .Values.infra.databaseCidrs }}
+              - ipBlock: {cidr: {{ . | quote }}}
+              {{- end }}
+          redis:
+            to:
+              {{- range .Values.infra.cacheCidrs }}
+              - ipBlock: {cidr: {{ . | quote }}}
+              {{- end }}

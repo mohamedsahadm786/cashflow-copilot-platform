@@ -258,7 +258,14 @@ const audit = createRoute({ getParentRoute: () => app, path: "/audit", component
 const settings = createRoute({
   getParentRoute: () => app,
   path: "/settings",
-  component: () => <SettingsPage />,
+  // 6.6: Google's redirect after connecting Gmail lands on /settings?gmail=… (Mailbox tab).
+  component: () => (
+    <SettingsPage
+      initialTab={
+        new URLSearchParams(globalThis.location.search).has("gmail") ? "mailbox" : "limits"
+      }
+    />
+  ),
 });
 const bankAccounts = createRoute({
   getParentRoute: () => app,

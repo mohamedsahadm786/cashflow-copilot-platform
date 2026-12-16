@@ -3,8 +3,9 @@
     store = object_store_from_settings(settings)
     await store.put("tenants/{t}/bank/2026-11-04/{sha256}.mt940", data, "text/plain")
 
-- **Laptop:** RustFS in Docker (ADR-022), at `S3_ENDPOINT_URL`. **Cloud:** real S3, with
-  `S3_ENDPOINT_URL` empty. Same code, same library (boto3), only the address changes.
+- **Laptop:** RustFS in Docker (ADR-022), at `S3_ENDPOINT_URL`, with a static key pair.
+  **Cloud:** real S3, with `S3_ENDPOINT_URL` empty and no keys: the pod's own credentials
+  (EKS Pod Identity, ADR-042). Same code, same library (boto3), only the address changes.
 - boto3 is synchronous, so each call runs in a worker thread (`asyncio.to_thread`) and never
   blocks the event loop that serves other requests.
 - **Keys always start with `tenants/{tenant_id}/`** (the tenant rule in CLAUDE.md). `put()`
@@ -17,7 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import boto3
 from botocore.config import Config
@@ -46,8 +47,13 @@ def _check_key(tenant_id: uuid.UUID, key: str) -> None:
 
 
 class S3ObjectStore:
-    def __init__(self, client: S3Client, bucket: str, region: str) -> None:
+    def __init__(
+        self, client: S3Client, bucket: str, region: str, *, managed: bool = False
+    ) -> None:
         self._client, self._bucket, self._region = client, bucket, region
+        # managed = the bucket belongs to the platform (Terraform on AWS): ensure_bucket()
+        # never lists or creates buckets there (the pods' role may not, by design).
+        self._managed = managed
 
     async def put(self, tenant_id: uuid.UUID, key: str, data: bytes, content_type: str) -> None:
         _check_key(tenant_id, key)
@@ -66,7 +72,9 @@ class S3ObjectStore:
 
     async def ensure_bucket(self) -> None:
         """Create the bucket if it isn't there (laptop and tests; in the cloud Terraform
-        creates it, with versioning and encryption)."""
+        creates it, with versioning and encryption, and the app's role can't list buckets)."""
+        if self._managed:
+            return
         existing = await asyncio.to_thread(self._client.list_buckets)
         if self._bucket in {b.get("Name") for b in existing.get("Buckets", [])}:
             return
@@ -93,19 +101,35 @@ class MemoryObjectStore:
         return self.objects[key][0]
 
 
-def object_store_from_settings(settings: Settings) -> S3ObjectStore:
-    client: S3Client = boto3.client(
-        "s3",
-        endpoint_url=settings.s3_endpoint_url,
-        aws_access_key_id=settings.s3_access_key.get_secret_value(),
-        aws_secret_access_key=settings.s3_secret_key.get_secret_value(),
-        # RustFS (like MinIO) serves buckets as paths: http://host:9000/bucket/key.
-        config=Config(
-            s3={"addressing_style": "path"},
+def s3_client_kwargs(settings: Settings) -> dict[str, Any]:
+    """boto3.client("s3", **kwargs) for these settings (6.6, ADR-042).
+
+    - RustFS (S3_ENDPOINT_URL set): its static key pair, path-style addressing
+      (http://host:9000/bucket/key; RustFS, like MinIO, serves buckets as paths).
+    - AWS (no endpoint): no keys at all, so boto3 walks its default chain and finds the pod's
+      short-lived credentials (EKS Pod Identity: AWS_CONTAINER_CREDENTIALS_FULL_URI + token
+      file, injected by EKS); virtual-hosted addressing (bucket.s3.<region>.amazonaws.com),
+      the only style new S3 features and the S3 gateway endpoint are documented for."""
+    path_style = bool(settings.s3_endpoint_url)
+    kwargs: dict[str, Any] = {
+        "endpoint_url": settings.s3_endpoint_url,
+        "region_name": settings.s3_region,
+        "config": Config(
+            s3={"addressing_style": "path" if path_style else "virtual"},
             connect_timeout=5,
             read_timeout=30,
             retries={"max_attempts": 3, "mode": "standard"},
         ),
-        region_name=settings.s3_region,
+    }
+    if settings.s3_access_key is not None and settings.s3_secret_key is not None:
+        kwargs["aws_access_key_id"] = settings.s3_access_key.get_secret_value()
+        kwargs["aws_secret_access_key"] = settings.s3_secret_key.get_secret_value()
+    return kwargs
+
+
+def object_store_from_settings(settings: Settings) -> S3ObjectStore:
+    client: S3Client = boto3.client("s3", **s3_client_kwargs(settings))
+    # On AWS the bucket is Terraform's (versioned, SSE-KMS, policy): never created by the app.
+    return S3ObjectStore(
+        client, settings.s3_bucket, settings.s3_region, managed=not settings.s3_endpoint_url
     )
-    return S3ObjectStore(client, settings.s3_bucket, settings.s3_region)
