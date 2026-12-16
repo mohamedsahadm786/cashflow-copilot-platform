@@ -54,7 +54,7 @@ variable "attach_inline_policy" {
     apply (first CI plan, 16 Dec 2026: "Invalid count argument").
   EOT
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "managed_policy_arns" {
