@@ -103,6 +103,10 @@ module "eks" {
     aws-ebs-csi-driver = {
       addon_version = local.addon_versions["aws-ebs-csi-driver"]
       most_recent   = false
+      # A failed earlier install can leave its objects behind (16 Dec: ConfigurationConflict on
+      # the ValidatingAdmissionPolicy ebs-csi-node): the add-on owns them, so it overwrites.
+      resolve_conflicts_on_create = "OVERWRITE"
+      resolve_conflicts_on_update = "OVERWRITE"
       # The association is part of the add-on, so its pods get credentials from the start
       # (a separate association raced the add-on and left them crash-looping, 16 Dec 2026).
       pod_identity_association = [{
@@ -202,5 +206,7 @@ module "karpenter" {
 
   queue_name                = "${local.name}-karpenter"
   queue_managed_sse_enabled = true
-  rule_name_prefix          = "${local.name}-karpenter"
+  # EventBridge rule names are <= 64 chars and the module appends the rule name + a 26-char
+  # random suffix: "cashflow-demo-karpenterInstanceStateChange-<26>" was 69 (apply, 16 Dec).
+  rule_name_prefix = "cf-kp-"
 }
