@@ -11,6 +11,12 @@ Facts checked on 25 Nov 2026 against Google's docs:
 [production readiness](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview).
 The design is in `docs/BLUEPRINT.md` §15 ("Gmail as built in 3.1b").
 
+**In the cloud (EKS, 6.6):** no tunnel and no `make gmail-connect`: a *Web application* OAuth
+client, the app's Settings → Mailbox, and two per-session Google edits (docs/runbooks/aws.md
+section 11, "The morning Google steps"). Since 6.6 the consent asks for `gmail.readonly` **and**
+`gmail.send` (add both scopes under Data access); a mailbox connected before 6.6 reads only
+and must be connected again to send replies.
+
 ## 0. What you need
 
 | Thing | Example | Where it goes |

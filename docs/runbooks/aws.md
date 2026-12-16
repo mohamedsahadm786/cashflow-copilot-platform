@@ -252,6 +252,25 @@ and the account's burn rate. Billing → Bills is the truth the next day.
 4. A new release later = the same two steps (dispatch, small PR); Argo CD rolls it out within
    ~2 minutes of the merge. Each release keeps ~2.5 GB in ECR ($0.25/month; the lifecycle keeps
    the newest 15 tagged images per repository).
+5. **Real systems (6.6 amendment): the GitHub environment `aws-apply` secrets**, copied from
+   `.env` by `python scripts/set_aws_env_secrets.py` (values never printed):
+
+   | Secret | What | Used by |
+   |---|---|---|
+   | `SF_CLIENT_ID`, `SF_CLIENT_SECRET` | the Salesforce **sync** app (client credentials, read-only integration user; docs/runbooks/salesforce.md) | the seed Job's crm-connect, sealed into the connection |
+   | `SF_CONTRACT_DOMAIN` | the DE org's My Domain host (`<my-domain>.develop.my.salesforce.com`) | `crm-connect --domain` |
+   | `GMAIL_WEB_OAUTH_CLIENT_ID`, `GMAIL_WEB_OAUTH_CLIENT_SECRET` | a **Web application** OAuth client (Google Auth Platform → Clients → Create → *Web application*; the laptop's Desktop client can't redirect to the cloud). Put both lines in `.env` first | the app's Settings → Mailbox |
+   | `GMAIL_PUSH_SERVICE_ACCOUNT` | the push subscription's service account (docs/runbooks/gmail.md step 1.6) | the webhook's OIDC check |
+   | `GMAIL_PUBSUB_TOPIC` | `projects/<project-id>/topics/gmail-push` (optional: the Connect form's default) | Settings → Mailbox |
+
+   The Web client's consent screen keeps the same test user (the AR mailbox) and adds the scope
+   `https://www.googleapis.com/auth/gmail.send` next to `gmail.readonly` (Data access). Empty
+   secrets are reported by `up` and are not fatal: no Salesforce login = "CRM off" in the seed's
+   log; no Web client = Settings → Mailbox says "no Google OAuth client configured".
+   `GMAIL_PUSH_AUDIENCE` is **not** a secret on EKS: it is each session's `<app URL>/webhooks/gmail`.
+6. **No Odoo preparation:** Odoo 19 runs in the cluster (namespace `odoo`, on the same RDS) and
+   sets itself up each session (Terraform generates its admin password and both API keys into
+   `cashflow/demo/odoo-admin`).
 
 ## 11. A 6.6 session: the app at a public URL
 
@@ -261,15 +280,54 @@ and the account's burn rate. Billing → Bills is the truth the next day.
 | 1. release (only if the code changed) | section 10 step 3 | then merge the digest PR |
 | 2. up | aws-apply `up`, env demo, `yes-i-accept-charges`, `hours`, `api_cidr` = your /32 | ~60-90 min: Terraform (CloudFront ~10-15 min), then Argo CD waits wave by wave |
 | 3. check | the job summary's URL | sign in as `admin@<tenant domain>` (corpus/master_data.json) |
+| 3a. Google, this session (~3 min) | below, "The morning Google steps" | the CloudFront host is new each session |
+| 3b. connect Gmail | the app → Settings → Mailbox → Connect with Google | sign in **as the mailbox**, allow read + send |
+| 3c. Odoo | the summary's Odoo URL, user `admin`, password: `aws secretsmanager get-secret-value --secret-id cashflow/demo/odoo-admin --query SecretString --output text` (key `password`) | the credit note the saga makes appears under Invoicing → Credit Notes |
 | 4. secrets (only to change them) | aws-apply `secrets` (`rotate` yes = new JWT pair + demo password) | after a rotate: restart the app's pods (Argo CD UI or kubectl) |
 | 5. down | aws-apply `down`, `yes-destroy` | PVCs first (the runner's /32 joins the allowlist for that), then destroy, then the volume sweep |
 | 6. cost-check | aws-apply `cost-check` | "Nothing of ours is billable that shouldn't be." |
 
 What `up` does after Terraform: `gitops_values` → `var/aws/infra.json` (the runner only) →
-`cashflow/demo/{app-env, jwt, demo}` → the seed inputs to `s3://<documents>/seed/` → Argo CD
-3.6.2 + the eks-demo root → wait (every Application Synced + Healthy; on failure the job prints
-the Applications, events, failing pods' logs and Kyverno's verdicts) → the URL in the summary
-→ **always** the runner's /32 out of the EKS allowlist.
+`cashflow/demo/{app-env, jwt, demo, salesforce, gmail}` → the seed inputs to
+`s3://<documents>/seed/` → Argo CD 3.6.2 + the eks-demo root → wait (every Application Synced +
+Healthy; on failure the job prints the Applications, events, failing pods' logs (cashflow,
+odoo, temporal, ...) and Kyverno's verdicts) → the app URL, Odoo's URL and this session's two
+Google values in the summary → **always** the runner's /32 out of the EKS allowlist.
+
+Inside the cluster, in waves: ... → Temporal (5) → **Odoo (6)**: its init container installs
+`base`, the Rimalcrest company, `account` + `l10n_ae` and the integration user + the two API
+keys from Secrets Manager (first time ~5-10 min; the Deployment turns Healthy after it) →
+**the app (7)**: migrations, then the seed Job (`cashflow.demo.cloud_seed`): 1/4 the corpus
+customers + 100 invoices + payments into Odoo, 2/4 the tenant with its **real** Odoo connection
+(key sealed with KMS) and the first ERP sync from Odoo, documents, bank files, matching, 3/4
+Salesforce (`crm-connect … CURRENCY=AED` + one CRM sync, when the login is set), 4/4 every
+tenant's Temporal schedules (ERP sync, CRM sync, bank poll, collections scan).
+
+### The morning Google steps (each session: the CloudFront host is new)
+
+The `up` summary prints the two values; `<app>` = `https://<id>.cloudfront.net`.
+
+1. **OAuth client** (console.cloud.google.com → Google Auth Platform → Clients → the *Web
+   application* client → Authorized redirect URIs → Add URI):
+   `<app>/api/v1/connections/gmail/callback` → Save. (Remove yesterday's; Google may take a
+   few minutes to apply.)
+2. **Push subscription** (Cloud Shell in the Google project; endpoint and audience identical):
+   ```bash
+   U=<app>/webhooks/gmail
+   gcloud pubsub subscriptions modify-push-config gmail-push-to-webhook \
+     --push-endpoint="$U" \
+     --push-auth-service-account=<GMAIL_PUSH_SERVICE_ACCOUNT> \
+     --push-auth-token-audience="$U"
+   ```
+3. **Connect** (the app, as `admin@…`): Settings → Mailbox → the mailbox address (+ the topic
+   if not prefilled) → *Connect with Google* → sign in as the mailbox → allow *read* and *send*
+   → back on Settings: "Mailbox connected. It reads new mail and sends approved replies."
+   The mail sync and watch-renewal schedules are made at once (`schedules=pending` in the
+   address = Temporal was unreachable: the next seed run makes them).
+
+Check: `curl -s -o /dev/null -w "%{http_code}\n" -X POST <app>/webhooks/gmail` → **401** (a push
+without Google's token); 404 = the push settings are missing. A Testing-status consent lasts 7
+days, longer than any session.
 
 Checks (CloudShell; your laptop's kubectl needs your /32, which is the allowlist):
 
@@ -294,12 +352,22 @@ To start from empty data, the next session starts with a new RDS anyway (`down` 
 **Private repository later:** register the 6.3 read-only deploy key (`make argocd-repo-key`),
 create the repository Secret in `argocd`, and run the deploy step with `--git github` and the SSH URL.
 
-Known limits of the demo on EKS: `APP_ENV=prod` refuses the corpus's fake ERP and fake mailbox
-connections, so ERP write-back and the mailbox sync don't run there (approvals still record; the
-erp-writer reports the refusal). The scheme the api sees is `http` (the ALB listener); URLs come
-from `PUBLIC_WEB_URL`, cookies are always `Secure`.
+**Real systems on EKS (6.6 amendment):** `APP_ENV=prod` still refuses every fake (fake ERP,
+fake mailbox, fake CRM, mock ASP), so the demo runs on real ones: the in-cluster **Odoo 19**
+(payments and credit notes are written to it; see them in Odoo's UI), the **Salesforce DE org**
+(sales holds), **real Gmail** (mail read through push + the 15-minute sync; approved replies
+**sent** through `users.messages.send`, still only after approval, within the role limits,
+maker-checker, the allowlist and the daily caps). **Not real: e-invoicing.** Accredited UAE ASPs
+contract only with UAE-licensed businesses; prod refuses the mock ASP, so e-invoice submission
+and MLS status do not run on EKS (the laptop's mock-ASP demo stays the proof of that flow).
+The scheme the api sees is `http` (the ALB listener); URLs come from `PUBLIC_WEB_URL`, cookies
+are always `Secure`. Odoo likewise sees `http` from the ALB (it redirects once through
+CloudFront's HTTPS redirect); its links use the frozen `web.base.url` = its CloudFront URL.
 
 ## 12. Adding a domain later (no rebuild)
+
+With a domain the morning Google steps go away: the redirect URI and the push endpoint are
+registered once for `https://app.example.com` (the same names every session).
 
 1. An **ACM certificate in us-east-1** (CloudFront reads certificates only there) for e.g.
    `app.example.com`, validated by DNS.

@@ -2275,6 +2275,7 @@ buyer ✓ ────┼─> ar-demo inbox (connected, read-only) ─push─> u
 | Open the `.eml` file? | Yes, double-click: Outlook / Mail shows exactly what the customer would receive |
 | Why not send through Gmail now? | The scope is read-only on purpose until sending is built with its own checks and tests (M4) |
 | Do we claim "sent by email" in the deck? | No: "sent = an .eml file in the demo" (tracker row "Demo 3 live") |
+| **Update 17 Dec 2026 (6.6):** is sending built now? | **Built, not yet run live.** `GmailMailbox.send` uses `users.messages.send` when the mailbox was connected with `gmail.send` (the consent now asks read + send); the same guards run first; a retry never sends twice (our Message-ID is looked up first). On EKS the demo uses it (no fake mailbox in prod). The deck keeps "sent = .eml" for Demo 3 until a live send is in the proof tracker |
 
 ### Mind map
 ```
