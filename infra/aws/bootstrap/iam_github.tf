@@ -157,6 +157,24 @@ resource "aws_iam_role_policy" "ci_plan_state" {
   policy = data.aws_iam_policy_document.state_rw.json
 }
 
+# Terraform evaluates ephemeral resources during plan too: the demo env's passwords come from
+# `ephemeral "aws_secretsmanager_random_password"` (so they never reach state), which calls
+# secretsmanager:GetRandomPassword. It only returns random characters (no resource, no data),
+# and ReadOnlyAccess doesn't include it (first CI plan, 16 Dec 2026: AccessDenied).
+data "aws_iam_policy_document" "plan_ephemeral" {
+  statement {
+    sid       = "EphemeralRandomPasswords"
+    actions   = ["secretsmanager:GetRandomPassword"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "ci_plan_ephemeral" {
+  name   = "terraform-ephemeral"
+  role   = aws_iam_role.ci_plan.id
+  policy = data.aws_iam_policy_document.plan_ephemeral.json
+}
+
 resource "aws_iam_role_policy" "ci_plan_deny_data" {
   name   = "no-data-reads"
   role   = aws_iam_role.ci_plan.id
