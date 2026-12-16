@@ -12,6 +12,8 @@ name: aws-apply
 # everything else from Git -> wait until every Application is Synced + Healthy -> the URL in
 # the job summary. The EKS API admits the runner's /32 only during this job (added by the
 # apply, removed at the end ALWAYS); afterwards only your /32 (api_cidr) remains.
+# 6.6 amendment: REAL systems on EKS: Odoo 19 in the cluster (on RDS, its own CloudFront
+# distribution), the Salesforce DE org, real Gmail (connected from the app each session).
 # demo `down`: the cluster's own leftovers first (PVCs -> EBS volumes), then
 # `terraform destroy`, then a sweep of any volume left; then run `cost-check`.
 on:
@@ -168,6 +170,15 @@ jobs:
         timeout-minutes: 10
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # 6.6 amendment, real systems: Salesforce (the sync app + its org) and Gmail (the Web
+          # OAuth client, the push service account, the topic). Empty ones are reported, not fatal.
+          SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
+          SF_CLIENT_SECRET: ${{ secrets.SF_CLIENT_SECRET }}
+          SF_CONTRACT_DOMAIN: ${{ secrets.SF_CONTRACT_DOMAIN }}
+          GMAIL_WEB_OAUTH_CLIENT_ID: ${{ secrets.GMAIL_WEB_OAUTH_CLIENT_ID }}
+          GMAIL_WEB_OAUTH_CLIENT_SECRET: ${{ secrets.GMAIL_WEB_OAUTH_CLIENT_SECRET }}
+          GMAIL_PUSH_SERVICE_ACCOUNT: ${{ secrets.GMAIL_PUSH_SERVICE_ACCOUNT }}
+          GMAIL_PUBSUB_TOPIC: ${{ secrets.GMAIL_PUBSUB_TOPIC }}
         run: uv run --no-project python scripts/aws_infra.py app-secrets ${{ inputs.rotate == 'yes' && '--rotate' || '' }}
 
       # ---------------------------------------------------------------- down (demo): leftovers first
@@ -225,6 +236,15 @@ jobs:
         timeout-minutes: 15
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # 6.6 amendment, real systems: Salesforce (the sync app + its org) and Gmail (the Web
+          # OAuth client, the push service account, the topic). Empty ones are reported, not fatal.
+          SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
+          SF_CLIENT_SECRET: ${{ secrets.SF_CLIENT_SECRET }}
+          SF_CONTRACT_DOMAIN: ${{ secrets.SF_CONTRACT_DOMAIN }}
+          GMAIL_WEB_OAUTH_CLIENT_ID: ${{ secrets.GMAIL_WEB_OAUTH_CLIENT_ID }}
+          GMAIL_WEB_OAUTH_CLIENT_SECRET: ${{ secrets.GMAIL_WEB_OAUTH_CLIENT_SECRET }}
+          GMAIL_PUSH_SERVICE_ACCOUNT: ${{ secrets.GMAIL_PUSH_SERVICE_ACCOUNT }}
+          GMAIL_PUBSUB_TOPIC: ${{ secrets.GMAIL_PUBSUB_TOPIC }}
         run: |
           uv run --no-project python scripts/aws_infra.py gitops-values --out var/aws/infra.json
           uv run --no-project python scripts/aws_infra.py app-secrets
@@ -239,18 +259,29 @@ jobs:
             --repo-url "https://github.com/${GITHUB_REPOSITORY}.git" --revision main --env eks-demo \
             --infra var/aws/infra.json --argocd-values deploy/helm/values/argocd-eks.yaml --timeout 2700
 
-      - name: Up - the app's URL
+      - name: Up - the app's URL, Odoo's, and this session's two Google values
         if: ${{ inputs.action == 'up' && inputs.env == 'demo' }}
         run: |
           url=$(python3 -c "import json; print(json.load(open('var/aws/infra.json'))['infra']['appUrl'])")
+          odoo=$(python3 -c "import json; print(json.load(open('var/aws/infra.json'))['infra']['odooUrl'])")
           {
             echo "## Cashflow Copilot is up"
             echo ""
             echo "Open **$url** (CloudFront; sign in as admin@<tenant domain>, password: runbook docs/runbooks/aws.md section 11)."
             echo ""
+            echo "The demo ERP (Odoo 19): **$odoo** (user \`admin\`, password: Secrets Manager \`cashflow/demo/odoo-admin\`, key \`password\`)."
+            echo ""
+            echo "### Google, for this session (runbook section 11, ~3 min)"
+            echo ""
+            echo "- OAuth client (Web application) -> Authorized redirect URIs: \`$url/api/v1/connections/gmail/callback\`"
+            echo "- Pub/Sub push subscription -> endpoint AND audience: \`$url/webhooks/gmail\`"
+            echo ""
+            echo "Then in the app: Settings -> Mailbox -> Connect with Google."
+            echo ""
             echo "Destroy it the same day: aws-apply \`down\` (confirm yes-destroy), then \`cost-check\`."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "app: $url"
+          echo "odoo: $odoo"
 
       # Self-explaining failures: Application status, events, pods, logs (never a Secret value).
       - name: Up - Argo CD / cluster diagnostics (on failure)
@@ -266,7 +297,7 @@ jobs:
           $K get externalsecrets,clustersecretstores -A || true
           $K get targetgroupbindings -A || true
           $K get events -A --sort-by=.lastTimestamp | tail -150 || true
-          for ns in cashflow temporal external-secrets kyverno kube-system; do
+          for ns in cashflow odoo temporal external-secrets kyverno kube-system; do
             for p in $($K -n "$ns" get pods --field-selector=status.phase!=Running -o name 2>/dev/null); do
               echo "----- $ns $p"
               $K -n "$ns" logs "$p" --all-containers --tail=80 || true

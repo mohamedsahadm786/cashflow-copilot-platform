@@ -736,13 +736,45 @@ def jwt_pair(folder: Path) -> dict[str, str]:
     return pair
 
 
+# 6.6 amendment (real systems on EKS): the GitHub environment secrets -> Secrets Manager.
+# Salesforce: the sync app's login and its org's My Domain host (the contract tests' domain is
+# the same org: SF_CONTRACT_DOMAIN). Gmail: our "Web application" OAuth client (the cloud's
+# consent redirects to the app's own callback; the laptop's Desktop client can't), the Pub/Sub
+# push service account and (optional) topic. The push AUDIENCE is not a secret any more: it is
+# this session's <app URL>/webhooks/gmail (the app's ConfigMap, from Terraform's output).
+SALESFORCE_SECRET = {"SF_CLIENT_ID": "SF_CLIENT_ID", "SF_CLIENT_SECRET": "SF_CLIENT_SECRET",
+                     "SF_DOMAIN": "SF_CONTRACT_DOMAIN"}  # fmt: skip
+GMAIL_SECRET = {
+    "GMAIL_OAUTH_CLIENT_ID": "GMAIL_WEB_OAUTH_CLIENT_ID",
+    "GMAIL_OAUTH_CLIENT_SECRET": "GMAIL_WEB_OAUTH_CLIENT_SECRET",
+    "GMAIL_PUSH_SERVICE_ACCOUNT": "GMAIL_PUSH_SERVICE_ACCOUNT",
+    "GMAIL_PUBSUB_TOPIC": "GMAIL_PUBSUB_TOPIC",
+}
+
+
+def from_environment(mapping: dict[str, str]) -> tuple[dict[str, str], list[str]]:
+    """{secret key: value} for the environment variables that are set, + the names missing."""
+    values, missing = {}, []
+    for key, env in mapping.items():
+        value = os.environ.get(env, "").strip()
+        if value:
+            values[key] = value
+            mask(value)
+        else:
+            missing.append(env)
+    return values, missing
+
+
 def app_secrets(rotate: bool) -> None:
-    """Fill <project>/demo/{app-env, jwt, demo} (the containers Terraform made):
+    """Fill <project>/demo/{app-env, jwt, demo, salesforce, gmail} (Terraform's containers):
       app-env  OPENROUTER_API_KEY (the GitHub environment secret, required), SSO_FLOW_KEY
                (32 random bytes; sealing the 10-minute SSO login cookie) - rewritten each run,
                the SSO key kept unless rotate;
       jwt      a new ES256 key pair only when empty or rotate (a new pair signs everyone out);
-      demo     DEMO_PASSWORD (the seed's users), only when empty or rotate.
+      demo     DEMO_PASSWORD (the seed's users), only when empty or rotate;
+      salesforce / gmail (6.6 amendment) what the GitHub environment has, rewritten each run;
+               `{}` when it has none (External Secrets then builds empty Secrets: the seed
+               says "CRM off", the app "no Google client": both visible, neither fatal).
     The public URL, KMS key, bucket and Region are NOT secrets: they reach the app's ConfigMap
     from Terraform's gitops_values through the root Application (ADR-042)."""
     import base64
@@ -772,6 +804,11 @@ def app_secrets(rotate: bool) -> None:
             print("the demo users' password: read it in CloudShell (runbook section 11), never in a log")
         else:
             print(f"secret {prefix}/demo: kept")
+        for name, mapping in (("salesforce", SALESFORCE_SECRET), ("gmail", GMAIL_SECRET)):
+            values, missing = from_environment(mapping)
+            put_secret(f"{prefix}/{name}", values, folder)
+            if missing:
+                print(f"secret {prefix}/{name}: not set in the GitHub environment: {', '.join(missing)}")
 
 
 def upload_seed(bucket: str) -> None:

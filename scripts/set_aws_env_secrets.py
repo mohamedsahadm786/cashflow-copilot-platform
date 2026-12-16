@@ -2,7 +2,10 @@
 
 Run by the user on the laptop: `python scripts/set_aws_env_secrets.py`.
 Values go straight from .env to `gh secret set` on stdin; nothing is printed or logged.
-Laptop-only Odoo keys are not copied: the Odoo on EKS gets fresh keys from its own seed.
+Laptop-only Odoo keys are not copied: the Odoo on EKS gets its own keys (Terraform-generated,
+Secrets Manager). Gmail on EKS needs a "Web application" OAuth client (GMAIL_WEB_OAUTH_*; the
+laptop's GMAIL_OAUTH_* is a Desktop client, loopback only) and no audience (it is each
+session's <app URL>/webhooks/gmail): docs/runbooks/aws.md section 10.
 """
 
 from __future__ import annotations
@@ -17,10 +20,10 @@ NAMES = [
     "SF_CLIENT_ID",
     "SF_CLIENT_SECRET",
     "SF_CONTRACT_DOMAIN",
-    "GMAIL_OAUTH_CLIENT_ID",
-    "GMAIL_OAUTH_CLIENT_SECRET",
-    "GMAIL_PUSH_AUDIENCE",
+    "GMAIL_WEB_OAUTH_CLIENT_ID",
+    "GMAIL_WEB_OAUTH_CLIENT_SECRET",
     "GMAIL_PUSH_SERVICE_ACCOUNT",
+    "GMAIL_PUBSUB_TOPIC",
 ]
 
 
