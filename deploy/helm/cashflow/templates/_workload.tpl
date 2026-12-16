@@ -23,6 +23,7 @@ mounts differ (ADR-036: one image, many commands). Called with a dict:
 {{- $w := .w -}}
 {{- $component := .component -}}
 {{- $probePort := ternary .port $root.Values.healthPort (gt (int .port) 0) -}}
+{{- $egress := merge (dict "aws" $root.Values.networkPolicy.egress.aws.enabled) .egress -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -44,7 +45,7 @@ spec:
     metadata:
       labels:
         {{- include "cashflow.componentLabels" (list $root $component) | nindent 8 }}
-        {{- include "cashflow.egressLabels" .egress | trim | nindent 8 }}
+        {{- include "cashflow.egressLabels" $egress | trim | nindent 8 }}
       annotations:
         # A settings change rolls the pods (Secrets: External Secrets + a reloader, 6.6).
         checksum/config: {{ include (print $root.Template.BasePath "/configmap.yaml") $root | sha256sum }}
@@ -81,6 +82,7 @@ spec:
             {{- with .env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
+            {{- include "cashflow.dbCaEnv" $root | nindent 12 }}
             {{- range $name, $value := $w.extraEnv }}
             - name: {{ $name }}
               value: {{ $value | quote }}
@@ -130,6 +132,7 @@ spec:
             {{- with .mounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
+            {{- include "cashflow.dbCaMount" $root | nindent 12 }}
       volumes:
         {{- include "cashflow.tmpVolume" "64Mi" | nindent 8 }}
         {{- if .jwt }}
@@ -138,6 +141,7 @@ spec:
         {{- with .volumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
+        {{- include "cashflow.dbCaVolume" $root | nindent 8 }}
 {{- end -}}
 
 {{/* The ServiceAccount of one component: no token mounted, no RBAC (nothing calls the API server). */}}

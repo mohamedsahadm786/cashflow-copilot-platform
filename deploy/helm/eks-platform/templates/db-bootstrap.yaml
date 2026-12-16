@@ -1,0 +1,171 @@
+{{- $b := .Values.dbBootstrap }}
+{{- $db := include "eksplatform.infra" (list . "dbHost") }}
+{{- /*
+Roles, databases, grants and extensions on RDS PostgreSQL 18 (BLUEPRINT 4.1; the same end
+state as platform-dev's CNPG bootstrap and deploy/compose/postgres/init): idempotent, run by
+Argo CD after every sync of this app (PostSync: after the ExternalSecrets are Ready), before
+the app's migrations (the cashflow app is a later wave). Differences from CNPG, because the
+RDS master user is `rds_superuser`, not a superuser:
+  - the master creates cashflow_migrator and makes it the owner of `cashflow` (CNPG's initdb
+    does that); to hand objects to a role it must be able to SET ROLE to it (PostgreSQL 16+),
+    so it grants itself each role WITH SET TRUE, INHERIT FALSE (never its rights);
+  - CREATE ROLE ... BYPASSRLS needs the creator to have BYPASSRLS (PostgreSQL 16+); the job
+    stops with PostgreSQL's own message if RDS refuses it.
+TLS verify-full against the RDS CA (PGSSLMODE / PGSSLROOTCERT); passwords from the
+environment (\getenv), never on a command line or in a log.
+*/}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cashflow-db-bootstrap
+  namespace: {{ .Values.appNamespace }}
+  labels:
+    {{- include "eksplatform.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  roles.sql: |
+    \getenv app_pw APP_PASSWORD
+    \getenv migrator_pw MIGRATOR_PASSWORD
+    \getenv temporal_pw TEMPORAL_PASSWORD
+    -- cashflow_migrator: owns the schema (Alembic); no superuser, no BYPASSRLS.
+    SELECT format('CREATE ROLE cashflow_migrator LOGIN PASSWORD %L', :'migrator_pw')
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cashflow_migrator') \gexec
+    SELECT format('ALTER ROLE cashflow_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'migrator_pw') \gexec
+    -- cashflow_app: the application; NO BYPASSRLS, so row-level security always applies.
+    SELECT format('CREATE ROLE cashflow_app LOGIN PASSWORD %L', :'app_pw')
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cashflow_app') \gexec
+    SELECT format('ALTER ROLE cashflow_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'app_pw') \gexec
+    -- cashflow_lookup: NOLOGIN + BYPASSRLS; owns only the SECURITY DEFINER lookups (4.3).
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cashflow_lookup') THEN
+        CREATE ROLE cashflow_lookup NOLOGIN BYPASSRLS;
+      END IF;
+    END
+    $$;
+    GRANT cashflow_lookup TO cashflow_migrator WITH INHERIT FALSE, SET TRUE;
+    -- temporal: Temporal's persistence and visibility stores (its own two databases).
+    SELECT format('CREATE ROLE temporal LOGIN PASSWORD %L', :'temporal_pw')
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'temporal') \gexec
+    SELECT format('ALTER ROLE temporal LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'temporal_pw') \gexec
+    -- The master may act AS these roles to hand them objects, never inherits their rights.
+    SELECT format('GRANT %I TO %I WITH INHERIT FALSE, SET TRUE', r, current_user)
+      FROM unnest(ARRAY['cashflow_migrator', 'temporal']) AS r \gexec
+    SELECT 'CREATE DATABASE temporal OWNER temporal'
+      WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'temporal') \gexec
+    SELECT 'CREATE DATABASE temporal_visibility OWNER temporal'
+      WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'temporal_visibility') \gexec
+  cashflow-db.sql: |
+    -- Extensions need rds_superuser; created here so migrations don't have to.
+    -- RDS PostgreSQL 18.7 ships pgvector 0.8.6 (the app uses vector(1024), HNSW cosine and
+    -- hnsw.iterative_scan: all in pgvector since 0.8.0).
+    CREATE EXTENSION IF NOT EXISTS vector;
+    CREATE EXTENSION IF NOT EXISTS pg_trgm;
+    -- First run only: the master (owner of `cashflow` as RDS creates it) hands the schema and
+    -- the database to the migrator, as CNPG's initdb makes them on k3d. Later runs skip it
+    -- (the master holds the migrator WITH INHERIT FALSE: it may hand objects to it, it can't
+    -- act as their owner without SET ROLE).
+    SELECT 'ALTER SCHEMA public OWNER TO cashflow_migrator'
+      WHERE (SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname = 'public') <> 'cashflow_migrator' \gexec
+    SELECT 'ALTER DATABASE cashflow OWNER TO cashflow_migrator'
+      WHERE (SELECT datdba::regrole::text FROM pg_database WHERE datname = 'cashflow') <> 'cashflow_migrator' \gexec
+    -- The rest as the owner itself.
+    SET ROLE cashflow_migrator;
+    -- Nobody gets the default "anyone can create in public" right.
+    REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+    GRANT USAGE ON SCHEMA public TO cashflow_app;
+    -- Whatever the migrator creates later, the app may read/write rows (never DDL).
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cashflow_app;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT USAGE, SELECT ON SEQUENCES TO cashflow_app;
+    RESET ROLE;
+    SELECT 'pgvector ' || extversion FROM pg_extension WHERE extname = 'vector';
+  bootstrap.sh: |
+    #!/bin/sh
+    set -eu
+    export PGHOST={{ $db }} PGPORT=5432 PGCONNECT_TIMEOUT=5
+    export PGSSLMODE=verify-full PGSSLROOTCERT=/etc/rds-ca/{{ .Values.rdsCa.key }}
+    i=0
+    until pg_isready -q -d postgres; do
+      i=$((i + 1))
+      if [ "$i" -ge 60 ]; then echo "RDS did not answer within 300 s" >&2; exit 1; fi
+      sleep 5
+    done
+    psql -v ON_ERROR_STOP=1 -d postgres -f /scripts/roles.sql
+    psql -v ON_ERROR_STOP=1 -d cashflow -f /scripts/cashflow-db.sql
+    echo "cashflow databases and roles ready"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cashflow-db-bootstrap
+  namespace: {{ .Values.appNamespace }}
+  labels:
+    {{- include "eksplatform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: db-bootstrap
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: {{ $b.backoffLimit }}
+  activeDeadlineSeconds: {{ $b.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: db-bootstrap
+        app.kubernetes.io/part-of: cashflow-copilot
+        # The app chart's NetworkPolicies (default deny in this namespace): the road to RDS.
+        cashflow.io/egress-postgres: "true"
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 26
+        runAsGroup: 26
+        fsGroup: 26
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: bootstrap
+          image: {{ $b.image }}
+          command: ["sh", "/scripts/bootstrap.sh"]
+          env:
+            - name: HOME
+              value: /tmp
+            - name: PGUSER
+              valueFrom: {secretKeyRef: {name: cashflow-db-bootstrap, key: MASTER_USER}}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: cashflow-db-bootstrap, key: MASTER_PASSWORD}}
+            - name: APP_PASSWORD
+              valueFrom: {secretKeyRef: {name: cashflow-db-bootstrap, key: APP_PASSWORD}}
+            - name: MIGRATOR_PASSWORD
+              valueFrom: {secretKeyRef: {name: cashflow-db-bootstrap, key: MIGRATOR_PASSWORD}}
+            - name: TEMPORAL_PASSWORD
+              valueFrom: {secretKeyRef: {name: cashflow-db-bootstrap, key: TEMPORAL_PASSWORD}}
+          resources:
+            {{- toYaml $b.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            privileged: false
+            capabilities: {drop: ["ALL"]}
+            seccompProfile: {type: RuntimeDefault}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: rds-ca, mountPath: /etc/rds-ca, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: scripts
+          configMap:
+            name: cashflow-db-bootstrap
+        - name: rds-ca
+          configMap:
+            name: {{ .Values.rdsCa.configMapName }}
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}

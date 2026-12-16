@@ -1,0 +1,13 @@
+# The EKS demo environment's overrides for the app chart, applied by Argo CD after
+# deploy/helm/cashflow/values-eks-demo.yaml (6.6, ADR-042): the release's signed images.
+#
+# After each release (ci.yml, workflow_dispatch only=release, on main), paste here what
+# `scripts/release_digests.sh <run-id>` prints (tag = the git SHA, digest = what ECR holds,
+# signed with awskms:///alias/cashflow-signing), in a small PR; Argo CD rolls it out within
+# ~2 minutes of the merge. The registry host is not here (it carries the account id): the
+# root Application's infra values add it. Until the first release the digests are empty and
+# the chart refuses to render (fail closed: docs/runbooks/aws.md section 10).
+image:
+  backend: {tag: "", digest: ""}
+  backendEmbed: {tag: "", digest: ""}
+  web: {tag: "", digest: ""}

@@ -1,0 +1,34 @@
+# The EKS demo environment (6.6, ADR-042): our images from ECR (the registry host comes from
+# this session's infrastructure: deploy/argocd/envs/eks-demo/apps.yaml valuesTemplate), signed
+# by the AWS KMS release key (awskms:///alias/cashflow-signing) in the `release` job of ci.yml.
+# Production rules: Enforce, fail closed, refs/heads/main only, no local-build exception.
+
+# The product's namespaces on EKS (Kyverno, the add-ons' namespaces and kube-system are out).
+namespaces: [cashflow, temporal]
+
+# ECR needs a login: Kyverno's admission controller uses its own AWS credentials (EKS Pod
+# Identity: infra/aws/envs/demo role_kyverno, ECR read-only on our repositories).
+credentials:
+  providers: [amazon]
+
+signing:
+  # The KMS signing key's PUBLIC half (ECDSA P-256), the same bytes as
+  # deploy/signing/cosign-kms.pub (`make helm-check` fails if they differ). Empty until the
+  # first release: the chart then refuses to render (fail closed), so nothing of ours can run
+  # unverified. How to fill it: docs/runbooks/aws.md section 10 (the release job prints it).
+  publicKey: ""
+  kms: ""
+
+provenance:
+  refs: [refs/heads/main]
+
+localDevImages: []
+
+# Third-party images in cashflow / temporal on EKS, exact references (`make helm-check`
+# renders the eks-demo environment and fails on an unlisted or unused entry).
+thirdParty:
+  # Temporal 1.32.2: server, and admin-tools (schema / namespace jobs)
+  - temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670
+  - temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
+  # PostgreSQL 18.7 client tools: eks-platform's database bootstrap Job (psql, pg_isready)
+  - ghcr.io/cloudnative-pg/postgresql:18.7-202611201711-standard-trixie@sha256:5827829071060876c4029650c04183e4ee562da3ebb9e88c914d67c8dc8669d6

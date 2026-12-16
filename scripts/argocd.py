@@ -76,19 +76,26 @@ UPSTREAM_KEYS = {
     "temporal": "temporal",
     "strimzi-kafka-operator": "strimzi",
     "kyverno": "kyverno",
+    # 6.6 (ADR-042): the EKS environment's add-ons.
+    "aws-load-balancer-controller": "aws-load-balancer-controller",
+    "external-secrets": "external-secrets",
 }
 # The order the waves must give (6.3 plan): operators -> data -> Temporal -> Kafka -> app -> CDC.
 WAVE_ORDER = [
     {"namespaces"},
+    {"aws-load-balancer-controller", "external-secrets"},  # 6.6: EKS add-ons (their CRDs)
     {"kyverno"},  # 6.4: the admission engine, then the image policies, before any workload
     {"image-policy"},
     {"cnpg-operator", "strimzi-operator"},
-    {"platform-dev"},
+    {"platform-dev", "eks-platform"},  # the data services (k3d) / their cloud glue (EKS)
     {"temporal"},
     {"kafka-platform"},
     {"cashflow"},
     {"kafka-cdc"},
 ]
+# check(): each environment's children as rendered (env, kafka) -> {app: manifests}, for the
+# 6.6 EKS checks (scripts/eks_check.py) that look inside them.
+LAST_RENDERS: dict[tuple[str, bool], dict[str, str]] = {}
 CLUSTER_SCOPED = {
     "Namespace", "CustomResourceDefinition", "ClusterRole", "ClusterRoleBinding",
     "MutatingWebhookConfiguration", "ValidatingWebhookConfiguration", "PriorityClass",
@@ -96,6 +103,9 @@ CLUSTER_SCOPED = {
     "ValidatingAdmissionPolicy", "ValidatingAdmissionPolicyBinding", "RuntimeClass",
     "ImageValidatingPolicy", "ValidatingPolicy", "MutatingPolicy", "GeneratingPolicy",
     "DeletingPolicy", "ClusterPolicy", "ClusterPolicyReport",
+    # 6.6: External Secrets' and the AWS Load Balancer Controller's cluster-wide kinds.
+    "ClusterSecretStore", "ClusterExternalSecret", "ClusterGenerator", "ClusterPushSecret",
+    "IngressClassParams",
 }  # fmt: skip
 
 
@@ -286,12 +296,29 @@ def rolled_out(kind_name: str, namespace: str = ARGOCD_NS) -> bool:
                    capture=True, check=False, echo=False).returncode == 0  # fmt: skip
 
 
-def install(extra_hosts: Path | None) -> None:
+def env_fixture(env: str) -> list[Path]:
+    """6.6: an environment whose apps need this session's infrastructure (eks-demo) renders
+    offline with its test fixture (deploy/argocd/envs/<env>/tests/infra.yaml): the same
+    shape as Terraform's gitops_values, documentation values only."""
+    fixture = ENVS / env / "tests" / "infra.yaml"
+    return [fixture] if fixture.exists() else []
+
+
+def env_app_fixtures(env: str) -> dict[str, list[Path]]:
+    """6.6: per child, a test overlay for values that only a release provides (digests, the
+    KMS public key): deploy/argocd/envs/<env>/tests/apps/<app>.yaml."""
+    folder = ENVS / env / "tests" / "apps"
+    return {p.stem: [p] for p in sorted(folder.glob("*.yaml"))} if folder.exists() else {}
+
+
+def install(extra_hosts: Path | None, extra_values: list[Path] | None = None) -> None:
     ensure_namespace(ARGOCD_NS, "restricted")
     cmd = [
         "upgrade", "--install", RELEASE, str(k3d.upstream_chart("argo-cd")),
         "--namespace", ARGOCD_NS, "-f", str(ARGOCD_VALUES), "--wait", "--timeout", "10m",
     ]  # fmt: skip
+    for extra in extra_values or []:
+        cmd += ["-f", str(extra)]
     if extra_hosts is not None:
         cmd += ["--set-file", f"configs.ssh.extraHosts={extra_hosts.as_posix()}"]
     k3d.helm(*cmd, timeout=720)
@@ -422,13 +449,16 @@ def render(chart: Path, release: str, namespace: str, values: list[Path] | None 
     return k3d.run(cmd, capture=True, timeout=120, echo=False).stdout
 
 
-def bootstrap(url: str, revision: str, env: str, kafka: bool | None) -> None:
+def bootstrap(
+    url: str, revision: str, env: str, kafka: bool | None, infra: Path | None = None
+) -> None:
     """The locked `default` project, the root's project and the root Application, rendered
-    from deploy/argocd/envs/<env>/ with the repository URL and applied server-side."""
+    from deploy/argocd/envs/<env>/ with the repository URL and applied server-side.
+    `infra` (6.6, EKS): a values file `infra: {...}` (Terraform's gitops_values output)."""
     sets = [f"repoURL={url}", f"targetRevision={revision}"]
     if kafka is not None:
         sets.append(f"kafka.enabled={'true' if kafka else 'false'}")
-    manifest = render(ENVS / env, "bootstrap", ARGOCD_NS, sets=sets)
+    manifest = render(ENVS / env, "bootstrap", ARGOCD_NS, [infra] if infra else None, sets=sets)
     kubectl("apply", "--server-side", "--force-conflicts", "-f", "-", stdin=manifest, capture=True)
     print(f"bootstrap applied: {ROOT_APP} -> {url} @ {revision} (deploy/argocd/envs/{env})")
 
@@ -474,7 +504,7 @@ def print_table(apps: list[dict[str, Any]]) -> None:
 def expected_children(env: str, kafka: bool) -> set[str]:
     import yaml
 
-    out = render(APPS_CHART, "cashflow-apps", ARGOCD_NS, [ENVS / env / "apps.yaml"],
+    out = render(APPS_CHART, "cashflow-apps", ARGOCD_NS, [ENVS / env / "apps.yaml", *env_fixture(env)],
                  ["repoURL=ssh://render.invalid/x.git", f"kafka.enabled={'true' if kafka else 'false'}"])  # fmt: skip
     return {
         d["metadata"]["name"]
@@ -625,19 +655,29 @@ def kafka_handoff_when_ready(timeout: float) -> None:
 # ------------------------------------------------------------------ commands
 def cmd_deploy(args: argparse.Namespace) -> None:
     extra_hosts: Path | None = None
+    extra_values = [Path(v) for v in args.argocd_values or []]
+    if args.git == "public":
+        # 6.6 (EKS): the repository over HTTPS while it is public, no credentials at all. A
+        # private repository: --git github with the read-only deploy key (6.3).
+        if not (args.repo_url or "").startswith("https://"):
+            sys.exit("--git public needs --repo-url https://github.com/<owner>/<repo>.git")
+        install(None, extra_values)
+        bootstrap(args.repo_url, args.revision, args.env, None, Path(args.infra) if args.infra else None)
+        wait_apps(args.env, False, args.timeout)
+        return
     if args.git == "incluster":
         extra_hosts = git_server_up()
         url, key = INCLUSTER_URL, GIT_VAR / "argocd"
     else:
         url, key = repo_url(args.repo_url), DEPLOY_KEY
-    install(extra_hosts)
+    install(extra_hosts, extra_values)
     if key.exists():
         repo_secret(url, key)
     elif not kjson("-n", ARGOCD_NS, "get", "secret", REPO_SECRET):
         sys.exit(
             "no repository credentials: run `make argocd-repo-key`, register the key it prints on GitHub, then again"
         )
-    bootstrap(url, args.revision, args.env, args.kafka or None)
+    bootstrap(url, args.revision, args.env, args.kafka or None, Path(args.infra) if args.infra else None)
     if args.kafka:
         kafka_handoff_when_ready(args.timeout)
     wait_apps(args.env, args.kafka, args.timeout)
@@ -784,7 +824,9 @@ def index_digest(repo: str, chart: str, version: str) -> tuple[str, list[str]]:
     return "", []
 
 
-def child_render(app: dict[str, Any], helm_repos: dict[str, str]) -> str:
+def child_render(
+    app: dict[str, Any], helm_repos: dict[str, str], extra: list[Path] | None = None
+) -> str:
     """A child's manifests the way Argo CD renders them (helm template of its chart with its
     value files and valuesObject, CRDs included; plain files for a directory source)."""
     import yaml
@@ -808,6 +850,7 @@ def child_render(app: dict[str, Any], helm_repos: dict[str, str]) -> str:
     helm_spec = main.get("helm") or {}
     files = [ROOT / f.removeprefix("$values/") for f in helm_spec.get("valueFiles", [])]
     with tempfile.TemporaryDirectory() as tmp:
+        files += extra or []  # test overlays (before valuesObject, as Git files are)
         if helm_spec.get("valuesObject"):
             obj = Path(tmp) / "values-object.yaml"
             obj.write_text(yaml.safe_dump(helm_spec["valuesObject"]), encoding="utf-8")
@@ -840,7 +883,9 @@ def zero_value_blocks(src: dict[str, Any]) -> list[str]:
     return found
 
 
-def check_project(apps_rendered: str, label: str) -> None:
+def check_project(
+    apps_rendered: str, label: str, extras: dict[str, list[Path]] | None = None
+) -> dict[str, str]:
     """The AppProject's rules hold for every child: its namespace, its repositories, and every
     object it would create (cluster-scoped: on the named whitelist; namespaced: in an allowed
     namespace, never argoproj.io). Plus: waves in the planned order, automated prune +
@@ -851,7 +896,13 @@ def check_project(apps_rendered: str, label: str) -> None:
     project = next(d for d in docs if d["kind"] == "AppProject")
     children = [d for d in docs if d["kind"] == "Application"]
     values = yaml.safe_load((APPS_CHART / "values.yaml").read_text(encoding="utf-8"))
+    repos = dict(values["helmRepos"])
+    for d in docs:  # an environment may add Helm repositories (6.6: eks-charts, external-secrets)
+        for src in (d.get("spec") or {}).get("sources") or []:
+            if "chart" in src:
+                repos.setdefault(f"repo-{src['chart']}", src["repoURL"])
     ps = project["spec"]
+    rendered_children: dict[str, str] = {}
     allowed_ns = {d["namespace"] for d in ps["destinations"]}
     problems: list[str] = []
     waves: dict[str, int] = {}
@@ -874,7 +925,8 @@ def check_project(apps_rendered: str, label: str) -> None:
             problems.append(f"{name}: automated prune + selfHeal + retry required")
         if "CreateNamespace=false" not in sp["syncOptions"]:
             problems.append(f"{name}: CreateNamespace must be false (namespaces come from Git)")
-        for d in yaml.safe_load_all(child_render(app, values["helmRepos"])):
+        rendered_children[name] = child_render(app, repos, (extras or {}).get(name))
+        for d in yaml.safe_load_all(rendered_children[name]):
             if not isinstance(d, dict) or "kind" not in d:
                 continue
             group = d["apiVersion"].split("/")[0] if "/" in d["apiVersion"] else ""
@@ -905,6 +957,7 @@ def check_project(apps_rendered: str, label: str) -> None:
         sys.exit(f"Argo CD project check failed ({label}):\n  " + "\n  ".join(problems))
     print(f"[{label}] project `{project['metadata']['name']}`: {len(children)} Applications, every destination, "
           "repository and rendered object allowed; waves in order")  # fmt: skip
+    return rendered_children
 
 
 # The health checks we add to argocd-cm, run on sample objects (lupa: Lua 5.4; Argo CD runs
@@ -1068,7 +1121,7 @@ def check() -> None:
             timeout=120,
         )
         boot = render(
-            env_dir, "bootstrap", ARGOCD_NS, sets=["repoURL=ssh://git@github.com/o/r.git"]
+            env_dir, "bootstrap", ARGOCD_NS, env_fixture(env), sets=["repoURL=ssh://git@github.com/o/r.git"]
         )
         k3d.kubeconform(boot, f"bootstrap {env}")
         docs = [d for d in yaml.safe_load_all(boot) if isinstance(d, dict)]
@@ -1096,11 +1149,12 @@ def check() -> None:
                 "repoURL=ssh://git@github.com/o/r.git",
                 f"kafka.enabled={'true' if kafka else 'false'}",
             ]
-            k3d.run([k3d.tool("helm"), "lint", "--strict", str(APPS_CHART), "-f", str(env_dir / "apps.yaml"),
+            files = [env_dir / "apps.yaml", *env_fixture(env)]
+            k3d.run([k3d.tool("helm"), "lint", "--strict", str(APPS_CHART), *[a for f in files for a in ("-f", str(f))],
                      *[a for s in sets for a in ("--set", s)]], timeout=120)  # fmt: skip
-            rendered = render(APPS_CHART, "cashflow-apps", ARGOCD_NS, [env_dir / "apps.yaml"], sets)
+            rendered = render(APPS_CHART, "cashflow-apps", ARGOCD_NS, files, sets)
             k3d.kubeconform(rendered, label)
-            check_project(rendered, label)
+            LAST_RENDERS[(env, kafka)] = check_project(rendered, label, env_app_fixtures(env))
     # 4. The namespaces from Git = the project's namespaces, PSA-labelled, never pruned.
     values = yaml.safe_load((APPS_CHART / "values.yaml").read_text(encoding="utf-8"))
     nss = [
@@ -1116,10 +1170,34 @@ def check() -> None:
             sys.exit(
                 f"namespace {n['metadata']['name']}: needs a PSA enforce label and Prune=false"
             )
+    # 4b. 6.6: an environment's own namespaces folder (eks-demo) = its project's namespaces
+    #     minus the ones that exist already (kube-system), same rules.
+    for env_dir in sorted(p for p in ENVS.iterdir() if (p / "namespaces").is_dir()):
+        env_values = yaml.safe_load((env_dir / "apps.yaml").read_text(encoding="utf-8"))
+        files = sorted((env_dir / "namespaces").glob("*.yaml"))
+        names = sorted(yaml.safe_load(p.read_text(encoding="utf-8"))["metadata"]["name"] for p in files)
+        wanted = sorted(set(env_values["project"]["namespaces"]) - {"kube-system"})
+        if names != wanted:
+            sys.exit(f"{env_dir.relative_to(ROOT)}/namespaces holds {names}, the project wants {wanted}")
+        for p in files:
+            n = yaml.safe_load(p.read_text(encoding="utf-8"))
+            same = NAMESPACES_DIR / p.name
+            if same.exists() and same.read_text(encoding="utf-8") != p.read_text(encoding="utf-8"):
+                sys.exit(f"{p.relative_to(ROOT)} differs from {same.relative_to(ROOT)}: one definition per namespace")
+            if "Prune=false" not in (n["metadata"].get("annotations") or {}).get("argocd.argoproj.io/sync-options", ""):
+                sys.exit(f"{p.relative_to(ROOT)}: needs Prune=false")
     # 5. The Helm repositories still list our pinned .tgz (same URL, same SHA-256 digest), so
-    #    what Argo CD pulls by version is what `make k3d-deps` installs.
-    for key, repo in values["helmRepos"].items():
-        app = next(a for a in values["apps"].values() if a["source"].get("repo") == key)
+    #    what Argo CD pulls by version is what `make k3d-deps` (or the EKS up job) installs.
+    every_app = dict(values["apps"])
+    every_repo = dict(values["helmRepos"])
+    for env_dir in sorted(p for p in ENVS.iterdir() if (p / "apps.yaml").exists()):
+        env_values = yaml.safe_load((env_dir / "apps.yaml").read_text(encoding="utf-8"))
+        every_repo |= env_values.get("helmRepos") or {}
+        for name, a in (env_values.get("apps") or {}).items():
+            if (a or {}).get("source", {}).get("type") == "helm":
+                every_app[f"{env_dir.name}/{name}"] = a
+    for key, repo in every_repo.items():
+        app = next(a for a in every_app.values() if a["source"].get("repo") == key)
         chart, version = app["source"]["chart"], app["source"]["version"]
         url, sha = k3d.UPSTREAM_CHARTS[UPSTREAM_KEYS[chart]]
         digest, urls = index_digest(repo, chart, version)
@@ -1136,7 +1214,11 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("deploy", "wait"):
         p = sub.add_parser(name)
-        p.add_argument("--git", choices=("github", "incluster"), default="github")
+        p.add_argument("--git", choices=("github", "incluster", "public"), default="github")
+        p.add_argument("--infra", default=None,
+                       help="6.6 EKS: a values file `infra: {...}` (Terraform gitops_values) for the root Application")  # fmt: skip
+        p.add_argument("--argocd-values", action="append", default=None,
+                       help="6.6 EKS: more Argo CD values files after argocd-k3d.yaml (deploy/helm/values/argocd-eks.yaml)")  # fmt: skip
         p.add_argument(
             "--repo-url", default=None, help="default: ARGOCD_REPO_URL, else origin as SSH"
         )

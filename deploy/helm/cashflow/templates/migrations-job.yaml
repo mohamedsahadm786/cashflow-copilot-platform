@@ -75,12 +75,15 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secrets.migrator.existingSecret }}
                   key: DATABASE_MIGRATOR_URL
+            {{- include "cashflow.dbCaEnv" . | nindent 12 }}
           resources:
             {{- toYaml $m.resources | nindent 12 }}
           securityContext:
             {{- include "cashflow.containerSecurityContext" . | nindent 12 }}
           volumeMounts:
             {{- include "cashflow.tmpMount" . | nindent 12 }}
+            {{- include "cashflow.dbCaMount" . | nindent 12 }}
       volumes:
         {{- include "cashflow.tmpVolume" "64Mi" | nindent 8 }}
+        {{- include "cashflow.dbCaVolume" . | nindent 8 }}
 {{- end }}

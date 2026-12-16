@@ -7,12 +7,22 @@ files; release names equal the ones `make k3d-deps` / `k3d-install` use.
 */}}
 {{- $root := . }}
 {{- range $name, $app := .Values.apps }}
-{{- if or (not $app.kafka) $.Values.kafka.enabled }}
+{{- if and (ne (toString $app.enabled) "false") (or (not $app.kafka) $.Values.kafka.enabled) }}
 {{- $valueFiles := $app.valueFiles | default list }}
 {{- $values := deepCopy ($app.values | default dict) }}
 {{- if $.Values.kafka.enabled }}
 {{- $valueFiles = concat $valueFiles ($app.kafkaValueFiles | default list) }}
 {{- $values = mergeOverwrite $values (deepCopy ($app.kafkaValues | default dict)) }}
+{{- end }}
+{{- /* 6.6 (ADR-042): values made from THIS session's infrastructure (.Values.infra, which the
+aws-apply `up` job writes into the root Application from Terraform's gitops_values output):
+endpoints, ARNs, the public URL. Git holds the template, never the account's values. */}}
+{{- with $app.valuesTemplate }}
+{{- $rendered := tpl . $ | fromYaml }}
+{{- if hasKey $rendered "Error" }}
+{{- fail (printf "apps.%s.valuesTemplate: %s" $name $rendered.Error) }}
+{{- end }}
+{{- $values = mergeOverwrite $values $rendered }}
 {{- end }}
 {{- $src := $app.source }}
 ---

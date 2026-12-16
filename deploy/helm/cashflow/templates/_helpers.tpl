@@ -103,7 +103,7 @@ The labels the NetworkPolicies select on (templates/networkpolicy.yaml): a pod g
 roads it needs. Call with (dict "postgres" true "redis" true ...).
 */}}
 {{- define "cashflow.egressLabels" -}}
-{{- range $road := list "postgres" "redis" "temporal" "s3" "internet" "kafka" }}
+{{- range $road := list "postgres" "redis" "temporal" "s3" "internet" "kafka" "aws" }}
 {{- if index $ $road }}
 cashflow.io/egress-{{ $road }}: "true"
 {{- end }}
@@ -116,6 +116,35 @@ cashflow.io/egress-{{ $road }}: "true"
     name: {{ include "cashflow.componentName" (list . "config") }}
 - secretRef:
     name: {{ .Values.secrets.app.existingSecret }}
+{{- range .Values.secrets.extraEnvSecrets }}
+- secretRef:
+    name: {{ . }}
+{{- end }}
+{{- end -}}
+
+{{/* 6.6: the database CA bundle (database.caConfigMap): env, volume, mount. */}}
+{{- define "cashflow.dbCaEnv" -}}
+{{- if .Values.database.caConfigMap }}
+- name: PGSSLROOTCERT
+  value: {{ printf "/etc/cashflow/db-ca/%s" .Values.database.caKey | quote }}
+{{- end }}
+{{- end -}}
+
+{{- define "cashflow.dbCaVolume" -}}
+{{- if .Values.database.caConfigMap }}
+- name: db-ca
+  configMap:
+    name: {{ .Values.database.caConfigMap }}
+    defaultMode: 0444
+{{- end }}
+{{- end -}}
+
+{{- define "cashflow.dbCaMount" -}}
+{{- if .Values.database.caConfigMap }}
+- name: db-ca
+  mountPath: /etc/cashflow/db-ca
+  readOnly: true
+{{- end }}
 {{- end -}}
 
 {{/* The JWT key pair, as read-only files (never environment variables). */}}
@@ -229,5 +258,18 @@ strategy:
 {{- end -}}
 {{- if and .Values.events.devCorpusConfigMap (eq .Values.app.env "prod") -}}
 {{- fail "events.devCorpusConfigMap is dev / CI only (the fake ERP): not with app.env=prod" -}}
+{{- end -}}
+{{- if or .Values.eks.targetGroupBindings.web .Values.eks.targetGroupBindings.mcp -}}
+{{- range $name, $img := dict "backend" .Values.image.backend "backendEmbed" .Values.image.backendEmbed "web" .Values.image.web -}}
+{{- if not (hasPrefix "sha256:" $img.digest) -}}
+{{- fail (printf "image.%s.digest is required on EKS (Kyverno admits our images by digest only): run the release workflow (ci.yml, only=release) and commit what scripts/release_digests.sh prints into deploy/argocd/envs/eks-demo/cashflow.yaml" $name) -}}
+{{- end -}}
+{{- end -}}
+{{- if .Values.ingress.enabled -}}
+{{- fail "eks.targetGroupBindings and ingress.enabled together: on EKS the ALB (Terraform) is the entrance, set ingress.enabled=false" -}}
+{{- end -}}
+{{- end -}}
+{{- if and .Values.seed.enabled (eq .Values.app.s3.endpointUrl "") (not .Values.app.kmsKeyId) -}}
+{{- fail "seed.enabled on AWS needs app.kmsKeyId (the seed seals connection secrets with the same KMS key the prod pods open them with)" -}}
 {{- end -}}
 {{- end -}}

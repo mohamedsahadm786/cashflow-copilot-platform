@@ -22,8 +22,16 @@ spec:
   description: {{ $p.description | quote }}
   sourceRepos:
     - {{ .Values.repoURL | quote }}
+    {{- /* Only the Helm repositories of the children this environment deploys (6.6: the EKS
+    environment's add-on charts are not allowed on k3d, and k3d's operators not on EKS). */}}
+    {{- $used := dict }}
+    {{- range $name, $app := .Values.apps }}
+    {{- if and (eq $app.source.type "helm") (ne (toString $app.enabled) "false") (or (not $app.kafka) $.Values.kafka.enabled) }}
+    {{- $_ := set $used $app.source.repo true }}
+    {{- end }}
+    {{- end }}
     {{- range $name, $url := .Values.helmRepos }}
-    {{- if or (ne $name "strimzi") $.Values.kafka.enabled }}
+    {{- if hasKey $used $name }}
     - {{ $url | quote }}
     {{- end }}
     {{- end }}

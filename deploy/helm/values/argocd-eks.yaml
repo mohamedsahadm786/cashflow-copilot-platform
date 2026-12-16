@@ -1,0 +1,21 @@
+# Argo CD v3.6.2 (chart argo-cd 10.18.3) on EKS (6.6, ADR-042): applied AFTER argocd-k3d.yaml
+# (same images by digest, same health checks, same restricted pods and egress policies; the
+# Kubernetes API is the EKS endpoint's private addresses on 443, inside the policy's 0.0.0.0/0
+# road; the repo-server reaches GitHub on 443). Installed by the aws-apply `up` job with Helm
+# (`scripts/argocd.py deploy --git public`), which then applies the eks-demo root Application.
+#
+# Exposure: none (no Ingress, no LoadBalancer Service): the UI is reached with
+# `kubectl port-forward` from an allowlisted address (the EKS API is open only to the
+# presenter's /32). The admin password: argocd-initial-admin-secret (runbook section 11).
+#
+# What changes from k3d: more room (two 8 GiB nodes; the eks-demo app-of-apps renders
+# Temporal, Kyverno, the LB controller and External Secrets).
+controller:
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 768Mi}
+
+repoServer:
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: "1", memory: 512Mi}

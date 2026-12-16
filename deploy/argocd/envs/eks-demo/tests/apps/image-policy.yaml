@@ -1,0 +1,8 @@
+# TEST FIXTURE for `make helm-check` only: a P-256 PEM public key in the place the KMS
+# signing key's goes (deploy/signing/cosign-kms.pub); here the own-key PEM stands in.
+signing:
+  publicKey: |
+    -----BEGIN PUBLIC KEY-----
+    MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+VqMEOjfo3HELBUMPdm0Sm7d3KVT
+    7UuVmlLxuidyXrmuHVq6LIY7cd94VK2wYAEC2CPpuAVfyOZuRMSm93d6gg==
+    -----END PUBLIC KEY-----

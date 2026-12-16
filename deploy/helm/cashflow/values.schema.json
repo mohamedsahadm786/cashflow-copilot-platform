@@ -382,6 +382,13 @@
               }
             }
           ]
+        },
+        "extraEnvSecrets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -1004,7 +1011,45 @@
                   }
                 }
               }
+            },
+            "aws": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled",
+                "podIdentityAgent",
+                "ports"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "podIdentityAgent": {
+                  "type": "string"
+                },
+                "ports": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                  }
+                }
+              }
             }
+          }
+        },
+        "ingressFrom": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "nodeFrom": {
+          "type": "array",
+          "items": {
+            "type": "object"
           }
         }
       }
@@ -1106,6 +1151,100 @@
               "collections"
             ]
           }
+        }
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caConfigMap",
+        "caKey"
+      ],
+      "properties": {
+        "caConfigMap": {
+          "type": "string"
+        },
+        "caKey": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "eks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetGroupBindings"
+      ],
+      "properties": {
+        "targetGroupBindings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "web",
+            "mcp"
+          ],
+          "properties": {
+            "web": {
+              "type": "string",
+              "pattern": "^(|arn:aws[a-z-]*:elasticloadbalancing:[a-z0-9-]+:[0-9]{12}:targetgroup/.+)$"
+            },
+            "mcp": {
+              "type": "string",
+              "pattern": "^(|arn:aws[a-z-]*:elasticloadbalancing:[a-z0-9-]+:[0-9]{12}:targetgroup/.+)$"
+            }
+          }
+        }
+      }
+    },
+    "seed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "inputsPrefix",
+        "passwordSecret",
+        "backoffLimit",
+        "activeDeadlineSeconds",
+        "resources"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "inputsPrefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*/$"
+        },
+        "passwordSecret": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "key"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "backoffLimit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "minimum": 60
+        },
+        "resources": {
+          "$ref": "#/$defs/resources"
         }
       }
     }

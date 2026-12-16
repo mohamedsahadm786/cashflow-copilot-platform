@@ -1,0 +1,74 @@
+suite: EKS (6.6, ADR-042) - target groups, Pod Identity road, RDS TLS, the seed Job
+release:
+  name: cashflow
+  namespace: cashflow
+values:
+  - ../values-eks-demo.yaml
+set:
+  app:
+    publicUrl: https://d111111abcdef8.cloudfront.net
+    kmsKeyId: arn:aws:kms:eu-north-1:000000000000:key/00000000-0000-4000-8000-000000000001
+    s3: {region: eu-north-1, bucket: cashflow-demo-documents-000000000000}
+  image:
+    backend: {repository: 000000000000.dkr.ecr.eu-north-1.amazonaws.com/cashflow-backend, tag: "0000000", digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"}
+    backendEmbed: {repository: 000000000000.dkr.ecr.eu-north-1.amazonaws.com/cashflow-backend-embed, tag: "0000000", digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"}
+    web: {repository: 000000000000.dkr.ecr.eu-north-1.amazonaws.com/cashflow-web, tag: "0000000", digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"}
+  eks:
+    targetGroupBindings:
+      web: arn:aws:elasticloadbalancing:eu-north-1:000000000000:targetgroup/cashflow-demo-web/0123456789abcdef
+      mcp: arn:aws:elasticloadbalancing:eu-north-1:000000000000:targetgroup/cashflow-demo-mcp/fedcba9876543210
+tests:
+  - it: binds the web and mcp Services to Terraform's target groups (ip targets)
+    template: templates/targetgroupbinding.yaml
+    asserts:
+      - hasDocuments: {count: 2}
+      - equal: {path: apiVersion, value: elbv2.k8s.aws/v1beta1}
+      - equal: {path: spec.targetType, value: ip}
+      - equal: {path: spec.serviceRef, value: {name: cashflow-mcp, port: http}}
+        documentIndex: 0
+      - equal: {path: spec.serviceRef, value: {name: cashflow-web, port: http}}
+        documentIndex: 1
+      - notExists: {path: spec.networking}   # security groups are Terraform's
+  - it: every backend process verifies RDS's certificate and may reach the Pod Identity agent
+    template: templates/api.yaml
+    documentSelector: {path: kind, value: Deployment}
+    asserts:
+      - contains: {path: "spec.template.spec.containers[0].env", content: {name: PGSSLROOTCERT, value: /etc/cashflow/db-ca/ca.pem}}
+      - contains: {path: "spec.template.spec.volumes", content: {name: db-ca, configMap: {name: rds-ca, defaultMode: 292}}}
+      - equal: {path: "spec.template.metadata.labels['cashflow.io/egress-aws']", value: "true"}
+      - contains: {path: "spec.template.spec.containers[0].envFrom", content: {secretRef: {name: cashflow-app-conn}}}
+  - it: the Pod Identity road is the agent on 80 plus public AWS endpoints on 443
+    template: templates/networkpolicy.yaml
+    documentSelector: {path: metadata.name, value: cashflow-egress-aws}
+    asserts:
+      - equal: {path: "spec.egress[0].to[0].ipBlock.cidr", value: 169.254.170.23/32}
+      - equal: {path: "spec.egress[0].ports[0].port", value: 80}
+      - equal: {path: "spec.egress[1].ports[0].port", value: 443}
+      - contains: {path: "spec.egress[1].to[0].ipBlock.except", content: 169.254.0.0/16}
+  - it: the ALB's subnets reach web / mcp / api instead of an ingress controller
+    template: templates/networkpolicy.yaml
+    documentSelector: {path: metadata.name, value: cashflow-allow-from-ingress}
+    set:
+      networkPolicy: {ingressFrom: [{ipBlock: {cidr: 10.0.0.0/19}}]}
+    asserts:
+      - equal: {path: "spec.ingress[0].from", value: [{ipBlock: {cidr: 10.0.0.0/19}}]}
+  - it: the seed Job runs once per sync, test + replay, password from a Secret, inputs from S3
+    template: templates/seed-job.yaml
+    documentSelector: {path: kind, value: Job}
+    asserts:
+      - equal: {path: "metadata.annotations['helm.sh/hook']", value: "post-install,post-upgrade"}
+      - equal: {path: "spec.template.spec.serviceAccountName", value: cashflow-seed}
+      - contains: {path: "spec.template.spec.containers[0].env", content: {name: APP_ENV, value: test}}
+      - contains: {path: "spec.template.spec.containers[0].env", content: {name: LLM_MODE, value: replay}}
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: {name: DEMO_PASSWORD, valueFrom: {secretKeyRef: {name: cashflow-demo, key: DEMO_PASSWORD}}}
+      - equal: {path: "spec.template.spec.initContainers[0].command", value: [python, -m, cashflow.demo.seed_fetch, --prefix, seed/, --dest, /seed]}
+  - it: no static AWS key setting anywhere in the ConfigMap
+    template: templates/configmap.yaml
+    asserts:
+      - notExists: {path: data.S3_ACCESS_KEY}
+      - notExists: {path: data.S3_SECRET_KEY}
+      - notExists: {path: data.S3_ENDPOINT_URL}
+      - equal: {path: data.APP_ENV, value: prod}
+      - equal: {path: data.EVENTS_BACKEND, value: postgres}

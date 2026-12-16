@@ -1,0 +1,17 @@
+# EBS gp3 through the EBS CSI driver (the EKS add-on), encrypted (the account's EBS
+# encryption by default, bootstrap), created in the zone of the pod that first uses it.
+# Reclaim Delete: deleting the PVC deletes the volume (the aws-apply `down` job deletes the
+# PVCs before `terraform destroy`, so no volume outlives the session).
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: {{ .Values.storageClass.name }}
+  labels:
+    {{- include "eksplatform.labels" . | nindent 4 }}
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+  encrypted: "true"
+reclaimPolicy: {{ .Values.storageClass.reclaimPolicy }}
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true

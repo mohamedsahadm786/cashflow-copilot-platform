@@ -33,6 +33,12 @@ ours:
   # Always TLS, verified: there is no plain-HTTP option (Kyverno 1.20 lists referrers over an
   # "insecure" registry but fetches them over HTTPS, so such an option would silently fail).
 
+# 6.6: registry login for reading signatures (Kyverno's credential providers: default,
+# amazon, azure, google, github). Empty = anonymous (the k3d registries). EKS: [amazon] (ECR
+# through the admission controller's EKS Pod Identity role, read-only on our repositories).
+credentials:
+  providers: []
+
 signing:
   # The release key's PUBLIC half (cosign, ECDSA P-256): the same bytes as
   # deploy/signing/cosign.pub (scripts/signing_keygen.py writes both; `make helm-check` fails if

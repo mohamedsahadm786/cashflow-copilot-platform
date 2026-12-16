@@ -90,3 +90,35 @@ tests:
       events.devCorpusConfigMap: cashflow-dev-corpus
     asserts:
       - failedTemplate: {errorPattern: "dev / CI only"}
+  # 6.6 (ADR-042): on EKS (target groups set) our images are admitted by digest only, and the
+  # ALB is the entrance (no Ingress next to it).
+  - it: EKS refuses our images without a digest
+    set:
+      app.publicUrl: https://d111111abcdef8.cloudfront.net
+      app.kmsKeyId: arn:aws:kms:eu-north-1:000000000000:key/example
+      eks.targetGroupBindings.web: arn:aws:elasticloadbalancing:eu-north-1:000000000000:targetgroup/cashflow-demo-web/0123456789abcdef
+      ingress.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: "image.backend.digest is required on EKS"
+  - it: EKS refuses an Ingress next to the ALB
+    set:
+      app.publicUrl: https://d111111abcdef8.cloudfront.net
+      app.kmsKeyId: arn:aws:kms:eu-north-1:000000000000:key/example
+      eks.targetGroupBindings.web: arn:aws:elasticloadbalancing:eu-north-1:000000000000:targetgroup/cashflow-demo-web/0123456789abcdef
+      ingress.host: cashflow.example.com
+      image.backend.digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      image.backendEmbed.digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      image.web.digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    asserts:
+      - failedTemplate:
+          errorPattern: "ingress.enabled together"
+  - it: a seed on AWS needs the KMS key the prod pods open with
+    set:
+      app.env: test
+      app.llmMode: replay
+      app.publicUrl: https://cashflow.example.com
+      seed.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "seed.enabled on AWS needs app.kmsKeyId"

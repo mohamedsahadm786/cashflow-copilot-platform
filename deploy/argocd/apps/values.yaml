@@ -89,7 +89,15 @@ syncPolicy:
     # Deletions after everything else is applied and healthy.
     - PruneLast=true
 
+# This session's infrastructure (6.6, the EKS environment only): set on the root Application
+# by the aws-apply `up` job from Terraform's `gitops_values` output (endpoints, ARNs, the
+# public URL). An app's `valuesTemplate` reads it; nothing account-specific is in Git.
+infra: {}
+
 # The children. Per app:
+#   enabled     false = not deployed in this environment (default true)
+#   valuesTemplate  a YAML string rendered with Helm's `tpl` against these values (so
+#               {{ .Values.infra.* }} works), merged last into `values`
 #   wave        sync wave in the root (6.4 inserted kyverno 1 and image-policy 2; the others
 #               moved up by two) (the root waits for a wave's Applications to be
 #               Healthy + Synced before the next; the health check is in argocd-k3d.yaml)

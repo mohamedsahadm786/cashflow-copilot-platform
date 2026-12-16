@@ -1,0 +1,120 @@
+# The EKS demo environment (6.6, ADR-042): the app on two m7i-flex.large nodes with managed
+# data services (RDS PostgreSQL 18.7, ElastiCache Valkey, S3), behind CloudFront -> internal
+# ALB, no Kafka (the core path: EVENTS_BACKEND=postgres, as the Compose `core` profile).
+#
+# Layering (Argo CD, deploy/argocd/envs/eks-demo/apps.yaml):
+#   values.yaml (production defaults) -> this file -> deploy/argocd/envs/eks-demo/cashflow.yaml
+#   (the signed image digests, from the release workflow) -> the `valuesTemplate` in apps.yaml
+#   (this session's infrastructure: public URL, KMS key, bucket, target groups, CIDRs; from
+#   Terraform's gitops_values output, never committed).
+# No static AWS key anywhere: S3 and KMS through EKS Pod Identity (Terraform: role_app).
+
+image:
+  # repository: <ecr registry>/cashflow-* (valuesTemplate); tag = the release's git SHA,
+  # digest = what the release workflow pushed and signed (cashflow.yaml).
+  backend: {pullPolicy: IfNotPresent}
+  backendEmbed: {pullPolicy: IfNotPresent}
+  web: {pullPolicy: IfNotPresent}
+
+app:
+  env: prod                      # KMS_KEY_ID required, LOCAL_MASTER_KEY and static S3 keys refused
+  llmMode: live
+  llmGlobalPrimary: openrouter   # the project's live provider (Anthropic / OpenAI credit is 0)
+  workflowsBackend: temporal
+  eventsBackend: postgres        # no Kafka on EKS (ADR-042): the outbox poller, as `core`
+  temporal:
+    address: temporal-frontend.temporal.svc.cluster.local:7233
+    namespace: default
+  s3:
+    endpointUrl: ""              # AWS S3 itself, through the S3 gateway endpoint
+  extraEnv:
+    # The demo corpus's "today" (corpus/CORPUS.json as_of_date; `make helm-check` checks they
+    # are equal).
+    AS_OF_DATE: "2026-11-10"
+
+secrets:
+  app:
+    existingSecret: cashflow-app-env     # External Secrets: <prefix>/app-env, every key
+  extraEnvSecrets: [cashflow-app-conn]   # DATABASE_URL (verify-full) + REDIS_URL (rediss)
+  migrator:
+    existingSecret: cashflow-migrator
+  jwt:
+    existingSecret: cashflow-jwt
+
+# RDS: TLS verify-full against the Region's RDS CA (eks-platform's ConfigMap rds-ca).
+database:
+  caConfigMap: rds-ca
+  caKey: ca.pem
+
+# The entrance is Terraform's ALB (TargetGroupBindings, ARNs from valuesTemplate).
+ingress:
+  enabled: false
+
+seed:
+  enabled: true
+
+tests:
+  enabled: false
+
+# Sizing: two 8 GiB nodes shared with the add-ons; two api / web pods (zero-downtime
+# rollouts), one of every other process.
+api:
+  replicas: 2
+  autoscaling: {enabled: true, minReplicas: 2, maxReplicas: 3, targetCPUUtilizationPercentage: 80}
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 512Mi}
+mcp:
+  replicas: 1
+  pdb: {enabled: false}
+  resources:
+    requests: {cpu: 50m, memory: 160Mi}
+    limits: {cpu: 500m, memory: 320Mi}
+workerWorkflows:
+  replicas: 1
+  pdb: {enabled: false}
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 512Mi}
+workerAgents:
+  replicas: 1
+  pdb: {enabled: false}
+  # The local embedding model (bge-m3) on a 5 Gi gp3 volume (eks-platform's StorageClass),
+  # fetched once by the init container from Hugging Face.
+  embed:
+    enabled: true
+    storageSize: 5Gi
+    storageClassName: gp3
+    accessMode: ReadWriteOnce
+    prefetch: true
+events:
+  replicas: 1
+  pdb: {enabled: false}
+  resources:
+    requests: {cpu: 50m, memory: 192Mi}
+    limits: {cpu: 500m, memory: 384Mi}
+web:
+  replicas: 2
+  autoscaling: {enabled: true, minReplicas: 2, maxReplicas: 3, targetCPUUtilizationPercentage: 80}
+  resources:
+    requests: {cpu: 20m, memory: 24Mi}
+    limits: {cpu: 200m, memory: 64Mi}
+
+networkPolicy:
+  # The VPC CNI enforces these on EKS (Terraform: enableNetworkPolicy). The CIDRs come from
+  # the valuesTemplate (ingressFrom / nodeFrom: the private subnets, where the ALB's and the
+  # nodes' addresses are; postgres / redis: the database and cache subnets).
+  egress:
+    aws:
+      enabled: true
+    s3:
+      ports: [443]
+      to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+    temporal:
+      to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: temporal}}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: temporal, app.kubernetes.io/component: frontend}

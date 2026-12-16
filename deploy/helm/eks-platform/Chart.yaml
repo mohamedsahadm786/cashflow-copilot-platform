@@ -1,0 +1,12 @@
+apiVersion: v2
+name: eks-platform
+description: >-
+  The EKS environment's platform glue for Cashflow Copilot (6.6, ADR-042): the External
+  Secrets store (AWS Secrets Manager through EKS Pod Identity, no keys), the ExternalSecrets
+  that build the exact Kubernetes Secrets the app and Temporal charts already consume, the RDS
+  CA bundle, a gp3 StorageClass, and the idempotent database bootstrap Job (roles, databases,
+  grants, extensions on RDS PostgreSQL 18). The cloud counterpart of platform-dev (ADR-037).
+type: application
+version: 0.1.0
+appVersion: "6.6"
+kubeVersion: ">=1.33.0-0"

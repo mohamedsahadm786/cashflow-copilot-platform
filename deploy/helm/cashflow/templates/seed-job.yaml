@@ -1,0 +1,111 @@
+{{- if .Values.seed.enabled }}
+{{- $s := .Values.seed }}
+{{- $env := list
+  (dict "name" "SERVICE_NAME" "value" "seed")
+  (dict "name" "APP_ENV" "value" "test")
+  (dict "name" "LLM_MODE" "value" "replay")
+  (dict "name" "CASHFLOW_HOME" "value" "/seed") }}
+{{- /*
+6.6 (ADR-042): the Rimalcrest demo tenant, loaded once per environment (`cashflow.demo.seed`
+changes nothing when the tenant exists, so the hook re-running after every sync is a no-op).
+Init: the inputs from S3 (seed/: the synthetic corpus + the recorded section summaries) into
+an emptyDir; then the seed with CASHFLOW_HOME=/seed. APP_ENV=test + LLM_MODE=replay ($0, no
+model call) override the ConfigMap's prod values for this Job only; KMS_KEY_ID (ConfigMap)
+seals the demo connections with the real key. The pod's AWS credentials: EKS Pod Identity
+(service account cashflow-seed, Terraform's app role). Kept after it finishes (logs) until
+the next sync replaces it. Re-run by hand: docs/runbooks/aws.md section 11.
+*/}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "cashflow.componentName" (list . "seed") }}
+  labels:
+    {{- include "cashflow.componentLabels" (list . "seed") | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "cashflow.componentName" (list . "seed") }}
+  labels:
+    {{- include "cashflow.componentLabels" (list . "seed") | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "10"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: {{ $s.backoffLimit }}
+  activeDeadlineSeconds: {{ $s.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "cashflow.componentLabels" (list . "seed") | nindent 8 }}
+        {{- include "cashflow.egressLabels" (dict "postgres" true "redis" true "s3" true "aws" .Values.networkPolicy.egress.aws.enabled) | trim | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "cashflow.componentName" (list . "seed") }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        {{- include "cashflow.podSecurityContext" (list . 10001) | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        - name: fetch-inputs
+          image: {{ include "cashflow.image" (list . .Values.image.backend) }}
+          imagePullPolicy: {{ .Values.image.backend.pullPolicy }}
+          command: ["python", "-m", "cashflow.demo.seed_fetch", "--prefix", {{ $s.inputsPrefix | quote }}, "--dest", "/seed"]
+          envFrom:
+            {{- include "cashflow.backendEnvFrom" . | nindent 12 }}
+          env:
+            {{- toYaml $env | nindent 12 }}
+          resources:
+            {{- toYaml $s.resources | nindent 12 }}
+          securityContext:
+            {{- include "cashflow.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            {{- include "cashflow.tmpMount" . | nindent 12 }}
+            - name: seed
+              mountPath: /seed
+      containers:
+        - name: seed
+          image: {{ include "cashflow.image" (list . .Values.image.backend) }}
+          imagePullPolicy: {{ .Values.image.backend.pullPolicy }}
+          command: ["python", "-m", "cashflow.demo.seed"]
+          envFrom:
+            {{- include "cashflow.backendEnvFrom" . | nindent 12 }}
+          env:
+            {{- toYaml $env | nindent 12 }}
+            - name: DEMO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $s.passwordSecret.name }}
+                  key: {{ $s.passwordSecret.key }}
+            {{- include "cashflow.dbCaEnv" . | nindent 12 }}
+          resources:
+            {{- toYaml $s.resources | nindent 12 }}
+          securityContext:
+            {{- include "cashflow.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            {{- include "cashflow.tmpMount" . | nindent 12 }}
+            - name: seed
+              mountPath: /seed
+              readOnly: true
+            {{- include "cashflow.dbCaMount" . | nindent 12 }}
+      volumes:
+        {{- include "cashflow.tmpVolume" "64Mi" | nindent 8 }}
+        - name: seed
+          emptyDir:
+            sizeLimit: 256Mi
+        {{- include "cashflow.dbCaVolume" . | nindent 8 }}
+{{- end }}
