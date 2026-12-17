@@ -145,11 +145,11 @@ jobs:
         with:
           version: "0.13.7"
 
-      - name: Pinned tools (terraform, tflint, trivy; demo up / down also helm + kubectl)
+      - name: Pinned tools (terraform, tflint, trivy; demo also helm + kubectl)
         timeout-minutes: 5
         run: |
           make infra-tools
-          if [ "${{ inputs.env }}" = "demo" ] && [ "${{ inputs.action }}" != "secrets" ]; then make k8s-tools; fi
+          if [ "${{ inputs.env }}" = "demo" ]; then make k8s-tools; fi
 
       # The runner's own address, for this job only: it must reach the EKS API to install
       # Argo CD (up) or delete the cluster's PVCs (down). Removed again at the end, always.
