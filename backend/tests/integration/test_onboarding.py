@@ -25,6 +25,7 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 
 from cashflow.auth.passwords import hash_password
+from cashflow.config import WorkflowsBackend
 from cashflow.db.enums import ActorType, Role
 from cashflow.onboarding.invites import issue_invite
 from cashflow.tenancy.context import tenant_transaction
@@ -75,7 +76,12 @@ async def _clear_staff(app: FastAPI) -> None:
 async def app() -> AsyncIterator[FastAPI]:
     r = Redis.from_url(REDIS_TEST_URL)
     await r.flushdb()
-    async with running_app(platform_bootstrap_token=SecretStr(BOOT), public_web_url=PUBLIC) as app:
+    # Inline workflows: no Temporal schedules are created (or needed) by these tests.
+    async with running_app(
+        platform_bootstrap_token=SecretStr(BOOT),
+        public_web_url=PUBLIC,
+        workflows_backend=WorkflowsBackend.INLINE,
+    ) as app:
         await _clear_staff(app)
         tenants: list[uuid.UUID] = []
         app.state.test_tenants = tenants
@@ -284,12 +290,21 @@ async def test_a_tenant_token_is_refused_by_the_platform_api(app: FastAPI) -> No
 
 async def test_an_invitation_expires_and_a_revoked_one_is_dead(app: FastAPI) -> None:
     one = await _company_one(app)
-    past = dt.datetime.now(dt.UTC) - dt.timedelta(hours=80)
     async with tenant_transaction(app.state.sessionmaker, one) as s:
         old = await issue_invite(
             s, one, email="late@one.example", role=Role.ANALYST, display_name=None,
-            inviter_type=ActorType.SYSTEM, inviter_id=None, ttl=dt.timedelta(hours=72), now=past,
+            inviter_type=ActorType.SYSTEM, inviter_id=None, ttl=dt.timedelta(hours=72),
+            now=dt.datetime.now(dt.UTC),
         )  # fmt: skip
+        # Sent 80 hours ago: its 72 hours ended 8 hours ago (created_at moves too: the CHECK
+        # keeps expires_at after created_at).
+        await s.execute(
+            text(
+                "UPDATE user_invites SET created_at = now() - interval '80 hours',"
+                " expires_at = now() - interval '8 hours' WHERE id = :i"
+            ),
+            {"i": old.invite_id},
+        )
     async with client(app) as c:
         r = await c.post("/api/v1/invites/inspect", json={"token": old.token})
         assert r.status_code == 410  # 80 h ago + 72 h = expired 8 h ago
