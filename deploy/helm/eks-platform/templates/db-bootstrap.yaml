@@ -5,12 +5,25 @@ Roles, databases, grants and extensions on RDS PostgreSQL 18 (BLUEPRINT 4.1; the
 state as platform-dev's CNPG bootstrap and deploy/compose/postgres/init): idempotent, run by
 Argo CD after every sync of this app (PostSync: after the ExternalSecrets are Ready), before
 the app's migrations (the cashflow app is a later wave). Differences from CNPG, because the
-RDS master user is `rds_superuser`, not a superuser:
+RDS master user is a member of `rds_superuser`, not a superuser (PostgreSQL 16+ rules; the
+6.6 live run failed on the first one: "Only roles with the SUPERUSER attribute may change the
+SUPERUSER attribute"):
+  - ALTER ROLE never names SUPERUSER / NOSUPERUSER: naming the attribute at all needs a
+    superuser. New roles are NOSUPERUSER by default and an rds_superuser can't make one, so
+    it has nothing to remove; the check at the end of roles.sql proves it.
+  - BYPASSRLS / NOBYPASSRLS may be named only by a role that HAS BYPASSRLS (not promised for
+    the RDS master): no role is created with it (cashflow_lookup reads through its own RLS
+    policies, migration 0029), and NOBYPASSRLS is written only for a role that has it.
+  - NOCREATEDB / NOCREATEROLE / LOGIN / PASSWORD / CONNECTION LIMIT: allowed, the master has
+    CREATEDB + CREATEROLE and ADMIN OPTION on the roles it created (PostgreSQL 16+ grants it).
   - the master creates cashflow_migrator and makes it the owner of `cashflow` (CNPG's initdb
     does that); to hand objects to a role it must be able to SET ROLE to it (PostgreSQL 16+),
-    so it grants itself each role WITH SET TRUE, INHERIT FALSE (never its rights);
-  - CREATE ROLE ... BYPASSRLS needs the creator to have BYPASSRLS (PostgreSQL 16+); the job
-    stops with PostgreSQL's own message if RDS refuses it.
+    so it grants itself each role WITH SET TRUE, INHERIT FALSE (never its rights). Granting
+    a role needs ADMIN OPTION on it, which the creator has; CREATE DATABASE ... OWNER x and
+    ALTER DATABASE / SCHEMA ... OWNER TO x need that SET right (+ CREATEDB / CREATE).
+  - CREATE EXTENSION vector / pg_trgm: allowed to an rds_superuser member (cashflow-db.sql);
+    pg_trgm in Odoo's database is trusted, made by its owner (odoo-db.sql).
+whoami.sql prints who the job acts as and those attributes first, so a refusal explains itself.
 TLS verify-full against the RDS CA (PGSSLMODE / PGSSLROOTCERT); passwords from the
 environment (\getenv), never on a command line or in a log.
 */}}
@@ -26,24 +39,39 @@ metadata:
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "-1"
 data:
+  whoami.sql: |
+    -- Printed before anything changes: which attributes the bootstrap really has.
+    SELECT r.rolname AS acting_role,
+           current_setting('server_version') AS server_version,
+           r.rolsuper, r.rolbypassrls, r.rolcreaterole, r.rolcreatedb,
+           -- The oid form: NULL (no error) where rds_superuser doesn't exist (not RDS).
+           coalesce(pg_has_role(current_user,
+                                (SELECT oid FROM pg_roles WHERE rolname = 'rds_superuser'),
+                                'MEMBER')::text, 'no rds_superuser role') AS rds_superuser_member
+      FROM pg_roles AS r
+     WHERE r.rolname = current_user;
   roles.sql: |
     \getenv app_pw APP_PASSWORD
     \getenv migrator_pw MIGRATOR_PASSWORD
     \getenv temporal_pw TEMPORAL_PASSWORD
     \getenv odoo_pw ODOO_PASSWORD
+    -- No role statement below names the superuser or the RLS-bypass attribute (see the
+    -- header), except NOBYPASSRLS for a role that has it; the last statement checks that
+    -- none of these roles has either.
     -- cashflow_migrator: owns the schema (Alembic); no superuser, no BYPASSRLS.
     SELECT format('CREATE ROLE cashflow_migrator LOGIN PASSWORD %L', :'migrator_pw')
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cashflow_migrator') \gexec
-    SELECT format('ALTER ROLE cashflow_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'migrator_pw') \gexec
+    SELECT format('ALTER ROLE cashflow_migrator LOGIN NOCREATEDB NOCREATEROLE PASSWORD %L', :'migrator_pw') \gexec
     -- cashflow_app: the application; NO BYPASSRLS, so row-level security always applies.
     SELECT format('CREATE ROLE cashflow_app LOGIN PASSWORD %L', :'app_pw')
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cashflow_app') \gexec
-    SELECT format('ALTER ROLE cashflow_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'app_pw') \gexec
-    -- cashflow_lookup: NOLOGIN + BYPASSRLS; owns only the SECURITY DEFINER lookups (4.3).
+    SELECT format('ALTER ROLE cashflow_app LOGIN NOCREATEDB NOCREATEROLE PASSWORD %L', :'app_pw') \gexec
+    -- cashflow_lookup: NOLOGIN, no BYPASSRLS; owns only the SECURITY DEFINER lookups (4.3),
+    -- which read through its own `lookup_definer` RLS policies (migration 0029).
     DO $$
     BEGIN
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cashflow_lookup') THEN
-        CREATE ROLE cashflow_lookup NOLOGIN BYPASSRLS;
+        CREATE ROLE cashflow_lookup NOLOGIN;
       END IF;
     END
     $$;
@@ -51,13 +79,13 @@ data:
     -- temporal: Temporal's persistence and visibility stores (its own two databases).
     SELECT format('CREATE ROLE temporal LOGIN PASSWORD %L', :'temporal_pw')
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'temporal') \gexec
-    SELECT format('ALTER ROLE temporal LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'temporal_pw') \gexec
+    SELECT format('ALTER ROLE temporal LOGIN NOCREATEDB NOCREATEROLE PASSWORD %L', :'temporal_pw') \gexec
     -- odoo (6.6 amendment): the in-cluster demo ERP. Owner of its one database, nothing else:
     -- no CREATEDB (Odoo creates a database only when it is missing; this one exists, and
     -- list_db = False keeps the database manager off), no CREATEROLE, no BYPASSRLS.
     SELECT format('CREATE ROLE odoo LOGIN PASSWORD %L', :'odoo_pw')
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'odoo') \gexec
-    SELECT format('ALTER ROLE odoo LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS CONNECTION LIMIT 12 PASSWORD %L', :'odoo_pw') \gexec
+    SELECT format('ALTER ROLE odoo LOGIN NOCREATEDB NOCREATEROLE CONNECTION LIMIT 12 PASSWORD %L', :'odoo_pw') \gexec
     -- The master may act AS these roles to hand them objects, never inherits their rights.
     SELECT format('GRANT %I TO %I WITH INHERIT FALSE, SET TRUE', r, current_user)
       FROM unnest(ARRAY['cashflow_migrator', 'temporal', 'odoo']) AS r \gexec
@@ -67,6 +95,24 @@ data:
       WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'temporal_visibility') \gexec
     SELECT 'CREATE DATABASE {{ .Values.odooDatabase }} OWNER odoo'
       WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '{{ .Values.odooDatabase }}') \gexec
+    -- Only a role that HAS the attribute shows up here (none, unless made by hand); then
+    -- PostgreSQL itself says whether the master may take it away.
+    SELECT format('ALTER ROLE %I NOBYPASSRLS', rolname) FROM pg_roles
+      WHERE rolname IN ('cashflow_migrator', 'cashflow_app', 'cashflow_lookup', 'temporal', 'odoo')
+        AND rolbypassrls \gexec
+    -- The end state, checked: none of our roles is a superuser or bypasses RLS.
+    DO $$
+    DECLARE
+      bad text;
+    BEGIN
+      SELECT string_agg(rolname, ', ' ORDER BY rolname) INTO bad FROM pg_roles
+        WHERE rolname IN ('cashflow_migrator', 'cashflow_app', 'cashflow_lookup', 'temporal', 'odoo')
+          AND (rolsuper OR rolbypassrls);
+      IF bad IS NOT NULL THEN
+        RAISE EXCEPTION 'roles with SUPERUSER or BYPASSRLS: %', bad;
+      END IF;
+    END
+    $$;
   cashflow-db.sql: |
     -- Extensions need rds_superuser; created here so migrations don't have to.
     -- RDS PostgreSQL 18.7 ships pgvector 0.8.6 (the app uses vector(1024), HNSW cosine and
@@ -112,6 +158,7 @@ data:
       if [ "$i" -ge 60 ]; then echo "RDS did not answer within 300 s" >&2; exit 1; fi
       sleep 5
     done
+    psql -x -v ON_ERROR_STOP=1 -d postgres -f /scripts/whoami.sql
     psql -v ON_ERROR_STOP=1 -d postgres -f /scripts/roles.sql
     psql -v ON_ERROR_STOP=1 -d cashflow -f /scripts/cashflow-db.sql
     psql -v ON_ERROR_STOP=1 -d {{ .Values.odooDatabase }} -f /scripts/odoo-db.sql

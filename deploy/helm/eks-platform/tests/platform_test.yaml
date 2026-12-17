@@ -58,14 +58,26 @@ tests:
     template: templates/db-bootstrap.yaml
     documentSelector: {path: kind, value: ConfigMap}
     asserts:
-      - matchRegex: {path: 'data["roles.sql"]', pattern: "ALTER ROLE cashflow_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"}
+      - matchRegex: {path: 'data["roles.sql"]', pattern: "ALTER ROLE cashflow_app LOGIN NOCREATEDB NOCREATEROLE PASSWORD"}
       - matchRegex: {path: 'data["cashflow-db.sql"]', pattern: "CREATE EXTENSION IF NOT EXISTS vector"}
       - matchRegex: {path: 'data["bootstrap.sh"]', pattern: "PGSSLMODE=verify-full"}
+  - it: the RDS master is no superuser, so roles.sql never names SUPERUSER and names BYPASSRLS only where a role has it
+    template: templates/db-bootstrap.yaml
+    documentSelector: {path: kind, value: ConfigMap}
+    asserts:
+      - notMatchRegex: {path: 'data["roles.sql"]', pattern: '(CREATE|ALTER) ROLE [^\n]*SUPERUSER'}
+      - notMatchRegex: {path: 'data["roles.sql"]', pattern: '(CREATE|ALTER) ROLE [a-z_]+ [^\n]*BYPASSRLS'}
+      - matchRegex: {path: 'data["roles.sql"]', pattern: "CREATE ROLE cashflow_lookup NOLOGIN;"}
+      - matchRegex: {path: 'data["roles.sql"]', pattern: 'ALTER ROLE %I NOBYPASSRLS'', rolname\) FROM pg_roles\s+WHERE rolname IN \([^)]*\)\s+AND rolbypassrls'}
+      - matchRegex: {path: 'data["roles.sql"]', pattern: "RAISE EXCEPTION 'roles with SUPERUSER or BYPASSRLS"}
+      - matchRegex: {path: 'data["whoami.sql"]', pattern: "rolsuper, r.rolbypassrls, r.rolcreaterole, r.rolcreatedb"}
+      - matchRegex: {path: 'data["whoami.sql"]', pattern: "SELECT oid FROM pg_roles WHERE rolname = 'rds_superuser'"}
+      - matchRegex: {path: 'data["bootstrap.sh"]', pattern: 'whoami\.sql\s+psql -v ON_ERROR_STOP=1 -d postgres -f /scripts/roles\.sql'}
   - it: the odoo role owns only its database, no CREATEDB, a connection cap; pg_trgm as the owner
     template: templates/db-bootstrap.yaml
     documentSelector: {path: kind, value: ConfigMap}
     asserts:
-      - matchRegex: {path: 'data["roles.sql"]', pattern: "ALTER ROLE odoo LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS CONNECTION LIMIT 12"}
+      - matchRegex: {path: 'data["roles.sql"]', pattern: "ALTER ROLE odoo LOGIN NOCREATEDB NOCREATEROLE CONNECTION LIMIT 12"}
       - matchRegex: {path: 'data["roles.sql"]', pattern: "CREATE DATABASE rimalcrest OWNER odoo"}
       - matchRegex: {path: 'data["odoo-db.sql"]', pattern: 'SET ROLE odoo;\s+CREATE EXTENSION IF NOT EXISTS pg_trgm'}
       - matchRegex: {path: 'data["bootstrap.sh"]', pattern: "-d rimalcrest -f /scripts/odoo-db.sql"}

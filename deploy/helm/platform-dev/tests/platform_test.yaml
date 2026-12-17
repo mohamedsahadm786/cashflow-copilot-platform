@@ -16,12 +16,14 @@ tests:
       - equal: {path: spec.bootstrap.initdb.database, value: cashflow}
       - equal: {path: spec.bootstrap.initdb.owner, value: cashflow_migrator}
       - equal: {path: spec.bootstrap.initdb.secret.name, value: cashflow-pg-migrator}
-  - it: the bootstrap creates the BLUEPRINT 4.1 roles (app without BYPASSRLS, lookup with it, never inherited)
+  - it: the bootstrap creates the BLUEPRINT 4.1 roles (app and lookup without BYPASSRLS, lookup never inherited)
     template: templates/postgres-bootstrap.yaml
     documentSelector: {path: kind, value: ConfigMap}
     asserts:
       - matchRegex: {path: "data['roles.sql']", pattern: "ALTER ROLE cashflow_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"}
-      - matchRegex: {path: "data['roles.sql']", pattern: "CREATE ROLE cashflow_lookup NOLOGIN BYPASSRLS"}
+      - matchRegex: {path: "data['roles.sql']", pattern: "CREATE ROLE cashflow_lookup NOLOGIN;"}
+      - notMatchRegex: {path: "data['roles.sql']", pattern: "CREATE ROLE cashflow_lookup NOLOGIN BYPASSRLS"}
+      - matchRegex: {path: "data['roles.sql']", pattern: 'ALTER ROLE cashflow_lookup NOBYPASSRLS''\s+WHERE EXISTS \(SELECT 1 FROM pg_roles WHERE rolname = ''cashflow_lookup'' AND rolbypassrls\)'}
       - matchRegex: {path: "data['roles.sql']", pattern: "GRANT cashflow_lookup TO cashflow_migrator WITH INHERIT FALSE, SET TRUE"}
       - matchRegex: {path: "data['roles.sql']", pattern: "CREATE DATABASE temporal_visibility OWNER temporal"}
       - matchRegex: {path: "data['cashflow-db.sql']", pattern: "CREATE EXTENSION IF NOT EXISTS vector"}

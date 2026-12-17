@@ -307,6 +307,121 @@ async def test_lookup_function_is_narrow_and_hardened(
     assert fn.result == "TABLE(tenant_id uuid, slug text)"  # only these two columns
 
 
+# Every table a cashflow_lookup function reads or writes (derived in migration 0029 from the
+# function bodies) and the one command its `lookup_definer` policy covers.
+LOOKUP_POLICIES = {
+    "connections": "SELECT",
+    "event_deliveries": "ALL",
+    "mcp_auth_codes": "SELECT",
+    "mcp_refresh_tokens": "SELECT",
+    "outbox": "ALL",
+    "refresh_tokens": "SELECT",
+    "sso_identities": "SELECT",
+    "tenant_sso_config": "SELECT",
+    "tenants": "SELECT",
+    "users": "SELECT",
+}
+
+
+async def test_lookup_role_has_no_bypassrls_and_cannot_log_in(
+    sm: async_sessionmaker[AsyncSession],
+) -> None:
+    """The same model as RDS, where the bootstrap admin can't grant BYPASSRLS (0029)."""
+    async with sm() as s, s.begin():
+        role = (
+            await s.execute(
+                text(
+                    "SELECT rolbypassrls, rolcanlogin, rolsuper FROM pg_roles"
+                    " WHERE rolname = 'cashflow_lookup'"
+                )
+            )
+        ).one()
+    assert role.rolbypassrls is False, (
+        "cashflow_lookup still has BYPASSRLS: run deploy/compose/postgres/create-lookup-role.sh"
+    )
+    assert role.rolcanlogin is False
+    assert role.rolsuper is False
+
+
+async def test_lookup_policies_cover_exactly_the_tables_the_role_is_granted(
+    sm: async_sessionmaker[AsyncSession],
+) -> None:
+    """A future lookup on a new table needs a GRANT; without its policy it would see 0 rows."""
+    async with sm() as s, s.begin():
+        granted = set(
+            (
+                await s.execute(
+                    text(
+                        """
+                        SELECT c.relname FROM pg_class c
+                        JOIN pg_namespace n ON n.oid = c.relnamespace
+                        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0
+                        CROSS JOIN LATERAL aclexplode(a.attacl) AS x
+                        WHERE n.nspname = 'public' AND x.grantee = 'cashflow_lookup'::regrole
+                        UNION
+                        SELECT c.relname FROM pg_class c
+                        JOIN pg_namespace n ON n.oid = c.relnamespace
+                        CROSS JOIN LATERAL aclexplode(c.relacl) AS x
+                        WHERE n.nspname = 'public' AND c.relkind = 'r'
+                          AND x.grantee = 'cashflow_lookup'::regrole
+                        """
+                    )
+                )
+            ).scalars()
+        )
+        policies = {
+            r.tablename: (r.cmd, r.permissive, r.qual, r.with_check)
+            for r in (
+                await s.execute(
+                    text(
+                        "SELECT tablename, cmd, permissive, qual, with_check FROM pg_policies"
+                        " WHERE schemaname = 'public' AND policyname = 'lookup_definer'"
+                        " AND roles = ARRAY['cashflow_lookup']::name[]"
+                    )
+                )
+            ).all()
+        }
+    assert granted == set(LOOKUP_POLICIES)
+    assert set(policies) == set(LOOKUP_POLICIES)
+    for table, cmd in LOOKUP_POLICIES.items():
+        want_check = "true" if cmd == "ALL" else None
+        assert policies[table] == (cmd, "PERMISSIVE", "true", want_check), table
+
+
+async def test_login_lookup_finds_a_user_the_app_role_cannot_see(
+    sm: async_sessionmaker[AsyncSession], two_tenants: tuple[Tenant, Tenant]
+) -> None:
+    """Through the lookup_definer policies, not BYPASSRLS: the function sees across tenants,
+    the app role in the same transaction (no tenant) sees nothing."""
+    a, b = two_tenants
+    email = f"lookup-{uuid.uuid4().hex[:8]}@example.ae"
+    for t in (a, b):  # the same email in both tenants: the slug picks one
+        async with tenant_transaction(sm, t.id) as s:
+            await s.execute(
+                text(
+                    "INSERT INTO users (tenant_id, email, display_name, role)"
+                    " VALUES (:t, :e, 'Lookup', 'analyst')"
+                ),
+                {"t": t.id, "e": email},
+            )
+    try:
+        async with sm() as s, s.begin():
+            found = (
+                await s.execute(
+                    text("SELECT user_id, tenant_id FROM auth_find_local_user(:t, :e)"),
+                    {"t": a.slug.upper(), "e": email.upper()},
+                )
+            ).all()
+            assert [r.tenant_id for r in found] == [a.id]
+            assert await _count(s, "users") == 0
+            assert await _count(s, "tenants") == 0
+    finally:
+        for t in (a, b):
+            async with tenant_transaction(sm, t.id) as s:
+                await s.execute(text("DELETE FROM approval_limits"))
+                await s.execute(text("DELETE FROM users"))
+
+
 # ------------------------------------------------------------------ the Python guard rails
 async def test_tenant_id_must_be_a_uuid_not_a_string(
     sm: async_sessionmaker[AsyncSession],
