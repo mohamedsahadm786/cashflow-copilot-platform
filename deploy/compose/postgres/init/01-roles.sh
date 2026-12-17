@@ -6,8 +6,8 @@
 # Roles:
 #   cashflow_migrator  owns every table; used only by Alembic
 #   cashflow_app       the application; NO BYPASSRLS, so row-level security always applies
-#   cashflow_lookup    NOLOGIN + BYPASSRLS; only OWNS the few SECURITY DEFINER lookup functions
-#                      (BLUEPRINT section 4.3). Needs a superuser to create, so it lives here.
+#   cashflow_lookup    NOLOGIN, no BYPASSRLS; only OWNS the few SECURITY DEFINER lookup functions
+#                      (BLUEPRINT section 4.3); they read through its own RLS policies (0029).
 # (cashflow_debezium is added in phase 5.2, when Debezium arrives.)
 # To add the test database to an existing volume, run deploy/compose/postgres/create-db.sh (see its header).
 set -eu

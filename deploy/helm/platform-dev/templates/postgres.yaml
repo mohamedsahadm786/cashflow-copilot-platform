@@ -13,8 +13,8 @@ metadata:
 spec:
   instances: {{ $pg.instances }}
   imageName: {{ $pg.image }}
-  # The bootstrap hook needs a superuser to create roles with BYPASSRLS and extensions
-  # (dev only; RDS uses its master user the same way).
+  # The bootstrap hook uses the superuser to create roles, databases and extensions (dev
+  # only; RDS uses its master user, a non-superuser rds_superuser member, for the same SQL).
   enableSuperuserAccess: true
   bootstrap:
     initdb:
