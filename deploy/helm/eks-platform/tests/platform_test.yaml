@@ -29,6 +29,13 @@ tests:
           path: spec.target.template.data.REDIS_URL
           value: "rediss://:{{ .cache_token }}@master.cashflow-demo-cache.example.eun1.cache.amazonaws.com:6379/0"
       - equal: {path: "spec.data[0].remoteRef", value: {key: cashflow/demo/db-app, property: username}}
+  - it: the migrator URL uses the sync psycopg driver (Alembic's engine is sync) and verifies TLS
+    template: templates/external-secrets.yaml
+    documentSelector: {path: metadata.name, value: cashflow-migrator}
+    asserts:
+      - equal:
+          path: spec.target.template.data.DATABASE_MIGRATOR_URL
+          value: "postgresql+psycopg://{{ .username }}:{{ .password }}@cashflow-demo-pg.example.eu-north-1.rds.amazonaws.com:5432/cashflow?sslmode=verify-full"
   - it: the master login comes from RDS's own managed secret, for the bootstrap Job only
     template: templates/external-secrets.yaml
     documentSelector: {path: metadata.name, value: cashflow-db-bootstrap}
