@@ -6,7 +6,7 @@
   "root" . "component" "api" "w" $w "image" .Values.image.backend
   "command" (list "uvicorn" "--factory" "cashflow.main:create_app" "--host" "0.0.0.0" "--port" "8000" "--proxy-headers" "--no-access-log" "--timeout-graceful-shutdown" "20")
   "port" 8000 "live" "/healthz" "ready" "/readyz" "jwt" true
-  "egress" (dict "postgres" true "redis" true "temporal" true "s3" true "internet" $w.egressInternet)
+  "egress" (dict "postgres" true "redis" true "temporal" true "s3" true "internet" $w.egressInternet "erp" true)
   "resources" $w.resources) }}
 ---
 apiVersion: v1

@@ -54,6 +54,19 @@ data:
   {{- with .Values.app.mcpOauthClients }}
   MCP_OAUTH_CLIENTS: {{ . | quote }}
   {{- end }}
+  {{- /* 6.6c (ADR-043): onboarding. Each key only when set: the app defaults otherwise. */}}
+  {{- with .Values.app.mcpDcrAllowedRedirectHosts }}
+  MCP_DCR_ALLOWED_REDIRECT_HOSTS: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.app.platformMailer }}
+  PLATFORM_MAILER: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.app.sesSenderEmail }}
+  SES_SENDER_EMAIL: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.app.connectorPrivateHosts }}
+  CONNECTOR_PRIVATE_HOSTS: {{ . | quote }}
+  {{- end }}
   {{- range $name, $value := .Values.app.extraEnv }}
   {{ $name }}: {{ $value | quote }}
   {{- end }}

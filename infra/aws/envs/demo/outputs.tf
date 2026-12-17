@@ -146,5 +146,7 @@ output "gitops_values" {
     secretsPrefix      = "${var.project}/${var.env}"
     targetGroups       = { for k, tg in aws_lb_target_group.app : k => tg.arn }
     odooUrl            = "https://${aws_cloudfront_distribution.odoo.domain_name}"
+    # 6.6c: the invitation sender ("" = SES off: the app shows invitation links to copy).
+    sesSender = var.ses_sender_email
   }
 }

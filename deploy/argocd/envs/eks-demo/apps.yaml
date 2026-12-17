@@ -205,6 +205,14 @@ apps:
         s3:
           region: {{ .Values.infra.region | quote }}
           bucket: {{ .Values.infra.documentsBucket | quote }}
+        # 6.6c (ADR-043): invitations by SES when Terraform verified a sender, else the app
+        # shows the link to copy; a tenant admin may connect the in-cluster demo Odoo by its
+        # service name (plain http inside the cluster, the erp egress road).
+        {{- with .Values.infra.sesSender }}
+        platformMailer: ses
+        sesSenderEmail: {{ . | quote }}
+        {{- end }}
+        connectorPrivateHosts: odoo.odoo.svc.cluster.local
         extraEnv:
           AWS_REGION: {{ .Values.infra.region | quote }}
       mcp:

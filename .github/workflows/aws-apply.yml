@@ -271,6 +271,8 @@ jobs:
           HOURS: ${{ inputs.hours }}
           API_CIDR: ${{ inputs.api_cidr }}
           EKS_ADMIN_ARNS: ${{ vars.EKS_ADMIN_ARNS }}
+          # 6.6c (optional): the invitation sender, verified as an SES identity by Terraform.
+          SES_SENDER_EMAIL: ${{ vars.SES_SENDER_EMAIL }}
           CASHFLOW_RUNNER_CIDR: ${{ steps.runner.outputs.cidr }}
         run: |
           if [ "${{ inputs.action }}" = "up" ]; then
