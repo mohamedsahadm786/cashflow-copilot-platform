@@ -274,6 +274,12 @@ Last updated: 10 Nov 2026
 ### Session 15–16 Dec 2026: M6 6.5 live on AWS
 - 6.5b (#107) fit the Terraform to the projects account (eu-north-1, Free-plan types, CloudShell + GitHub OIDC). Bootstrap applied from CloudShell; GitHub variables + environment `aws-apply` set; the demo env applied from GitHub Actions after 7 real-world findings (#108–#110); verified healthy in CloudShell (EKS 1.37, nodes, 5 add-ons, RDS 18.7, Valkey). Destroyed (146 resources) and cost-check clean; session ≈ $3–4; burn now ≈ $13/month (bootstrap ≈ $2.9 + the user's old projects' volumes ≈ $10.5). Doubts 73–75. Next: confirm destroy + cost-check → 6.6 app changes (Pod Identity S3, AWS KMS adapter, pgvector 0.8.6, EKS API access for the deploy) → judge box → mentor → submit.
 
+### Session 16–18 Dec 2026: M6 6.6 live on EKS + the onboarding gap
+- 6.6 planned and built by two helpers (#112): CloudFront + internal ALB (no domain), Pod Identity S3, AWS KMS adapter, External Secrets, KMS-signed ECR images, Argo CD pull model; the user chose **real systems** (Odoo in the cluster, Salesforce, real Gmail) over fakes.
+- Overnight (the user's $15 approval): five cloud-only findings fixed by PRs #113–#118 (RDS not superuser → lookup policies, LB-controller webhook CA, sync migrator driver, session-safe waits, `diagnose`/`resync` actions).
+- Live A-to-Z with the user (17 Dec UTC): live AI match → approved → **PAID in the real Odoo**; Salesforce sales hold; analyst step 1 → controller final; Settings; audit chain intact; MCP on the public URL. Gmail tests pending (#119/#120 reload). Env ≈ 24 h ≈ $10–11, destroyed.
+- The user found the product gap: no self-service onboarding (create company, invites, ERP/CRM/SSO connections, MCP for Claude.ai/ChatGPT). Approved **6.6c Onboarding** (SES invites); a helper is building it. Doubts 76–80.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

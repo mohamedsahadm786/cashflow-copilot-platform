@@ -29,12 +29,12 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | **M6 🔄**. 6.1 ✅ · 6.2a ✅ · 6.2b ✅ · 6.3 ✅ · 6.4 ✅ · **6.5 ✅ live on AWS (16 Dec)**. M1–M5 ✅. BUILD_PLAN order; entry shows what is ✅ on submit day (deadline 4 Jan 2027 23:59 GST; Mentor Circle closes 29 Dec) |
-| **Current phase** | **6.6 next: the app on EKS** (public URL). Needed first: app code for Pod Identity S3 (no static keys), an AWS KMS adapter (KMS_KEY_ID; prod refuses the dev key service), pgvector 0.8.6 on RDS, how CI reaches the EKS API (public endpoint allowlisted to the user's /32 → add the runner's IP per run, or Argo CD pulling from Git), External Secrets from Secrets Manager, images pushed + signed to ECR by the `release` role (awskms signing), Kyverno policy with the KMS public key |
-| **Last finished step** | 16 Dec 2026: demo env created + verified healthy (EKS ACTIVE 1.37, 2 nodes, 5 add-ons ACTIVE, RDS 18.7, Valkey) after #108–#110, then **destroyed** (`Destroy complete! Resources: 146 destroyed`, run 49831723469) and **cost-check clean** (run 49836093463: "Nothing of ours is billable that shouldn't be"). BUILD_LOG #069 |
-| **Next step** | **0. RAM (one line); read the real credit left** (the user checks https://settings.aws.com; $90.38 on the morning of 16 Dec; the session cost ≈ $3–4). **1. 6.6 plan** (see Current phase): values + references → OK → helper → PR → CI → one EKS session: `up` → deploy the app → live A-to-Z checks in the user's browser (public URL) → screenshots → `down` → cost-check. **2.** Judge box (option A: on only during judging windows) → **book the mentor (Mentor Circle closes 29 Dec)** → deck + 2-min demo video + 6-min pitch → submit before 4 Jan 2027 23:59 GST. **Pinned:** MFA via https://settings.aws.com (never "Activate advanced features"), optional Explore-AWS credit (+$100), old projects' EBS volumes cost ≈ $10.5/month (user's call), make the repo private again after the competition |
-| **Waiting on** | The user: pinned 1–15 (portal 4 Dec, contract/IP check, live SSO proof ~8 Dec, Anthropic/OpenAI top-ups (optional), Docker update, exams, Google hold (~6 Dec), Gmail reconnect, AWS safety steps, demo Gmail for the video, Salesforce login by ~30 Dec); optional SPOTCHECK_20 labels |
-| **Last updated** | 16 Dec 2026 (evening), deep wind-up. **Environment:** laptop: nothing running, k3d stopped; **AWS: only the bootstrap exists** (2 KMS keys, state bucket, 4 ECR repos ≈ $2.9/month) + the user's 5 stopped old projects (EBS ≈ $10.5/month) → burn ≈ $13/month; demo env destroyed; repo PUBLIC |
+| **Current milestone** | **M6 🔄**. 6.1–6.5 ✅ · **6.6 ✅ live on AWS (17 Dec UTC)** · **6.6c Onboarding 🔄** (approved 18 Dec, building). M1–M5 ✅. Deadline 4 Jan 2027 23:59 GST; Mentor Circle closes 29 Dec |
+| **Current phase** | **6.6c Onboarding** (a real customer never needs our CLI): platform console (create company + invite first admin), invite e-mails via AWS SES, Settings → Users, Settings → Connections (Odoo / Salesforce / SSO with Test connection, KMS-sealed, first sync), getting-started checklist, MCP for Claude.ai + ChatGPT (DCR restricted to AI-app callback hosts, per-tenant AI-app switch), fix 'days overdue' on paid invoices in MCP. Helper building on `feat/m6-6.6c-onboarding` (worktree) |
+| **Last finished step** | 17 Dec UTC: **6.6 live A-to-Z on EKS** (PRs #112–#120, BUILD_LOG #070): live AI match AED 24,085 → approved → **PAID in the real Odoo**; real Salesforce sales hold; analyst step 1 → controller final; Settings; audit chain intact (96); **MCP on the public URL** (Claude Code). Gmail tests not done (Web OAuth client created, push pointed at the cloud; reload fixed by #119/#120). Env destroyed (`down` run 50170931103) + cost-check |
+| **Next step** | **1.** Review + PR + CI + merge the 6.6c helper's branch (any bootstrap IAM change → the user's CloudShell paste). **2.** One `up` session (≈ 75 min to healthy; ≈ $0.43/h): the per-session Google steps (new CloudFront host: redirect URI + push endpoint) → Gmail connect → dispute → credit note in Odoo → reply sent by Gmail; AI reminder sent by Gmail; **create Company #2** in the platform console → invite → connect its Odoo → sync → bank file → AI match → isolation check; Claude.ai connector; ChatGPT connector → screenshots → `down` → cost-check. **3.** Judge box → **book the mentor (closes 29 Dec)** → deck + videos → submit before 4 Jan 2027 23:59 GST |
+| **Waiting on** | The user: book the mentor (Mentor Circle closes 29 Dec); pinned 1–15; before the video: the Salesforce org owner name on the sales-hold task is the presenter's real name (rename the org user or the task's owner) + the demo Gmail (pinned 13) |
+| **Last updated** | 18 Dec 2026 (Dubai night). **Environment:** laptop: nothing running; **AWS: demo env destroyed** after the 6.6 session (≈ 24 h ≈ $10–11); bootstrap only (≈ $2.9/month) + the user's old projects' EBS (≈ $10.5/month); credit $148.39 on 16 Dec evening before this session; repo PUBLIC |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -65,12 +65,26 @@
 | **M3** | 3.1 ✅ · 3.2 ✅ · 3.3 ✅ · 3.4 ✅ · 3.5 ✅ · 3.6 ✅ · 3.7 ✅ · 3.7b ✅ · 3.8 ✅ · 3.9 ✅ · 3.10 ✅ |
 | **M4** | 4.0 ✅ · 4.1 ✅ · 4.2 ✅ (designed labels; spot check ⬜) · 4.3 ✅ · 4.4 ✅ · 4.5 → 6.6b (ADR-032) · 4.6 ✅ · 4.7 ✅ (Demo 4 live, 2 Dec) |
 | **M5** | 5.1 ✅ · 5.2 ✅ (#90, live 11/11) · 5.3 ✅ (#91, live 25/25) · 5.4 ✅ (#92) · 5.5 ✅ (#92, chaos drill 19/19, incident-001) — tag `m5-done` |
-| **M6** | 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99) · 6.3 ✅ (#101) · 6.4 ✅ (#103) · 6.5 ✅ (#105, #107–#110; live 16 Dec) · 6.6 ⬜ · 6.6b ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
+| **M6** | 6.1 ✅ (#94) · 6.2a ✅ (#96, #97) · 6.2b ✅ (#99) · 6.3 ✅ (#101) · 6.4 ✅ (#103) · 6.5 ✅ (#105, #107–#110; live 16 Dec) · 6.6 ✅ (#112–#120; live 17 Dec) · 6.6c 🔄 (onboarding) · 6.6b ⬜ · 6.7 ⬜ · 6.8 ⬜ · 6.9 ⬜ |
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
 
-## Session hand-off (15–16 Dec 2026): 6.5 live on AWS — READ THIS FIRST
+## Session hand-off (16–18 Dec 2026): 6.6 live on EKS — READ THIS FIRST
+
+**In one line:** the app runs on EKS with real Odoo + Salesforce behind CloudFront; five cloud-only findings fixed overnight (#113–#118); the user's live A-to-Z passed tests 1–6 + MCP; Gmail tests and **customer onboarding (6.6c)** remain.
+
+**How a session runs now (keep exactly):**
+- `gh workflow run aws-apply.yml --ref main -f action=up -f env=demo -f confirm=yes-i-accept-charges -f hours=N -f api_cidr=<ip>/32` → the user approves → ≈ 40 min Terraform + ≈ 35 min Argo CD (waves 0–7) + seed. Then `resync` (a fresh Argo sync of anything failed + the wait, auto-repairs the LB controller webhook CA), `diagnose` (read-only cluster evidence), `secrets` (rewrite the app's secrets AND reload them into the running pods), `down` (`confirm=yes-destroy`), `cost-check`.
+- New images: `gh workflow run ci.yml --ref main -f only=release` → `scripts/release_digests.sh <run>` (or `backend/.venv/Scripts/python.exe scripts/supply_chain.py eks-values` after `gh run download <run> --name release --dir var/supply-chain` into an EMPTY folder) → a small PR with the digests (`deploy/argocd/envs/eks-demo/cashflow.yaml`). A migration is in the image: a new migration needs a new release before the cloud sees it.
+- Sign-in: `omar@`/`priya@`/`admin@rimalcrest-distribution.example.com`, password = Secrets Manager `cashflow/demo/demo` key `DEMO_PASSWORD`; Odoo `admin` / `cashflow/demo/odoo-admin` key `password` at the Odoo CloudFront URL (`/web/login`). Both URLs are new each session.
+- The AI demo file is `docs/demo/statement_2026-11-12_ai.mt940` (not in corpus/).
+- Gmail on the cloud needs the **Web application** OAuth client `cashflow-cloud` (created 17 Dec; `.env` GMAIL_WEB_OAUTH_*; copied to GitHub by `scripts/set_aws_env_secrets.py`), `gmail.send` on the consent screen (done), and per session: its redirect URI `<app>/api/v1/connections/gmail/callback` + the push subscription (`gcloud pubsub subscriptions modify-push-config gmail-push-to-webhook --project=cashflow-copilot-demo --push-endpoint=$U --push-auth-service-account=gmail-push-signer@cashflow-copilot-demo.iam.gserviceaccount.com --push-auth-token-audience=$U`, U=`<app>/webhooks/gmail`).
+- Laptop: an old Compose volume still has the BYPASSRLS lookup role → re-run `deploy/compose/postgres/create-lookup-role.sh` as the superuser before `make test-int` locally (#115).
+
+**Lessons (add to every helper brief):** RDS master isn't superuser (never name SUPERUSER/BYPASSRLS; lookups via `lookup_definer` policies); a chart that makes certificates at render time drifts under Argo CD; Alembic needs the sync driver; a wait must end inside the role session; a failed hook needs a new sync operation; pods read env at start; check which tools each workflow path installs; don't state demo values (limits, file paths) without reading them.
+
+## Session hand-off (15–16 Dec 2026): 6.5 live on AWS
 
 **In one line:** the Terraform was fitted to the projects account (#107), the bootstrap applied from CloudShell, and the 145-resource demo env created from GitHub Actions after 7 fixes (#108–#110); verified healthy; destroy pending the user's approval.
 

@@ -2640,3 +2640,55 @@ Terraform is a program (from HashiCorp), not a cloud service. It runs anywhere (
 ## Doubt 75 (16 Dec 2026): "Is the 'up demo' run just merging into main?" (phase 6.5)
 
 No. **Merging** puts the code (the blueprint) into `main`. **Deploying** (`up`) is a GitHub machine reading that code from `main` and running Terraform to build real resources in the AWS account (EKS, RDS, network), which cost money while they exist; `down` (destroy) deletes them. CI tests only check the code on paper (format, rules, a read-only plan) and cost nothing.
+
+## Doubt 76 (16 Dec 2026): "All these weeks we developed the code, and now you are developing again?" (phase 6.6)
+
+No: the app (M1–M5) was finished; 6.6 is the **moving job** — small changes so the same app runs on AWS instead of the laptop.
+
+| Thing | Laptop | AWS (6.6) |
+|---|---|---|
+| File storage | RustFS with a stored password | S3; the pod gets access from AWS itself (Pod Identity), no password anywhere |
+| Encrypting secrets | a local master key in `.env` | AWS KMS |
+| Passwords and keys | `.env` | Secrets Manager → External Secrets → Kubernetes |
+| Database | Postgres in Docker | RDS (roles created by a bootstrap Job; pgvector) |
+| Opening the app | `localhost` | `https://<id>.cloudfront.net` |
+| Installing | `make up` | Argo CD pulls from Git |
+| Images | built locally / in CI | pushed to ECR, signed with the KMS key |
+
+Two small code changes (S3 without keys, the KMS adapter); the rest is configuration. It could only be done once a real AWS environment existed (16 Dec). **Mind map:** `finished app + cloud wiring (identity, keys, secrets, DB, URL, GitOps) = the app in production`.
+
+## Doubt 77 (17 Dec 2026): "How do CI/CD and Argo CD work? Code goes to GitHub, a VM tests it, it becomes an image, it goes to a registry, someone in AWS downloads it…" (phase 6.6)
+
+Right picture, four fixes: tests run **on the PR before** `main`; the **image is built first** (Dockerfile = recipe, image = the baked cake, containers = slices); the registry is **ECR** (AWS's private Docker Hub) and every image is **signed**; the "someone" is **Argo CD**, and it watches **Git**, not the registry; old containers are removed only **after** the new ones are healthy.
+
+| Name | Example value | What it is |
+|---|---|---|
+| PR branch / commit | `feat/reminder-fix` / `a1b2c3` | the change waiting for checks |
+| CI runner | a fresh GitHub VM | runs the tests, then is thrown away |
+| Image | `backend@sha256:9f3e…` | code + Python + libraries, fingerprinted |
+| KMS signing key | `alias/cashflow-signing` | the "made by us" seal |
+| Values file | `values-eks-demo.yaml` | the Git line saying which image runs |
+| Argo CD / Kyverno | in the cluster | makes the cluster match Git / admits only sealed images |
+
+1. PR → CI: lint, types, unit, integration, cluster tests → ✅ or ❌. 2. Merge. 3. `Dockerfile + a1b2c3 → BUILD → image 9f3e…`. 4. `image → SIGN (KMS) → seal`. 5. `→ PUSH → ECR`. 6. One Git line changes to `9f3e…`. 7. Argo CD sees Git ≠ cluster → tells Kubernetes. 8. Kyverno checks the seal. 9. `api-new` starts → healthy → `api-old` stops (rolling update; 0 failed of 1,469 requests in the 6.3 proof).
+
+| What if… | Result |
+|---|---|
+| a test fails | no merge, no image, production unchanged |
+| an unsigned image is pushed | Kyverno refuses it |
+| someone edits the cluster by hand | Argo CD undoes it (3 s in 6.3) |
+| the new image crashes | `api-old` keeps serving; revert the Git line |
+
+**Mind map:** `PR → tests → merge → build → sign → push → Git line → Argo CD → Kyverno → new pods ready → old pods stop`.
+
+## Doubt 78 (16 Dec 2026): "The AWS credit went from $90 to $148. How?" (phase 6.6)
+
+Most likely the Free plan's **Explore AWS activity credits**: $20 per starter activity, up to $100; the 6.5 work (a budget, an RDS database, compute) likely completed three: $90.38 + $60 − ≈ $2 of billed usage = $148.39. The Credits page lists each credit by name (unconfirmed until read there). The Free plan ends **26 May 2027**; never click **Upgrade**.
+
+## Doubt 79 (18 Dec 2026): "Do analysts see the same pages? Does a CEO get only the DSO dashboard?" (phase 6.6)
+
+Pages are shared; **what each role may do** differs. `viewer` = read-only (no Approve anywhere; the closest to a CEO/CFO view); `analyst` = approve up to her limits (demo: payments AED 25,000, credit notes AED 5,000; no final notices); `controller` = higher limits, final notices, releases sales holds; `tenant_admin` = also **Settings**. Live example (17 Dec): Priya approved AED 200,000 → "Step 1 recorded", her Approve vanished; Omar finished it (a different person). A dedicated CFO role is not built (pinned idea 12).
+
+## Doubt 80 (18 Dec 2026): "Can companies use our MCP from Claude.ai or ChatGPT instead of the Claude CLI?" (phase 6.6)
+
+Yes, that is the target: an admin adds our server once as a company **connector**. Our server already speaks Streamable HTTP + OAuth 2.1 with PKCE; what differs is how the app identifies itself. **Claude.ai** custom connectors take a URL and, under Advanced settings, an OAuth client ID/secret; its callback is `https://claude.ai/api/mcp/auth_callback`. **ChatGPT** (Apps / developer mode) prefers Client ID Metadata Documents or **Dynamic Client Registration** (RFC 7591); a server that only accepts a hand-entered client can fail. Built in 6.6c: a Claude.ai client, DCR limited to known AI-app callback hosts, and a per-company switch for which AI apps may connect. Sources: claude.com/docs/connectors/custom/remote-mcp; developers.openai.com (developer mode, plugin authentication).
