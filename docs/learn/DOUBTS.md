@@ -1302,6 +1302,13 @@ Layers 1–4 are **rate limits** (how fast). Layer 5 is a **quota** (how much in
 | `platform_admin` | Create tenants. **Can't** see a tenant's data unless that tenant's admin gives a time-limited **support grant**, and every use is audited |
 | `platform_support` | The same, minus creating tenants |
 
+**As built in 6.6c (ADR-043):** staff sign in at `/platform` with their own login (the very
+first admin with a one-time setup token), and their token has a different audience
+(`cashflow-platform`), so no tenant page or endpoint accepts it. Creating a company also
+invites its first `tenant_admin` (a single-use link, 72 hours); from then on that admin
+invites the team in Settings → Users. Support grants are still not built, so today staff see
+the companies list (names, codes, statuses) and nothing inside any company.
+
 ---
 
 ### Part 3: approval limits. Yes, exactly that

@@ -364,6 +364,95 @@ The scheme the api sees is `http` (the ALB listener); URLs come from `PUBLIC_WEB
 are always `Secure`. Odoo likewise sees `http` from the ALB (it redirects once through
 CloudFront's HTTPS redirect); its links use the frozen `web.base.url` = its CloudFront URL.
 
+## 11b. Onboarding a customer from the UI (6.6c, ADR-043)
+
+Nothing here needs the CLI, kubectl or a Make target: a company is created in the platform
+console, its admin joins from an invitation link, and connects everything in Settings.
+
+### One-time: invitation e-mail through SES (optional)
+
+Without SES the app shows each invitation link ("No e-mail was sent: give … this one-time
+link yourself"), so this is optional for the demo.
+
+1. **Bootstrap re-run in CloudShell** (section 2 command, `REF=main` after the 6.6c PR): the
+   apply role may now create / delete SES e-mail identities (`EnvSesIdentity`). Plan:
+   `~ aws_iam_role_policy ci_apply` only. Needed only before the first `up` with a sender.
+2. **GitHub variable** (not a secret) `SES_SENDER_EMAIL` in the environment `aws-apply`, e.g. a
+   mailbox you own (`gh variable set SES_SENDER_EMAIL --env aws-apply`). The next `up` creates
+   the SES identity and SES e-mails that address a verification link: **click it** (until then
+   SES refuses to send and the app shows the link instead).
+3. **Sandbox:** a new account can send only TO verified addresses (200 a day, 1 a second). For
+   the demo, verify each invitee too: SES console → Identities → Create identity → Email
+   address. For real customers: SES console → Account dashboard → **Request production
+   access** (use case "transactional: account invitations", expected volume, bounce handling).
+4. Leave `SES_SENDER_EMAIL` unset to switch SES off again (the identity is destroyed with the env).
+
+### The platform console: the first platform admin (once per environment)
+
+1. Read the one-time setup token in CloudShell (it is new each `up` / `secrets` run, and works
+   only while no platform admin exists):
+   `aws secretsmanager get-secret-value --secret-id cashflow/demo/app-env --query SecretString --output text | python3 -c "import json,sys; print(json.load(sys.stdin)['PLATFORM_BOOTSTRAP_TOKEN'])"`
+2. Open `<app URL>/platform` → "Set up the first platform admin": the token, your name, your
+   staff e-mail, a password (15+ characters) → the console's sign-in → sign in.
+   Afterwards the setup is closed for good (a second try answers "setup refused").
+
+### Live test for the next session: Company #2, end to end
+
+| # | Where | What | Expect |
+|---|---|---|---|
+| 1 | `<app URL>/platform` | Create company: name `Harborline Trading LLC`, code `harborline`, AED, residency `uae_managed`, first admin = a second mailbox of yours | "Harborline Trading LLC was created" + the e-mail sent, or the one-time link (copy it) |
+| 2 | a private browser window | open the link | "Join Harborline Trading LLC", the e-mail and role shown; the address bar loses `#token=…` |
+| 3 | same | a password (15+), again, "Set password and sign in" | the dashboard with **Getting started** (ERP, first sync, bank account, mailbox, team) |
+| 4 | Settings → Connections → Odoo | URL: the summary's Odoo URL (`https://<odoo id>.cloudfront.net`) **or** `http://odoo.odoo.svc.cluster.local:8069` (allowed inside the cluster by `CONNECTOR_PRIVATE_HOSTS`); database `rimalcrest`; an API key (below) → **Test connection** | "✓ Connected as …"; a wrong key says "Odoo refused the API key", a wrong database "no database with that name" |
+| 5 | same | **Save**, then **Sync now** | "Started: running …"; after the worker's run the last sync time shows; Getting started ticks ERP + first sync |
+| 6 | Settings → Bank accounts | add `AE070330000110123456001` (the first IBAN of `corpus/master_data.json`: unique per company, so Rimalcrest having it too is fine) | 201 |
+| 7 | Review queue → Upload | one corpus MT940 file | lines matched against Harborline's own copy of the invoices |
+| 8 | **Isolation check** | sign in as Rimalcrest's admin in another window; compare | each company sees only its own customers, invoices, bank lines, audit log; Harborline's audit log starts with `user.invited`, `tenant.created` (actor: platform); a platform token on `/api/v1/invoices` is 401 |
+| 9 | Settings → Users | invite a colleague as analyst; change a role; deactivate them | "Invited" then "Active"; a deactivated user's session ends at its next refresh |
+
+**The API key for step 4:** the integration user's key, in CloudShell:
+`aws secretsmanager get-secret-value --secret-id cashflow/demo/odoo-admin --query SecretString --output text | python3 -c "import json,sys; print(json.load(sys.stdin)['connector_key'])"`
+(or sign in to Odoo as that user → Preferences → Account Security → New API key). A second database is not possible in the cluster (the
+`odoo` database role has no CREATEDB, by design), so Company #2 reads the same `rimalcrest`
+database with its own key: that still proves the point, because Harborline's copy lives in
+Harborline's rows only. A truly separate set of customers needs a second Odoo (a customer's
+own, reachable over https) or a second Odoo company whose integration user may see only it.
+
+### Claude (claude.ai, Desktop, mobile): the connector, click by click
+
+Labels as on claude.com/docs/connectors/custom/remote-mcp (18 Dec 2026); check if renamed.
+
+1. claude.ai → **Settings → Connectors** (Team / Enterprise: an owner adds it under
+   Organization settings → Connectors) → **Add custom connector**.
+2. Name `Cashflow Copilot`, URL **`<app URL>/mcp`**.
+3. **Advanced settings:** either leave it on automatic registration (Claude registers itself
+   through our `/api/v1/oauth/register`: the callback host `claude.ai` is on the allowlist), or
+   "Your own OAuth client" with client ID **`claude-ai`** and the secret blank (a confidential
+   client only if the operator set `MCP_CLIENT_SECRET_HASHES`). This can't be changed later:
+   remove and re-add the connector to switch.
+4. **Add** → **Connect** → our sign-in page (company code + e-mail + password, or SSO) → the
+   consent page ("Claude wants to access your receivables", the redirect host `claude.ai`) →
+   **Allow** → back in Claude, connected.
+5. Ask: "What's overdue for TechMart?" A tenant admin can switch Claude off in Settings →
+   AI apps: the next question is refused and the consent page says it is switched off.
+
+### ChatGPT: a developer-mode connector, click by click
+
+Labels as on developers.openai.com/apps-sdk (18 Dec 2026); check if renamed.
+
+1. ChatGPT → **Settings → Apps & Connectors → Advanced settings → Developer mode** on (a
+   workspace admin may have to allow it).
+2. **Create** (connector / app): name `Cashflow Copilot`, MCP server URL **`<app URL>/mcp`**,
+   authentication **OAuth**. ChatGPT reads our metadata, registers itself (its callback
+   `https://chatgpt.com/connector_platform_oauth_redirect` is pre-registered too, as client
+   `chatgpt`, and on the registration allowlist).
+3. Sign in on our page → consent → **Allow** → back in ChatGPT; ask about overdue invoices.
+
+If a connector says it can't reach the server: Anthropic and OpenAI connect from the
+internet; the CloudFront URL is public, and `/.well-known/oauth-protected-resource` (mcp pods)
+and `/.well-known/oauth-authorization-server` + `/api/v1/oauth/*` (api, through web's nginx)
+are routed by the existing ALB rules: nothing to add.
+
 ## 12. Adding a domain later (no rebuild)
 
 With a domain the morning Google steps go away: the redirect URI and the push endpoint are
