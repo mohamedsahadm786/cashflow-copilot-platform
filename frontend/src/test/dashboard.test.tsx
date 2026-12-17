@@ -246,7 +246,10 @@ describe("the dashboard", () => {
     const dso = await screen.findByTestId("tile-dso");
     expect(dso).toHaveTextContent("—");
     expect(dso).toHaveTextContent("DSO is undefined");
-    expect(api.calls[0]?.path).toBe("/api/v1/dashboard?as_of=2026-11-10");
+    // 6.6c: the page also asks who is signed in (the getting-started card is for admins).
+    expect(api.calls.find((x) => x.path.startsWith("/api/v1/dashboard"))?.path).toBe(
+      "/api/v1/dashboard?as_of=2026-11-10",
+    );
   });
 
   it("adds up collection cases by status and paused reason", () => {

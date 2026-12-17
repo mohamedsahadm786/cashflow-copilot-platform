@@ -387,6 +387,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/connections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Connections */
+    get: operations["list_connections_api_v1_connections_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/connections/gmail": {
     parameters: {
       query?: never;
@@ -432,6 +449,128 @@ export interface paths {
     put?: never;
     /** Start */
     post: operations["start_api_v1_connections_gmail_start_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/connections/odoo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Odoo Save */
+    put: operations["odoo_save_api_v1_connections_odoo_put"];
+    post?: never;
+    /** Odoo Disconnect */
+    delete: operations["odoo_disconnect_api_v1_connections_odoo_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/connections/odoo/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Odoo Test */
+    post: operations["odoo_test_api_v1_connections_odoo_test_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/connections/salesforce": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Salesforce Save */
+    put: operations["salesforce_save_api_v1_connections_salesforce_put"];
+    post?: never;
+    /** Salesforce Disconnect */
+    delete: operations["salesforce_disconnect_api_v1_connections_salesforce_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/connections/salesforce/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Salesforce Test */
+    post: operations["salesforce_test_api_v1_connections_salesforce_test_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/connections/sso": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sso List */
+    get: operations["sso_list_api_v1_connections_sso_get"];
+    /** Sso Save */
+    put: operations["sso_save_api_v1_connections_sso_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/connections/sso/{provider}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Sso Remove */
+    delete: operations["sso_remove_api_v1_connections_sso__provider__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/connections/{connection_id}/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sync Now */
+    post: operations["sync_now_api_v1_connections__connection_id__sync_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -574,6 +713,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/invites/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept */
+    post: operations["accept_api_v1_invites_accept_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/invites/inspect": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Inspect */
+    post: operations["inspect_api_v1_invites_inspect_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/invoices": {
     parameters: {
       query?: never;
@@ -643,6 +816,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/oauth/register": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Register
+     * @description RFC 7591 Dynamic Client Registration (6.6c): AI-app callback hosts only (else
+     *     `invalid_redirect_uri`), A9 10 per hour per IP, audited in the platform audit log. No
+     *     initial access token: what a registered client can do is still only ask a person, who
+     *     must sign in and consent; the redirect allowlist keeps codes on Claude's / ChatGPT's own
+     *     callbacks.
+     */
+    post: operations["register_api_v1_oauth_register_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/oauth/revoke": {
     parameters: {
       query?: never;
@@ -671,6 +868,23 @@ export interface paths {
     put?: never;
     /** Token */
     post: operations["token_api_v1_oauth_token_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/onboarding/checklist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Checklist */
+    get: operations["checklist_api_v1_onboarding_checklist_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -723,6 +937,147 @@ export interface paths {
     put?: never;
     /** Reject Message */
     post: operations["reject_message_api_v1_outbound_messages__message_id__reject_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/auth/login": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Login */
+    post: operations["login_api_v1_platform_auth_login_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/auth/logout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Logout */
+    post: operations["logout_api_v1_platform_auth_logout_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/auth/refresh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Refresh */
+    post: operations["refresh_api_v1_platform_auth_refresh_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Me */
+    get: operations["me_api_v1_platform_me_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/setup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Setup */
+    post: operations["setup_api_v1_platform_setup_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Status */
+    get: operations["status_api_v1_platform_status_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/tenants": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Companies
+     * @description Names and statuses only (`platform_list_tenants()`, SECURITY DEFINER): never a
+     *     tenant's invoices, customers or people.
+     */
+    get: operations["list_companies_api_v1_platform_tenants_get"];
+    put?: never;
+    /** Create */
+    post: operations["create_api_v1_platform_tenants_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/tenants/{tenant_id}/first-admin-invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Resend First Admin */
+    post: operations["resend_first_admin_api_v1_platform_tenants__tenant_id__first_admin_invite_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -791,6 +1146,24 @@ export interface paths {
     put?: never;
     /** Release Hold */
     post: operations["release_hold_api_v1_sales_holds__hold_id__release_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/settings/ai-apps": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Ai Apps */
+    get: operations["ai_apps_api_v1_settings_ai_apps_get"];
+    /** Ai Apps Save */
+    put: operations["ai_apps_save_api_v1_settings_ai_apps_put"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -878,6 +1251,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/users": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Users */
+    get: operations["list_users_api_v1_users_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/users/invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Invite */
+    post: operations["invite_api_v1_users_invite_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/users/{user_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change */
+    patch: operations["change_api_v1_users__user_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/users/{user_id}/resend-invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Resend */
+    post: operations["resend_api_v1_users__user_id__resend_invite_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/users/{user_id}/revoke-invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Revoke Invite */
+    post: operations["revoke_invite_api_v1_users__user_id__revoke_invite_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/healthz": {
     parameters: {
       query?: never;
@@ -950,12 +1408,49 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AcceptBody */
+    AcceptBody: {
+      /**
+       * Password
+       * Format: password
+       */
+      password: string;
+      /** Token */
+      token: string;
+    };
     /**
      * ActionType
      * @description What an approval limit covers (section 5.1).
      * @enum {string}
      */
     ActionType: "payment_allocation" | "credit_note" | "outbound_message";
+    /**
+     * AiApp
+     * @description Which AI app an MCP client is (6.6c): the per-tenant switch's unit.
+     * @enum {string}
+     */
+    AiApp: "claude-code" | "claude-ai" | "chatgpt" | "other";
+    /** AiAppRow */
+    AiAppRow: {
+      /** Allowed */
+      allowed: boolean;
+      /** App */
+      app: string;
+      /** Live Grants */
+      live_grants: number;
+      /** Name */
+      name: string;
+    };
+    /** AiApps */
+    AiApps: {
+      /** Apps */
+      apps: components["schemas"]["AiAppRow"][];
+    };
+    /** AiAppsBody */
+    AiAppsBody: {
+      /** Allowed */
+      allowed: components["schemas"]["AiApp"][];
+    };
     /** AllocationOut */
     AllocationOut: {
       /** Amount */
@@ -1247,6 +1742,26 @@ export interface components {
       /** Rows Checked */
       rows_checked: number;
     };
+    /** Checklist */
+    Checklist: {
+      /** Items */
+      items: components["schemas"]["ChecklistItem"][];
+      /** Show */
+      show: boolean;
+    };
+    /** ChecklistItem */
+    ChecklistItem: {
+      /** Done */
+      done: boolean;
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Optional */
+      optional: boolean;
+      /** Tab */
+      tab: string;
+    };
     /** ClaimOut */
     ClaimOut: {
       /** Evidence Id */
@@ -1275,6 +1790,30 @@ export interface components {
       section_title: string | null;
       /** Text */
       text: string;
+    };
+    /**
+     * ClientRegistration
+     * @description RFC 7591 §3.2.1 (what `register` answers).
+     */
+    ClientRegistration: {
+      /** Client Id */
+      client_id: string;
+      /** Client Id Issued At */
+      client_id_issued_at: number;
+      /** Client Name */
+      client_name: string;
+      /** Client Secret */
+      client_secret?: string | null;
+      /** Client Secret Expires At */
+      client_secret_expires_at?: number | null;
+      /** Grant Types */
+      grant_types: string[];
+      /** Redirect Uris */
+      redirect_uris: string[];
+      /** Response Types */
+      response_types: string[];
+      /** Token Endpoint Auth Method */
+      token_endpoint_auth_method: string;
     };
     /** CollectionCaseDetail */
     CollectionCaseDetail: {
@@ -1478,6 +2017,93 @@ export interface components {
       /** Comment */
       comment?: string | null;
     };
+    /** Companies */
+    Companies: {
+      /** Companies */
+      companies: components["schemas"]["CompanyRow"][];
+      /** Currencies */
+      currencies: string[];
+    };
+    /** CompanyBody */
+    CompanyBody: {
+      /** Admin Email */
+      admin_email: string;
+      /** Admin Name */
+      admin_name: string;
+      /**
+       * Base Currency
+       * @default AED
+       */
+      base_currency: string;
+      /** Name */
+      name: string;
+      /** @default global */
+      residency_tier: components["schemas"]["ResidencyTier"];
+      /** Slug */
+      slug: string;
+    };
+    /** CompanyCreated */
+    CompanyCreated: {
+      invite: components["schemas"]["InviteOut"];
+      /** Name */
+      name: string;
+      /** Schedules */
+      schedules: string;
+      /** Slug */
+      slug: string;
+      /** Tenant Id */
+      tenant_id: string;
+    };
+    /** CompanyRow */
+    CompanyRow: {
+      /** Base Currency */
+      base_currency: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Name */
+      name: string;
+      /** Residency Tier */
+      residency_tier: string;
+      /** Slug */
+      slug: string;
+      /** Status */
+      status: string;
+      /** Tenant Id */
+      tenant_id: string;
+    };
+    /** ConnectionRow */
+    ConnectionRow: {
+      /** Connected As */
+      connected_as: string | null;
+      /** Connection Id */
+      connection_id: string;
+      /** Demo */
+      demo: boolean;
+      /** Detail */
+      detail: string | null;
+      /** Display Name */
+      display_name: string;
+      /** Kind */
+      kind: string;
+      /** Last Error */
+      last_error: string | null;
+      /** Last Error At */
+      last_error_at: string | null;
+      /** Last Synced At */
+      last_synced_at: string | null;
+      /** Status */
+      status: string;
+    };
+    /** ConnectionsOut */
+    ConnectionsOut: {
+      /** Connections */
+      connections: components["schemas"]["ConnectionRow"][];
+      /** Odoo Http Allowed */
+      odoo_http_allowed: boolean;
+    };
     /** ConsentDecision */
     ConsentDecision: {
       /** Allow */
@@ -1487,6 +2113,12 @@ export interface components {
     };
     /** ConsentDetails */
     ConsentDetails: {
+      /** App */
+      app: string;
+      /** App Allowed */
+      app_allowed: boolean;
+      /** App Name */
+      app_name: string;
       /** Client Id */
       client_id: string;
       /** Client Name */
@@ -1860,6 +2492,13 @@ export interface components {
       /** Task Id */
       task_id: string | null;
     };
+    /** Disconnected */
+    Disconnected: {
+      /** Disconnected */
+      disconnected: number;
+      /** Schedules */
+      schedules: string;
+    };
     /** DisputeDecisionIn */
     DisputeDecisionIn: {
       /** Comment */
@@ -2093,6 +2732,14 @@ export interface components {
       | "closed_no_action"
       | "needs_manual_action"
       | "awaiting_evidence";
+    /** Done */
+    Done: {
+      /**
+       * Ok
+       * @default true
+       */
+      ok: boolean;
+    };
     /** DualApprovalBody */
     DualApprovalBody: {
       /** Rules */
@@ -2295,6 +2942,52 @@ export interface components {
       items: components["schemas"]["InboxTaskOut"][];
       /** Next After */
       next_after: string | null;
+    };
+    /** InviteBody */
+    InviteBody: {
+      /** Display Name */
+      display_name?: string | null;
+      /** Email */
+      email: string;
+      role: components["schemas"]["Role"];
+    };
+    /** InviteDetails */
+    InviteDetails: {
+      /** Company Name */
+      company_name: string;
+      /** Company Slug */
+      company_slug: string;
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Role */
+      role: string;
+      /** Sso */
+      sso: components["schemas"]["SsoChoice"][];
+    };
+    /** InviteOut */
+    InviteOut: {
+      /** Email */
+      email: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Invite Link */
+      invite_link: string | null;
+      /** Mail Sent */
+      mail_sent: boolean;
+      /** Role */
+      role: string;
+      /** User Id */
+      user_id: string;
     };
     /** InvoiceOut */
     InvoiceOut: {
@@ -2546,6 +3239,8 @@ export interface components {
       grant_types_supported: string[];
       /** Issuer */
       issuer: string;
+      /** Registration Endpoint */
+      registration_endpoint?: string | null;
       /** Response Types Supported */
       response_types_supported: string[];
       /** Revocation Endpoint */
@@ -2574,6 +3269,18 @@ export interface components {
        * @default Bearer
        */
       token_type: string;
+    };
+    /** OdooBody */
+    OdooBody: {
+      /**
+       * Api Key
+       * Format: password
+       */
+      api_key: string;
+      /** Database */
+      database: string;
+      /** Url */
+      url: string;
     };
     /** OriginalEmailOut */
     OriginalEmailOut: {
@@ -2612,6 +3319,21 @@ export interface components {
      * @enum {string}
      */
     OutboundStatus: "draft" | "approved" | "sending" | "sent" | "blocked" | "failed" | "discarded";
+    /** PlatformLogin */
+    PlatformLogin: {
+      /** Email */
+      email: string;
+      /**
+       * Password
+       * Format: password
+       */
+      password: string;
+    };
+    /** PlatformStatus */
+    PlatformStatus: {
+      /** Needs Setup */
+      needs_setup: boolean;
+    };
     /** ProposalOut */
     ProposalOut: {
       /** Allocations */
@@ -2689,6 +3411,11 @@ export interface components {
       comment: string;
     };
     /**
+     * ResidencyTier
+     * @enum {string}
+     */
+    ResidencyTier: "global" | "uae_managed" | "uae_selfhosted";
+    /**
      * Role
      * @description Tenant roles (platform staff roles live in `platform_users`, phase 1.4+).
      * @enum {string}
@@ -2765,10 +3492,86 @@ export interface components {
      * @enum {string}
      */
     SalesHoldStatus: "active" | "released";
+    /** SalesforceBody */
+    SalesforceBody: {
+      /** Client Id */
+      client_id: string;
+      /**
+       * Client Secret
+       * Format: password
+       */
+      client_secret: string;
+      /** Currency */
+      currency?: string | null;
+      /** Domain */
+      domain: string;
+    };
+    /** Saved */
+    Saved: {
+      /** Connected As */
+      connected_as: string | null;
+      /** Connection Id */
+      connection_id: string;
+      /** Reconnected */
+      reconnected: boolean;
+      /** Schedules */
+      schedules: string;
+    };
+    /** SetupBody */
+    SetupBody: {
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email: string;
+      /**
+       * Password
+       * Format: password
+       */
+      password: string;
+      /**
+       * Token
+       * Format: password
+       */
+      token: string;
+    };
+    /** SetupDone */
+    SetupDone: {
+      /**
+       * Created
+       * @default true
+       */
+      created: boolean;
+    };
     /** SkipIn */
     SkipIn: {
       /** Comment */
       comment?: string | null;
+    };
+    /** SsoBody */
+    SsoBody: {
+      /** Directory */
+      directory?: string | null;
+      /** Domains */
+      domains: string[];
+      provider: components["schemas"]["SsoProvider"];
+    };
+    /** SsoChoice */
+    SsoChoice: {
+      /** Provider */
+      provider: string;
+      /** Start Url */
+      start_url: string;
+    };
+    /** SsoOut */
+    SsoOut: {
+      /** Available */
+      available: {
+        [key: string]: boolean;
+      };
+      /** Configs */
+      configs: components["schemas"]["SsoRow"][];
+      /** Redirect Uri */
+      redirect_uri: string;
     };
     /**
      * SsoProvider
@@ -2776,6 +3579,28 @@ export interface components {
      * @enum {string}
      */
     SsoProvider: "entra" | "google";
+    /** SsoRow */
+    SsoRow: {
+      /** Directory Id */
+      directory_id: string | null;
+      /** Domains */
+      domains: string[];
+      /** Provider */
+      provider: string;
+      /** Test Url */
+      test_url: string;
+    };
+    /** StaffMe */
+    StaffMe: {
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email: string;
+      /** Role */
+      role: string;
+      /** User Id */
+      user_id: string;
+    };
     /** StartBody */
     StartBody: {
       /** Mailbox */
@@ -2792,6 +3617,18 @@ export interface components {
     StopIn: {
       /** Comment */
       comment: string;
+    };
+    /** SyncStarted */
+    SyncStarted: {
+      /** Kind */
+      kind: string;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "done" | "started";
+      /** Summary */
+      summary: string;
     };
     /** TaskOut */
     TaskOut: {
@@ -2811,6 +3648,17 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** TestResult */
+    TestResult: {
+      /** Code */
+      code: string | null;
+      /** Connected As */
+      connected_as?: string | null;
+      /** Message */
+      message: string;
+      /** Ok */
+      ok: boolean;
+    };
     /** TimelineItemOut */
     TimelineItemOut: {
       /** Action */
@@ -2828,6 +3676,11 @@ export interface components {
       details: {
         [key: string]: unknown;
       };
+    };
+    /** TokenBody */
+    TokenBody: {
+      /** Token */
+      token: string;
     };
     /** TokenResponse */
     TokenResponse: {
@@ -2870,6 +3723,38 @@ export interface components {
       unmatched: number;
       /** Workflow Id */
       workflow_id?: string | null;
+    };
+    /** UserPatch */
+    UserPatch: {
+      /** Is Active */
+      is_active?: boolean | null;
+      role?: components["schemas"]["Role"] | null;
+    };
+    /** UserRow */
+    UserRow: {
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email: string;
+      /** Invite Expires At */
+      invite_expires_at: string | null;
+      /** Is Me */
+      is_me: boolean;
+      /** Last Login At */
+      last_login_at: string | null;
+      /** Role */
+      role: string;
+      /** Status */
+      status: string;
+      /** User Id */
+      user_id: string;
+    };
+    /** UsersOut */
+    UsersOut: {
+      /** Roles */
+      roles: string[];
+      /** Users */
+      users: components["schemas"]["UserRow"][];
     };
     /** ValidationError */
     ValidationError: {
@@ -3604,6 +4489,26 @@ export interface operations {
       };
     };
   };
+  list_connections_api_v1_connections_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConnectionsOut"];
+        };
+      };
+    };
+  };
   list_mailboxes_api_v1_connections_gmail_get: {
     parameters: {
       query?: never;
@@ -3677,6 +4582,293 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StartOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  odoo_save_api_v1_connections_odoo_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OdooBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Saved"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  odoo_disconnect_api_v1_connections_odoo_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Disconnected"];
+        };
+      };
+    };
+  };
+  odoo_test_api_v1_connections_odoo_test_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OdooBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TestResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  salesforce_save_api_v1_connections_salesforce_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SalesforceBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Saved"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  salesforce_disconnect_api_v1_connections_salesforce_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Disconnected"];
+        };
+      };
+    };
+  };
+  salesforce_test_api_v1_connections_salesforce_test_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SalesforceBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TestResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  sso_list_api_v1_connections_sso_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SsoOut"];
+        };
+      };
+    };
+  };
+  sso_save_api_v1_connections_sso_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SsoBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SsoOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  sso_remove_api_v1_connections_sso__provider__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: components["schemas"]["SsoProvider"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SsoOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  sync_now_api_v1_connections__connection_id__sync_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        connection_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SyncStarted"];
         };
       };
       /** @description Validation Error */
@@ -3955,6 +5147,72 @@ export interface operations {
       };
     };
   };
+  accept_api_v1_invites_accept_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AcceptBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  inspect_api_v1_invites_inspect_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TokenBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteDetails"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_invoices_api_v1_invoices_get: {
     parameters: {
       query?: {
@@ -4091,6 +5349,40 @@ export interface operations {
       };
     };
   };
+  register_api_v1_oauth_register_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClientRegistration"];
+        };
+      };
+      /** @description RFC 7591 §3.2.2 error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description DCR off */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   revoke_api_v1_oauth_revoke_post: {
     parameters: {
       query?: never;
@@ -4135,6 +5427,26 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  checklist_api_v1_onboarding_checklist_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Checklist"];
+        };
       };
     };
   };
@@ -4278,6 +5590,256 @@ export interface operations {
       };
     };
   };
+  login_api_v1_platform_auth_login_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlatformLogin"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  logout_api_v1_platform_auth_logout_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: {
+        "__Secure-platform-refresh"?: string | null;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  refresh_api_v1_platform_auth_refresh_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: {
+        "__Secure-platform-refresh"?: string | null;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  me_api_v1_platform_me_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffMe"];
+        };
+      };
+    };
+  };
+  setup_api_v1_platform_setup_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetupBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupDone"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  status_api_v1_platform_status_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlatformStatus"];
+        };
+      };
+    };
+  };
+  list_companies_api_v1_platform_tenants_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Companies"];
+        };
+      };
+    };
+  };
+  create_api_v1_platform_tenants_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompanyBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyCreated"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resend_first_admin_api_v1_platform_tenants__tenant_id__first_admin_invite_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   approve_proposal_api_v1_proposals__proposal_id__approve_post: {
     parameters: {
       query?: never;
@@ -4407,6 +5969,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SalesHoldOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ai_apps_api_v1_settings_ai_apps_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiApps"];
+        };
+      };
+    };
+  };
+  ai_apps_save_api_v1_settings_ai_apps_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AiAppsBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiApps"];
         };
       };
       /** @description Validation Error */
@@ -4619,6 +6234,156 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SalesHoldSettingsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_users_api_v1_users_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UsersOut"];
+        };
+      };
+    };
+  };
+  invite_api_v1_users_invite_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InviteBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  change_api_v1_users__user_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UserPatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UserRow"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resend_api_v1_users__user_id__resend_invite_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  revoke_invite_api_v1_users__user_id__revoke_invite_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Done"];
         };
       };
       /** @description Validation Error */

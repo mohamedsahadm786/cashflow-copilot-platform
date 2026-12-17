@@ -122,6 +122,12 @@ function Consent({ request, go }: { request: string; go: (url: string) => void }
           Nothing is ever sent or paid through this access: reminders it asks for still need a
           person's approval here. Signing out ends it.
         </p>
+        {!d.app_allowed && (
+          <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-800">
+            {d.app_name} is switched off for {d.tenant_name} (Settings → AI apps). Allowing it will
+            be refused; ask your admin.
+          </p>
+        )}
         {decide.isError && (
           <p role="alert" className="text-sm text-red-700">
             {decide.error instanceof ApiError ? decide.error.message : "Can't reach the server"}

@@ -11,6 +11,8 @@ import type { MouseEvent, ReactNode } from "react";
 
 import { api, unwrap, type Schemas } from "../api/client";
 import { date, money, statusLabel, words } from "../format";
+import { useMe } from "./AppLayout";
+import { GettingStarted } from "./SettingsAdmin";
 
 type Dashboard = Schemas["DashboardOut"];
 type Count = Schemas["DashCount"];
@@ -321,6 +323,7 @@ export function caseRows(d: Dashboard): { label: string; count: number }[] {
 }
 
 export function DashboardPage({ asOf, onNavigate }: DashboardProps) {
+  const me = useMe();
   const dash = useQuery({
     queryKey: ["dashboard", asOf ?? null],
     queryFn: async () =>
@@ -343,6 +346,8 @@ export function DashboardPage({ asOf, onNavigate }: DashboardProps) {
 
   return (
     <div className="space-y-4">
+      {/* 6.6c: a new company's checklist, for its tenant admins only (from real state). */}
+      {me.data?.role === "tenant_admin" && <GettingStarted onNavigate={onNavigate} />}
       <div className="flex flex-wrap items-baseline gap-3">
         <h1 className="text-lg font-semibold text-slate-900">Dashboard</h1>
         <p className="text-sm text-slate-600" data-testid="as-of">
