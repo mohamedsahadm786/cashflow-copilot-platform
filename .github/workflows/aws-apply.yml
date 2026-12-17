@@ -22,7 +22,7 @@ on:
       action:
         description: "plan | up | down | cost-check | secrets (demo: rewrite the app's secrets)"
         type: choice
-        options: [plan, up, down, cost-check, secrets, diagnose]
+        options: [plan, up, down, cost-check, secrets, diagnose, resync]
         default: plan
       env:
         description: "demo (EKS session) or judge (the competition box)"
@@ -99,7 +99,7 @@ jobs:
         run: uv run --no-project python scripts/aws_infra.py cost-check | tee -a "$GITHUB_STEP_SUMMARY"
 
   apply:
-    if: ${{ inputs.action == 'up' || inputs.action == 'down' || inputs.action == 'secrets' || inputs.action == 'diagnose' }}
+    if: ${{ inputs.action == 'up' || inputs.action == 'down' || inputs.action == 'secrets' || inputs.action == 'diagnose' || inputs.action == 'resync' }}
     name: ${{ inputs.action }} ${{ inputs.env }} (apply role, reviewed)
     runs-on: ubuntu-latest
     environment: aws-apply
@@ -123,10 +123,10 @@ jobs:
             up) want="yes-i-accept-charges" ;;
             down) want="yes-destroy" ;;
             secrets) want="" ;;
-            diagnose) want="" ;;
+            diagnose|resync) want="" ;;
           esac
-          if [ "$ACTION" = "diagnose" ] && [ "$ENV_NAME" != "demo" ]; then
-            echo "REFUSED: diagnose reads the demo EKS cluster only"; exit 1
+          if { [ "$ACTION" = "diagnose" ] || [ "$ACTION" = "resync" ]; } && [ "$ENV_NAME" != "demo" ]; then
+            echo "REFUSED: $ACTION works on the demo EKS cluster only"; exit 1
           fi
           if [ -n "$want" ]; then
             test "$CONFIRM" = "$want" || { echo "REFUSED: $ACTION needs confirm=$want"; exit 1; }
@@ -199,10 +199,19 @@ jobs:
             echo "no cluster $CLUSTER: nothing inside it to clean"
           fi
 
-      - name: Diagnose - let this runner reach the EKS API (read-only look at a running session)
-        if: ${{ inputs.action == 'diagnose' }}
+      - name: Diagnose / resync - let this runner reach the EKS API
+        if: ${{ inputs.action == 'diagnose' || inputs.action == 'resync' }}
         timeout-minutes: 25
         run: uv run --no-project python scripts/aws_infra.py eks-access --cluster "$CLUSTER" --add "${{ steps.runner.outputs.cidr }}"
+
+      # A fresh sync of every failed / OutOfSync Application (Argo CD stops retrying a revision
+      # after its retry limit and never re-runs a failed hook on its own), then the same wait as up.
+      - name: Resync - fresh Argo CD sync operations, then wait for every Application
+        if: ${{ inputs.action == 'resync' }}
+        timeout-minutes: 45
+        run: |
+          aws eks update-kubeconfig --name "$CLUSTER" --alias "$CASHFLOW_KUBE_CONTEXT" --region "$CASHFLOW_AWS_REGION"
+          uv run --no-project --with pyyaml==6.0.3 python scripts/argocd.py resync --env eks-demo --timeout 2400
 
       - name: Down - delete what the cluster's controllers made (PVCs -> EBS volumes), bounded
         if: ${{ inputs.action == 'down' && steps.down_access.outputs.cluster == 'yes' }}
@@ -296,7 +305,7 @@ jobs:
       # Fresh credentials: the 1-hour role session may have ended during the wait (16 Dec: the
       # diagnostics printed nothing but ExpiredTokenException).
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
-        if: ${{ (failure() && inputs.action == 'up' && inputs.env == 'demo') || inputs.action == 'diagnose' }}
+        if: ${{ (failure() && (inputs.action == 'up' || inputs.action == 'resync') && inputs.env == 'demo') || inputs.action == 'diagnose' }}
         with:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
           role-session-name: gha-diag-${{ inputs.env }}-${{ github.run_id }}
@@ -304,8 +313,8 @@ jobs:
           role-duration-seconds: 3600
 
       # Self-explaining failures: Application status, events, pods, Jobs, logs (never a Secret value).
-      - name: Argo CD / cluster diagnostics (up on failure, or diagnose)
-        if: ${{ (failure() && inputs.action == 'up' && inputs.env == 'demo') || inputs.action == 'diagnose' }}
+      - name: Argo CD / cluster diagnostics (up or resync on failure, or diagnose)
+        if: ${{ (failure() && (inputs.action == 'up' || inputs.action == 'resync') && inputs.env == 'demo') || inputs.action == 'diagnose' }}
         timeout-minutes: 10
         continue-on-error: true
         run: |

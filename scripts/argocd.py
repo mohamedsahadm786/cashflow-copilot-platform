@@ -742,6 +742,39 @@ def cmd_wait(args: argparse.Namespace) -> None:
     wait_apps(args.env, args.kafka, args.timeout)
 
 
+def resync() -> list[str]:
+    """Ask Argo CD for a fresh sync of every Application whose last operation failed or that
+    isn't Synced (the root first). Automated sync stops retrying a revision after its retry
+    limit, and a failed PostSync hook is only re-run by a new operation (6.6 live, 17 Dec:
+    the fixed db-bootstrap SQL was in Git but never applied). Returns the names asked."""
+    apps = applications()
+    asked: list[str] = []
+    ordered = sorted(apps, key=lambda a: a["metadata"]["name"] != "cashflow-root")
+    for a in ordered:
+        row = app_row(a)
+        if row["sync"] == "Synced" and row["operation"] in ("Succeeded", "-") and row["health"] == "Healthy":
+            continue
+        name = a["metadata"]["name"]
+        revision = (a.get("spec", {}).get("source") or {}).get("targetRevision") or "HEAD"
+        patch = json.dumps({"operation": {
+            "initiatedBy": {"username": "ci-resync"},
+            "retry": {"limit": 5, "backoff": {"duration": "30s", "factor": 2, "maxDuration": "5m"}},
+            "sync": {"revision": revision, "prune": True, "syncStrategy": {"hook": {}}},
+        }})  # fmt: skip
+        r = kubectl("-n", ARGOCD_NS, "patch", "application", name, "--type", "merge", "-p", patch,
+                    capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+        print(f"resync {name}: {'asked' if r.returncode == 0 else 'FAILED ' + (r.stderr or '').strip()[:200]}")
+        asked.append(name)
+    if not asked:
+        print("resync: every Application is already Synced + Healthy")
+    return asked
+
+
+def cmd_resync(args: argparse.Namespace) -> None:
+    resync()
+    wait_apps(args.env, args.kafka, args.timeout)
+
+
 def cmd_ui(args: argparse.Namespace) -> None:
     r = kubectl("-n", ARGOCD_NS, "get", "secret", "argocd-initial-admin-secret", "-o", "jsonpath={.data.password}",
                 capture=True, check=False, echo=False)  # fmt: skip
@@ -1256,7 +1289,7 @@ def check() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("deploy", "wait"):
+    for name in ("deploy", "wait", "resync"):
         p = sub.add_parser(name)
         p.add_argument("--git", choices=("github", "incluster", "public"), default="github")
         p.add_argument("--infra", default=None,
@@ -1295,6 +1328,7 @@ def main() -> None:
         "deploy": cmd_deploy,
         "teardown": cmd_teardown,
         "wait": cmd_wait,
+        "resync": cmd_resync,
         "status": cmd_status,
         "diagnose": cmd_diagnose,
         "ui": cmd_ui,
