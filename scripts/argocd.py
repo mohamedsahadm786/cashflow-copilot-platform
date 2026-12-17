@@ -530,11 +530,53 @@ def all_done(names: set[str]) -> bool:
     return True
 
 
+LBC_NS, LBC_SECRET, LBC_WEBHOOK = "kube-system", "aws-load-balancer-tls", "aws-load-balancer-webhook"
+
+
+def lbc_webhook_ca_repair() -> bool:
+    """6.6 EKS: make the AWS Load Balancer Controller's webhooks trust the certificate it serves.
+
+    The chart creates a self-signed CA + serving certificate at EVERY render (Argo CD renders
+    without `lookup`); a retried first sync can leave the webhooks' caBundle from one render and
+    the Secret from another (17 Dec live: "x509: certificate signed by unknown authority" on
+    every TargetGroupBinding). The Secret is what the controller serves, so its ca.crt wins:
+    patch both webhook configurations to it and restart the controller. ignoreDifferences on
+    the three objects (envs/eks-demo/apps.yaml) keep Argo CD from undoing it. True = repaired."""
+    secret = kjson("-n", LBC_NS, "get", "secret", LBC_SECRET)
+    ca = (secret.get("data") or {}).get("ca.crt", "")
+    if not ca:
+        return False
+    repaired = False
+    for kind in ("mutatingwebhookconfiguration", "validatingwebhookconfiguration"):
+        cfg = kjson("get", kind, LBC_WEBHOOK)
+        hooks = cfg.get("webhooks") or []
+        bad = [i for i, h in enumerate(hooks) if (h.get("clientConfig") or {}).get("caBundle") != ca]
+        if not bad:
+            continue
+        ops = [{"op": "replace", "path": f"/webhooks/{i}/clientConfig/caBundle", "value": ca} for i in bad]
+        r = kubectl("patch", kind, LBC_WEBHOOK, "--type", "json", "-p", json.dumps(ops),
+                    capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+        print(f"lbc webhook CA: {kind} had {len(bad)} webhook(s) trusting another CA -> "
+              f"{'patched to the served certificate' if r.returncode == 0 else 'PATCH FAILED ' + (r.stderr or '').strip()[:200]}")  # fmt: skip
+        repaired = repaired or r.returncode == 0
+    if repaired:
+        kubectl("-n", LBC_NS, "rollout", "restart", "deployment/aws-load-balancer-controller",
+                capture=True, check=False, timeout=60, echo=False)  # fmt: skip
+        kubectl("-n", LBC_NS, "rollout", "status", "deployment/aws-load-balancer-controller",
+                "--timeout=180s", capture=True, check=False, timeout=200, echo=False)  # fmt: skip
+        print("lbc webhook CA: controller restarted on the same certificate")
+    return repaired
+
+
 def wait_apps(env: str, kafka: bool, timeout: float) -> None:
     names = expected_children(env, kafka) | {ROOT_APP}
     deadline = time.monotonic() + timeout
     last = 0.0
     while not all_done(names):
+        # EKS: a webhook CA that doesn't match the served certificate blocks every
+        # TargetGroupBinding; repair it, then ask again for the syncs it made fail.
+        if env.startswith("eks") and lbc_webhook_ca_repair():
+            resync()
         if time.monotonic() > deadline:
             diagnose()
             sys.exit(f"timed out after {timeout:.0f} s: not every Application is Synced + Healthy")
