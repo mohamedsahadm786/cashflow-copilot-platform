@@ -94,6 +94,7 @@ topics:
     - outbound_message
     - payment_proposal
     - sales_hold
+    - tenant
   partitions: 6               # BLUEPRINT 10.2 (the laptop: 3)
   replicas: 3
   minInsyncReplicas: 2

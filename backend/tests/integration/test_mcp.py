@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
+import hashlib
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -32,7 +33,7 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 from starlette.applications import Starlette
 
-from cashflow.db.enums import Role
+from cashflow.db.enums import AiApp, Role
 from cashflow.db.models.mcp import McpGrant
 from cashflow.mcp.app import create_mcp_app
 from cashflow.oauth import pkce
@@ -319,7 +320,7 @@ async def _grant(w: World, tenant: uuid.UUID, user: uuid.UUID, role: Role, scope
     async with tenant_transaction(w.api.state.sessionmaker, tenant) as s:
         g = McpGrant(
             tenant_id=tenant, user_id=user, client_id=CLIENT_ID, scopes=scopes,
-            resource=RESOURCE, role=role,
+            resource=RESOURCE, role=role, app=AiApp.CLAUDE_CODE,
         )  # fmt: skip
         s.add(g)
         await s.flush()
@@ -525,3 +526,119 @@ async def test_the_rate_limit_applies_per_user_and_client(world: World) -> None:
     ):
         codes = [(await h.post("/mcp", json=body, headers=headers)).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
+
+
+# ================================================================== 6.6c: the AI-app switch
+
+
+async def test_switching_an_app_off_revokes_its_grants_and_refuses_new_consent(
+    world: World,
+) -> None:
+    """Settings -> AI apps: a tenant admin turns Claude Code off. Its live grant ends at once
+    (`app_disabled`: the MCP server's per-request check fails, the refresh is refused), a new
+    consent for it is refused (back to the client with access_denied), and turning it back on
+    lets a new consent through."""
+    code = (await _consent(world, "priya"))["code"][0]
+    tokens = (await _exchange(world, code)).json()
+    async with tenant_transaction(world.api.state.sessionmaker, world.tenant_a) as s:
+        admin = (
+            await s.execute(
+                text(
+                    "INSERT INTO users (tenant_id, email, display_name, role)"
+                    " VALUES (:t, 'ada@example.ae', 'Ada', 'tenant_admin') RETURNING id"
+                ),
+                {"t": world.tenant_a},
+            )
+        ).scalar_one()
+        (grant,) = (await s.execute(text("SELECT id FROM mcp_grants"))).scalars().all()
+    headers = bearer(world.api, admin, world.tenant_a, Role.TENANT_ADMIN)
+    async with client(world.api) as c:
+        listed = (await c.get("/api/v1/settings/ai-apps", headers=headers)).json()["apps"]
+        assert {a["app"]: (a["allowed"], a["live_grants"]) for a in listed}["claude-code"] == (
+            True,
+            1,
+        )
+        r = await c.put(
+            "/api/v1/settings/ai-apps",
+            json={"allowed": ["claude-ai", "chatgpt"]},
+            headers=headers,
+        )
+        assert r.status_code == 200, r.text
+    assert not await grant_is_live(
+        world.api.state.sessionmaker, world.tenant_a, grant, world.users["priya"], Role.ANALYST
+    )
+    (reason,) = await world.rows(world.tenant_a, "SELECT revoked_reason FROM mcp_grants")
+    assert reason[0] == "app_disabled"
+    refused = await _token(
+        world,
+        grant_type="refresh_token",
+        refresh_token=tokens["refresh_token"],
+        client_id=CLIENT_ID,
+    )
+    assert refused.json()["error"] == "invalid_grant"
+    again = await _consent(world, "priya")
+    assert again["error"] == ["access_denied"]
+    audited = await world.rows(
+        world.tenant_a,
+        "SELECT action FROM audit_log WHERE action IN ('mcp.apps_changed', 'mcp.consent_refused')"
+        " ORDER BY seq",
+    )
+    assert [a[0] for a in audited] == ["mcp.apps_changed", "mcp.consent_refused"]
+    async with client(world.api) as c:
+        r = await c.put(
+            "/api/v1/settings/ai-apps",
+            json={"allowed": ["claude-code", "claude-ai", "chatgpt"]},
+            headers=headers,
+        )
+        assert r.status_code == 200
+    assert "code" in await _consent(world, "priya")
+
+
+async def test_a_registered_client_is_stored_hashed_and_can_ask_for_consent(world: World) -> None:
+    """RFC 7591 for an allowed AI-app host: the secret (client_secret_post) is shown once and
+    only its SHA-256 is stored; the new client goes through the same authorize -> consent."""
+    async with client(world.api) as c:
+        r = await c.post(
+            "/api/v1/oauth/register",
+            json={
+                "client_name": "ChatGPT",
+                "redirect_uris": ["https://chatgpt.com/connector/oauth/abc123"],
+                "token_endpoint_auth_method": "client_secret_post",
+                "grant_types": ["authorization_code", "refresh_token"],
+            },
+        )
+        assert r.status_code == 201, r.text
+        body = r.json()
+        assert body["client_id"].startswith("dcr-") and body["client_secret_expires_at"] == 0
+        secret = body["client_secret"]
+        async with world.api.state.sessionmaker() as s, s.begin():
+            row = (
+                await s.execute(
+                    text(
+                        "SELECT app, client_secret_hash, token_endpoint_auth_method"
+                        " FROM mcp_clients WHERE client_id = :c"
+                    ),
+                    {"c": body["client_id"]},
+                )
+            ).one()
+        assert row.app == "chatgpt"
+        assert row.token_endpoint_auth_method == "client_secret_post"  # noqa: S105
+        assert row.client_secret_hash == hashlib.sha256(secret.encode()).hexdigest()
+        assert secret not in row.client_secret_hash
+        go = await c.get(
+            "/api/v1/oauth/authorize",
+            params=_authorize_params(
+                client_id=body["client_id"],
+                redirect_uri="https://chatgpt.com/connector/oauth/abc123",
+            ),
+        )
+        assert go.status_code == 303 and "/oauth/consent?request=" in go.headers["location"]
+    # A token request without the secret is refused (the client is confidential).
+    bad = await _token(
+        world, grant_type="refresh_token", refresh_token="x" * 43, client_id=body["client_id"]
+    )
+    assert bad.status_code == 401 and bad.json()["error"] == "invalid_client"
+    async with world.api.state.sessionmaker() as s, s.begin():
+        await s.execute(
+            text("DELETE FROM mcp_clients WHERE client_id = :c"), {"c": body["client_id"]}
+        )

@@ -30,15 +30,20 @@ from cashflow.api import (
     bank_accounts,
     cash,
     collections,
+    connections,
     dashboard,
     disputes,
     einvoice_webhook,
     health,
     inbox,
+    invites,
     mailbox,
     oauth,
+    onboarding,
+    platform,
     sales_holds,
     sso,
+    users,
     webhooks,
 )
 from cashflow.api.health import ReadinessCheck
@@ -58,6 +63,8 @@ from cashflow.oauth.service import OAuthService
 from cashflow.oauth.tokens import McpTokenIssuer
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
+from cashflow.onboarding.mailer import mailer_from_settings
+from cashflow.platform.service import PlatformAuthService
 from cashflow.ratelimit import RateLimiter, Rules
 
 log = logging.getLogger(__name__)
@@ -90,7 +97,8 @@ def create_app(
     mcp_issuer = McpTokenIssuer(
         signing_key, issuer=settings.mcp_auth_issuer, resource_url=settings.mcp_resource_url
     )
-    oauth_clients = parse_clients(settings.mcp_oauth_clients)  # a bad entry stops the start
+    # A bad entry stops the start. 6.6c: + the confidential clients' secret hashes.
+    oauth_clients = parse_clients(settings.mcp_oauth_clients, settings.mcp_client_secret_hashes)
     flow_key = load_key(settings.sso_flow_key.get_secret_value()) if settings.sso_flow_key else None
     if (problem := mcp_https_problem(settings)) is not None:
         log.warning("MCP authorization is off", extra={"reason": problem})
@@ -123,6 +131,14 @@ def create_app(
             reuse_grace=dt.timedelta(seconds=settings.refresh_reuse_grace_seconds),
         )
         app.state.oauth.bind(app.state.sessionmaker)
+        # 6.6c: our staff's login (the platform console), the same limiter as tenant users.
+        bootstrap = settings.platform_bootstrap_token
+        app.state.platform_auth = PlatformAuthService(
+            app.state.sessionmaker,
+            token_issuer,
+            LoginLimiter(redis),
+            bootstrap.get_secret_value() if bootstrap is not None else None,
+        )
         # SSO (2.7): one HTTP client for discovery, signing keys and the code exchange.
         app.state.oidc = OidcClient(httpx2.AsyncClient(follow_redirects=False))
         # Gmail push (3.1a): Google's keys, fetched and cached by the verifier. Off (None)
@@ -164,8 +180,10 @@ def create_app(
         issuer_url=settings.mcp_auth_issuer,
         resource_url=settings.mcp_resource_url,
         flow_key=flow_key,
+        dcr_hosts=tuple(settings.mcp_dcr_allowed_redirect_hosts),
     )
     app.state.rate_rules = Rules.from_settings(settings)
+    app.state.platform_mailer = mailer_from_settings(settings)  # 6.6c: invitation e-mails
     install_problem_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
@@ -188,6 +206,13 @@ def create_app(
     app.include_router(oauth.router)
     app.include_router(oauth.consent_router)
     app.include_router(oauth.wellknown)
+    # 6.6c: onboarding (ADR-043): the platform console, invitations, users, connections.
+    app.include_router(platform.public)
+    app.include_router(platform.router)
+    app.include_router(invites.router)
+    app.include_router(users.router)
+    app.include_router(connections.router)
+    app.include_router(onboarding.router)
 
     if settings.cors_origins:
         app.add_middleware(

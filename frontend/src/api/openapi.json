@@ -1,6 +1,30 @@
 {
   "components": {
     "schemas": {
+      "AcceptBody": {
+        "properties": {
+          "password": {
+            "format": "password",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "token": {
+            "maxLength": 200,
+            "minLength": 20,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "AcceptBody",
+        "type": "object"
+      },
       "ActionType": {
         "description": "What an approval limit covers (section 5.1).",
         "enum": [
@@ -10,6 +34,77 @@
         ],
         "title": "ActionType",
         "type": "string"
+      },
+      "AiApp": {
+        "description": "Which AI app an MCP client is (6.6c): the per-tenant switch's unit.",
+        "enum": [
+          "claude-code",
+          "claude-ai",
+          "chatgpt",
+          "other"
+        ],
+        "title": "AiApp",
+        "type": "string"
+      },
+      "AiAppRow": {
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "app": {
+            "title": "App",
+            "type": "string"
+          },
+          "live_grants": {
+            "title": "Live Grants",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "name",
+          "allowed",
+          "live_grants"
+        ],
+        "title": "AiAppRow",
+        "type": "object"
+      },
+      "AiApps": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AiAppRow"
+            },
+            "title": "Apps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "apps"
+        ],
+        "title": "AiApps",
+        "type": "object"
+      },
+      "AiAppsBody": {
+        "properties": {
+          "allowed": {
+            "items": {
+              "$ref": "#/components/schemas/AiApp"
+            },
+            "title": "Allowed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "allowed"
+        ],
+        "title": "AiAppsBody",
+        "type": "object"
       },
       "AllocationOut": {
         "properties": {
@@ -784,6 +879,60 @@
         "title": "ChainCheckOut",
         "type": "object"
       },
+      "Checklist": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "show": {
+            "title": "Show",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "show",
+          "items"
+        ],
+        "title": "Checklist",
+        "type": "object"
+      },
+      "ChecklistItem": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "optional": {
+            "title": "Optional",
+            "type": "boolean"
+          },
+          "tab": {
+            "title": "Tab",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "done",
+          "optional",
+          "tab"
+        ],
+        "title": "ChecklistItem",
+        "type": "object"
+      },
       "ClaimOut": {
         "properties": {
           "evidence_id": {
@@ -885,6 +1034,81 @@
           "text"
         ],
         "title": "ClauseCardOut",
+        "type": "object"
+      },
+      "ClientRegistration": {
+        "description": "RFC 7591 \u00a73.2.1 (what `register` answers).",
+        "properties": {
+          "client_id": {
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_id_issued_at": {
+            "title": "Client Id Issued At",
+            "type": "integer"
+          },
+          "client_name": {
+            "title": "Client Name",
+            "type": "string"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret"
+          },
+          "client_secret_expires_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret Expires At"
+          },
+          "grant_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grant Types",
+            "type": "array"
+          },
+          "redirect_uris": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Redirect Uris",
+            "type": "array"
+          },
+          "response_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Response Types",
+            "type": "array"
+          },
+          "token_endpoint_auth_method": {
+            "title": "Token Endpoint Auth Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "client_id_issued_at",
+          "client_name",
+          "redirect_uris",
+          "grant_types",
+          "response_types",
+          "token_endpoint_auth_method"
+        ],
+        "title": "ClientRegistration",
         "type": "object"
       },
       "CollectionCaseDetail": {
@@ -1423,6 +1647,269 @@
         "title": "CommentIn",
         "type": "object"
       },
+      "Companies": {
+        "properties": {
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyRow"
+            },
+            "title": "Companies",
+            "type": "array"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Currencies",
+            "type": "array"
+          }
+        },
+        "required": [
+          "companies",
+          "currencies"
+        ],
+        "title": "Companies",
+        "type": "object"
+      },
+      "CompanyBody": {
+        "properties": {
+          "admin_email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Admin Email",
+            "type": "string"
+          },
+          "admin_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Admin Name",
+            "type": "string"
+          },
+          "base_currency": {
+            "default": "AED",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "residency_tier": {
+            "$ref": "#/components/schemas/ResidencyTier",
+            "default": "global"
+          },
+          "slug": {
+            "maxLength": 63,
+            "minLength": 2,
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "admin_name",
+          "admin_email"
+        ],
+        "title": "CompanyBody",
+        "type": "object"
+      },
+      "CompanyCreated": {
+        "properties": {
+          "invite": {
+            "$ref": "#/components/schemas/InviteOut"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "schedules": {
+            "title": "Schedules",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "tenant_id": {
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenant_id",
+          "slug",
+          "name",
+          "schedules",
+          "invite"
+        ],
+        "title": "CompanyCreated",
+        "type": "object"
+      },
+      "CompanyRow": {
+        "properties": {
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "residency_tier": {
+            "title": "Residency Tier",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tenant_id": {
+            "title": "Tenant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenant_id",
+          "slug",
+          "name",
+          "status",
+          "residency_tier",
+          "base_currency",
+          "created_at"
+        ],
+        "title": "CompanyRow",
+        "type": "object"
+      },
+      "ConnectionRow": {
+        "properties": {
+          "connected_as": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected As"
+          },
+          "connection_id": {
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_error_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error At"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id",
+          "kind",
+          "display_name",
+          "status",
+          "connected_as",
+          "detail",
+          "demo",
+          "last_synced_at",
+          "last_error",
+          "last_error_at"
+        ],
+        "title": "ConnectionRow",
+        "type": "object"
+      },
+      "ConnectionsOut": {
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionRow"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "odoo_http_allowed": {
+            "title": "Odoo Http Allowed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "connections",
+          "odoo_http_allowed"
+        ],
+        "title": "ConnectionsOut",
+        "type": "object"
+      },
       "ConsentDecision": {
         "properties": {
           "allow": {
@@ -1445,6 +1932,18 @@
       },
       "ConsentDetails": {
         "properties": {
+          "app": {
+            "title": "App",
+            "type": "string"
+          },
+          "app_allowed": {
+            "title": "App Allowed",
+            "type": "boolean"
+          },
+          "app_name": {
+            "title": "App Name",
+            "type": "string"
+          },
           "client_id": {
             "title": "Client Id",
             "type": "string"
@@ -1499,6 +1998,9 @@
           "redirect_uri",
           "redirect_host",
           "redirect_is_local",
+          "app",
+          "app_name",
+          "app_allowed",
           "resource",
           "scopes",
           "user_name",
@@ -2440,6 +2942,24 @@
         "title": "DecisionOut",
         "type": "object"
       },
+      "Disconnected": {
+        "properties": {
+          "disconnected": {
+            "title": "Disconnected",
+            "type": "integer"
+          },
+          "schedules": {
+            "title": "Schedules",
+            "type": "string"
+          }
+        },
+        "required": [
+          "disconnected",
+          "schedules"
+        ],
+        "title": "Disconnected",
+        "type": "object"
+      },
       "DisputeDecisionIn": {
         "properties": {
           "comment": {
@@ -3247,6 +3767,17 @@
         "title": "DisputeStatus",
         "type": "string"
       },
+      "Done": {
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "title": "Done",
+        "type": "object"
+      },
       "DualApprovalBody": {
         "properties": {
           "rules": {
@@ -3821,6 +4352,130 @@
           "next_after"
         ],
         "title": "InboxTaskPage",
+        "type": "object"
+      },
+      "InviteBody": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ],
+        "title": "InviteBody",
+        "type": "object"
+      },
+      "InviteDetails": {
+        "properties": {
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "company_slug": {
+            "title": "Company Slug",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sso": {
+            "items": {
+              "$ref": "#/components/schemas/SsoChoice"
+            },
+            "title": "Sso",
+            "type": "array"
+          }
+        },
+        "required": [
+          "company_name",
+          "company_slug",
+          "email",
+          "display_name",
+          "role",
+          "expires_at",
+          "sso"
+        ],
+        "title": "InviteDetails",
+        "type": "object"
+      },
+      "InviteOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "invite_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Link"
+          },
+          "mail_sent": {
+            "title": "Mail Sent",
+            "type": "boolean"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "role",
+          "expires_at",
+          "mail_sent",
+          "invite_link"
+        ],
+        "title": "InviteOut",
         "type": "object"
       },
       "InvoiceOut": {
@@ -4573,6 +5228,17 @@
             "title": "Issuer",
             "type": "string"
           },
+          "registration_endpoint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Endpoint"
+          },
           "response_types_supported": {
             "items": {
               "type": "string"
@@ -4658,6 +5324,38 @@
           "scope"
         ],
         "title": "OAuthTokenResponse",
+        "type": "object"
+      },
+      "OdooBody": {
+        "properties": {
+          "api_key": {
+            "format": "password",
+            "maxLength": 200,
+            "minLength": 8,
+            "title": "Api Key",
+            "type": "string",
+            "writeOnly": true
+          },
+          "database": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Database",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 300,
+            "minLength": 8,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "database",
+          "api_key"
+        ],
+        "title": "OdooBody",
         "type": "object"
       },
       "OriginalEmailOut": {
@@ -4756,6 +5454,43 @@
         ],
         "title": "OutboundStatus",
         "type": "string"
+      },
+      "PlatformLogin": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "PlatformLogin",
+        "type": "object"
+      },
+      "PlatformStatus": {
+        "properties": {
+          "needs_setup": {
+            "title": "Needs Setup",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "needs_setup"
+        ],
+        "title": "PlatformStatus",
+        "type": "object"
       },
       "ProposalOut": {
         "properties": {
@@ -4959,6 +5694,15 @@
         "title": "ReleaseHoldBody",
         "type": "object"
       },
+      "ResidencyTier": {
+        "enum": [
+          "global",
+          "uae_managed",
+          "uae_selfhosted"
+        ],
+        "title": "ResidencyTier",
+        "type": "string"
+      },
       "Role": {
         "description": "Tenant roles (platform staff roles live in `platform_users`, phase 1.4+).",
         "enum": [
@@ -5160,6 +5904,135 @@
         "title": "SalesHoldStatus",
         "type": "string"
       },
+      "SalesforceBody": {
+        "properties": {
+          "client_id": {
+            "maxLength": 300,
+            "minLength": 10,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_secret": {
+            "format": "password",
+            "maxLength": 300,
+            "minLength": 10,
+            "title": "Client Secret",
+            "type": "string",
+            "writeOnly": true
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "maxLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "domain": {
+            "maxLength": 200,
+            "minLength": 10,
+            "title": "Domain",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain",
+          "client_id",
+          "client_secret"
+        ],
+        "title": "SalesforceBody",
+        "type": "object"
+      },
+      "Saved": {
+        "properties": {
+          "connected_as": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected As"
+          },
+          "connection_id": {
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "reconnected": {
+            "title": "Reconnected",
+            "type": "boolean"
+          },
+          "schedules": {
+            "title": "Schedules",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id",
+          "reconnected",
+          "connected_as",
+          "schedules"
+        ],
+        "title": "Saved",
+        "type": "object"
+      },
+      "SetupBody": {
+        "properties": {
+          "display_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "token": {
+            "format": "password",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "token",
+          "email",
+          "display_name",
+          "password"
+        ],
+        "title": "SetupBody",
+        "type": "object"
+      },
+      "SetupDone": {
+        "properties": {
+          "created": {
+            "default": true,
+            "title": "Created",
+            "type": "boolean"
+          }
+        },
+        "title": "SetupDone",
+        "type": "object"
+      },
       "SkipIn": {
         "properties": {
           "comment": {
@@ -5178,6 +6051,87 @@
         "title": "SkipIn",
         "type": "object"
       },
+      "SsoBody": {
+        "properties": {
+          "directory": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directory"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Domains",
+            "type": "array"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/SsoProvider"
+          }
+        },
+        "required": [
+          "provider",
+          "domains"
+        ],
+        "title": "SsoBody",
+        "type": "object"
+      },
+      "SsoChoice": {
+        "properties": {
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "start_url": {
+            "title": "Start Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "start_url"
+        ],
+        "title": "SsoChoice",
+        "type": "object"
+      },
+      "SsoOut": {
+        "properties": {
+          "available": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Available",
+            "type": "object"
+          },
+          "configs": {
+            "items": {
+              "$ref": "#/components/schemas/SsoRow"
+            },
+            "title": "Configs",
+            "type": "array"
+          },
+          "redirect_uri": {
+            "title": "Redirect Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "redirect_uri",
+          "available",
+          "configs"
+        ],
+        "title": "SsoOut",
+        "type": "object"
+      },
       "SsoProvider": {
         "description": "Identity providers for SSO (section 12.2, phase 2.7).",
         "enum": [
@@ -5186,6 +6140,72 @@
         ],
         "title": "SsoProvider",
         "type": "string"
+      },
+      "SsoRow": {
+        "properties": {
+          "directory_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directory Id"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "test_url": {
+            "title": "Test Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "directory_id",
+          "domains",
+          "test_url"
+        ],
+        "title": "SsoRow",
+        "type": "object"
+      },
+      "StaffMe": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "display_name",
+          "role"
+        ],
+        "title": "StaffMe",
+        "type": "object"
       },
       "StartBody": {
         "properties": {
@@ -5240,6 +6260,33 @@
           "comment"
         ],
         "title": "StopIn",
+        "type": "object"
+      },
+      "SyncStarted": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "started"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "state",
+          "summary"
+        ],
+        "title": "SyncStarted",
         "type": "object"
       },
       "TaskOut": {
@@ -5297,6 +6344,47 @@
         "title": "TaskOut",
         "type": "object"
       },
+      "TestResult": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "connected_as": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected As"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "message"
+        ],
+        "title": "TestResult",
+        "type": "object"
+      },
       "TimelineItemOut": {
         "properties": {
           "action": {
@@ -5337,6 +6425,21 @@
           "details"
         ],
         "title": "TimelineItemOut",
+        "type": "object"
+      },
+      "TokenBody": {
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "minLength": 20,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "TokenBody",
         "type": "object"
       },
       "TokenResponse": {
@@ -5429,6 +6532,121 @@
           "unmatched"
         ],
         "title": "UploadResult",
+        "type": "object"
+      },
+      "UserPatch": {
+        "properties": {
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "UserPatch",
+        "type": "object"
+      },
+      "UserRow": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "invite_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Expires At"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "display_name",
+          "role",
+          "status",
+          "last_login_at",
+          "invite_expires_at",
+          "is_me"
+        ],
+        "title": "UserRow",
+        "type": "object"
+      },
+      "UsersOut": {
+        "properties": {
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/UserRow"
+            },
+            "title": "Users",
+            "type": "array"
+          }
+        },
+        "required": [
+          "users",
+          "roles"
+        ],
+        "title": "UsersOut",
         "type": "object"
       },
       "ValidationError": {
@@ -6712,6 +7930,32 @@
         ]
       }
     },
+    "/api/v1/connections": {
+      "get": {
+        "operationId": "list_connections_api_v1_connections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Connections",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
     "/api/v1/connections/gmail": {
       "get": {
         "operationId": "list_mailboxes_api_v1_connections_gmail_get",
@@ -6872,6 +8116,402 @@
           }
         ],
         "summary": "Start",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/connections/odoo": {
+      "delete": {
+        "operationId": "odoo_disconnect_api_v1_connections_odoo_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Disconnected"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Odoo Disconnect",
+        "tags": [
+          "connections"
+        ]
+      },
+      "put": {
+        "operationId": "odoo_save_api_v1_connections_odoo_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OdooBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Odoo Save",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/connections/odoo/test": {
+      "post": {
+        "operationId": "odoo_test_api_v1_connections_odoo_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OdooBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Odoo Test",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/connections/salesforce": {
+      "delete": {
+        "operationId": "salesforce_disconnect_api_v1_connections_salesforce_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Disconnected"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Salesforce Disconnect",
+        "tags": [
+          "connections"
+        ]
+      },
+      "put": {
+        "operationId": "salesforce_save_api_v1_connections_salesforce_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesforceBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Salesforce Save",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/connections/salesforce/test": {
+      "post": {
+        "operationId": "salesforce_test_api_v1_connections_salesforce_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesforceBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Salesforce Test",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/connections/sso": {
+      "get": {
+        "operationId": "sso_list_api_v1_connections_sso_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SsoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sso List",
+        "tags": [
+          "connections"
+        ]
+      },
+      "put": {
+        "operationId": "sso_save_api_v1_connections_sso_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SsoBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SsoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sso Save",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/connections/sso/{provider}": {
+      "delete": {
+        "operationId": "sso_remove_api_v1_connections_sso__provider__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SsoProvider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SsoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sso Remove",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/connections/{connection_id}/sync": {
+      "post": {
+        "operationId": "sync_now_api_v1_connections__connection_id__sync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sync Now",
         "tags": [
           "connections"
         ]
@@ -7423,6 +9063,82 @@
         ]
       }
     },
+    "/api/v1/invites/accept": {
+      "post": {
+        "operationId": "accept_api_v1_invites_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept"
+      }
+    },
+    "/api/v1/invites/inspect": {
+      "post": {
+        "operationId": "inspect_api_v1_invites_inspect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteDetails"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inspect"
+      }
+    },
     "/api/v1/invoices": {
       "get": {
         "operationId": "list_invoices_api_v1_invoices_get",
@@ -7644,6 +9360,31 @@
         "summary": "Consent Decide"
       }
     },
+    "/api/v1/oauth/register": {
+      "post": {
+        "description": "RFC 7591 Dynamic Client Registration (6.6c): AI-app callback hosts only (else\n`invalid_redirect_uri`), A9 10 per hour per IP, audited in the platform audit log. No\ninitial access token: what a registered client can do is still only ask a person, who\nmust sign in and consent; the redirect allowlist keeps codes on Claude's / ChatGPT's own\ncallbacks.",
+        "operationId": "register_api_v1_oauth_register_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRegistration"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "RFC 7591 \u00a73.2.2 error"
+          },
+          "404": {
+            "description": "DCR off"
+          }
+        },
+        "summary": "Register"
+      }
+    },
     "/api/v1/oauth/revoke": {
       "post": {
         "operationId": "revoke_api_v1_oauth_revoke_post",
@@ -7681,6 +9422,32 @@
           }
         },
         "summary": "Token"
+      }
+    },
+    "/api/v1/onboarding/checklist": {
+      "get": {
+        "operationId": "checklist_api_v1_onboarding_checklist_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Checklist"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Checklist",
+        "tags": [
+          "onboarding"
+        ]
       }
     },
     "/api/v1/outbound-messages/{message_id}": {
@@ -7946,6 +9713,345 @@
         "summary": "Reject Message",
         "tags": [
           "disputes"
+        ]
+      }
+    },
+    "/api/v1/platform/auth/login": {
+      "post": {
+        "operationId": "login_api_v1_platform_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/auth/logout": {
+      "post": {
+        "operationId": "logout_api_v1_platform_auth_logout_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "__Secure-platform-refresh",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "  Secure-Platform-Refresh"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/auth/refresh": {
+      "post": {
+        "operationId": "refresh_api_v1_platform_auth_refresh_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "__Secure-platform-refresh",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "  Secure-Platform-Refresh"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/me": {
+      "get": {
+        "operationId": "me_api_v1_platform_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Me",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/setup": {
+      "post": {
+        "operationId": "setup_api_v1_platform_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupDone"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Setup",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/status": {
+      "get": {
+        "operationId": "status_api_v1_platform_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants": {
+      "get": {
+        "description": "Names and statuses only (`platform_list_tenants()`, SECURITY DEFINER): never a\ntenant's invoices, customers or people.",
+        "operationId": "list_companies_api_v1_platform_tenants_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Companies"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Companies",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "create_api_v1_platform_tenants_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/{tenant_id}/first-admin-invite": {
+      "post": {
+        "operationId": "resend_first_admin_api_v1_platform_tenants__tenant_id__first_admin_invite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resend First Admin",
+        "tags": [
+          "platform"
         ]
       }
     },
@@ -8247,6 +10353,76 @@
         ]
       }
     },
+    "/api/v1/settings/ai-apps": {
+      "get": {
+        "operationId": "ai_apps_api_v1_settings_ai_apps_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiApps"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ai Apps",
+        "tags": [
+          "onboarding"
+        ]
+      },
+      "put": {
+        "operationId": "ai_apps_save_api_v1_settings_ai_apps_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiAppsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiApps"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ai Apps Save",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
     "/api/v1/settings/dual-approval": {
       "get": {
         "operationId": "get_dual_approval_api_v1_settings_dual_approval_get",
@@ -8526,6 +10702,232 @@
         "summary": "Put Sales Hold",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "list_users_api_v1_users_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Users",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/invite": {
+      "post": {
+        "operationId": "invite_api_v1_users_invite_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Invite",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}": {
+      "patch": {
+        "operationId": "change_api_v1_users__user_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}/resend-invite": {
+      "post": {
+        "operationId": "resend_api_v1_users__user_id__resend_invite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resend",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}/revoke-invite": {
+      "post": {
+        "operationId": "revoke_invite_api_v1_users__user_id__revoke_invite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Invite",
+        "tags": [
+          "users"
         ]
       }
     },

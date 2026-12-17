@@ -29,12 +29,13 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cashflow.db.base import Base, CreatedAt, TenantFk, Timestamp, UpdatedAt, UuidPk, db_enum
-from cashflow.db.enums import Role
+from cashflow.db.enums import AiApp, Role
 
 SHA256_HEX = "'^[0-9a-f]{64}$'"
 SCOPES_FORMAT = "'^mcp:(read|propose)( mcp:(read|propose))*$'"
 REVOKE_REASONS = (
-    "('reuse', 'code_replay', 'logout', 'role_changed', 'user_disabled', 'client_revoked')"
+    "('reuse', 'code_replay', 'logout', 'role_changed', 'user_disabled', 'client_revoked',"
+    " 'app_disabled')"
 )
 
 
@@ -63,6 +64,8 @@ class McpGrant(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     scopes: Mapped[str] = mapped_column(Text)  # space-separated, e.g. "mcp:read mcp:propose"
     resource: Mapped[str] = mapped_column(Text)  # the MCP server's canonical URI (the aud)
     role: Mapped[Role] = mapped_column(db_enum(Role, "mcp_grant_role"))  # at consent time
+    # 6.6c: which AI app the client is (the tenant's switch, Settings -> AI apps).
+    app: Mapped[AiApp] = mapped_column(db_enum(AiApp, "mcp_grant_app"))
     revoked_at: Mapped[Timestamp | None]
     revoked_reason: Mapped[str | None] = mapped_column(Text)
 

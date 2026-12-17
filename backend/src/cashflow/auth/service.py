@@ -53,6 +53,12 @@ from cashflow.auth.tokens import (
 from cashflow.db.enums import ActorType, Role
 from cashflow.db.models.access import RefreshToken, SsoIdentity, User
 from cashflow.oauth.service import revoke_user_grants
+from cashflow.onboarding.invites import (
+    InviteInvalidError,
+    find_invite,
+    mark_accepted,
+    redeem_invite,
+)
 from cashflow.ratelimit import RateLimiter, Rule
 from cashflow.tenancy.context import tenant_transaction
 
@@ -80,6 +86,20 @@ class IssuedTokens:
 
 def utc_now() -> dt.datetime:
     return dt.datetime.now(dt.UTC)
+
+
+async def revoke_user_sessions(
+    s: AsyncSession, user_id: uuid.UUID, reason: str, now: dt.datetime
+) -> None:
+    """6.6c: a deactivation or a role change ends the person's sessions at once, inside the
+    caller's tenant transaction: every live refresh token (so no new access token; the current
+    one lives at most 15 minutes) and every MCP grant (`user_disabled` / `role_changed`)."""
+    await s.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    await revoke_user_grants(s, user_id, reason, now)
 
 
 class AuthService:
@@ -239,12 +259,34 @@ class AuthService:
                     subject_id=user.id,
                     details={"provider": config.provider.value, "issuer": identity.issuer},
                 )
+                # 6.6c: an invited person's first SSO login uses up the invitation.
+                await mark_accepted(s, user.id, now)
                 await self._open_session(s, config.tenant_id, user.id, token_hash, now, details)
                 role, user_id = user.role, user.id
         except IntegrityError:
             # The same identity linked by a parallel first login a moment earlier.
             raise SsoRefusedError("linked_concurrently") from None
         return self._issue(user_id, config.tenant_id, role, token, now)
+
+    # --------------------------------------------------------- invitation (6.6c)
+    async def accept_invite(self, token: str, password: str) -> IssuedTokens:
+        """The invited person sets their password (the 12.3 rules) and is signed in, in one
+        tenant transaction: the invitation is used up, the user gets a password, a new token
+        family starts. Raises InviteInvalidError (unknown / expired / used / revoked) or
+        WeakPasswordError (before anything is looked up)."""
+        password_hash = hash_password(password)
+        ref = await find_invite(self._sm, token)
+        if ref is None:
+            raise InviteInvalidError("unknown")
+        now = self._clock()
+        refresh_token, refresh_hash = new_refresh_token()
+        async with tenant_transaction(self._sm, ref.tenant_id) as s:
+            user = await redeem_invite(s, ref, password_hash, now)
+            await self._open_session(
+                s, ref.tenant_id, user.id, refresh_hash, now, {"method": "invite"}
+            )
+            user_id, role = user.id, user.role
+        return self._issue(user_id, ref.tenant_id, role, refresh_token, now)
 
     async def audit_sso_refused(self, config: SsoConfig, reason: str) -> None:
         """A refused SSO login is a security event: audited in the tenant it tried to enter."""

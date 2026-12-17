@@ -89,6 +89,15 @@ class WorkflowsBackend(StrEnum):
     TEMPORAL = "temporal"
 
 
+class PlatformMailerKind(StrEnum):
+    """How invitation e-mails are sent (6.6c, ADR-043)."""
+
+    NONE = "none"
+    LOG = "log"
+    FILE = "file"
+    SES = "ses"
+
+
 class GlobalPrimary(StrEnum):
     """The `global` tier's first provider (ADR-031). Both reach Anthropic's models: directly,
     or through OpenRouter pinned to Anthropic. The rest of the tier stays in models.toml order."""
@@ -222,9 +231,50 @@ class Settings(BaseSettings):
     # Pre-registered public OAuth clients (MCP spec: pre-registration first). Comma-separated
     # `client_id=redirect_uri` pairs; the redirect URI is matched exactly. The default is
     # Claude Code with a fixed callback port (`claude mcp add ... --callback-port 8721`).
+    # 6.6c: one entry may list several exact URIs separated by "|". The defaults add the two
+    # AI apps' documented callbacks: Claude (claude.com/docs/connectors/building/
+    # authentication: "register exactly this redirect URI: https://claude.ai/api/mcp/
+    # auth_callback") and ChatGPT's stable one (developers.openai.com/apps-sdk/build/auth:
+    # https://chatgpt.com/connector_platform_oauth_redirect, used when the authorization server
+    # returns RFC 9207 `iss`, which ours does). Claude's "Your own OAuth client" field takes the
+    # client id `claude-ai`; ChatGPT's predefined client `chatgpt`.
     mcp_oauth_clients: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: ["cashflow-claude-code=http://localhost:8721/callback"]
+        default_factory=lambda: [
+            "cashflow-claude-code=http://localhost:8721/callback",
+            "claude-ai=https://claude.ai/api/mcp/auth_callback",
+            "chatgpt=https://chatgpt.com/connector_platform_oauth_redirect",
+        ]
     )
+    # 6.6c: pre-registered clients made CONFIDENTIAL: `client_id=<sha256 hex of its secret>`,
+    # comma-separated. Only the hash is configured (the secret is 32+ random bytes, generated
+    # by the operator and typed once into the AI app's "client secret" field), so a leaked
+    # ConfigMap gives nothing to replay. Such a client must authenticate at the token endpoint
+    # (client_secret_post or client_secret_basic). Empty = every pre-registered client public.
+    mcp_client_secret_hashes: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # 6.6c: Dynamic Client Registration (RFC 7591) is open only for redirect URIs on these
+    # hosts (exact host names, https only). Defaults: Claude's and ChatGPT's callback hosts
+    # (sources above). Empty = no registration endpoint (not advertised, 404).
+    mcp_dcr_allowed_redirect_hosts: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["claude.ai", "chatgpt.com"]
+    )
+
+    # --- onboarding (6.6c, ADR-043): platform console, invites, self-service connections
+    # The one-time setup token that creates the FIRST platform admin (POST
+    # /api/v1/platform/setup); refused once any platform user exists. 32+ characters. Unset =
+    # no setup possible (create staff another way). On EKS: Secrets Manager `app-env`.
+    platform_bootstrap_token: SecretStr | None = None
+    # How invitation e-mails leave: none (the admin copies the link the UI shows), log (one
+    # line naming the recipient's domain, never the link), file (dev: var/sent_mail/platform/,
+    # refused in prod), ses (AWS SES v2 from SES_SENDER_EMAIL, credentials from Pod Identity).
+    platform_mailer: PlatformMailerKind = PlatformMailerKind.NONE
+    ses_sender_email: str | None = None
+    ses_region: str | None = None  # default: AWS_REGION, else S3_REGION
+    # An invitation link works once, for this many hours (ADR-043: 72 h).
+    invite_ttl_hours: int = Field(default=72, ge=1, le=168)
+    # Hosts a connector may reach although they resolve to a private address (an ERP inside
+    # the cluster, e.g. odoo.odoo.svc.cluster.local; plain http is accepted for these only).
+    # Every other connector URL must be https and resolve to public addresses only (SSRF).
+    connector_private_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     # --- LLM gateway
     llm_mode: LlmMode = LlmMode.REPLAY
@@ -261,6 +311,9 @@ class Settings(BaseSettings):
     # Okta's "grace period for token rotation" defaults to 30 s (range 0-60). 0 = strict.
     refresh_reuse_grace_seconds: int = Field(default=30, ge=0, le=60)
     rate_limit_mcp_per_minute: int = Field(default=60, gt=0)  # A6, per user + MCP client
+    rate_limit_invite_per_hour: int = Field(default=20, gt=0)  # A7, invitations per tenant
+    rate_limit_tenant_create_per_hour: int = Field(default=10, gt=0)  # A8, per platform user
+    rate_limit_dcr_per_hour: int = Field(default=10, gt=0)  # A9, client registrations per IP
 
     # --- observability and web
     otel_exporter_otlp_endpoint: str | None = None
@@ -270,7 +323,15 @@ class Settings(BaseSettings):
     health_port: int = Field(default=0, ge=0, lt=65536)
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
-    @field_validator("cors_origins", "mcp_allowed_origins", "mcp_oauth_clients", mode="before")
+    @field_validator(
+        "cors_origins",
+        "mcp_allowed_origins",
+        "mcp_oauth_clients",
+        "mcp_client_secret_hashes",
+        "mcp_dcr_allowed_redirect_hosts",
+        "connector_private_hosts",
+        mode="before",
+    )
     @classmethod
     def _split_cors(cls, value: object) -> object:
         """CORS_ORIGINS (and the two MCP lists) are comma-separated in the environment."""
@@ -299,6 +360,7 @@ class Settings(BaseSettings):
             problems.append("DATABASE_URL has no password")
         problems += kafka_auth_problems(self)
         problems += s3_credential_problems(self)
+        problems += onboarding_problems(self)
         if self.app_env is AppEnv.PROD:
             if self.local_master_key is not None:
                 problems.append("LOCAL_MASTER_KEY must not be set in prod (use KMS_KEY_ID)")
@@ -378,6 +440,26 @@ def s3_credential_problems(settings: Settings) -> list[str]:
             "S3_ACCESS_KEY / S3_SECRET_KEY must not be set in prod (the pods use EKS Pod "
             "Identity: no static AWS keys)"
         )
+    return problems
+
+
+def onboarding_problems(settings: Settings) -> list[str]:
+    """6.6c: onboarding settings that can't work, or aren't safe, named before start."""
+    problems: list[str] = []
+    token = settings.platform_bootstrap_token
+    if token is not None and len(token.get_secret_value()) < 32:
+        problems.append("PLATFORM_BOOTSTRAP_TOKEN needs at least 32 characters")
+    if settings.platform_mailer is PlatformMailerKind.SES and not settings.ses_sender_email:
+        problems.append("PLATFORM_MAILER=ses needs SES_SENDER_EMAIL (a verified SES identity)")
+    if settings.platform_mailer is PlatformMailerKind.FILE and settings.app_env is AppEnv.PROD:
+        problems.append("PLATFORM_MAILER=file writes invitation links to disk: dev/test only")
+    for entry in settings.mcp_client_secret_hashes:
+        client_id, sep, digest = entry.partition("=")
+        if not sep or not client_id.strip() or len(digest.strip()) != 64:
+            problems.append(
+                f"MCP_CLIENT_SECRET_HASHES entry {client_id.strip() or entry!r}: use "
+                "client_id=<sha256 hex of the secret>"
+            )
     return problems
 
 

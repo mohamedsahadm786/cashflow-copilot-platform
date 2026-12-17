@@ -28,6 +28,7 @@ import argparse
 import asyncio
 import sys
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -69,6 +70,30 @@ async def _existing(s: AsyncSession, key: str, value: str) -> Connection | None:
     return found
 
 
+@dataclass(frozen=True, slots=True)
+class _Checked:
+    config: dict[str, object]
+    secret: str | None
+    key: str
+    value: str
+    detail: str
+
+
+async def test_org(
+    settings: Settings,
+    domain: str,
+    *,
+    client_id: str,
+    client_secret: str,
+    declared_currency: str | None = None,
+    connector: SalesforceConnector | None = None,
+) -> str:
+    """6.6c (Settings -> Connections -> Salesforce, "Test connection"): the same checks as
+    `connect`, nothing stored. Returns what the test saw; CrmToolError says what failed."""
+    checked = await _check(settings, domain, connector, declared_currency, client_id, client_secret)
+    return checked.detail
+
+
 async def connect(
     sm: async_sessionmaker[AsyncSession],
     kms: Kms,
@@ -78,6 +103,9 @@ async def connect(
     *,
     connector: SalesforceConnector | None = None,
     declared_currency: str | None = None,
+    client_id: str | None = None,
+    client_secret: str | None = None,
+    actor_id: uuid.UUID | None = None,
 ) -> tuple[uuid.UUID, str]:
     """Test the org, then store the connection. `connector` lets the tests pass a fake org.
     Returns (connection id, what the test call saw).
@@ -86,57 +114,19 @@ async def connect(
     org has no `DefaultCurrencyIsoCode` field to read (it exists only with multiple currencies,
     found on the real org in 4.0), so the admin states the org's currency (Setup → Company
     Information → Currency Locale). Used only when the org's own answer is missing; ignored for a
-    multi-currency org (every deal carries its code); refused if the org says otherwise."""
-    declared = (declared_currency or "").strip().upper() or None
-    if declared is not None and not (len(declared) == 3 and declared.isalpha()):
-        raise CrmToolError(f"CURRENCY must be a 3-letter ISO code like AED, not {declared!r}")
-    if domain.strip() == FAKE_URL:
-        if settings.app_env is AppEnv.PROD:
-            raise CrmToolError("the fake CRM is for dev and test only")
-        config: dict[str, object] = {"url": FAKE_URL}
-        secret, key, value, detail = None, "url", FAKE_URL, "the demo org (corpus, in memory)"
-    else:
-        try:
-            host = clean_domain(domain)
-        except ConnectorError as exc:
-            raise CrmToolError(str(exc)) from None
-        if not settings.sf_client_id or settings.sf_client_secret is None:
-            raise CrmToolError("SF_CLIENT_ID and SF_CLIENT_SECRET must be set in .env")
-        secret = settings.sf_client_secret.get_secret_value()
-        sf = connector or SalesforceConnector(SalesforceClient(host, settings.sf_client_id, secret))
-        try:
-            check = await sf.check()
-            multi, currency = await sf.detect_currency()
-        except ConnectorError as exc:
-            raise CrmToolError(f"the test call failed: {exc}") from None
-        finally:
-            await sf.aclose()
-        source = "org" if currency else None
-        if not multi and declared is not None:
-            if currency is not None and currency != declared:
-                raise CrmToolError(
-                    f"the org says its currency is {currency}, not {declared}: check Setup → "
-                    "Company Information → Currency Locale"
-                )
-            if currency is None:
-                currency, source = declared, "declared"
-        config = {
-            "domain": host,
-            "client_id": settings.sf_client_id,
-            "api_version": API_VERSION,
-            "multi_currency": multi,
-            "corporate_currency": currency,
-            "currency_source": source,
-        }
-        key, value = "domain", host
-        shown = f"{currency}, declared" if source == "declared" else (currency or "unknown")
-        money = "multiple currencies" if multi else f"one currency ({shown})"
-        if not multi and currency is None:
-            money += (
-                ": every deal becomes a 'check the deal currency' task; connect again with"
-                " CURRENCY=<the org's Currency Locale code, e.g. AED>"
-            )
-        detail = f"{check.detail}; {money}"
+    multi-currency org (every deal carries its code); refused if the org says otherwise.
+
+    6.6c (Settings -> Connections -> Salesforce): `client_id` / `client_secret` typed by the
+    tenant admin (instead of the operator's SF_CLIENT_ID / _SECRET), `actor_id` = that admin
+    (the audit row names them)."""
+    checked = await _check(settings, domain, connector, declared_currency, client_id, client_secret)
+    config, secret, key, value, detail = (
+        checked.config,
+        checked.secret,
+        checked.key,
+        checked.value,
+        checked.detail,
+    )
     async with tenant_transaction(sm, tenant_id) as s:
         existing = await _existing(s, key, value)
         if existing is None:
@@ -163,8 +153,8 @@ async def connect(
         await audit.append(
             s,
             tenant_id=tenant_id,
-            actor_type=ActorType.SYSTEM,
-            actor_id=None,
+            actor_type=ActorType.SYSTEM if actor_id is None else ActorType.USER,
+            actor_id=actor_id,
             action="connection.connected",
             subject_type="connection",
             subject_id=connection.id,
@@ -176,6 +166,72 @@ async def connect(
             },
         )
     return connection.id, detail
+
+
+async def _check(
+    settings: Settings,
+    domain: str,
+    connector: SalesforceConnector | None,
+    declared_currency: str | None,
+    client_id: str | None,
+    client_secret: str | None,
+) -> _Checked:
+    declared = (declared_currency or "").strip().upper() or None
+    if declared is not None and not (len(declared) == 3 and declared.isalpha()):
+        raise CrmToolError(f"CURRENCY must be a 3-letter ISO code like AED, not {declared!r}")
+    if domain.strip() == FAKE_URL:
+        if settings.app_env is AppEnv.PROD:
+            raise CrmToolError("the fake CRM is for dev and test only")
+        config: dict[str, object] = {"url": FAKE_URL}
+        secret, key, value, detail = None, "url", FAKE_URL, "the demo org (corpus, in memory)"
+    else:
+        try:
+            host = clean_domain(domain)
+        except ConnectorError as exc:
+            raise CrmToolError(str(exc)) from None
+        if client_id is not None or client_secret is not None:
+            if not client_id or not client_secret:
+                raise CrmToolError("give both the consumer key (client id) and its secret")
+            app_id, secret = client_id.strip(), client_secret.strip()
+        elif not settings.sf_client_id or settings.sf_client_secret is None:
+            raise CrmToolError("SF_CLIENT_ID and SF_CLIENT_SECRET must be set in .env")
+        else:
+            app_id, secret = settings.sf_client_id, settings.sf_client_secret.get_secret_value()
+        sf = connector or SalesforceConnector(SalesforceClient(host, app_id, secret))
+        try:
+            check = await sf.check()
+            multi, currency = await sf.detect_currency()
+        except ConnectorError as exc:
+            raise CrmToolError(f"the test call failed: {exc}") from None
+        finally:
+            await sf.aclose()
+        source = "org" if currency else None
+        if not multi and declared is not None:
+            if currency is not None and currency != declared:
+                raise CrmToolError(
+                    f"the org says its currency is {currency}, not {declared}: check Setup → "
+                    "Company Information → Currency Locale"
+                )
+            if currency is None:
+                currency, source = declared, "declared"
+        config = {
+            "domain": host,
+            "client_id": app_id,
+            "api_version": API_VERSION,
+            "multi_currency": multi,
+            "corporate_currency": currency,
+            "currency_source": source,
+        }
+        key, value = "domain", host
+        shown = f"{currency}, declared" if source == "declared" else (currency or "unknown")
+        money = "multiple currencies" if multi else f"one currency ({shown})"
+        if not multi and currency is None:
+            money += (
+                ": every deal becomes a 'check the deal currency' task; connect again with"
+                " CURRENCY=<the org's Currency Locale code, e.g. AED>"
+            )
+        detail = f"{check.detail}; {money}"
+    return _Checked(config, secret, key, value, detail)
 
 
 async def sync_now(
@@ -221,7 +277,11 @@ async def sync_now(
     return lines
 
 
-async def disconnect(sm: async_sessionmaker[AsyncSession], tenant_id: uuid.UUID) -> int:
+async def disconnect(
+    sm: async_sessionmaker[AsyncSession],
+    tenant_id: uuid.UUID,
+    actor_id: uuid.UUID | None = None,
+) -> int:
     async with tenant_transaction(sm, tenant_id) as s:
         rows = (
             (
@@ -250,8 +310,8 @@ async def disconnect(sm: async_sessionmaker[AsyncSession], tenant_id: uuid.UUID)
             await audit.append(
                 s,
                 tenant_id=tenant_id,
-                actor_type=ActorType.SYSTEM,
-                actor_id=None,
+                actor_type=ActorType.SYSTEM if actor_id is None else ActorType.USER,
+                actor_id=actor_id,
                 action="connection.disconnected",
                 subject_type="connection",
                 subject_id=connection_id,

@@ -21,10 +21,14 @@ from typing import Any
 import jwt
 
 from cashflow.auth.keys import SigningKey, public_jwk
-from cashflow.db.enums import Role
+from cashflow.db.enums import PlatformRole, Role
 
 ALGORITHM = "ES256"
 AUDIENCE = "cashflow-api"
+# 6.6c: our staff's tokens carry ANOTHER audience, so no tenant endpoint accepts one (they
+# verify `cashflow-api`) and no platform endpoint accepts a tenant user's token.
+PLATFORM_AUDIENCE = "cashflow-platform"
+PLATFORM_REQUIRED_CLAIMS = ("iss", "aud", "sub", "prole", "iat", "exp", "jti")
 ACCESS_TOKEN_TTL = dt.timedelta(minutes=15)
 REFRESH_TOKEN_TTL = dt.timedelta(days=7)
 # Tolerated clock difference between the pod that signs and the pod that verifies.
@@ -43,6 +47,12 @@ class AccessClaims:
     role: Role
     jti: str
     expires_at: dt.datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PlatformClaims:
+    platform_user_id: uuid.UUID
+    role: PlatformRole
 
 
 class TokenIssuer:
@@ -95,6 +105,46 @@ class TokenIssuer:
                 role=Role(claims["role"]),
                 jti=str(claims["jti"]),
                 expires_at=dt.datetime.fromtimestamp(claims["exp"], tz=dt.UTC),
+            )
+        except (jwt.PyJWTError, ValueError, TypeError, KeyError) as exc:
+            raise InvalidTokenError(type(exc).__name__) from exc
+
+    # ------------------------------------------------------------- platform staff (6.6c)
+    def issue_platform_token(
+        self, *, platform_user_id: uuid.UUID, role: PlatformRole, now: dt.datetime
+    ) -> str:
+        """No `tid` and no tenant `role`: the claim is `prole`, so even a verifier that forgot
+        the audience could not read a tenant role out of it."""
+        claims = {
+            "iss": self._issuer,
+            "aud": PLATFORM_AUDIENCE,
+            "sub": str(platform_user_id),
+            "prole": role.value,
+            "iat": int(now.timestamp()),
+            "exp": int((now + ACCESS_TOKEN_TTL).timestamp()),
+            "jti": uuid.uuid4().hex,
+        }
+        return jwt.encode(
+            claims, self._key.private_key, algorithm=ALGORITHM, headers={"kid": self._key.kid}
+        )
+
+    def verify_platform_token(self, token: str) -> PlatformClaims:
+        try:
+            header = jwt.get_unverified_header(token)
+            public_key = self._verify_keys.get(str(header.get("kid")))
+            if public_key is None:
+                raise InvalidTokenError("unknown kid")
+            claims: dict[str, Any] = jwt.decode(
+                token,
+                public_key,
+                algorithms=[ALGORITHM],
+                audience=PLATFORM_AUDIENCE,
+                issuer=self._issuer,
+                leeway=CLOCK_LEEWAY,
+                options={"require": list(PLATFORM_REQUIRED_CLAIMS)},
+            )
+            return PlatformClaims(
+                platform_user_id=uuid.UUID(claims["sub"]), role=PlatformRole(claims["prole"])
             )
         except (jwt.PyJWTError, ValueError, TypeError, KeyError) as exc:
             raise InvalidTokenError(type(exc).__name__) from exc

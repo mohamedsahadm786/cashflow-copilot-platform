@@ -41,6 +41,7 @@ from cashflow.db.enums import (
     CollectionOutcome,
     CollectionPause,
     CollectionStatus,
+    InvoiceStatus,
 )
 from cashflow.db.models.collections import CollectionCase, CollectionDraft
 from cashflow.db.models.customers import Customer, Invoice
@@ -106,7 +107,9 @@ class McpInvoiceLine(BaseModel):
     customer: McpCustomerRef
     issue_date: dt.date
     due_date: dt.date
-    days_overdue: int  # negative: days until due
+    # Negative: days until due. None when nothing is owed (paid, credited, cancelled, or no
+    # open amount: 6.6c fix, a paid invoice is never "overdue").
+    days_overdue: int | None
     open: McpMoney
     total: McpMoney
     status: str
@@ -197,7 +200,7 @@ class McpCaseRow(BaseModel):
     stop_reason: str | None
     last_sent_on: dt.date | None  # the last reminder sent (any step)
     open: McpMoney
-    days_overdue: int
+    days_overdue: int | None  # None when nothing is owed (6.6c)
 
 
 class McpCases(BaseModel):
@@ -208,6 +211,16 @@ class McpCases(BaseModel):
 
 
 # ---------------------------------------------------------------- helpers
+CLOSED_INVOICE = frozenset({InvoiceStatus.PAID, InvoiceStatus.CREDITED, InvoiceStatus.CANCELLED})
+
+
+def owed_days_overdue(inv: Invoice, today: dt.date) -> int | None:
+    """Days past due only while money is owed: a paid, credited or cancelled invoice, or one
+    with nothing open, has no "days overdue" (6.6c: the MCP tools said "41 days overdue" for
+    a paid invoice)."""
+    if inv.status in CLOSED_INVOICE or inv.open_amount <= 0:
+        return None
+    return days_overdue(inv.due_date, today)
 
 
 class BadArgument(ValueError):
@@ -500,7 +513,7 @@ async def invoice_lines(
                 customer=customer_ref(cust),
                 issue_date=inv.issue_date,
                 due_date=inv.due_date,
-                days_overdue=days_overdue(inv.due_date, today),
+                days_overdue=owed_days_overdue(inv, today),
                 open=money(inv.open_amount, inv.currency),
                 total=money(inv.total_amount, inv.currency),
                 status=inv.status.value,
@@ -777,7 +790,7 @@ async def collection_cases(
                 stop_reason=line.stop_reason,
                 last_sent_on=uae_date(c.last_sent_at),
                 open=money(inv.open_amount, inv.currency),
-                days_overdue=days_overdue(inv.due_date, today),
+                days_overdue=owed_days_overdue(inv, today),
             )
         )
     return McpCases(

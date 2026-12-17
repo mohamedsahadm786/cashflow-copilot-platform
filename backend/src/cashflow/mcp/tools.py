@@ -297,11 +297,12 @@ def build_server(deps: ToolDeps) -> MCPServer:
             if out.invoice is None:
                 return out, "No invoice with that number."
             i = out.invoice
-            late = (
-                f"{i.days_overdue} days overdue"
-                if i.days_overdue > 0
-                else f"due in {-i.days_overdue} days"
-            )
+            if i.days_overdue is None:
+                late = "nothing owed"
+            elif i.days_overdue > 0:
+                late = f"{i.days_overdue} days overdue"
+            else:
+                late = f"due in {-i.days_overdue} days"
             case = "none" if i.collection_case is None else q.case_summary(i.collection_case)
             summary = (
                 f"{i.number} ({i.customer.name}): {aed(i.open)} open of {aed(i.total)},"

@@ -34,6 +34,22 @@ class Role(StrEnum):
     VIEWER = "viewer"
 
 
+class PlatformRole(StrEnum):
+    """Our own staff (6.6c, `platform_users`): never a tenant role, never in `users`."""
+
+    PLATFORM_ADMIN = "platform_admin"  # creates companies
+    PLATFORM_SUPPORT = "platform_support"  # sees the companies list only
+
+
+class AiApp(StrEnum):
+    """Which AI app an MCP client is (6.6c): the per-tenant switch's unit."""
+
+    CLAUDE_CODE = "claude-code"
+    CLAUDE_AI = "claude-ai"
+    CHATGPT = "chatgpt"
+    OTHER = "other"  # a registered client whose callback host is none of the above
+
+
 class SsoProvider(StrEnum):
     """Identity providers for SSO (section 12.2, phase 2.7)."""
 

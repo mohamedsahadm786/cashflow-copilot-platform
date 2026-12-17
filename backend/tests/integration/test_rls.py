@@ -307,6 +307,52 @@ async def test_lookup_function_is_narrow_and_hardened(
     assert fn.result == "TABLE(tenant_id uuid, slug text)"  # only these two columns
 
 
+@pytest.mark.parametrize(
+    ("name", "result"),
+    [
+        ("auth_find_invite", "TABLE(invite_id uuid, tenant_id uuid)"),
+        (
+            "platform_list_tenants",
+            "TABLE(tenant_id uuid, slug text, name text, status text, residency_tier text,"
+            " base_currency text, created_at timestamp with time zone)",
+        ),
+    ],
+)
+async def test_onboarding_lookups_are_narrow_and_hardened(
+    sm: async_sessionmaker[AsyncSession], name: str, result: str
+) -> None:
+    """6.6c (0030): the invitation lookup returns an id and a tenant; the platform console's
+    companies list returns who the companies are, never what they hold."""
+    async with sm() as s, s.begin():
+        fn = (
+            await s.execute(
+                text(
+                    "SELECT p.prosecdef, p.proconfig, pg_get_userbyid(p.proowner) AS owner,"
+                    " pg_get_function_result(p.oid) AS result"
+                    " FROM pg_proc p WHERE p.proname = :n"
+                ),
+                {"n": name},
+            )
+        ).one()
+    assert fn.prosecdef
+    assert fn.owner == "cashflow_lookup"
+    assert fn.proconfig == ["search_path=pg_catalog, public"]
+    assert fn.result == result
+
+
+async def test_the_companies_list_sees_every_tenant_but_no_rows_of_theirs(
+    sm: async_sessionmaker[AsyncSession], two_tenants: tuple[Tenant, Tenant]
+) -> None:
+    """The platform console's list, with NO tenant set: both companies appear (through the
+    lookup role's policy), while the app role in the same transaction sees no invoice."""
+    a, b = two_tenants
+    async with sm() as s, s.begin():
+        slugs = {r.slug for r in await s.execute(text("SELECT slug FROM platform_list_tenants()"))}
+        invoices = await _count(s, "invoices")
+    assert {a.slug, b.slug} <= slugs
+    assert invoices == 0
+
+
 # Every table a cashflow_lookup function reads or writes (derived in migration 0029 from the
 # function bodies) and the one command its `lookup_definer` policy covers.
 LOOKUP_POLICIES = {
@@ -319,6 +365,7 @@ LOOKUP_POLICIES = {
     "sso_identities": "SELECT",
     "tenant_sso_config": "SELECT",
     "tenants": "SELECT",
+    "user_invites": "SELECT",  # 6.6c: auth_find_invite (migration 0030)
     "users": "SELECT",
 }
 
