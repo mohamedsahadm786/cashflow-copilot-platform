@@ -155,7 +155,7 @@ jobs:
       # Argo CD (up) or delete the cluster's PVCs (down). Removed again at the end, always.
       - name: This runner's public IP
         id: runner
-        if: ${{ inputs.env == 'demo' && inputs.action != 'secrets' }}
+        if: ${{ inputs.env == 'demo' }}
         run: |
           ip=$(curl -fsS --max-time 20 https://checkip.amazonaws.com | tr -d '[:space:]')
           echo "$ip" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || { echo "could not read this runner's IP (got '$ip')"; exit 1; }
@@ -185,6 +185,46 @@ jobs:
           GMAIL_PUSH_SERVICE_ACCOUNT: ${{ secrets.GMAIL_PUSH_SERVICE_ACCOUNT }}
           GMAIL_PUBSUB_TOPIC: ${{ secrets.GMAIL_PUBSUB_TOPIC }}
         run: uv run --no-project python scripts/aws_infra.py app-secrets ${{ inputs.rotate == 'yes' && '--rotate' || '' }}
+
+      # The new values reach running pods only after External Secrets re-reads them (refresh 1h)
+      # and the pods restart (env is read at start). 17 Dec: the Gmail Web client added mid-session.
+      - name: Secrets - reload them into the running app (if the demo cluster exists)
+        if: ${{ inputs.action == 'secrets' && inputs.env == 'demo' }}
+        timeout-minutes: 30
+        run: |
+          if ! aws eks describe-cluster --name "$CLUSTER" >/dev/null 2>&1; then
+            echo "no cluster $CLUSTER: the next up reads the new values"; exit 0
+          fi
+          uv run --no-project python scripts/aws_infra.py eks-access --cluster "$CLUSTER" --add "${{ steps.runner.outputs.cidr }}"
+          aws eks update-kubeconfig --name "$CLUSTER" --alias "$CASHFLOW_KUBE_CONTEXT" --region "$CASHFLOW_AWS_REGION"
+          K="var/tools/linux/kubectl --context $CASHFLOW_KUBE_CONTEXT"
+          stamp=$(date +%s)
+          for ns in cashflow odoo temporal; do
+            $K -n "$ns" annotate externalsecrets --all "force-sync=$stamp" --overwrite || true
+          done
+          # Wait until every ExternalSecret in cashflow refreshed after the stamp and is Ready.
+          for i in $(seq 1 24); do
+            pending=$($K -n cashflow get externalsecrets -o json | python3 -c "
+          import json, sys, datetime
+          stamp = datetime.datetime.fromtimestamp($stamp, datetime.timezone.utc)
+          bad = []
+          for es in json.load(sys.stdin)['items']:
+              st = es.get('status') or {}
+              ready = any(c.get('type') == 'Ready' and c.get('status') == 'True' for c in st.get('conditions') or [])
+              t = st.get('refreshTime')
+              fresh = bool(t) and datetime.datetime.fromisoformat(t.replace('Z', '+00:00')) >= stamp
+              if not (ready and fresh):
+                  bad.append(es['metadata']['name'])
+          print(' '.join(bad))")
+            [ -z "$pending" ] && break
+            echo "waiting for External Secrets: $pending"; sleep 5
+          done
+          [ -z "$pending" ] || { echo "External Secrets not refreshed: $pending"; $K -n cashflow get externalsecrets; exit 1; }
+          $K -n cashflow rollout restart deployment
+          for d in $($K -n cashflow get deployment -o name); do
+            $K -n cashflow rollout status "$d" --timeout=600s
+          done
+          echo "the app restarted on the new secrets"
 
       # ---------------------------------------------------------------- down (demo): leftovers first
       - name: Down - let this runner reach the EKS API (if the cluster exists)
@@ -340,7 +380,7 @@ jobs:
       # ALWAYS: the runner's /32 leaves the EKS allowlist (fresh credentials: the apply may
       # have used up the first session). Only your api_cidr remains.
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
-        if: ${{ always() && inputs.env == 'demo' && inputs.action != 'secrets' && steps.runner.outputs.cidr != '' }}
+        if: ${{ always() && inputs.env == 'demo' && steps.runner.outputs.cidr != '' }}
         with:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
           role-session-name: gha-close-${{ inputs.env }}-${{ github.run_id }}
@@ -348,7 +388,7 @@ jobs:
           role-duration-seconds: 3600
 
       - name: Always - remove this runner's IP from the EKS API allowlist
-        if: ${{ always() && inputs.env == 'demo' && inputs.action != 'secrets' && steps.runner.outputs.cidr != '' }}
+        if: ${{ always() && inputs.env == 'demo' && steps.runner.outputs.cidr != '' }}
         timeout-minutes: 25
         run: |
           uv run --no-project python scripts/aws_infra.py eks-access --cluster "$CLUSTER" --remove "${{ steps.runner.outputs.cidr }}"
