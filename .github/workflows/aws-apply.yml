@@ -22,7 +22,7 @@ on:
       action:
         description: "plan | up | down | cost-check | secrets (demo: rewrite the app's secrets)"
         type: choice
-        options: [plan, up, down, cost-check, secrets]
+        options: [plan, up, down, cost-check, secrets, diagnose]
         default: plan
       env:
         description: "demo (EKS session) or judge (the competition box)"
@@ -99,7 +99,7 @@ jobs:
         run: uv run --no-project python scripts/aws_infra.py cost-check | tee -a "$GITHUB_STEP_SUMMARY"
 
   apply:
-    if: ${{ inputs.action == 'up' || inputs.action == 'down' || inputs.action == 'secrets' }}
+    if: ${{ inputs.action == 'up' || inputs.action == 'down' || inputs.action == 'secrets' || inputs.action == 'diagnose' }}
     name: ${{ inputs.action }} ${{ inputs.env }} (apply role, reviewed)
     runs-on: ubuntu-latest
     environment: aws-apply
@@ -123,7 +123,11 @@ jobs:
             up) want="yes-i-accept-charges" ;;
             down) want="yes-destroy" ;;
             secrets) want="" ;;
+            diagnose) want="" ;;
           esac
+          if [ "$ACTION" = "diagnose" ] && [ "$ENV_NAME" != "demo" ]; then
+            echo "REFUSED: diagnose reads the demo EKS cluster only"; exit 1
+          fi
           if [ -n "$want" ]; then
             test "$CONFIRM" = "$want" || { echo "REFUSED: $ACTION needs confirm=$want"; exit 1; }
           fi
@@ -195,6 +199,11 @@ jobs:
             echo "no cluster $CLUSTER: nothing inside it to clean"
           fi
 
+      - name: Diagnose - let this runner reach the EKS API (read-only look at a running session)
+        if: ${{ inputs.action == 'diagnose' }}
+        timeout-minutes: 25
+        run: uv run --no-project python scripts/aws_infra.py eks-access --cluster "$CLUSTER" --add "${{ steps.runner.outputs.cidr }}"
+
       - name: Down - delete what the cluster's controllers made (PVCs -> EBS volumes), bounded
         if: ${{ inputs.action == 'down' && steps.down_access.outputs.cluster == 'yes' }}
         timeout-minutes: 15
@@ -253,12 +262,12 @@ jobs:
 
       - name: Up - Argo CD 3.6.2 + the eks-demo root Application, then wait for every Application
         if: ${{ inputs.action == 'up' && inputs.env == 'demo' }}
-        timeout-minutes: 75
+        timeout-minutes: 55
         run: |
           aws eks update-kubeconfig --name "$CLUSTER" --alias "$CASHFLOW_KUBE_CONTEXT" --region "$CASHFLOW_AWS_REGION"
           uv run --no-project --with pyyaml==6.0.3 python scripts/argocd.py deploy --git public \
             --repo-url "https://github.com/${GITHUB_REPOSITORY}.git" --revision main --env eks-demo \
-            --infra var/aws/infra.json --argocd-values deploy/helm/values/argocd-eks.yaml --timeout 3900
+            --infra var/aws/infra.json --argocd-values deploy/helm/values/argocd-eks.yaml --timeout 3000
 
       - name: Up - the app's URL, Odoo's, and this session's two Google values
         if: ${{ inputs.action == 'up' && inputs.env == 'demo' }}
@@ -284,9 +293,19 @@ jobs:
           echo "app: $url"
           echo "odoo: $odoo"
 
-      # Self-explaining failures: Application status, events, pods, logs (never a Secret value).
-      - name: Up - Argo CD / cluster diagnostics (on failure)
-        if: ${{ failure() && inputs.action == 'up' && inputs.env == 'demo' }}
+      # Fresh credentials: the 1-hour role session may have ended during the wait (16 Dec: the
+      # diagnostics printed nothing but ExpiredTokenException).
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
+        if: ${{ (failure() && inputs.action == 'up' && inputs.env == 'demo') || inputs.action == 'diagnose' }}
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          role-session-name: gha-diag-${{ inputs.env }}-${{ github.run_id }}
+          aws-region: ${{ env.CASHFLOW_AWS_REGION }}
+          role-duration-seconds: 3600
+
+      # Self-explaining failures: Application status, events, pods, Jobs, logs (never a Secret value).
+      - name: Argo CD / cluster diagnostics (up on failure, or diagnose)
+        if: ${{ (failure() && inputs.action == 'up' && inputs.env == 'demo') || inputs.action == 'diagnose' }}
         timeout-minutes: 10
         continue-on-error: true
         run: |
@@ -297,13 +316,16 @@ jobs:
           $K get pods -A -o wide || true
           $K get externalsecrets,clustersecretstores -A || true
           $K get targetgroupbindings -A || true
+          $K get jobs -A -o wide || true
+          $K get pvc -A || true
           $K get events -A --sort-by=.lastTimestamp | tail -150 || true
-          for ns in cashflow odoo temporal external-secrets kyverno kube-system; do
-            for p in $($K -n "$ns" get pods --field-selector=status.phase!=Running -o name 2>/dev/null); do
-              echo "----- $ns $p"
-              $K -n "$ns" logs "$p" --all-containers --tail=80 || true
+          # Every pod that is not Ready (a stuck Job pod is often Running), plus every Job's pods.
+          $K get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace} {.metadata.name} {.status.phase} {range .status.conditions[?(@.type=="Ready")]}{.status}{end} {.metadata.labels.job-name}{"\n"}{end}' 2>/dev/null \
+            | awk '$4 != "True" || $5 != "" {print $1, $2}' | sort -u | while read -r ns p; do
+              echo "===== $ns $p"
+              $K -n "$ns" describe pod "$p" | sed -n '/^Containers:/,/^Volumes:/p;/^Events:/,$p' | head -80 || true
+              $K -n "$ns" logs "$p" --all-containers --tail=120 || true
             done
-          done
           $K -n kyverno logs deploy/kyverno-admission-controller --tail=3000 | grep -E "denied|verif|signature|ecr|referrer" | tail -60 || true
 
       # ALWAYS: the runner's /32 leaves the EKS allowlist (fresh credentials: the apply may
