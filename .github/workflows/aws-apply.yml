@@ -320,7 +320,7 @@ jobs:
             --repo-url "https://github.com/${GITHUB_REPOSITORY}.git" --revision main --env eks-demo \
             --infra var/aws/infra.json --argocd-values deploy/helm/values/argocd-eks.yaml --timeout 3000
 
-      - name: Up - the app's URL, Odoo's, and this session's two Google values
+      - name: Up - the app's URL, Odoo's, and this session's Google values
         if: ${{ inputs.action == 'up' && inputs.env == 'demo' }}
         run: |
           url=$(python3 -c "import json; print(json.load(open('var/aws/infra.json'))['infra']['appUrl'])")
@@ -335,9 +335,10 @@ jobs:
             echo "### Google, for this session (runbook section 11, ~3 min)"
             echo ""
             echo "- OAuth client (Web application) -> Authorized redirect URIs: \`$url/api/v1/connections/gmail/callback\`"
+            echo "- the same client, a second redirect URI (6.6d, the platform e-mail sender): \`$url/api/v1/platform/mailbox/callback\`"
             echo "- Pub/Sub push subscription -> endpoint AND audience: \`$url/webhooks/gmail\`"
             echo ""
-            echo "Then in the app: Settings -> Mailbox -> Connect with Google."
+            echo "Then in the app: Settings -> Mailbox -> Connect with Google; and \`$url/platform\` -> E-mail sender -> Connect with Google (send only; until then invitations show a link and password-reset e-mails are not sent)."
             echo ""
             echo "Destroy it the same day: aws-apply \`down\` (confirm yes-destroy), then \`cost-check\`."
           } >> "$GITHUB_STEP_SUMMARY"

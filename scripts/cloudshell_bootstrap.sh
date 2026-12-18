@@ -73,6 +73,13 @@ export TF_VAR_github_repository="$REPO"
 # prefix from `gh api repos/<owner>/<name>/actions/oidc/customization/sub` -> sub_claim_prefix.
 export TF_VAR_github_sub_prefix="${SUB_PREFIX:-}"
 export TF_VAR_budget_alert_emails="[\"$EMAIL\"]"
+# 6.6d (optional): the SES sender identity, kept between sessions (infra/aws/bootstrap/ses.tf).
+# Give the SAME value on every re-run (SES_SENDER_EMAIL=... bash cloudshell_bootstrap.sh):
+# without it the plan removes the identity. Unset = no SES identity.
+export TF_VAR_ses_sender_email="${SES_SENDER_EMAIL:-}"
+if [ -n "$TF_VAR_ses_sender_email" ]; then
+  echo "   SES sender identity: kept (SES e-mails it a verification link the first time)"
+fi
 
 echo "== pre-flight: what this Region offers"
 aws eks describe-cluster-versions --cluster-versions 1.37 --query "clusterVersions[0].[clusterVersion,versionStatus]" --output text \

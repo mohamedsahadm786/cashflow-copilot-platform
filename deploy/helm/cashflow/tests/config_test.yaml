@@ -43,3 +43,9 @@ tests:
       - equal: {path: data.SES_SENDER_EMAIL, value: invites@cashflow.example}
       - equal: {path: data.MCP_DCR_ALLOWED_REDIRECT_HOSTS, value: "claude.ai,chatgpt.com"}
       - equal: {path: data.CONNECTOR_PRIVATE_HOSTS, value: odoo.odoo.svc.cluster.local}
+  - it: sends platform e-mails through the connected Gmail sender (6.6d)
+    set:
+      app.platformMailer: gmail
+    asserts:
+      - equal: {path: data.PLATFORM_MAILER, value: gmail}
+      - notExists: {path: data.SES_SENDER_EMAIL}

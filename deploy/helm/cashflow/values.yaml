@@ -58,7 +58,7 @@ app:
   mcpOauthClients: ""            # MCP_OAUTH_CLIENTS; empty = the app default
   # 6.6c (ADR-043): onboarding. Empty = the app default (not rendered).
   mcpDcrAllowedRedirectHosts: "" # MCP_DCR_ALLOWED_REDIRECT_HOSTS (default claude.ai,chatgpt.com)
-  platformMailer: ""             # PLATFORM_MAILER: none | log | ses (file is dev only)
+  platformMailer: ""             # PLATFORM_MAILER: none | log | ses | gmail (6.6d; file is dev only)
   sesSenderEmail: ""             # SES_SENDER_EMAIL: a verified SES identity (with platformMailer=ses)
   connectorPrivateHosts: ""      # CONNECTOR_PRIVATE_HOSTS: ERP hosts inside the cluster, comma-separated
   # GMAIL_PUSH_AUDIENCE (6.6): the Pub/Sub push's OIDC audience. On EKS the webhook's own URL
