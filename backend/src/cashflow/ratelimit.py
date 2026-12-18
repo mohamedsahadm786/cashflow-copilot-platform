@@ -21,6 +21,8 @@ clock is Redis's own (`TIME`), so clock drift between api pods doesn't matter.
 | A7   | t:{t}:rl:invite            | 20 / hour (6.6c: invitations sent, per tenant)  |
 | A8   | rl:platform:tenant:{user}  | 10 / hour (6.6c: companies created, per platform user) |
 | A9   | rl:dcr:{ip}                | 10 / hour (6.6c: MCP client registrations, per IP) |
+| A10  | rl:reset-ip:{ip}           | 20 / hour (6.6d: password-reset requests, per IP)  |
+| A11  | rl:reset-acct:{account}    | 3 / hour (6.6d: reset e-mails per account, a hash) |
 
 If Redis is down, these limits **fail open**: the request is allowed and a warning is
 logged. Being slowed down by our own outage would hurt every customer, and nothing here
@@ -116,6 +118,8 @@ class Rules:
     invite: Rule
     tenant_create: Rule
     dcr: Rule
+    reset_ip: Rule
+    reset_account: Rule
 
     @classmethod
     def from_settings(cls, settings: Settings) -> Rules:
@@ -132,6 +136,10 @@ class Rules:
                 "A8 tenant_create", settings.rate_limit_tenant_create_per_hour, 3600
             ),
             dcr=Rule("A9 dcr", settings.rate_limit_dcr_per_hour, 3600),
+            reset_ip=Rule("A10 reset_ip", settings.rate_limit_reset_per_ip_per_hour, 3600),
+            reset_account=Rule(
+                "A11 reset_account", settings.rate_limit_reset_per_account_per_hour, 3600
+            ),
         )
 
 

@@ -90,12 +90,13 @@ class WorkflowsBackend(StrEnum):
 
 
 class PlatformMailerKind(StrEnum):
-    """How invitation e-mails are sent (6.6c, ADR-043)."""
+    """How platform e-mails (invitations, 6.6d password resets) are sent (ADR-043)."""
 
     NONE = "none"
     LOG = "log"
     FILE = "file"
     SES = "ses"
+    GMAIL = "gmail"  # 6.6d: the platform mailbox connected in the console (gmail.send only)
 
 
 class GlobalPrimary(StrEnum):
@@ -263,14 +264,22 @@ class Settings(BaseSettings):
     # /api/v1/platform/setup); refused once any platform user exists. 32+ characters. Unset =
     # no setup possible (create staff another way). On EKS: Secrets Manager `app-env`.
     platform_bootstrap_token: SecretStr | None = None
-    # How invitation e-mails leave: none (the admin copies the link the UI shows), log (one
-    # line naming the recipient's domain, never the link), file (dev: var/sent_mail/platform/,
-    # refused in prod), ses (AWS SES v2 from SES_SENDER_EMAIL, credentials from Pod Identity).
+    # How platform e-mails (invitations, password resets) leave: none (the admin copies the
+    # invitation link the UI shows), log (one line naming the recipient's domain, never the
+    # link), file (dev: var/sent_mail/platform/, refused in prod), ses (AWS SES v2 from
+    # SES_SENDER_EMAIL, credentials from Pod Identity; needs a domain: ADR-043 amendment),
+    # gmail (6.6d: the platform mailbox a platform admin connects in /platform, gmail.send).
     platform_mailer: PlatformMailerKind = PlatformMailerKind.NONE
     ses_sender_email: str | None = None
     ses_region: str | None = None  # default: AWS_REGION, else S3_REGION
+    # 6.6d: what the platform mailbox may send in one UTC day. Google: a personal Gmail
+    # account is limited at "more than 500 emails sent in a day"
+    # (support.google.com/mail/answer/22839, read 18 Dec 2026); 400 leaves headroom.
+    platform_mail_daily_cap: int = Field(default=400, ge=1, le=500)
     # An invitation link works once, for this many hours (ADR-043: 72 h).
     invite_ttl_hours: int = Field(default=72, ge=1, le=168)
+    # 6.6d: a password-reset link works once, for this many minutes (product owner: 30).
+    password_reset_ttl_minutes: int = Field(default=30, ge=5, le=60)
     # Hosts a connector may reach although they resolve to a private address (an ERP inside
     # the cluster, e.g. odoo.odoo.svc.cluster.local; plain http is accepted for these only).
     # Every other connector URL must be https and resolve to public addresses only (SSRF).
@@ -314,6 +323,9 @@ class Settings(BaseSettings):
     rate_limit_invite_per_hour: int = Field(default=20, gt=0)  # A7, invitations per tenant
     rate_limit_tenant_create_per_hour: int = Field(default=10, gt=0)  # A8, per platform user
     rate_limit_dcr_per_hour: int = Field(default=10, gt=0)  # A9, client registrations per IP
+    # 6.6d: password-reset requests (OWASP Forgot Password Cheat Sheet: rate-limit the form).
+    rate_limit_reset_per_ip_per_hour: int = Field(default=20, gt=0)  # A10, per client IP
+    rate_limit_reset_per_account_per_hour: int = Field(default=3, gt=0)  # A11, per account
 
     # --- observability and web
     otel_exporter_otlp_endpoint: str | None = None

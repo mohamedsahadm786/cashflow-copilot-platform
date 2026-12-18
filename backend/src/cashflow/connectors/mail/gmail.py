@@ -497,6 +497,24 @@ class GmailMailbox:
             raise PermanentConnectorError("gmail messages.send: no message id in the answer")
         return SentEmail(sent_id, created=True)
 
+    async def send_mime(self, msg: EmailMessage) -> str:
+        """6.6d (the platform mailer): `users.messages.send` of a message built by the
+        caller, with NO duplicate search first. A `gmail.send`-only consent can't search the
+        mailbox (`messages.list` needs a read scope), so a retry after a lost answer may send
+        twice: acceptable for a reset link or an invitation, never for a customer reply (that
+        is `send`, above). Returns Gmail's message id."""
+        raw = base64.urlsafe_b64encode(msg.as_bytes()).decode().rstrip("=")
+        try:
+            answer = await self._call_json(
+                "messages.send", "POST", "/messages/send", body={"raw": raw}
+            )
+        except _NotFound:
+            raise PermanentConnectorError("gmail send: the mailbox answered 404") from None
+        sent_id = answer.get("id")
+        if not isinstance(sent_id, str) or not sent_id:
+            raise PermanentConnectorError("gmail messages.send: no message id in the answer")
+        return sent_id
+
 
 def gmail_app_from_settings(settings: Settings) -> GmailApp | None:
     """Our Google OAuth client, or None when `GMAIL_OAUTH_CLIENT_ID`/`_SECRET` are unset

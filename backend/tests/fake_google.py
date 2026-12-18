@@ -52,6 +52,26 @@ REASONS = {
 }
 
 
+def id_token(claims: dict[str, Any]) -> str:
+    """An ID token as Google's token endpoint sends it (the signature is not checked by us:
+    OIDC Core 3.1.3.7, a token straight from the token endpoint over TLS)."""
+
+    def part(value: dict[str, Any]) -> str:
+        return base64.urlsafe_b64encode(json.dumps(value).encode()).rstrip(b"=").decode()
+
+    return f"{part({'alg': 'RS256', 'kid': 'test'})}.{part(claims)}.c2lnbmF0dXJl"
+
+
+def google_claims(email: str, **extra: Any) -> dict[str, Any]:
+    return {
+        "iss": "https://accounts.google.com",
+        "aud": CLIENT_ID,
+        "sub": "1234567890",
+        "email": email,
+        "email_verified": True,
+    } | extra
+
+
 @dataclass
 class _Code:
     challenge: str
@@ -76,6 +96,9 @@ class FakeGoogle:
     watches: list[dict[str, Any]] = field(default_factory=list)
     sent: dict[str, bytes] = field(default_factory=dict)  # gmail id -> the stored message
     rewrite_message_id: bool = False
+    # 6.6d: when set, the code exchange also answers an (unsigned) ID token with these claims
+    id_token_claims: dict[str, Any] | None = None
+    revoked: list[str] = field(default_factory=list)  # tokens sent to /revoke
     _errors: dict[str, list[int]] = field(default_factory=dict)
     _codes: dict[str, _Code] = field(default_factory=dict)
 
@@ -125,6 +148,11 @@ class FakeGoogle:
         url = request.url
         if url.host == "oauth2.googleapis.com" and url.path == "/token":
             return self._token(request)
+        if url.host == "oauth2.googleapis.com" and url.path == "/revoke":
+            token = parse_qs(request.content.decode()).get("token", [""])[0]
+            self.revoked.append(token)
+            self.refresh_tokens.discard(token)
+            return httpx2.Response(200)
         prefix = "/gmail/v1/users/me/"
         if url.host != "gmail.googleapis.com" or not url.path.startswith(prefix):
             return httpx2.Response(404)
@@ -205,10 +233,10 @@ class FakeGoogle:
             ):
                 return httpx2.Response(400, json={"error": "invalid_grant"})
             pending.used = True
-            return httpx2.Response(
-                200,
-                json=self._access() | {"refresh_token": self.new_refresh_token()},
-            )
+            answer = self._access() | {"refresh_token": self.new_refresh_token()}
+            if self.id_token_claims is not None:
+                answer["id_token"] = id_token(self.id_token_claims)
+            return httpx2.Response(200, json=answer)
         return httpx2.Response(400, json={"error": "unsupported_grant_type"})
 
     def _access(self) -> dict[str, Any]:

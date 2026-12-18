@@ -14,10 +14,14 @@ None of these tables has a `tenant_id`, and none holds tenant data:
 - **`mcp_clients`**: OAuth clients registered through Dynamic Client Registration
   (RFC 7591), only for redirect URIs on the allowed AI-app hosts. A confidential client's
   secret is stored as its SHA-256 (32 random bytes: nothing to guess, as a refresh token).
+- **`platform_password_resets`** (6.6d): staff password-reset links (SHA-256 only).
+- **`platform_mailbox`** (6.6d): the one Gmail mailbox platform e-mails are sent from
+  (`gmail.send` only), its refresh token sealed under a platform KMS context.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from typing import Any
 
@@ -25,9 +29,12 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     ForeignKeyConstraint,
     Identity,
     Index,
+    Integer,
+    LargeBinary,
     Text,
     UniqueConstraint,
     text,
@@ -78,6 +85,57 @@ class PlatformRefreshToken(UuidPk, CreatedAt, Base):
     used_at: Mapped[Timestamp | None]
     revoked_at: Mapped[Timestamp | None]
     replaced_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
+class PlatformPasswordReset(UuidPk, CreatedAt, Base):
+    """6.6d: a staff member's password-reset link (`/platform/reset-password#token=...`):
+    single use, 30 minutes by default, only the SHA-256 stored; a new one revokes the older
+    ones. No tenant, so no RLS and no lookup function: the platform service reads it directly
+    (as `platform_refresh_tokens`)."""
+
+    __tablename__ = "platform_password_resets"
+    __table_args__ = (
+        UniqueConstraint("token_hash"),
+        ForeignKeyConstraint(["platform_user_id"], ["platform_users.id"], ondelete="CASCADE"),
+        Index(None, "platform_user_id"),
+        CheckConstraint(f"token_hash ~ {SHA256_HEX}", name="token_hash_format"),
+        CheckConstraint("expires_at > created_at", name="expires_after_creation"),
+        CheckConstraint("used_at IS NULL OR revoked_at IS NULL", name="used_or_revoked"),
+    )
+
+    platform_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    token_hash: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[Timestamp]
+    used_at: Mapped[Timestamp | None]
+    revoked_at: Mapped[Timestamp | None]
+
+
+class PlatformMailbox(UuidPk, CreatedAt, UpdatedAt, Base):
+    """6.6d: the ONE Gmail mailbox platform e-mails are sent from (`PLATFORM_MAILER=gmail`),
+    connected by a platform admin in the console with the `gmail.send` scope only. The
+    refresh token is envelope-encrypted like a connection secret, but under a PLATFORM
+    context (`platform_mail_context()`), never a tenant's. `singleton` (always true, unique)
+    keeps it to one row: a reconnect replaces it. `sent_on` + `sent_today` are the daily cap's
+    counter (one atomic UPDATE per send). The address lives only in this row, never in Git."""
+
+    __tablename__ = "platform_mailbox"
+    __table_args__ = (
+        UniqueConstraint("singleton"),
+        CheckConstraint("singleton", name="one_row"),
+        CheckConstraint("address = lower(address) AND address LIKE '%_@_%'", name="address_format"),
+        CheckConstraint("sent_today >= 0", name="sent_today_not_negative"),
+    )
+
+    singleton: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    address: Mapped[str] = mapped_column(Text)
+    secret_ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+    wrapped_data_key: Mapped[bytes] = mapped_column(LargeBinary)
+    kms_key_id: Mapped[str] = mapped_column(Text)
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    connected_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    sent_on: Mapped[dt.date | None] = mapped_column(Date)
+    sent_today: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    last_error: Mapped[str | None] = mapped_column(Text)
 
 
 class PlatformAuditLog(Base):

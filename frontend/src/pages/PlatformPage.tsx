@@ -9,6 +9,7 @@ import {
   setStaffToken,
   staffLogout,
 } from "../api/platform";
+import { ForgotPasswordForm } from "./PasswordReset";
 
 /**
  * The platform console (6.6c, ADR-043): for our own staff, at /platform.
@@ -148,6 +149,7 @@ function Setup({ onDone }: { onDone: () => void }) {
 function StaffLogin({ onSignedIn }: { onSignedIn: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [forgot, setForgot] = useState(false);
   const login = useMutation({
     mutationFn: async () =>
       unwrap(await platformApi.POST("/api/v1/platform/auth/login", { body: { email, password } })),
@@ -160,6 +162,19 @@ function StaffLogin({ onSignedIn }: { onSignedIn: () => void }) {
     e.preventDefault();
     login.mutate();
   };
+  if (forgot) {
+    return (
+      <div className="max-w-sm">
+        <ForgotPasswordForm
+          platform
+          email={email}
+          onBack={() => {
+            setForgot(false);
+          }}
+        />
+      </div>
+    );
+  }
   return (
     <form onSubmit={submit} aria-label="Staff sign in" className="max-w-sm space-y-3">
       <h1 className="text-lg font-semibold text-slate-900">Staff sign in</h1>
@@ -197,6 +212,15 @@ function StaffLogin({ onSignedIn }: { onSignedIn: () => void }) {
         className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
       >
         Sign in
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setForgot(true);
+        }}
+        className="block text-sm text-slate-600 underline"
+      >
+        Forgot password?
       </button>
     </form>
   );
@@ -272,6 +296,7 @@ function Companies() {
           void queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
         }}
       />
+      <EmailSender />
     </div>
   );
 }
@@ -445,5 +470,122 @@ export function InviteResult({
         </p>
       )}
     </div>
+  );
+}
+
+/** What `?mailbox=` means after Google sends the browser back (6.6d). */
+export const MAILBOX_RESULTS: Record<string, string> = {
+  connected: "E-mail sender connected.",
+  reconnected: "E-mail sender connected again.",
+  cancelled: "The Google sign-in was cancelled.",
+  expired: "The connection took too long or was interrupted. Please try again.",
+  failed: "The connection failed. Please try again.",
+  refused: "Google's answer was refused (see the reason). Nothing was stored.",
+};
+
+/** The platform's own sending mailbox (6.6d): platform e-mails (invitations, password
+ *  resets) leave from it when PLATFORM_MAILER=gmail. Send only: it never reads mail. */
+function EmailSender() {
+  const queryClient = useQueryClient();
+  const [result] = useState(() => {
+    const q = new URLSearchParams(globalThis.location.search);
+    return { mailbox: q.get("mailbox"), reason: q.get("reason"), mailer: q.get("mailer") };
+  });
+  const box = useQuery({
+    queryKey: ["platform-mailbox"],
+    queryFn: async () => unwrap(await platformApi.GET("/api/v1/platform/mailbox")),
+  });
+  const connect = useMutation({
+    mutationFn: async () => unwrap(await platformApi.POST("/api/v1/platform/mailbox/start")),
+    onSuccess: (r) => {
+      window.location.assign(r.authorization_url);
+    },
+  });
+  const disconnect = useMutation({
+    mutationFn: async () => unwrap(await platformApi.DELETE("/api/v1/platform/mailbox")),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["platform-mailbox"] });
+    },
+  });
+  if (box.error) {
+    return (
+      <p role="alert" className="text-sm text-red-700">
+        {problemText(box.error)}
+      </p>
+    );
+  }
+  if (!box.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  const b = box.data;
+  return (
+    <section aria-label="E-mail sender" className="max-w-lg space-y-2">
+      <h2 className="text-base font-semibold text-slate-900">E-mail sender</h2>
+      {result.mailbox && (
+        <p role="status" className="text-sm text-slate-700">
+          {MAILBOX_RESULTS[result.mailbox] ?? result.mailbox}
+          {result.reason ? ` (${result.reason})` : ""}
+        </p>
+      )}
+      {b.connected ? (
+        <p className="text-sm text-slate-700">
+          Sending as <strong className="font-mono">{b.address}</strong> ({b.sent_today} of{" "}
+          {b.daily_cap} today).
+        </p>
+      ) : (
+        <p className="text-sm text-slate-700">
+          Not connected: invitations show a link to copy, and password-reset e-mails can&apos;t be
+          sent.
+        </p>
+      )}
+      {b.mailer !== "gmail" && (
+        <p className="text-xs text-amber-700">
+          PLATFORM_MAILER is &quot;{b.mailer}&quot;: this mailbox is used only when it is
+          &quot;gmail&quot;.
+        </p>
+      )}
+      {b.last_error && (
+        <p role="alert" className="text-sm text-red-700">
+          Last error: {b.last_error}
+        </p>
+      )}
+      {!b.available && (
+        <p className="text-xs text-slate-500">
+          Not available here: the Google OAuth client (GMAIL_OAUTH_CLIENT_ID / _SECRET) or
+          SSO_FLOW_KEY is not set.
+        </p>
+      )}
+      <p className="text-xs text-slate-500">
+        Google asks for permission to send e-mail only (never to read it). Authorized redirect URI
+        to register at Google: <code className="break-all">{b.redirect_uri}</code>
+      </p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={!b.available || connect.isPending}
+          onClick={() => {
+            connect.mutate();
+          }}
+          className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+        >
+          {b.connected ? "Connect another account" : "Connect with Google"}
+        </button>
+        {b.connected && (
+          <button
+            type="button"
+            disabled={disconnect.isPending}
+            onClick={() => {
+              disconnect.mutate();
+            }}
+            className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+          >
+            Disconnect
+          </button>
+        )}
+      </div>
+      {(connect.error ?? disconnect.error) && (
+        <p role="alert" className="text-sm text-red-700">
+          {problemText(connect.error ?? disconnect.error)}
+        </p>
+      )}
+    </section>
   );
 }

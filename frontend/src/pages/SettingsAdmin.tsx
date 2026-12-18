@@ -37,6 +37,25 @@ const STATUS_WORDS: Record<string, string> = {
   locked: "Locked (too many failed sign-ins)",
 };
 
+/** What "Send reset link" did (6.6d). The link is never shown: only its owner may use it. */
+export function ResetResult({ email, mail_sent, kind }: Schemas["ResetSent"] & { email: string }) {
+  if (!mail_sent) {
+    return (
+      <p role="alert" className="text-sm text-red-700">
+        No e-mail could be sent to {email}. Check the platform&apos;s e-mail sender, or ask them to
+        use &quot;Forgot password?&quot; on the sign-in page later.
+      </p>
+    );
+  }
+  return (
+    <p role="status" className="text-sm text-green-800">
+      {kind === "sso_only"
+        ? `${email} signs in with the company's Microsoft or Google account: they were e-mailed how to sign in (no password to reset).`
+        : `A reset link was e-mailed to ${email}. It works once, for 30 minutes.`}
+    </p>
+  );
+}
+
 // ------------------------------------------------------------------ users
 export function UsersTab() {
   const queryClient = useQueryClient();
@@ -78,6 +97,17 @@ export function UsersTab() {
       if (invite) setLastInvite(invite);
       refresh();
     },
+  });
+  // 6.6d: e-mail a reset link (the link itself never comes back to the admin).
+  const reset = useMutation({
+    mutationFn: async (u: { id: string; email: string }) => ({
+      email: u.email,
+      ...unwrap(
+        await api.POST("/api/v1/users/{user_id}/send-reset-link", {
+          params: { path: { user_id: u.id } },
+        }),
+      ),
+    }),
   });
   if (users.error) return <Alert error={users.error} />;
   if (!users.data) return <p className="text-sm text-slate-500">Loading…</p>;
@@ -121,6 +151,17 @@ export function UsersTab() {
               <td className="pr-3">{STATUS_WORDS[u.status] ?? u.status}</td>
               <td className="pr-3">{u.last_login_at ? u.last_login_at.slice(0, 10) : "—"}</td>
               <td className="flex gap-1 py-1">
+                {(u.status === "active" || u.status === "locked") && !u.is_me && (
+                  <button
+                    className={quiet}
+                    disabled={reset.isPending}
+                    onClick={() => {
+                      reset.mutate({ id: u.user_id, email: u.email });
+                    }}
+                  >
+                    Send reset link
+                  </button>
+                )}
                 {(u.status === "invited" || u.status === "invite_expired") && (
                   <>
                     <button
@@ -170,6 +211,8 @@ export function UsersTab() {
         </tbody>
       </table>
       <Alert error={act.error} />
+      <Alert error={reset.error} />
+      {reset.data && <ResetResult {...reset.data} />}
       {lastInvite && <InviteResult invite={lastInvite} />}
       <InviteForm
         roles={roles}

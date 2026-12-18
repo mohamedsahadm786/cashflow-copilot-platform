@@ -311,6 +311,7 @@ async def test_lookup_function_is_narrow_and_hardened(
     ("name", "result"),
     [
         ("auth_find_invite", "TABLE(invite_id uuid, tenant_id uuid)"),
+        ("auth_find_password_reset", "TABLE(reset_id uuid, tenant_id uuid)"),  # 6.6d (0031)
         (
             "platform_list_tenants",
             "TABLE(tenant_id uuid, slug text, name text, status text, residency_tier text,"
@@ -361,6 +362,7 @@ LOOKUP_POLICIES = {
     "mcp_auth_codes": "SELECT",
     "mcp_refresh_tokens": "SELECT",
     "outbox": "ALL",
+    "password_resets": "SELECT",  # 6.6d: auth_find_password_reset (migration 0031)
     "refresh_tokens": "SELECT",
     "sso_identities": "SELECT",
     "tenant_sso_config": "SELECT",
