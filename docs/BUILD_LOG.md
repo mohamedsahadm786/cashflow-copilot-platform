@@ -2341,3 +2341,19 @@ Also: the low-memory reaper stopped a long background build twice → long lapto
 **Gaps the live test exposed (product, not infra):** no way to create a company or invite its first admin from the UI; ERP/CRM/SSO connections CLI-only; MCP only for Claude Code (not Claude.ai/ChatGPT); MCP reports "days overdue" on a paid invoice; the sales-hold task names the Salesforce org owner (the presenter's real name). → phase **6.6c Onboarding** (approved 18 Dec).
 
 **Lesson.** A cloud's managed services differ from their open-source twins in ways no offline check shows (RDS roles, a chart's render-time certificates under GitOps, driver choice per engine). Make every failure print its own evidence, give the pipeline a way to look (`diagnose`) and to retry (`resync`), and the five findings cost one night instead of five sessions. And a live A-to-Z with the product owner finds the gaps that matter most: "can a new customer actually start?"
+
+## #071 · Phase 6.6c · Customer onboarding without our CLI: platform console, invites, connections, AI-app connectors · 18 Dec 2026
+
+**Why.** The 6.6 live A-to-Z (BUILD_LOG #070) showed a company couldn't start without us: no way to create a tenant (BLUEPRINT's `POST /tenants` was never built), invites and ERP/CRM/SSO connections were CLI-only, and MCP worked only for Claude Code. The product owner: "this is a real product companies will buy".
+
+**What.** PR #122 (ADR-043), migration 0030; images in release b77a347 (#123).
+- **Platform console** `/platform`: the first staff admin via a one-time setup token (generated into `app-env` each session), then staff sign-in with a token audience no tenant endpoint accepts. Create company (name, code, currency, residency tier, first admin) → tenant + default limits + schedules + audit + outbox `tenant.created` + an invite. Staff see the companies list only, never a company's data (support grants still unbuilt).
+- **Invites:** single-use, 72 h, hashed token; sent by AWS SES (optional; sandbox = verified recipients) or shown as a labelled copy link; accept by password or the company's SSO.
+- **Settings → Users / Connections / AI apps** (tenant_admin): invite, resend, withdraw, role change, deactivate (sessions + MCP grants revoked; the last active admin can't remove themselves); Odoo and Salesforce with Test connection (each failure named), KMS-sealed save, Sync now, an SSRF guard; SSO with the redirect URI to register; a per-company switch for Claude Code / Claude / ChatGPT / other.
+- **Getting started** checklist from real state; MCP **Dynamic Client Registration** (RFC 7591) restricted to claude.ai / chatgpt.com callbacks; a pre-registered Claude.ai client; paid invoices no longer report days overdue.
+
+**Proof (CI, all green).** Backend 2,498 unit/API tests; **integration on Postgres passed on its first run** (migration 0030, onboarding, company #2 isolation, invites single-use/expiry, deactivated user refused, AI-app switch revokes grants, lookup policies); frontend 145 + build; helm-check; tf-check. One k3d job flaked (Helm called Temporal "not ready" at pod age 3 s) and passed on rerun. **Not yet live.**
+
+**Honest limits.** No password reset by e-mail, no MFA for staff, reports in AED only, no Microsoft 365 mailboxes; on EKS Company #2 shares the in-cluster Odoo database with its own key (the Odoo role has no CREATEDB); the claude.com callback isn't registered until Claude's docs list it; CIMD not built (DCR covers both apps).
+
+**Lesson.** Test the product as its first customer, not as its developer: every step a customer must take has to exist in the UI, with the right role, before a feature is "done".
