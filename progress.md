@@ -278,7 +278,7 @@ Last updated: 10 Nov 2026
 - 6.6 planned and built by two helpers (#112): CloudFront + internal ALB (no domain), Pod Identity S3, AWS KMS adapter, External Secrets, KMS-signed ECR images, Argo CD pull model; the user chose **real systems** (Odoo in the cluster, Salesforce, real Gmail) over fakes.
 - Overnight (the user's $15 approval): five cloud-only findings fixed by PRs #113–#118 (RDS not superuser → lookup policies, LB-controller webhook CA, sync migrator driver, session-safe waits, `diagnose`/`resync` actions).
 - Live A-to-Z with the user (17 Dec UTC): live AI match → approved → **PAID in the real Odoo**; Salesforce sales hold; analyst step 1 → controller final; Settings; audit chain intact; MCP on the public URL. Gmail tests pending (#119/#120 reload). Env ≈ 24 h ≈ $10–11, destroyed.
-- The user found the product gap: no self-service onboarding (create company, invites, ERP/CRM/SSO connections, MCP for Claude.ai/ChatGPT). Approved **6.6c Onboarding** (SES invites); a helper is building it. Doubts 76–80.
+- The user found the product gap: no self-service onboarding (create company, invites, ERP/CRM/SSO connections, MCP for Claude.ai/ChatGPT). Approved **6.6c Onboarding** (SES invites); built overnight by a helper and merged (#122, ADR-043; CI integration passed on its first run); release digests #123; env destroyed (175) + cost-check. Doubts 76–80. Next: one EKS session for the full live A-to-Z (onboarding + Gmail + Claude.ai/ChatGPT).
 
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
