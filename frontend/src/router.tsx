@@ -23,6 +23,7 @@ import { InvoicesPage } from "./pages/InvoicesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { QueuePage } from "./pages/QueuePage";
 import { InvitePage } from "./pages/InvitePage";
+import { ResetPasswordPage } from "./pages/PasswordReset";
 import { PlatformPage } from "./pages/PlatformPage";
 import { SETTINGS_TABS, SettingsPage, type SettingsTab } from "./pages/SettingsPage";
 
@@ -110,6 +111,28 @@ const platform = createRoute({
   getParentRoute: () => root,
   path: "/platform",
   component: PlatformPage,
+});
+// 6.6d: a password-reset link (/reset-password#token=…, staff: /platform/reset-password#…).
+function ResetRoute({ staff }: { staff: boolean }) {
+  const router = useRouter();
+  return (
+    <ResetPasswordPage
+      platform={staff}
+      onSignIn={() => {
+        void router.navigate({ to: staff ? "/platform" : "/login" });
+      }}
+    />
+  );
+}
+const resetPassword = createRoute({
+  getParentRoute: () => root,
+  path: "/reset-password",
+  component: () => <ResetRoute staff={false} />,
+});
+const platformResetPassword = createRoute({
+  getParentRoute: () => root,
+  path: "/platform/reset-password",
+  component: () => <ResetRoute staff />,
 });
 const app = createRoute({
   getParentRoute: () => root,
@@ -299,6 +322,8 @@ export const router = createRouter({
     consent,
     invite,
     platform,
+    resetPassword,
+    platformResetPassword,
     app.addChildren([
       home,
       dashboard,

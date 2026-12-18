@@ -284,7 +284,7 @@ variable "ecr_repositories" {
 }
 
 variable "ses_sender_email" {
-  description = "Optional (6.6c): the address invitation e-mails come from, verified as an SES identity. Empty = no SES (the app shows each invitation link to copy). SES sandbox: only verified recipients until production access is granted."
+  description = "Optional (6.6c/6.6d): the SES sender of platform e-mails. The identity must exist in the bootstrap (infra/aws/bootstrap/ses.tf, verified once); this env only reads it and grants the app ses:SendEmail on it. Empty = no SES (the eks-demo uses PLATFORM_MAILER=gmail). SES needs a domain of our own to pass DMARC."
   type        = string
   default     = ""
 

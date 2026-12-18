@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from "react";
 
 import { ApiError, login } from "../api/client";
 import { safeReturnPath } from "../returnPath";
+import { ForgotPasswordForm } from "./PasswordReset";
 
 /** What the SSO callback's `?sso_error=` codes mean (2.7). The API never says more: why a
  * login was refused is in the tenant's audit log, not in the browser. */
@@ -43,6 +44,7 @@ export function LoginPage({
     ssoError ? (SSO_ERRORS[ssoError] ?? SSO_FAILED) : null,
   );
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   function startSso(provider: string) {
     if (!tenant.trim()) {
@@ -69,6 +71,23 @@ export function LoginPage({
     } finally {
       setBusy(false);
     }
+  }
+
+  if (forgot) {
+    // 6.6d: "Forgot password?" (the same answer whether or not the account exists).
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+        <div className="w-full max-w-sm rounded-xl bg-white p-8 shadow">
+          <ForgotPasswordForm
+            tenant={tenant}
+            email={email}
+            onBack={() => {
+              setForgot(false);
+            }}
+          />
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -146,6 +165,15 @@ export function LoginPage({
           className="w-full rounded bg-slate-900 py-2 font-medium text-white disabled:opacity-50"
         >
           {busy ? "Signing in…" : "Sign in"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setForgot(true);
+          }}
+          className="w-full text-sm text-slate-600 underline"
+        >
+          Forgot password?
         </button>
       </form>
     </main>

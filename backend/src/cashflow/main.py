@@ -40,7 +40,9 @@ from cashflow.api import (
     mailbox,
     oauth,
     onboarding,
+    password_reset,
     platform,
+    platform_mailbox,
     sales_holds,
     sso,
     users,
@@ -53,6 +55,7 @@ from cashflow.api.settings import router as settings_router
 from cashflow.auth.keys import load_signing_key
 from cashflow.auth.login_limits import LoginLimiter
 from cashflow.auth.oidc import OidcClient
+from cashflow.auth.reset import PasswordResetService
 from cashflow.auth.service import AuthService
 from cashflow.auth.sso_flow import load_key
 from cashflow.auth.tokens import TokenIssuer
@@ -139,6 +142,20 @@ def create_app(
             LoginLimiter(redis),
             bootstrap.get_secret_value() if bootstrap is not None else None,
         )
+        # 6.6d: the gmail mailer reads the platform mailbox from the database.
+        bind = getattr(app.state.platform_mailer, "bind", None)
+        if bind is not None:
+            bind(app.state.sessionmaker)
+        # 6.6d: password reset by e-mail (the mailer is read at each send: tests swap it).
+        app.state.password_resets = PasswordResetService(
+            app.state.sessionmaker,
+            lambda: app.state.platform_mailer,
+            app.state.rate_limiter,
+            app.state.rate_rules.reset_account,
+            LoginLimiter(redis),
+            public_url=settings.public_web_url,
+            ttl=dt.timedelta(minutes=settings.password_reset_ttl_minutes),
+        )
         # SSO (2.7): one HTTP client for discovery, signing keys and the code exchange.
         app.state.oidc = OidcClient(httpx2.AsyncClient(follow_redirects=False))
         # Gmail push (3.1a): Google's keys, fetched and cached by the verifier. Off (None)
@@ -183,7 +200,8 @@ def create_app(
         dcr_hosts=tuple(settings.mcp_dcr_allowed_redirect_hosts),
     )
     app.state.rate_rules = Rules.from_settings(settings)
-    app.state.platform_mailer = mailer_from_settings(settings)  # 6.6c: invitation e-mails
+    # 6.6c invitations, 6.6d password resets: how platform e-mails leave (PLATFORM_MAILER).
+    app.state.platform_mailer = mailer_from_settings(settings)
     install_problem_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
@@ -213,6 +231,10 @@ def create_app(
     app.include_router(users.router)
     app.include_router(connections.router)
     app.include_router(onboarding.router)
+    # 6.6d: password reset by e-mail, and the platform's own sending mailbox.
+    app.include_router(password_reset.router)
+    app.include_router(password_reset.platform_router)
+    app.include_router(platform_mailbox.router)
 
     if settings.cors_origins:
         app.add_middleware(

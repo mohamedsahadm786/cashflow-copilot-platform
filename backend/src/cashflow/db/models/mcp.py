@@ -35,7 +35,7 @@ SHA256_HEX = "'^[0-9a-f]{64}$'"
 SCOPES_FORMAT = "'^mcp:(read|propose)( mcp:(read|propose))*$'"
 REVOKE_REASONS = (
     "('reuse', 'code_replay', 'logout', 'role_changed', 'user_disabled', 'client_revoked',"
-    " 'app_disabled')"
+    " 'app_disabled', 'password_reset')"
 )
 
 

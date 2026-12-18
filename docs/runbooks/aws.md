@@ -282,6 +282,7 @@ and the account's burn rate. Billing → Bills is the truth the next day.
 | 3. check | the job summary's URL | sign in as `admin@<tenant domain>` (corpus/master_data.json) |
 | 3a. Google, this session (~3 min) | below, "The morning Google steps" | the CloudFront host is new each session |
 | 3b. connect Gmail | the app → Settings → Mailbox → Connect with Google | sign in **as the mailbox**, allow read + send |
+| 3b'. connect the e-mail sender (6.6d) | `<app>/platform` → sign in as staff → E-mail sender → Connect with Google | sign in as the Gmail account platform e-mails come from, allow **send** only. Every session: the database is new. Until then invitations show a link to copy and password-reset e-mails are not sent (the form still answers normally) |
 | 3c. Odoo | the summary's Odoo URL, user `admin`, password: `aws secretsmanager get-secret-value --secret-id cashflow/demo/odoo-admin --query SecretString --output text` (key `password`) | the credit note the saga makes appears under Invoicing → Credit Notes |
 | 4. secrets (only to change them) | aws-apply `secrets` (`rotate` yes = new JWT pair + demo password) | after a rotate: restart the app's pods (Argo CD UI or kubectl) |
 | 5. down | aws-apply `down`, `yes-destroy` | PVCs first (the runner's /32 joins the allowlist for that), then destroy, then the volume sweep |
@@ -292,7 +293,7 @@ What `up` does after Terraform: `gitops_values` → `var/aws/infra.json` (the ru
 `s3://<documents>/seed/` → Argo CD 3.6.2 + the eks-demo root → wait (every Application Synced +
 Healthy; on failure the job prints the Applications, events, failing pods' logs (cashflow,
 odoo, temporal, ...) and Kyverno's verdicts) → the app URL, Odoo's URL and this session's two
-Google values in the summary → **always** the runner's /32 out of the EKS allowlist.
+Google values in the summary (6.6d: three) → **always** the runner's /32 out of the EKS allowlist.
 
 Inside the cluster, in waves: ... → Temporal (5) → **Odoo (6)**: its init container installs
 `base`, the Rimalcrest company, `account` + `l10n_ae` and the integration user + the two API
@@ -305,12 +306,15 @@ tenant's Temporal schedules (ERP sync, CRM sync, bank poll, collections scan).
 
 ### The morning Google steps (each session: the CloudFront host is new)
 
-The `up` summary prints the two values; `<app>` = `https://<id>.cloudfront.net`.
+The `up` summary prints the values; `<app>` = `https://<id>.cloudfront.net`.
 
 1. **OAuth client** (console.cloud.google.com → Google Auth Platform → Clients → the *Web
-   application* client → Authorized redirect URIs → Add URI):
-   `<app>/api/v1/connections/gmail/callback` → Save. (Remove yesterday's; Google may take a
-   few minutes to apply.)
+   application* client → Authorized redirect URIs → Add URI), **two** URIs:
+   `<app>/api/v1/connections/gmail/callback` (the tenant mailbox) and
+   `<app>/api/v1/platform/mailbox/callback` (6.6d, the platform e-mail sender) → Save.
+   (Remove yesterday's; Google may take a few minutes to apply.) The consent screen must list
+   the `gmail.send` scope (it already does for the tenant mailbox); `openid` and `email` are
+   non-sensitive scopes.
 2. **Push subscription** (Cloud Shell in the Google project; endpoint and audience identical):
    ```bash
    U=<app>/webhooks/gmail
@@ -324,6 +328,14 @@ The `up` summary prints the two values; `<app>` = `https://<id>.cloudfront.net`.
    → back on Settings: "Mailbox connected. It reads new mail and sends approved replies."
    The mail sync and watch-renewal schedules are made at once (`schedules=pending` in the
    address = Temporal was unreachable: the next seed run makes them).
+
+4. **E-mail sender** (6.6d; `<app>/platform`, as a platform admin): E-mail sender → *Connect
+   with Google* → sign in as the sending Gmail account → allow *Send email on your behalf* →
+   back on `/platform`: "E-mail sender connected." and "Sending as <address> (0 of 400
+   today)". Test: sign out, "Forgot password?" with your staff e-mail → the reset e-mail
+   arrives from "Cashflow Copilot". A wrong account? Connect again (one row, replaced).
+   `?mailbox=refused&reason=scope` = Google granted more or less than send-only (an old
+   grant: remove the app at myaccount.google.com/permissions, connect again).
 
 Check: `curl -s -o /dev/null -w "%{http_code}\n" -X POST <app>/webhooks/gmail` → **401** (a push
 without Google's token); 404 = the push settings are missing. A Testing-status consent lasts 7
@@ -369,23 +381,37 @@ CloudFront's HTTPS redirect); its links use the frozen `web.base.url` = its Clou
 Nothing here needs the CLI, kubectl or a Make target: a company is created in the platform
 console, its admin joins from an invitation link, and connects everything in Settings.
 
-### One-time: invitation e-mail through SES (optional)
+### Platform e-mails: the Gmail sender now, SES later (6.6d)
 
-Without SES the app shows each invitation link ("No e-mail was sent: give … this one-time
-link yourself"), so this is optional for the demo.
+Platform e-mails (invitations, password-reset links, "your password was changed") leave from
+the **Gmail sender** connected in `/platform` each session (section 11, Google step 4;
+`PLATFORM_MAILER=gmail` is the eks-demo default). Limits: 400 a day (Gmail allows a personal
+account about 500); every send and refusal is in the platform audit log (recipient domain
+only). Not connected: invitations show their one-time link ("No e-mail was sent: give … this
+one-time link yourself"); "Forgot password?" still answers normally but nothing is sent.
 
-1. **Bootstrap re-run in CloudShell** (section 2 command, `REF=main` after the 6.6c PR): the
-   apply role may now create / delete SES e-mail identities (`EnvSesIdentity`). Plan:
-   `~ aws_iam_role_policy ci_apply` only. Needed only before the first `up` with a sender.
-2. **GitHub variable** (not a secret) `SES_SENDER_EMAIL` in the environment `aws-apply`, e.g. a
-   mailbox you own (`gh variable set SES_SENDER_EMAIL --env aws-apply`). The next `up` creates
-   the SES identity and SES e-mails that address a verification link: **click it** (until then
-   SES refuses to send and the app shows the link instead).
-3. **Sandbox:** a new account can send only TO verified addresses (200 a day, 1 a second). For
-   the demo, verify each invitee too: SES console → Identities → Create identity → Email
-   address. For real customers: SES console → Account dashboard → **Request production
-   access** (use case "transactional: account invitations", expected volume, bounce handling).
-4. Leave `SES_SENDER_EMAIL` unset to switch SES off again (the identity is destroyed with the env).
+**Why not SES with the Gmail address:** DMARC passes only when the From domain is aligned
+with SPF or DKIM; SES sends from amazonses.com and signs with its own domain, so a From
+@gmail.com fails, and Google's sender guidelines say not to impersonate Gmail From headers.
+SES needs a domain of our own.
+
+**SES later (the switch path; not needed for the demo):**
+1. Buy a domain; delegate the bootstrap's Route 53 zone (`domain_name`, section 2).
+2. An SES **domain** identity with Easy DKIM in `infra/aws/bootstrap/ses.tf` (today it holds
+   an optional e-mail identity, `ses_sender_email`, empty = none), its 3 DKIM CNAMEs and a
+   DMARC record in the zone; bootstrap re-run in CloudShell (section 2) with
+   `SES_SENDER_EMAIL=noreply@<domain>` (give the same value on every later re-run, or the plan
+   removes the identity).
+3. GitHub variable `SES_SENDER_EMAIL` (env `aws-apply`) = the same address: the next `up`
+   reads the identity (`envs/demo/ses.tf`, a data source: the plan stops with "couldn't find
+   SESv2 Email Identity" if the bootstrap has none), grants the app `ses:SendEmail` From that
+   address only, and renders `PLATFORM_MAILER=ses`.
+4. **Sandbox:** a new account sends only TO verified addresses (200 a day, 1 a second) until
+   SES console → Account dashboard → **Request production access** (use case
+   "transactional: account invitations and password resets").
+
+Bootstrap IAM (6.6d): the apply role's `EnvSesIdentity` statement now only reads identities
+(`ses:GetEmailIdentity`, `ses:ListTagsForResource`). Nothing to re-run for the Gmail sender.
 
 ### The platform console: the first platform admin (once per environment)
 

@@ -191,6 +191,10 @@ def check_app(rendered: str, inf: dict[str, Any]) -> None:
         problems.append("a fake:// connector appears in the EKS app (prod refuses fakes; ADR-042 amendment)")
     if config.get("GMAIL_PUSH_AUDIENCE") != f"{inf['appUrl']}/webhooks/gmail":
         problems.append("GMAIL_PUSH_AUDIENCE must be this session's <appUrl>/webhooks/gmail")
+    # 6.6d: platform e-mails through the connected Gmail sender, unless an SES sender is set.
+    want_mailer = "ses" if inf.get("sesSender") else "gmail"
+    if config.get("PLATFORM_MAILER") != want_mailer:
+        problems.append(f"PLATFORM_MAILER must be {want_mailer} on EKS (sesSender {'set' if inf.get('sesSender') else 'empty'})")
     policies = {d["metadata"]["name"]: d for d in ds if d["kind"] == "NetworkPolicy"}
     erp = policies.get("cashflow-egress-erp")
     erp_to = (erp or {}).get("spec", {}).get("egress", [{}])[0].get("to") or []

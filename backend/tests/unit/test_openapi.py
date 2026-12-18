@@ -20,11 +20,18 @@ def test_every_api_route_has_a_documented_response() -> None:
             # A browser navigation (SSO, 2.7) answers with a documented redirect instead.
             redirect = [code for code in responses if code.startswith("3")]
             # 6.6c: a create answers 201 (a company, an invitation, the first admin, a client).
-            ok = responses.get("200") or responses.get("201") or responses.get("204") or redirect
+            # 6.6d: "Forgot password?" answers 202 (the work runs after the response).
+            ok = (
+                responses.get("200")
+                or responses.get("201")
+                or responses.get("202")
+                or responses.get("204")
+                or redirect
+            )
             assert ok, f"{method.upper()} {path}"
             for code in redirect:
                 assert responses[code].get("description"), f"{method.upper()} {path} {code}"
-            for code in ("200", "201"):
+            for code in ("200", "201", "202"):
                 if code in op["responses"]:
                     schema = op["responses"][code]["content"]["application/json"]["schema"]
                     assert schema, f"{method.upper()} {path} has no response schema"

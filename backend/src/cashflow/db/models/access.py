@@ -346,3 +346,33 @@ class UserInvite(UuidPk, TenantFk, CreatedAt, Base):
     expires_at: Mapped[Timestamp]
     accepted_at: Mapped[Timestamp | None]
     revoked_at: Mapped[Timestamp | None]
+
+
+class PasswordReset(UuidPk, TenantFk, CreatedAt, Base):
+    """A password-reset link (6.6d, OWASP Forgot Password Cheat Sheet): single use, 30
+    minutes by default, only the SHA-256 of the token stored. Issuing a new one revokes the
+    person's older ones. The link is `<PUBLIC_WEB_URL>/reset-password#token=...` (a fragment,
+    like an invitation: never in an access log). The token arrives before the tenant is known:
+    `auth_find_password_reset(hash)` (SECURITY DEFINER, migration 0031) returns the row's id
+    and tenant, for an active tenant only. `requested_by` NULL = the person themselves
+    ("Forgot password?"); a user id = a tenant admin's "Send reset link"."""
+
+    __tablename__ = "password_resets"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("token_hash"),  # global: looked up before the tenant
+        ForeignKeyConstraint(
+            ["tenant_id", "user_id"], ["users.tenant_id", "users.id"], ondelete="CASCADE"
+        ),
+        Index(None, "tenant_id", "user_id"),
+        CheckConstraint(f"token_hash ~ {SHA256_HEX}", name="token_hash_format"),
+        CheckConstraint("expires_at > created_at", name="expires_after_creation"),
+        CheckConstraint("used_at IS NULL OR revoked_at IS NULL", name="used_or_revoked"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    token_hash: Mapped[str] = mapped_column(Text)
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    expires_at: Mapped[Timestamp]
+    used_at: Mapped[Timestamp | None]
+    revoked_at: Mapped[Timestamp | None]

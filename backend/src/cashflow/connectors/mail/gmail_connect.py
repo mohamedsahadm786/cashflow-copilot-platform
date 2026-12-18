@@ -104,6 +104,7 @@ class Grant:
     access_token: str
     expires_in: int
     scopes: frozenset[str] = frozenset({GMAIL_READONLY})
+    id_token: str | None = None  # 6.6d: only when `openid` was asked (the platform mailbox)
 
     @property
     def can_send(self) -> bool:
@@ -225,7 +226,17 @@ async def authorize(
     return await exchange_code(app, code, redirect_uri, verifier)
 
 
-async def exchange_code(app: GmailApp, code: str, redirect_uri: str, verifier: str) -> Grant:
+async def exchange_code(
+    app: GmailApp,
+    code: str,
+    redirect_uri: str,
+    verifier: str,
+    *,
+    accepted: tuple[frozenset[str], ...] = ACCEPTED_GRANTS,
+    wanted: str = "gmail.readonly (+ gmail.send)",
+) -> Grant:
+    """The code + PKCE verifier -> a Grant. `accepted`: the only scope sets stored (6.6d: the
+    platform mailbox passes its send-only sets); anything else is refused, never stored."""
     form = {
         "grant_type": "authorization_code",
         "code": code,
@@ -246,9 +257,9 @@ async def exchange_code(app: GmailApp, code: str, redirect_uri: str, verifier: s
     except ValueError:
         raise ConnectError("the token endpoint answered something other than JSON") from None
     granted = frozenset(str(body.get("scope", "")).split())
-    if granted not in ACCEPTED_GRANTS:
-        # More than read + send (or not even read): never stored. Google lists what it granted.
-        raise ConnectError("the granted scopes are not gmail.readonly (+ gmail.send): refused")
+    if granted not in accepted:
+        # More than asked (or less): never stored. Google lists what it granted.
+        raise ConnectError(f"the granted scopes are not {wanted}: refused")
     refresh, access = body.get("refresh_token"), body.get("access_token")
     if not isinstance(refresh, str) or not refresh:
         raise ConnectError(
@@ -257,7 +268,14 @@ async def exchange_code(app: GmailApp, code: str, redirect_uri: str, verifier: s
         )
     if not isinstance(access, str) or not access:
         raise ConnectError("Google sent no access token")
-    return Grant(refresh, access, int(body.get("expires_in", 3600)), granted)
+    id_token = body.get("id_token")
+    return Grant(
+        refresh,
+        access,
+        int(body.get("expires_in", 3600)),
+        granted,
+        id_token if isinstance(id_token, str) else None,
+    )
 
 
 # ---------------------------------------------------------------- 3-4. the account + watch

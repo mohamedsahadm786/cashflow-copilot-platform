@@ -59,11 +59,12 @@ export function safeReturnPath(raw: unknown): string | undefined {
 export function afterSessionEnded(current: string): { next?: string } | null {
   const path = current.split(/[?#]/, 1)[0] ?? "";
   // 6.6c: an invitation page (its own one-time link) and the platform console (our staff's
-  // separate session) stay where they are too.
+  // separate session) stay where they are too; 6.6d: so does a password-reset page.
   if (
     path === "/login" ||
     path === "/oauth/consent" ||
     path === "/invite" ||
+    path === "/reset-password" ||
     path === "/platform" ||
     path.startsWith("/platform/")
   ) {

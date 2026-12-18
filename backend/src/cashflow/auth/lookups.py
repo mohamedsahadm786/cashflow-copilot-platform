@@ -76,6 +76,26 @@ async def find_refresh_token(
 
 
 @dataclass(frozen=True, slots=True)
+class ResetRef:
+    reset_id: uuid.UUID
+    tenant_id: uuid.UUID
+
+
+async def find_password_reset(
+    sessionmaker: async_sessionmaker[AsyncSession], token_hash: str
+) -> ResetRef | None:
+    """6.6d (migration 0031): a reset link's row id and tenant, for an active tenant."""
+    async with sessionmaker() as session, session.begin():
+        row = (
+            await session.execute(
+                text("SELECT reset_id, tenant_id FROM auth_find_password_reset(:h)"),
+                {"h": token_hash},
+            )
+        ).one_or_none()
+    return None if row is None else ResetRef(row.reset_id, row.tenant_id)
+
+
+@dataclass(frozen=True, slots=True)
 class SsoUser:
     identity_id: uuid.UUID
     user_id: uuid.UUID

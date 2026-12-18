@@ -943,6 +943,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/password-reset/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Complete */
+    post: operations["complete_api_v1_password_reset_complete_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/password-reset/inspect": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Inspect */
+    post: operations["inspect_api_v1_password_reset_inspect_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/password-reset/request": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Request Reset */
+    post: operations["request_reset_api_v1_password_reset_request_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/platform/auth/login": {
     parameters: {
       query?: never;
@@ -994,6 +1045,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/platform/mailbox": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Status */
+    get: operations["status_api_v1_platform_mailbox_get"];
+    put?: never;
+    post?: never;
+    /** Disconnect */
+    delete: operations["disconnect_api_v1_platform_mailbox_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/mailbox/callback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Callback */
+    get: operations["callback_api_v1_platform_mailbox_callback_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/mailbox/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start */
+    post: operations["start_api_v1_platform_mailbox_start_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/platform/me": {
     parameters: {
       query?: never;
@@ -1005,6 +1108,57 @@ export interface paths {
     get: operations["me_api_v1_platform_me_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/password-reset/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Complete Platform */
+    post: operations["complete_platform_api_v1_platform_password_reset_complete_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/password-reset/inspect": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Inspect Platform */
+    post: operations["inspect_platform_api_v1_platform_password_reset_inspect_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/password-reset/request": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Request Platform Reset */
+    post: operations["request_platform_reset_api_v1_platform_password_reset_request_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1330,6 +1484,30 @@ export interface paths {
     put?: never;
     /** Revoke Invite */
     post: operations["revoke_invite_api_v1_users__user_id__revoke_invite_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/users/{user_id}/send-reset-link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send Reset Link
+     * @description 6.6d: e-mail an active person of this company a password-reset link (or, for an
+     *     SSO-only person, the sign-in notice). The link itself never comes back here: an admin
+     *     who could read it could sign in as that person. A10 per IP and A11 per account (3 an
+     *     hour) as the public "Forgot password?"; audited (`user.password_reset_requested`,
+     *     requested_by admin).
+     */
+    post: operations["send_reset_link_api_v1_users__user_id__send_reset_link_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2073,6 +2251,16 @@ export interface components {
       status: string;
       /** Tenant Id */
       tenant_id: string;
+    };
+    /** CompleteBody */
+    CompleteBody: {
+      /**
+       * Password
+       * Format: password
+       */
+      password: string;
+      /** Token */
+      token: string;
     };
     /** ConnectionRow */
     ConnectionRow: {
@@ -3071,6 +3259,11 @@ export interface components {
        */
       tenant: string;
     };
+    /** MailboxDisconnected */
+    MailboxDisconnected: {
+      /** Disconnected */
+      disconnected: boolean;
+    };
     /** MailboxRow */
     MailboxRow: {
       /** Can Send */
@@ -3083,6 +3276,27 @@ export interface components {
       real: boolean;
       /** Status */
       status: string;
+    };
+    /** MailboxStatus */
+    MailboxStatus: {
+      /** Address */
+      address: string | null;
+      /** Available */
+      available: boolean;
+      /** Connected */
+      connected: boolean;
+      /** Connected At */
+      connected_at: string | null;
+      /** Daily Cap */
+      daily_cap: number;
+      /** Last Error */
+      last_error: string | null;
+      /** Mailer */
+      mailer: string;
+      /** Redirect Uri */
+      redirect_uri: string;
+      /** Sent Today */
+      sent_today: number;
     };
     /** MailboxesOut */
     MailboxesOut: {
@@ -3329,6 +3543,11 @@ export interface components {
        */
       password: string;
     };
+    /** PlatformResetRequest */
+    PlatformResetRequest: {
+      /** Email */
+      email: string;
+    };
     /** PlatformStatus */
     PlatformStatus: {
       /** Needs Setup */
@@ -3409,6 +3628,36 @@ export interface components {
     ReleaseHoldBody: {
       /** Comment */
       comment: string;
+    };
+    /** ResetAccepted */
+    ResetAccepted: {
+      /**
+       * Message
+       * @default If this e-mail has an account, we've sent a link to reset its password. It works once, for 30 minutes. Check your inbox (and spam).
+       */
+      message: string;
+    };
+    /** ResetDetails */
+    ResetDetails: {
+      /** Email */
+      email: string;
+      /** Where */
+      where: string;
+    };
+    /** ResetDone */
+    ResetDone: {
+      /**
+       * Done
+       * @default true
+       */
+      done: boolean;
+    };
+    /** ResetSent */
+    ResetSent: {
+      /** Kind */
+      kind: string;
+      /** Mail Sent */
+      mail_sent: boolean;
     };
     /**
      * ResidencyTier
@@ -3647,6 +3896,16 @@ export interface components {
       status: string;
       /** Title */
       title: string;
+    };
+    /** TenantResetRequest */
+    TenantResetRequest: {
+      /** Email */
+      email: string;
+      /**
+       * Tenant
+       * @description Company code (tenant slug)
+       */
+      tenant: string;
     };
     /** TestResult */
     TestResult: {
@@ -5590,6 +5849,105 @@ export interface operations {
       };
     };
   };
+  complete_api_v1_password_reset_complete_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompleteBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResetDone"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  inspect_api_v1_password_reset_inspect_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TokenBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResetDetails"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  request_reset_api_v1_password_reset_request_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TenantResetRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResetAccepted"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   login_api_v1_platform_auth_login_post: {
     parameters: {
       query?: never;
@@ -5683,6 +6041,99 @@ export interface operations {
       };
     };
   };
+  status_api_v1_platform_mailbox_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailboxStatus"];
+        };
+      };
+    };
+  };
+  disconnect_api_v1_platform_mailbox_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailboxDisconnected"];
+        };
+      };
+    };
+  };
+  callback_api_v1_platform_mailbox_callback_get: {
+    parameters: {
+      query?: {
+        code?: string | null;
+        state?: string | null;
+        error?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: {
+        "__Secure-platform-mailbox-flow"?: string | null;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description To /platform?mailbox=connected (or an error code) */
+      303: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_api_v1_platform_mailbox_start_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StartOut"];
+        };
+      };
+    };
+  };
   me_api_v1_platform_me_get: {
     parameters: {
       query?: never;
@@ -5699,6 +6150,105 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StaffMe"];
+        };
+      };
+    };
+  };
+  complete_platform_api_v1_platform_password_reset_complete_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompleteBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResetDone"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  inspect_platform_api_v1_platform_password_reset_inspect_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TokenBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResetDetails"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  request_platform_reset_api_v1_platform_password_reset_request_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlatformResetRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResetAccepted"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -6384,6 +6934,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Done"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  send_reset_link_api_v1_users__user_id__send_reset_link_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResetSent"];
         };
       };
       /** @description Validation Error */

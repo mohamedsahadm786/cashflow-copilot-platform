@@ -347,8 +347,8 @@
         },
         "platformMailer": {
           "type": "string",
-          "description": "PLATFORM_MAILER (6.6c): how invitation e-mails leave; empty = none",
-          "enum": ["", "none", "log", "ses"]
+          "description": "PLATFORM_MAILER (6.6c/6.6d): how platform e-mails (invitations, password resets) leave; empty = none",
+          "enum": ["", "none", "log", "ses", "gmail"]
         },
         "sesSenderEmail": {
           "type": "string",

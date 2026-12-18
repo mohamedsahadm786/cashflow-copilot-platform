@@ -269,12 +269,12 @@ data "aws_iam_policy_document" "apply" {
   }
 
   statement {
-    # 6.6c (ADR-043, envs/demo/ses.tf): the invitation sender's SES identity, only when an
-    # environment sets ses_sender_email. Identities named by address, this account + Region.
+    # 6.6c (ADR-043): the platform sender's SES identity. 6.6d: the identity moved into this
+    # bootstrap (ses.tf, kept between sessions); an env only READS it (envs/demo/ses.tf), so
+    # the apply role no longer creates, tags or deletes identities.
     sid = "EnvSesIdentity"
     actions = [
-      "ses:CreateEmailIdentity", "ses:DeleteEmailIdentity", "ses:GetEmailIdentity",
-      "ses:TagResource", "ses:UntagResource", "ses:ListTagsForResource",
+      "ses:GetEmailIdentity", "ses:ListTagsForResource",
     ]
     resources = ["arn:${local.partition}:ses:${var.region}:${local.account_id}:identity/*"]
   }

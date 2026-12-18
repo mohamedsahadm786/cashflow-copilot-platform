@@ -129,6 +129,14 @@ class LoginLimiter:
             raise LimiterUnavailableError from exc
         return FailureCounts(pair=int(pair), ip=int(ip_fails), account=int(account_fails))
 
+    async def clear_account(self, account: str) -> None:
+        """6.6d: a password reset clears L3's failure count (with the user row's lock), or
+        the next wrong password would lock the account again at once."""
+        try:
+            await self._redis.delete(self._keys("", account)[3])
+        except RedisError as exc:
+            raise LimiterUnavailableError from exc
+
     async def record_success(self, ip: str, account: str) -> None:
         """A correct password clears L1 for this pair and L3's consecutive count."""
         _, _, pair_key, account_fail_key = self._keys(ip, account)

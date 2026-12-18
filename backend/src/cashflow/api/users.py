@@ -7,6 +7,8 @@
                                                 never joined is deactivated
     PATCH /api/v1/users/{id}                    {role?, is_active?}: change the role,
                                                 deactivate / reactivate (also unlocks L3)
+    POST  /api/v1/users/{id}/send-reset-link    6.6d: e-mail an active person a password-
+                                                reset link (never shown to the admin)
 
 All `manage_tenant` (tenant_admin), checked here; RLS keeps every query in the caller's
 tenant (another tenant's user id is a plain 404). Only tenant roles exist in `Role`, so a
@@ -35,9 +37,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from cashflow.api.deps import Principal, TenantSession, require
 from cashflow.api.invites import InviteOut, deliver_invite
+from cashflow.api.password_reset import ip_limit
 from cashflow.api.problems import ProblemError
 from cashflow.audit import log as audit
 from cashflow.auth.permissions import Permission
+from cashflow.auth.reset import ResetRefusedError
 from cashflow.auth.service import revoke_user_sessions
 from cashflow.db.enums import ActorType, Role
 from cashflow.db.models.access import SsoIdentity, Tenant, User, UserInvite
@@ -239,6 +243,34 @@ async def revoke_invite(
         details={"revoked": count, "deactivated": not user.is_active},
     )
     return Done()
+
+
+class ResetSent(BaseModel):
+    mail_sent: bool
+    # sent: a reset link; sso_only: the "sign in with your company's account" notice
+    kind: str
+
+
+@router.post("/{user_id}/send-reset-link")
+async def send_reset_link(user_id: uuid.UUID, principal: Admin, request: Request) -> ResetSent:
+    """6.6d: e-mail an active person of this company a password-reset link (or, for an
+    SSO-only person, the sign-in notice). The link itself never comes back here: an admin
+    who could read it could sign in as that person. A10 per IP and A11 per account (3 an
+    hour) as the public "Forgot password?"; audited (`user.password_reset_requested`,
+    requested_by admin)."""
+    await ip_limit(request)
+    try:
+        outcome = await request.app.state.password_resets.admin_send(
+            principal.tenant_id, user_id, principal.user_id
+        )
+    except ResetRefusedError as exc:
+        raise ProblemError(exc.code, exc.message, exc.status) from None
+    if outcome == "unknown":
+        raise ProblemError("not-found", "No such user", 404)
+    return ResetSent(
+        mail_sent=outcome in ("sent", "sso_only"),
+        kind="sso_only" if outcome.startswith("sso_only") else "reset",
+    )
 
 
 async def _active_admins(s: AsyncSession) -> int:
