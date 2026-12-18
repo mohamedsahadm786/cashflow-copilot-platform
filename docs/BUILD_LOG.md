@@ -2357,3 +2357,13 @@ Also: the low-memory reaper stopped a long background build twice → long lapto
 **Honest limits.** No password reset by e-mail, no MFA for staff, reports in AED only, no Microsoft 365 mailboxes; on EKS Company #2 shares the in-cluster Odoo database with its own key (the Odoo role has no CREATEDB); the claude.com callback isn't registered until Claude's docs list it; CIMD not built (DCR covers both apps).
 
 **Lesson.** Test the product as its first customer, not as its developer: every step a customer must take has to exist in the UI, with the right role, before a feature is "done".
+
+## #072 · Phase 6.6d · Password reset by e-mail; platform e-mails sent through the owner's Gmail (no domain yet) · 18–19 Dec 2026
+
+**What.** PR #125 (ADR-043 amendment), migration 0031; images in the release of #126. "Forgot password?" on the tenant sign-in and `/platform`: always the same 202 and text (the lookup, token and e-mail run after the response: no enumeration by answer or timing); token `token_urlsafe(32)`, only its SHA-256 stored, single use, 30 min, older ones revoked; limits A10 20/h per IP, A11 3/h per account; on success all refresh tokens and MCP grants revoked, lockout cleared, audited, a "password changed" notice; SSO-only users told to use their SSO; Settings → Users → **Send reset link**. Platform e-mails (invites, resets, notices) go through a Gmail account the platform admin connects in `/platform` (scopes `gmail.send` + `openid email` only; refresh token KMS-sealed under a platform context; daily cap 400 under Google's 500; recipient domain only in the audit); not connected or failing never breaks a flow (invites fall back to the copy link). The SES identity moved to the bootstrap (verified once, off until a domain exists).
+
+**Why Gmail, not SES, today.** SES sending `From: <owner>@gmail.com` is signed by amazonses.com from Amazon's servers, so DMARC alignment for gmail.com fails → spam or rejection. Sending through the owner's own Gmail passes. With a domain: SES domain identity + Easy DKIM → `PLATFORM_MAILER=ses`.
+
+**Proof (CI, all green on the first run).** 2,567 unit/API tests; **integration on Postgres** (8 new reset tests + the RLS lookup list); frontend 155 + build; helm-check (eks-demo renders `PLATFORM_MAILER=gmail`); tf-check; the read-only plan with the SES data source. **Not yet live.**
+
+**Honest limits.** A pod restart right after a reset request loses that request (the person asks again); a retry after a lost Google answer may send a reset e-mail twice (a send-only grant can't search); the platform sender must be reconnected each EKS session (the database is new each time).
