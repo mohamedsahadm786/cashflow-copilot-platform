@@ -2699,3 +2699,101 @@ Pages are shared; **what each role may do** differs. `viewer` = read-only (no Ap
 ## Doubt 80 (18 Dec 2026): "Can companies use our MCP from Claude.ai or ChatGPT instead of the Claude CLI?" (phase 6.6)
 
 Yes, that is the target: an admin adds our server once as a company **connector**. Our server already speaks Streamable HTTP + OAuth 2.1 with PKCE; what differs is how the app identifies itself. **Claude.ai** custom connectors take a URL and, under Advanced settings, an OAuth client ID/secret; its callback is `https://claude.ai/api/mcp/auth_callback`. **ChatGPT** (Apps / developer mode) prefers Client ID Metadata Documents or **Dynamic Client Registration** (RFC 7591); a server that only accepts a hand-entered client can fail. Built in 6.6c: a Claude.ai client, DCR limited to known AI-app callback hosts, and a per-company switch for which AI apps may connect. Sources: claude.com/docs/connectors/custom/remote-mcp; developers.openai.com (developer mode, plugin authentication).
+
+## Doubt 81 (18 Dec 2026): "What does 'the same message whether the e-mail exists or not' mean, and why can't SES send as my Gmail address?" (phase 6.6d)
+
+Two questions; one story each. All values below are fake and shortened (a real token is 43 characters).
+
+### Part A: "Forgot password?" answers everyone the same
+
+**The cast**
+
+| Name | Example value | What it is | Where it lives |
+|---|---|---|---|
+| Priya | `priya@rimalcrest-distribution.example.com` | a real demo user (analyst) of `rimalcrest` | `users` |
+| Mallory | an attacker's laptop, IP `203.0.113.66` | wants to learn who works at Rimalcrest | outside |
+| the guess | `ceo@rimalcrest-distribution.example.com` | an e-mail that has NO account | only in Mallory's head |
+| the generic answer | `202` "If this e-mail has an account, we've sent a link…" | the ONE reply everybody gets | `auth/reset.py`, `GENERIC_ANSWER` |
+| the token | `Tk-9fQ2` | 32 random bytes, `secrets.token_urlsafe(32)` | only in Priya's e-mail |
+| its hash | `h-51c7` | SHA-256 of the token | `password_resets.token_hash` |
+| A10 / A11 | 20 per hour per IP / 3 per hour per account | the two limits | Redis `rl:reset-ip:…` / `rl:reset-acct:…` |
+
+**Part 1: Priya forgets her password**
+1. `POST /api/v1/password-reset/request {tenant: rimalcrest, email: priya@…}` → A10 check for her IP → **`202` + the generic answer**, sent at once.
+2. *After* the answer is sent (a background task): A11 check → `find_local_user(rimalcrest, priya@…)` → found, active, has a password.
+3. `secrets.token_urlsafe(32) → Tk-9fQ2`; `SHA-256(Tk-9fQ2) → h-51c7`; older unused links of Priya → `revoked_at = now`.
+4. E-mail to Priya: `https://<app>/reset-password#token=Tk-9fQ2` (30 minutes, once).
+
+**Part 2: Mallory probes the guess**
+1. `POST … {email: ceo@…}` → A10 check → **`202` + the same generic answer**, sent at once.
+2. Background: `find_local_user` → nothing → a log line "unknown account". No e-mail, no row.
+
+Mallory compares: same status, same body, same length, and the same time (the slow part, lookup + hashing + Gmail, happens after both answers left). He learns nothing.
+
+**The stored row (Priya's)**
+
+| column | value |
+|---|---|
+| `tenant_id` | Rimalcrest's id |
+| `user_id` | Priya's id |
+| `token_hash` | `h-51c7` (never `Tk-9fQ2`) |
+| `requested_by` | `NULL` (she asked herself; an admin's id when sent from Settings → Users) |
+| `expires_at` | now + 30 min |
+| `used_at` / `revoked_at` | `NULL` / `NULL` |
+
+**Part 3: Priya clicks the link**
+1. The page reads `Tk-9fQ2` from the `#fragment` (never sent to a server, so never in a log) and removes it from the address bar.
+2. `POST /password-reset/complete {token: Tk-9fQ2, password: <15+ chars>}` → `SHA-256 → h-51c7` → `auth_find_password_reset(h-51c7)` → the row and Rimalcrest.
+3. In one transaction: new password hash, `used_at = now`, every refresh token and MCP grant revoked, `locked_at = NULL`, audit `user.password_reset`. Then "your password was changed" e-mail. She signs in herself (no automatic sign-in).
+
+**What if**
+
+| Someone / something | Tries | Result |
+|---|---|---|
+| Mallory | `ceo@…` vs `priya@…` | ❌ learns nothing: same `202`, same text, same time |
+| Mallory | 50 guesses from `203.0.113.66` | ❌ the 21st in an hour gets `429` (A10), for any e-mail, so even that says nothing about an account |
+| Mallory | 10 requests for Priya to flood her inbox | ❌ only 3 e-mails an hour reach her (A11); the rest are dropped silently |
+| Mallory | asks for a reset to lock Priya out | ❌ asking changes nothing; her old password works until she uses a link |
+| a stolen DB copy | has `h-51c7` | ❌ can't make `Tk-9fQ2` back from a SHA-256 |
+| Priya | clicks the link twice | ❌ second time `410` (`used_at` is set) |
+| Priya | asks twice, clicks the first link | ❌ `410`: the second request revoked the first |
+| Priya | clicks after 31 minutes | ❌ `410` expired |
+| Sam (signs in with Microsoft, no password) | asks for a reset | ✅ gets "sign in with your company's Microsoft or Google account", no link |
+| a deactivated user | asks | ✅ the generic answer, ❌ no e-mail (audited `refused_inactive`) |
+| a thief signed in as Priya | keeps using her session after the reset | ❌ refresh tokens and MCP grants revoked: out within 15 minutes (the access token's life) |
+
+**Why:** the OWASP Forgot Password Cheat Sheet: "Return a consistent message for both existent and non-existent accounts", "responses return in a consistent amount of time… using asynchronous calls", "Do not make a change to the account until a valid token is presented", "Don't automatically log the user in".
+
+### Part B: why SES can't send "From: my Gmail address"
+
+**The cast**
+
+| Name | Example value | What it is |
+|---|---|---|
+| the From | `<owner>@gmail.com` | the address the e-mail claims to come from |
+| SES | Amazon's mail servers, envelope `@amazonses.com` | who would actually send it |
+| SPF domain | `amazonses.com` | the domain whose servers sent it |
+| DKIM domain | `amazonses.com` | the domain whose key signed it |
+| DMARC | the receiver's check | "is the From domain aligned with SPF or DKIM?" |
+| gmail.com's DMARC record | `p=none; sp=quarantine` (read 18 Dec 2026) | what gmail.com tells receivers |
+
+**The story**
+1. SES sends `From: <owner>@gmail.com`, signed by `amazonses.com`, from Amazon's servers.
+2. Priya's mail server checks DMARC: `From domain = gmail.com`; `SPF domain = amazonses.com` → not aligned; `DKIM domain = amazonses.com` → not aligned → **DMARC fail**.
+3. Google's sender guidelines: "Don't impersonate Gmail From: headers… Gmail will begin using a DMARC quarantine enforcement policy" → spam or rejected.
+4. Our fix today: send through **Google's own API** (`users.messages.send`) from that Gmail account: Google signs it as gmail.com → aligned → passes. The owner connects it once per session in `/platform` → E-mail sender, with the **send-only** scope (`gmail.send`): we can send, never read.
+5. Later, with a domain: SES + `noreply@<our domain>` + Easy DKIM (our domain signs) → aligned → passes.
+
+**What if**
+
+| Setup | DMARC | Delivered? |
+|---|---|---|
+| SES, From `@gmail.com` | ❌ not aligned | spam / rejected |
+| Gmail API, From the connected `@gmail.com` | ✅ Google signs as gmail.com | ✅ (up to ~500 a day; we stop at 400) |
+| SES, From `noreply@<our domain>` with Easy DKIM | ✅ our domain signs | ✅ (after SES production access) |
+| Gmail sender not connected | — | invitations show the link to copy; reset requests still get the generic answer, nothing is sent (audited) |
+
+**One-line mind map**
+```
+reset: same 202 for all --(work after the answer)--> token (e-mail only) --hash--> password_resets --once, 30 min--> new password + all sessions out;  mail: From domain must match the signer (DMARC) --> Gmail API now, SES + own domain later
+```
