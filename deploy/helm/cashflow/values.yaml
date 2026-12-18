@@ -56,6 +56,11 @@ app:
   corsOrigins: ""                # CORS_ORIGINS (same origin through web: none needed)
   otelExporterOtlpEndpoint: ""
   mcpOauthClients: ""            # MCP_OAUTH_CLIENTS; empty = the app default
+  # 6.6c (ADR-043): onboarding. Empty = the app default (not rendered).
+  mcpDcrAllowedRedirectHosts: "" # MCP_DCR_ALLOWED_REDIRECT_HOSTS (default claude.ai,chatgpt.com)
+  platformMailer: ""             # PLATFORM_MAILER: none | log | ses (file is dev only)
+  sesSenderEmail: ""             # SES_SENDER_EMAIL: a verified SES identity (with platformMailer=ses)
+  connectorPrivateHosts: ""      # CONNECTOR_PRIVATE_HOSTS: ERP hosts inside the cluster, comma-separated
   # GMAIL_PUSH_AUDIENCE (6.6): the Pub/Sub push's OIDC audience. On EKS the webhook's own URL
   # (<publicUrl>/webhooks/gmail, from the valuesTemplate), so the per-session Google step sets
   # endpoint = audience = one value. Empty = from secrets.app (k3d / laptop) or push off.

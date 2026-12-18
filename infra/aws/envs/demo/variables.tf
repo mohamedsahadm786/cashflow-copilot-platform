@@ -282,3 +282,14 @@ variable "ecr_repositories" {
   type        = list(string)
   default     = ["cashflow-backend", "cashflow-backend-embed", "cashflow-web"]
 }
+
+variable "ses_sender_email" {
+  description = "Optional (6.6c): the address invitation e-mails come from, verified as an SES identity. Empty = no SES (the app shows each invitation link to copy). SES sandbox: only verified recipients until production access is granted."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.ses_sender_email == "" || can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.ses_sender_email))
+    error_message = "ses_sender_email must be an e-mail address (or empty for no SES)."
+  }
+}

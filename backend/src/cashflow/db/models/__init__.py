@@ -17,6 +17,7 @@ from cashflow.db.models import (
     ledger,
     mail,
     mcp,
+    platform,
     search,
 )
 
@@ -34,5 +35,6 @@ __all__ = [
     "ledger",
     "mail",
     "mcp",
+    "platform",
     "search",
 ]

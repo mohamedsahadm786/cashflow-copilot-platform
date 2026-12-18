@@ -5,6 +5,7 @@ import { api, unwrap, type Schemas } from "../api/client";
 import { money } from "../format";
 import { useMe } from "./AppLayout";
 import { BankAccountsPage } from "./BankAccountsPage";
+import { AiAppsTab, ConnectionsTab, UsersTab } from "./SettingsAdmin";
 
 /** The tenant settings tab (phase 3.7b): approval limits, dual approval, email caps and the
  *  bank accounts. Tenant admins only. The API refuses every write to anyone else (403); hiding
@@ -12,9 +13,35 @@ import { BankAccountsPage } from "./BankAccountsPage";
  *  audit row on the server. The forms check the same ranges the API does, so a person sees
  *  the reason before saving; the server's answer is shown if it still refuses. */
 
-export type SettingsTab = "limits" | "dual" | "caps" | "hold" | "dunning" | "bank" | "mailbox";
+export type SettingsTab =
+  | "users"
+  | "connections"
+  | "limits"
+  | "dual"
+  | "caps"
+  | "hold"
+  | "dunning"
+  | "bank"
+  | "mailbox"
+  | "aiapps";
+
+export const SETTINGS_TABS: readonly SettingsTab[] = [
+  "users",
+  "connections",
+  "limits",
+  "dual",
+  "caps",
+  "hold",
+  "dunning",
+  "bank",
+  "mailbox",
+  "aiapps",
+];
 
 const TABS: { id: SettingsTab; label: string }[] = [
+  // 6.6c: running the company yourself (ADR-043).
+  { id: "users", label: "Users" },
+  { id: "connections", label: "Connections" },
   { id: "limits", label: "Approval limits" },
   { id: "dual", label: "Dual approval" },
   { id: "caps", label: "Email caps" },
@@ -22,6 +49,7 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: "dunning", label: "Reminders" },
   { id: "bank", label: "Bank accounts" },
   { id: "mailbox", label: "Mailbox" },
+  { id: "aiapps", label: "AI apps" },
 ];
 
 const ROLES = ["analyst", "controller", "tenant_admin"] as const;
@@ -65,8 +93,8 @@ export function SettingsPage({ initialTab = "limits" }: { initialTab?: SettingsT
   if (me.data?.role !== "tenant_admin") {
     return (
       <p role="alert" className="text-sm text-slate-700">
-        Settings are for tenant admins. Ask your admin to change limits, dual approval, email caps,
-        the sales hold or bank accounts.
+        Settings are for tenant admins. Ask your admin to change users, connections, limits, dual
+        approval, email caps, the sales hold, bank accounts or AI apps.
       </p>
     );
   }
@@ -92,6 +120,15 @@ export function SettingsPage({ initialTab = "limits" }: { initialTab?: SettingsT
           </button>
         ))}
       </div>
+      {tab === "users" && <UsersTab />}
+      {tab === "connections" && (
+        <ConnectionsTab
+          onMailbox={() => {
+            setTab("mailbox");
+          }}
+        />
+      )}
+      {tab === "aiapps" && <AiAppsTab />}
       {tab === "limits" && <LimitsTab />}
       {tab === "dual" && <DualTab />}
       {tab === "caps" && <CapsTab />}

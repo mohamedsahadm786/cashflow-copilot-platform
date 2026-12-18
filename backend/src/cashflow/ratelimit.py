@@ -18,6 +18,9 @@ clock is Redis's own (`TIME`), so clock drift between api pods doesn't matter.
 | A5   | rl:anon:{ip}               | 60 / minute   |
 | L4   | t:{t}:rl:refresh:{user}    | 10 / minute   |
 | A6   | t:{t}:rl:mcp:{user}:{client} | 60 / minute (4.4: each MCP request, per user + client) |
+| A7   | t:{t}:rl:invite            | 20 / hour (6.6c: invitations sent, per tenant)  |
+| A8   | rl:platform:tenant:{user}  | 10 / hour (6.6c: companies created, per platform user) |
+| A9   | rl:dcr:{ip}                | 10 / hour (6.6c: MCP client registrations, per IP) |
 
 If Redis is down, these limits **fail open**: the request is allowed and a warning is
 logged. Being slowed down by our own outage would hurt every customer, and nothing here
@@ -110,6 +113,9 @@ class Rules:
     anonymous: Rule
     refresh: Rule
     mcp: Rule
+    invite: Rule
+    tenant_create: Rule
+    dcr: Rule
 
     @classmethod
     def from_settings(cls, settings: Settings) -> Rules:
@@ -121,6 +127,11 @@ class Rules:
             anonymous=Rule("A5 anonymous", settings.rate_limit_anonymous_per_minute, 60),
             refresh=Rule("L4 refresh", settings.rate_limit_refresh_per_minute, 60),
             mcp=Rule("A6 mcp", settings.rate_limit_mcp_per_minute, 60),
+            invite=Rule("A7 invite", settings.rate_limit_invite_per_hour, 3600),
+            tenant_create=Rule(
+                "A8 tenant_create", settings.rate_limit_tenant_create_per_hour, 3600
+            ),
+            dcr=Rule("A9 dcr", settings.rate_limit_dcr_per_hour, 3600),
         )
 
 

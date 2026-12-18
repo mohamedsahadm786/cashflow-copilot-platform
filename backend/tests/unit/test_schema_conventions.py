@@ -25,12 +25,18 @@ from cashflow.db.base import Base
 # Tables that are not owned by one tenant. Each entry needs a reason.
 GLOBAL_TABLES = {
     "tenants": "its own id is the tenant",
+    # 6.6c (ADR-043): our staff and what happens outside every tenant; no tenant data.
+    "platform_users": "our own staff, never a tenant's people",
+    "platform_refresh_tokens": "our staff's sessions",
+    "platform_audit_log": "events outside every tenant (staff login, company created)",
+    "mcp_clients": "OAuth clients registered before any tenant is known (RFC 7591)",
 }
 # Status-like columns that are deliberately NOT a CHECK list. Each entry needs a reason.
 UNCONSTRAINED = {
     ("outbox", "event_type"): "open set; validated by the event envelope schemas (section 10)",
     ("outbox", "aggregate_type"): "open set; follows event_type",
     ("audit_log", "subject_type"): "anything can be audited; an open set by design",
+    ("platform_audit_log", "subject_type"): "as audit_log.subject_type",
     ("customer_relationships", "account_type"): "a copy of a CRM picklist the tenant can extend",
 }
 # Event-like tables record when the thing happened instead of a separate created_at.

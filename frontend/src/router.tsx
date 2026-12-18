@@ -22,7 +22,9 @@ import { InboxPage } from "./pages/InboxPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { QueuePage } from "./pages/QueuePage";
-import { SettingsPage } from "./pages/SettingsPage";
+import { InvitePage } from "./pages/InvitePage";
+import { PlatformPage } from "./pages/PlatformPage";
+import { SETTINGS_TABS, SettingsPage, type SettingsTab } from "./pages/SettingsPage";
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -91,6 +93,23 @@ const consent = createRoute({
   validateSearch: (search: Record<string, unknown>): { request: string } => ({
     request: typeof search.request === "string" ? search.request : "",
   }),
+});
+// 6.6c (ADR-043): an invitation link (/invite#token=…) and our staff's platform console.
+function InviteRoute() {
+  const router = useRouter();
+  return (
+    <InvitePage
+      onJoined={() => {
+        void router.navigate({ to: "/" });
+      }}
+    />
+  );
+}
+const invite = createRoute({ getParentRoute: () => root, path: "/invite", component: InviteRoute });
+const platform = createRoute({
+  getParentRoute: () => root,
+  path: "/platform",
+  component: PlatformPage,
 });
 const app = createRoute({
   getParentRoute: () => root,
@@ -254,18 +273,19 @@ const collection = createRoute({
 });
 
 const audit = createRoute({ getParentRoute: () => app, path: "/audit", component: AuditPage });
-// 3.7b: one Settings screen with four tabs; the 2.4d address opens it on Bank accounts.
+/** Which Settings tab a URL opens: ?tab=<id> (6.6c, the getting-started links); Google's
+ *  redirect after connecting Gmail (?gmail=…) opens Mailbox; else Users. */
+export function settingsTabFor(search: string): SettingsTab {
+  const q = new URLSearchParams(search);
+  if (q.has("gmail")) return "mailbox";
+  const wanted = q.get("tab");
+  return SETTINGS_TABS.find((t) => t === wanted) ?? "users";
+}
+// 3.7b: one Settings screen with tabs; the 2.4d address opens it on Bank accounts.
 const settings = createRoute({
   getParentRoute: () => app,
   path: "/settings",
-  // 6.6: Google's redirect after connecting Gmail lands on /settings?gmail=… (Mailbox tab).
-  component: () => (
-    <SettingsPage
-      initialTab={
-        new URLSearchParams(globalThis.location.search).has("gmail") ? "mailbox" : "limits"
-      }
-    />
-  ),
+  component: () => <SettingsPage initialTab={settingsTabFor(globalThis.location.search)} />,
 });
 const bankAccounts = createRoute({
   getParentRoute: () => app,
@@ -277,6 +297,8 @@ export const router = createRouter({
   routeTree: root.addChildren([
     login,
     consent,
+    invite,
+    platform,
     app.addChildren([
       home,
       dashboard,

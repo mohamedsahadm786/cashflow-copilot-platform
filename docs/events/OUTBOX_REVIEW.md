@@ -46,6 +46,7 @@ configuration / security changes (audit only), don't.
 | 17 | Email stored (`workflows/mail_activities.py::fetch_email`) | `ar.email.received` | `email` | ✅ insert + event only when inserted | `test_mailbox.py` (110 events) |
 | 18 | Email classified (`classify_email`) | `ar.email.classified` | `email` | ✅ conditional UPDATE + event | `test_mailbox.py` |
 | 19 | Email facts stored, valid or not (`extract_email_facts`) | `ar.email.facts_extracted` | `email` | ✅ | `test_mailbox.py` |
+| 20 | **6.6c:** a company created in the platform console (`platform/tenants.py::create_company`): tenant row, default limits, first admin invited | `tenant.created` | `tenant` | ✅ tenant + limits + invitation + audit + event | `test_onboarding.py::test_company_two_is_created_and_isolated` |
 
 ## 2. Changes with no event, on purpose
 
@@ -57,7 +58,7 @@ configuration / security changes (audit only), don't.
 | A draft's wording edited (`mail/outbound.py::edit_message`) | Same status (`draft`); the decision that follows is announced (row 12) | — |
 | A message back to `approved` because it can't be sent (`not_sendable`) | Back to an earlier state + a task; nothing left the building | — |
 | Reminder of a waiting decision (`workflows/*activities.py`, `*.reminder_sent` audit) | No state change: an audit row is the dedupe key | — |
-| Settings: approval limits, dual approval, email caps, sales-hold and dunning settings, bank accounts, SSO, invitations, connections (connect / disconnect / error), OAuth grants, logins | Configuration and security, not business facts; each is an `audit_log` row | 5.3: the planned `audit.event` (BLUEPRINT 10.2) puts **every** audit row on the outbox, which closes this list too |
+| Settings: approval limits, dual approval, email caps, sales-hold and dunning settings, bank accounts, SSO, invitations (6.6c: invite / resend / revoke / accept, role changes, deactivations, the AI-app switch), connections (connect / disconnect / error), OAuth grants, logins | Configuration and security, not business facts; each is an `audit_log` row | 5.3: the planned `audit.event` (BLUEPRINT 10.2) puts **every** audit row on the outbox, which closes this list too |
 | ERP writer's results (`erp.payment_registered` / `erp.payment_refused` + task) | A consumer's own effect of `ar.payment.applied`; its idempotency is the inbox + the ERP ref | — |
 
 ## 3. Gaps found and fixed in 5.1

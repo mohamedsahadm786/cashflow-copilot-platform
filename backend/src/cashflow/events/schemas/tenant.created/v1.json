@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:tenant.created:v1",
+  "title": "tenant.created v1",
+  "description": "A platform admin created a company (6.6c, ADR-043); its first tenant admin is invited.",
+  "type": "object",
+  "properties": {
+    "tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "base_currency": {
+      "type": "string"
+    },
+    "residency_tier": {
+      "type": "string",
+      "enum": [
+        "global",
+        "uae_managed",
+        "uae_selfhosted"
+      ]
+    },
+    "first_admin_user_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "tenant_id",
+    "slug",
+    "name",
+    "base_currency",
+    "residency_tier",
+    "first_admin_user_id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "tenant_id": "01a23794-9a77-701e-b450-19a3d086555a",
+      "slug": "harborline",
+      "name": "Harborline Trading LLC",
+      "base_currency": "AED",
+      "residency_tier": "uae_managed",
+      "first_admin_user_id": "01a23794-977c-7033-8d14-776f3ba4b28c"
+    }
+  ]
+}

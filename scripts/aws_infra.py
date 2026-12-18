@@ -544,6 +544,10 @@ def env_vars(root: str, hours: float, cidr: str | None) -> list[str]:
         admins = os.environ.get("EKS_ADMIN_ARNS", "").strip()  # JSON list, a GitHub variable
         if admins:
             args += ["-var", f"cluster_admin_arns={admins}"]
+        # 6.6c: the invitation sender (a GitHub variable; unset = SES off, links shown in the app).
+        sender = os.environ.get("SES_SENDER_EMAIL", "").strip()
+        if sender:
+            args += ["-var", f"ses_sender_email={sender}"]
     return args
 
 
@@ -769,7 +773,9 @@ def app_secrets(rotate: bool) -> None:
     """Fill <project>/demo/{app-env, jwt, demo, salesforce, gmail} (Terraform's containers):
       app-env  OPENROUTER_API_KEY (the GitHub environment secret, required), SSO_FLOW_KEY
                (32 random bytes; sealing the 10-minute SSO login cookie) - rewritten each run,
-               the SSO key kept unless rotate;
+               the SSO key kept unless rotate; PLATFORM_BOOTSTRAP_TOKEN (6.6c: 32 random
+               bytes, new each run; it creates the FIRST platform admin once and is refused
+               after that, so a new one each run costs nothing; read it in CloudShell);
       jwt      a new ES256 key pair only when empty or rotate (a new pair signs everyone out);
       demo     DEMO_PASSWORD (the seed's users), only when empty or rotate;
       salesforce / gmail (6.6 amendment) what the GitHub environment has, rewritten each run;
@@ -792,7 +798,13 @@ def app_secrets(rotate: bool) -> None:
         os.chmod(folder, 0o700)
         sso = base64.b64encode(pysecrets.token_bytes(32)).decode()
         mask(sso)
-        put_secret(f"{prefix}/app-env", {"OPENROUTER_API_KEY": openrouter, "SSO_FLOW_KEY": sso}, folder)
+        setup = pysecrets.token_urlsafe(32)  # 43 characters (the app needs 32+)
+        mask(setup)
+        put_secret(
+            f"{prefix}/app-env",
+            {"OPENROUTER_API_KEY": openrouter, "SSO_FLOW_KEY": sso, "PLATFORM_BOOTSTRAP_TOKEN": setup},
+            folder,
+        )
         if rotate or not secret_has_value(f"{prefix}/jwt"):
             put_secret(f"{prefix}/jwt", jwt_pair(folder), folder)
         else:

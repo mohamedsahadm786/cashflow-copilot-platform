@@ -3,10 +3,10 @@ release: {name: kafka-platform, namespace: kafka}
 templates: [templates/topics.yaml, templates/users.yaml]
 values: [../values-k3d.yaml]
 tests:
-  - it: 10 event topics + 3 DLQs + heartbeat + 3 Connect topics
+  - it: "11 event topics (6.6c, + cashflow.tenant) + 3 DLQs + heartbeat + 3 Connect topics"
     template: templates/topics.yaml
     asserts:
-      - hasDocuments: {count: 17}
+      - hasDocuments: {count: 18}
   - it: an event topic keeps its real name (underscore) and M5's settings on k3d
     template: templates/topics.yaml
     documentSelector: {path: spec.topicName, value: cashflow.bank_statement}

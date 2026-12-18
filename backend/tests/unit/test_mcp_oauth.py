@@ -17,13 +17,20 @@ import pytest
 from cashflow.auth.keys import load_signing_key
 from cashflow.auth.tokens import InvalidTokenError, TokenIssuer
 from cashflow.config import Settings, mcp_https_problem
-from cashflow.db.enums import Role
+from cashflow.db.enums import AiApp, Role
 from cashflow.mcp import queries as q
 from cashflow.mcp.app import create_mcp_app
 from cashflow.metrics import aging
 from cashflow.oauth import pkce
 from cashflow.oauth import scopes as sc
-from cashflow.oauth.clients import ClientConfigError, parse_clients
+from cashflow.oauth.clients import (
+    ClientConfigError,
+    app_for,
+    check_registered_redirect,
+    is_loopback,
+    parse_clients,
+    secret_hash,
+)
 from cashflow.oauth.resource import canonical, metadata_paths, metadata_url, same_resource
 from cashflow.oauth.service import AuthorizeError, OAuthError, OAuthService
 from cashflow.oauth.tokens import McpTokenIssuer
@@ -105,24 +112,24 @@ def test_a_wrong_or_malformed_verifier_fails(verifier: str | None) -> None:
 
 
 @pytest.mark.parametrize("method", ["plain", None, "s256", "S512"])
-def test_only_s256_is_accepted(service: OAuthService, method: str | None) -> None:
+async def test_only_s256_is_accepted(service: OAuthService, method: str | None) -> None:
     with pytest.raises(OAuthError) as e:
-        service.check_request(params(code_challenge_method=method))
+        await service.check_request(params(code_challenge_method=method))
     assert e.value.error == "invalid_request"
 
 
-def test_plain_with_the_verifier_as_challenge_is_refused(service: OAuthService) -> None:
+async def test_plain_with_the_verifier_as_challenge_is_refused(service: OAuthService) -> None:
     with pytest.raises(OAuthError):
-        service.check_request(params(code_challenge=VERIFIER, code_challenge_method="plain"))
+        await service.check_request(params(code_challenge=VERIFIER, code_challenge_method="plain"))
 
 
 # ---------------------------------------------------------------- the request
 
 
-def test_a_good_request_seals_what_the_consent_screen_shows(service: OAuthService) -> None:
-    client, sealed = service.check_request(params())
+async def test_a_good_request_seals_what_the_consent_screen_shows(service: OAuthService) -> None:
+    client, sealed = await service.check_request(params())
     assert client.client_id == CLIENT
-    req = service.open_request(sealed)
+    req = await service.open_request(sealed)
     assert req.client.redirect_uri == REDIRECT
     assert req.scopes == ("mcp:read", "mcp:propose")
     assert req.resource == RESOURCE
@@ -141,11 +148,11 @@ def test_a_good_request_seals_what_the_consent_screen_shows(service: OAuthServic
         {"redirect_uri": None},
     ],
 )
-def test_client_or_redirect_problems_are_never_redirected(
+async def test_client_or_redirect_problems_are_never_redirected(
     service: OAuthService, update: dict[str, Any]
 ) -> None:
     with pytest.raises(AuthorizeError):
-        service.check_request(params(**update))
+        await service.check_request(params(**update))
 
 
 @pytest.mark.parametrize(
@@ -161,44 +168,46 @@ def test_client_or_redirect_problems_are_never_redirected(
         ({"state": "s" * 501}, "invalid_request"),
     ],
 )
-def test_request_problems_go_back_to_the_client(
+async def test_request_problems_go_back_to_the_client(
     service: OAuthService, update: dict[str, Any], error: str
 ) -> None:
     with pytest.raises(OAuthError) as e:
-        service.check_request(params(**update))
+        await service.check_request(params(**update))
     assert e.value.error == error
 
 
-def test_the_resource_is_compared_canonically(service: OAuthService) -> None:
-    service.check_request(params(resource="HTTP://LOCALHOST:8001/mcp/"))
+async def test_the_resource_is_compared_canonically(service: OAuthService) -> None:
+    await service.check_request(params(resource="HTTP://LOCALHOST:8001/mcp/"))
 
 
-def test_no_scope_means_read_only(service: OAuthService) -> None:
-    _, sealed = service.check_request(params(scope=None))
-    assert service.open_request(sealed).scopes == ("mcp:read",)
+async def test_no_scope_means_read_only(service: OAuthService) -> None:
+    _, sealed = await service.check_request(params(scope=None))
+    assert (await service.open_request(sealed)).scopes == ("mcp:read",)
 
 
-def test_the_sealed_request_expires_after_10_minutes(service: OAuthService, clock: Clock) -> None:
-    _, sealed = service.check_request(params())
+async def test_the_sealed_request_expires_after_10_minutes(
+    service: OAuthService, clock: Clock
+) -> None:
+    _, sealed = await service.check_request(params())
     clock.now = NOW + dt.timedelta(minutes=10, seconds=1)
     with pytest.raises(OAuthError):
-        service.open_request(sealed)
+        await service.open_request(sealed)
 
 
-def test_a_tampered_or_sso_sealed_request_is_refused(service: OAuthService) -> None:
+async def test_a_tampered_or_sso_sealed_request_is_refused(service: OAuthService) -> None:
     from cashflow.auth.sso_flow import seal
 
-    _, sealed = service.check_request(params())
+    _, sealed = await service.check_request(params())
     with pytest.raises(OAuthError):
-        service.open_request(sealed[:-2] + ("AA" if sealed[-2:] != "AA" else "BB"))
+        await service.open_request(sealed[:-2] + ("AA" if sealed[-2:] != "AA" else "BB"))
     sso_cookie = seal(bytes(32), {"c": CLIENT}, NOW.timestamp())  # same key, the SSO use
     with pytest.raises(OAuthError):
-        service.open_request(sso_cookie)
+        await service.open_request(sso_cookie)
 
 
-def test_error_redirects_carry_state_and_iss(service: OAuthService) -> None:
-    client = service.client(CLIENT, REDIRECT)
-    url = service.error_redirect(client, "access_denied", "xyz", "no")
+async def test_error_redirects_carry_state_and_iss(service: OAuthService) -> None:
+    client = await service.client(CLIENT, REDIRECT)
+    url = service.error_redirect(client.redirect_uri, "access_denied", "xyz", "no")
     assert url.startswith(REDIRECT + "?")
     assert "error=access_denied" in url and "state=xyz" in url
     assert "iss=http%3A%2F%2Flocalhost%3A8000" in url  # RFC 9207
@@ -309,7 +318,15 @@ def test_default_client_is_claude_code_on_a_fixed_port(settings: Settings) -> No
     clients = parse_clients(settings.mcp_oauth_clients)
     assert clients[CLIENT].name == "Claude Code"
     assert clients[CLIENT].redirect_uri == REDIRECT
-    assert clients[CLIENT].loopback
+    assert is_loopback(clients[CLIENT].redirect_uri)
+    assert clients[CLIENT].app is AiApp.CLAUDE_CODE and not clients[CLIENT].confidential
+    # 6.6c: the AI apps' documented callbacks, exact (no claude.com: undocumented).
+    assert clients["claude-ai"].redirect_uris == ("https://claude.ai/api/mcp/auth_callback",)
+    assert clients["claude-ai"].app is AiApp.CLAUDE_AI
+    assert clients["chatgpt"].redirect_uris == (
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+    )
+    assert clients["chatgpt"].app is AiApp.CHATGPT
 
 
 @pytest.mark.parametrize(
@@ -411,3 +428,51 @@ def test_aging_bucket_edges(days: int, bucket: int) -> None:
 
 def test_like_patterns_escape_wildcards() -> None:
     assert q._like("50%_off\\") == "%50\\%\\_off\\\\%"
+
+
+# ---------------------------------------------------------------- 6.6c: clients for AI apps
+def test_a_client_may_list_several_exact_uris_and_a_secret_hash() -> None:
+    secret = "s" * 43
+    clients = parse_clients(
+        ["claude-ai=https://claude.ai/a|https://claude.ai/b"],
+        [f"claude-ai={secret_hash(secret)}"],
+    )
+    c = clients["claude-ai"]
+    assert c.accepts("https://claude.ai/b") and not c.accepts("https://claude.ai/c")
+    assert c.confidential
+    assert c.secret_matches(secret)
+    assert not c.secret_matches("s" * 42) and not c.secret_matches(None)
+
+
+@pytest.mark.parametrize(
+    ("entries", "hashes"),
+    [
+        (["dcr-abc=https://claude.ai/a"], []),  # the registered-client prefix
+        (["c=https://claude.ai/a"], ["other=" + "0" * 64]),  # a hash for no client
+        (["c=https://claude.ai/a"], ["c=xyz"]),  # not a sha256 hex
+    ],
+)
+def test_bad_secret_or_client_settings_stop_the_start(
+    entries: list[str], hashes: list[str]
+) -> None:
+    with pytest.raises(ClientConfigError):
+        parse_clients(entries, hashes)
+
+
+def test_a_registered_client_is_the_app_of_its_callback_host() -> None:
+    assert app_for("dcr-x", ("https://claude.ai/api/mcp/auth_callback",)) is AiApp.CLAUDE_AI
+    assert app_for("dcr-x", ("https://chatgpt.com/connector/oauth/abc",)) is AiApp.CHATGPT
+    # Two apps' hosts in one registration: not either of them.
+    assert app_for("dcr-x", ("https://claude.ai/a", "https://chatgpt.com/b")) is AiApp.OTHER
+    hosts = ("claude.ai", "chatgpt.com")
+    assert check_registered_redirect("https://chatgpt.com/connector/oauth/a1", hosts)
+    with pytest.raises(ClientConfigError):
+        check_registered_redirect("https://chatgpt.com.evil.example/cb", hosts)
+
+
+async def test_an_unknown_registered_client_is_refused_without_a_database(
+    service: OAuthService,
+) -> None:
+    # No database bound (None): a dcr- id is simply unknown, never a crash.
+    with pytest.raises(AuthorizeError):
+        await service.check_request(params(client_id="dcr-" + "a" * 32))

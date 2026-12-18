@@ -56,7 +56,10 @@ async def configure_sso(
     provider: SsoProvider,
     directory: str | None,
     domains: list[str],
+    actor_id: uuid.UUID | None = None,
 ) -> TenantSsoConfig:
+    """`actor_id` (6.6c): the tenant admin who saved it in Settings -> Connections -> SSO;
+    None = the operator tool."""
     issuer, cleaned = issuer_for(provider, directory), clean_domains(domains)
     async with tenant_transaction(sm, tenant_id) as s:
         config = (
@@ -69,14 +72,43 @@ async def configure_sso(
         await audit.append(
             s,
             tenant_id=tenant_id,
-            actor_type=ActorType.SYSTEM,
-            actor_id=None,
+            actor_type=ActorType.SYSTEM if actor_id is None else ActorType.USER,
+            actor_id=actor_id,
             action="sso.configured",
             subject_type="tenant",
             subject_id=tenant_id,
             details={"provider": provider.value, "issuer": issuer, "domains": cleaned},
         )
     return config
+
+
+async def remove_sso(
+    sm: async_sessionmaker[AsyncSession],
+    tenant_id: uuid.UUID,
+    provider: SsoProvider,
+    actor_id: uuid.UUID,
+) -> bool:
+    """6.6c: the company stops signing in with this provider (linked identities stay, so
+    turning it back on needs no re-linking). People with a password keep signing in with it;
+    SSO-only people need an invitation (a password) or SSO back. Audited."""
+    async with tenant_transaction(sm, tenant_id) as s:
+        config = (
+            await s.execute(select(TenantSsoConfig).where(TenantSsoConfig.provider == provider))
+        ).scalar_one_or_none()
+        if config is None:
+            return False
+        await s.delete(config)
+        await audit.append(
+            s,
+            tenant_id=tenant_id,
+            actor_type=ActorType.USER,
+            actor_id=actor_id,
+            action="sso.removed",
+            subject_type="tenant",
+            subject_id=tenant_id,
+            details={"provider": provider.value},
+        )
+    return True
 
 
 async def invite_user(

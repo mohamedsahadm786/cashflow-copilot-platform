@@ -51,6 +51,21 @@ data "aws_iam_policy_document" "app" {
     actions   = ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
     resources = [local.data_key_arn]
   }
+  # 6.6c (ADR-043, ses.tf): invitation e-mails, only when a sender is set: that identity
+  # only, and only From that address.
+  dynamic "statement" {
+    for_each = var.ses_sender_email == "" ? [] : [local.ses_identity_arn]
+    content {
+      sid       = "SendInvitations"
+      actions   = ["ses:SendEmail"]
+      resources = [statement.value]
+      condition {
+        test     = "StringEquals"
+        variable = "ses:FromAddress"
+        values   = [var.ses_sender_email]
+      }
+    }
+  }
 }
 
 module "role_app" {

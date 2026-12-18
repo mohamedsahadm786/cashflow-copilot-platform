@@ -58,7 +58,17 @@ export function safeReturnPath(raw: unknown): string | undefined {
  */
 export function afterSessionEnded(current: string): { next?: string } | null {
   const path = current.split(/[?#]/, 1)[0] ?? "";
-  if (path === "/login" || path === "/oauth/consent") return null;
+  // 6.6c: an invitation page (its own one-time link) and the platform console (our staff's
+  // separate session) stay where they are too.
+  if (
+    path === "/login" ||
+    path === "/oauth/consent" ||
+    path === "/invite" ||
+    path === "/platform" ||
+    path.startsWith("/platform/")
+  ) {
+    return null;
+  }
   const next = safeReturnPath(current);
   return next === undefined ? {} : { next };
 }

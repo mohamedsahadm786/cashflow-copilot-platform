@@ -64,6 +64,9 @@ EVENT_AGGREGATES: dict[str, frozenset[str]] = {
     "collection.case_resumed": frozenset({"collection_case"}),
     "collection.case_closed": frozenset({"collection_case"}),
     "collection.step_skipped": frozenset({"collection_case"}),
+    # 6.6c: a company created in the platform console (no consumer yet: the event is the
+    # record a later provisioning step, e.g. billing or a CRM of ours, subscribes to).
+    "tenant.created": frozenset({"tenant"}),
 }
 
 

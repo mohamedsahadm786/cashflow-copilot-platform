@@ -340,6 +340,26 @@
         "mcpOauthClients": {
           "type": "string"
         },
+        "mcpDcrAllowedRedirectHosts": {
+          "type": "string",
+          "description": "MCP_DCR_ALLOWED_REDIRECT_HOSTS (6.6c): comma-separated host names; empty = the app default",
+          "pattern": "^[a-z0-9.,-]*$"
+        },
+        "platformMailer": {
+          "type": "string",
+          "description": "PLATFORM_MAILER (6.6c): how invitation e-mails leave; empty = none",
+          "enum": ["", "none", "log", "ses"]
+        },
+        "sesSenderEmail": {
+          "type": "string",
+          "description": "SES_SENDER_EMAIL (6.6c): the verified SES sender identity",
+          "pattern": "^(|[^@\\s]+@[^@\\s]+)$"
+        },
+        "connectorPrivateHosts": {
+          "type": "string",
+          "description": "CONNECTOR_PRIVATE_HOSTS (6.6c): ERP hosts inside the cluster a connection may use",
+          "pattern": "^[a-z0-9.,-]*$"
+        },
         "extraEnv": {
           "$ref": "#/$defs/envmap"
         },

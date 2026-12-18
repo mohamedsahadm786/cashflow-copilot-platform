@@ -14,6 +14,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     PrimaryKeyConstraint,
+    String,
     Text,
     UniqueConstraint,
     text,
@@ -32,7 +33,14 @@ from cashflow.db.base import (
     UuidPk,
     db_enum,
 )
-from cashflow.db.enums import ActionType, ResidencyTier, Role, SsoProvider, TenantStatus
+from cashflow.db.enums import (
+    ActionType,
+    ActorType,
+    ResidencyTier,
+    Role,
+    SsoProvider,
+    TenantStatus,
+)
 
 # A SHA-256 hex digest: what we store instead of a secret token.
 SHA256_HEX = "'^[0-9a-f]{64}$'"
@@ -67,6 +75,12 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
             " AND dunning_firm_day < dunning_final_day"
             " AND dunning_final_day < dunning_stop_day",
             name="dunning_cadence",
+        ),
+        CheckConstraint("base_currency ~ '^[A-Z]{3}$'", name="base_currency_format"),
+        # 6.6c: the AI apps whose MCP clients may connect for this company.
+        CheckConstraint(
+            "mcp_allowed_apps <@ ARRAY['claude-code', 'claude-ai', 'chatgpt', 'other']::text[]",
+            name="mcp_allowed_apps_known",
         ),
     )
 
@@ -121,6 +135,16 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
     dunning_stop_day: Mapped[int] = mapped_column(Integer, server_default=text("45"), deferred=True)
     dunning_pre_due: Mapped[bool] = mapped_column(
         Boolean, server_default=text("false"), deferred=True
+    )
+    # 6.6c: the company's base currency, chosen when it is created (platform console). Shown
+    # in the console; the dashboard and limits still report in AED (ADR-043, a follow-up).
+    base_currency: Mapped[str] = mapped_column(String(3), server_default="AED", deferred=True)
+    # 6.6c (Settings -> AI apps): which AI apps' MCP clients may connect. Default: Claude
+    # Code, Claude.ai and ChatGPT; "other" (a registered client on another allowed host) off.
+    mcp_allowed_apps: Mapped[list[str]] = mapped_column(
+        ARRAY(Text),
+        server_default=text("ARRAY['claude-code', 'claude-ai', 'chatgpt']::text[]"),
+        deferred=True,
     )
 
 
@@ -292,3 +316,33 @@ class IdempotencyKey(TenantFk, CreatedAt, Base):
     expires_at: Mapped[Timestamp] = mapped_column(
         server_default=text("now() + interval '24 hours'")
     )
+
+
+class UserInvite(UuidPk, TenantFk, CreatedAt, Base):
+    """An invitation to join a tenant (6.6c, ADR-043): single use, expiring (72 h by default),
+    only the SHA-256 of the token stored. The link is `<PUBLIC_WEB_URL>/invite#token=...`
+    (a fragment: never sent to a server, so never in an access log). The token arrives before
+    the tenant is known: `auth_find_invite(hash)` (SECURITY DEFINER, migration 0030) returns the
+    row's id and tenant only, for an active tenant; the rest runs in the tenant's transaction.
+    `invited_by_type` user = a tenant admin; platform = the company's first admin."""
+
+    __tablename__ = "user_invites"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("token_hash"),  # global: looked up before the tenant
+        ForeignKeyConstraint(
+            ["tenant_id", "user_id"], ["users.tenant_id", "users.id"], ondelete="CASCADE"
+        ),
+        Index(None, "tenant_id", "user_id"),
+        CheckConstraint(f"token_hash ~ {SHA256_HEX}", name="token_hash_format"),
+        CheckConstraint("expires_at > created_at", name="expires_after_creation"),
+        CheckConstraint("accepted_at IS NULL OR revoked_at IS NULL", name="accepted_or_revoked"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    token_hash: Mapped[str] = mapped_column(Text)
+    invited_by_type: Mapped[ActorType] = mapped_column(db_enum(ActorType, "invited_by_type"))
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    expires_at: Mapped[Timestamp]
+    accepted_at: Mapped[Timestamp | None]
+    revoked_at: Mapped[Timestamp | None]

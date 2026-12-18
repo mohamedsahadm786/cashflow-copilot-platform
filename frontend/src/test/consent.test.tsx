@@ -20,10 +20,17 @@ function wrap(ui: ReactNode) {
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-function details(role: string, proposeAllowed: boolean): Schemas["ConsentDetails"] {
+function details(
+  role: string,
+  proposeAllowed: boolean,
+  appAllowed = true,
+): Schemas["ConsentDetails"] {
   return {
     client_id: "cashflow-claude-code",
     client_name: "Claude Code",
+    app: "claude-code",
+    app_name: "Claude Code",
+    app_allowed: appAllowed,
     redirect_uri: "http://localhost:8721/callback",
     redirect_host: "localhost:8721",
     redirect_is_local: true,
@@ -86,6 +93,15 @@ describe("MCP consent", () => {
       request: REQUEST,
       allow: false,
     });
+  });
+
+  it("says when the company switched the app off (6.6c)", async () => {
+    setAccessToken("token");
+    fakeApi({ "GET /api/v1/oauth/consent": { body: details("controller", true, false) } });
+    wrap(<ConsentPage request={REQUEST} />);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /Claude Code is switched off for Rimalcrest Distribution LLC/,
+    );
   });
 
   it("an expired request says to start again", async () => {

@@ -26,3 +26,20 @@ tests:
       - notExists: {path: data.S3_SECRET_KEY}
       - notExists: {path: data.LOCAL_MASTER_KEY}
       - notExists: {path: data.ANTHROPIC_API_KEY}
+  - it: renders the onboarding settings only when set (6.6c)
+    asserts:
+      - notExists: {path: data.PLATFORM_MAILER}
+      - notExists: {path: data.SES_SENDER_EMAIL}
+      - notExists: {path: data.MCP_DCR_ALLOWED_REDIRECT_HOSTS}
+      - notExists: {path: data.CONNECTOR_PRIVATE_HOSTS}
+  - it: carries the onboarding settings when given (6.6c)
+    set:
+      app.platformMailer: ses
+      app.sesSenderEmail: invites@cashflow.example
+      app.mcpDcrAllowedRedirectHosts: claude.ai,chatgpt.com
+      app.connectorPrivateHosts: odoo.odoo.svc.cluster.local
+    asserts:
+      - equal: {path: data.PLATFORM_MAILER, value: ses}
+      - equal: {path: data.SES_SENDER_EMAIL, value: invites@cashflow.example}
+      - equal: {path: data.MCP_DCR_ALLOWED_REDIRECT_HOSTS, value: "claude.ai,chatgpt.com"}
+      - equal: {path: data.CONNECTOR_PRIVATE_HOSTS, value: odoo.odoo.svc.cluster.local}
