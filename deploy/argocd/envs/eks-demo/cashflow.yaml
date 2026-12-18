@@ -8,6 +8,6 @@
 # root Application's infra values add it. Until the first release the digests are empty and
 # the chart refuses to render (fail closed: docs/runbooks/aws.md section 10).
 image:
-  backend: {tag: "bf5b511c67ca63d2c199b7443743cee80f13e747", digest: "sha256:004d1bb7a92e4e08b88d3aaa429761f35b78e72c2fe3691e23fc5ee95ec641d4"}
-  backendEmbed: {tag: "bf5b511c67ca63d2c199b7443743cee80f13e747", digest: "sha256:3e7f9927cfb0a20cffdf1bed8b2193327a50a899ae23d3cae53f9f4aa812cde4"}
-  web: {tag: "bf5b511c67ca63d2c199b7443743cee80f13e747", digest: "sha256:1b21b0cf38849980f977da72719e841fb6869e27ba4eb00128dc06e56fec3c5d"}
+  backend: {tag: "b77a347d927cb439614b807c73aaa4f6e46f3f0b", digest: "sha256:4cee2842730d09bedd978002582d0cc497c35d08e6cad89fa2f64dab0e2205ec"}
+  backendEmbed: {tag: "b77a347d927cb439614b807c73aaa4f6e46f3f0b", digest: "sha256:7ff72ac8540e507fe0ec033edb23669b5a374c3326fa70afc21f23a961241e1f"}
+  web: {tag: "b77a347d927cb439614b807c73aaa4f6e46f3f0b", digest: "sha256:d156badecf5b1bdcb233f1244fa2489f66856f6731727bca475e107ad9e73aef"}
