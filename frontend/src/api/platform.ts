@@ -9,7 +9,7 @@
 import createClient from "openapi-fetch";
 
 import type { paths } from "./schema";
-import { type Schemas } from "./client";
+import { fetchWithDeadline, type Schemas } from "./client";
 
 let staffToken: string | null = null;
 
@@ -23,10 +23,12 @@ let refreshing: Promise<boolean> | null = null;
 export function refreshStaff(): Promise<boolean> {
   refreshing ??= (async () => {
     try {
-      const r = await fetch(`${globalThis.location.origin}/api/v1/platform/auth/refresh`, {
-        method: "POST",
-        credentials: "same-origin",
-      });
+      const r = await fetchWithDeadline(
+        new Request(`${globalThis.location.origin}/api/v1/platform/auth/refresh`, {
+          method: "POST",
+          credentials: "same-origin",
+        }),
+      );
       if (!r.ok) {
         staffToken = null;
         return false;
@@ -44,7 +46,7 @@ async function staffFetch(request: Request): Promise<Response> {
   const retry = request.clone();
   const send = (req: Request) => {
     if (staffToken) req.headers.set("Authorization", `Bearer ${staffToken}`);
-    return fetch(req);
+    return fetchWithDeadline(req);
   };
   const response = await send(request);
   if (response.status !== 401 || request.url.includes("/platform/auth/")) return response;
