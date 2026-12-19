@@ -24,6 +24,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, Field, SecretStr
 
 from cashflow.api.deps import anonymous_rate_limit
+from cashflow.api.fields import TrimmedStr
 from cashflow.api.problems import ProblemError
 from cashflow.auth.login_limits import client_key
 from cashflow.auth.passwords import WeakPasswordError
@@ -56,7 +57,7 @@ class ResetAccepted(BaseModel):
 
 
 class TokenBody(BaseModel):
-    token: str = Field(min_length=20, max_length=200)
+    token: TrimmedStr = Field(min_length=20, max_length=200)
 
 
 class CompleteBody(TokenBody):
