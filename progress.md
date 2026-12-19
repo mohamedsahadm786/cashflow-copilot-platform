@@ -285,6 +285,9 @@ Last updated: 10 Nov 2026
 - `up` stopped at wave 1: our resync dropped Argo CD's ServerSideApply (#128; plus #127 auto re-ask). Then the user ran the whole product as a new customer: staff console → create Desert Falcon → invite e-mail → Odoo/Salesforce/Gmail connected in Settings → AI match approved → a real dispute → credit note RINV/2026/00001 in Odoo → reply sent by Gmail → password reset e-mail → Claude.ai connector. Env ≈ $5–6, destroyed.
 - The test produced a 22-item fix list (P1 UI, P2 product incl. contract upload, P3 infra) in CHECKPOINT. Mentor: Full Stack + Business path chosen. The user's big-company interview next week takes priority; Doubts 82–86.
 
+### Session 20 Dec 2026 (night, autonomous): the fix list, item by item
+- P1-01…P1-08 + P3-18 built and tested, one PR each (#130–#136): no endless Loading (30 s deadline + Try again), empty company code, Mailbox plumbing hidden, in-app connection help, no browser auto-fill in secrets, role-aware actions (/me permissions), pasted values trimmed, k3d memory headroom. P1-03 decided no change (enumeration). AWS destroyed + cost-check clean. BUILD_LOG #074.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
