@@ -82,7 +82,9 @@ describe("mailbox", () => {
     });
     wrap(<SettingsPage initialTab="mailbox" />);
     expect(await screen.findByText("ar@example.com")).toBeInTheDocument();
-    expect(screen.getByLabelText("Pub/Sub topic")).toHaveValue(TOPIC);
+    // P1-04: the platform has a topic, so the customer sees neither it nor the redirect address.
+    expect(screen.queryByLabelText("Pub/Sub topic")).toBeNull();
+    expect(screen.queryByText(/redirect address/)).toBeNull();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("Mailbox address"), "ar@rimalcrest.com");
     await user.click(screen.getByRole("button", { name: "Connect with Google" }));
@@ -90,7 +92,31 @@ describe("mailbox", () => {
       expect(assign).toHaveBeenCalledWith("https://accounts.google.com/o/oauth2/v2/auth?x=1");
     });
     const post = calls.find((c) => c.method === "POST");
-    expect(post?.body).toEqual({ mailbox: "ar@rimalcrest.com", topic: TOPIC });
+    expect(post?.body).toEqual({ mailbox: "ar@rimalcrest.com", topic: null });
+  });
+
+  it("asks for the topic only when the platform has none (a developer's setup)", async () => {
+    const { origin, href } = globalThis.location;
+    vi.stubGlobal("location", { origin, href, search: "", assign: vi.fn() });
+    const { calls } = fakeApi({
+      "GET /api/v1/me": { body: ADMIN },
+      "GET /api/v1/connections/gmail": { body: { ...MAILBOXES, default_topic: null } },
+      "POST /api/v1/connections/gmail/start": {
+        body: { authorization_url: "https://accounts.google.com/o/oauth2/v2/auth?x=1" },
+      },
+    });
+    wrap(<SettingsPage initialTab="mailbox" />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Pub/Sub topic"), TOPIC);
+    expect(screen.getByText(/redirect address/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Mailbox address"), "ar@rimalcrest.com");
+    await user.click(screen.getByRole("button", { name: "Connect with Google" }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+        mailbox: "ar@rimalcrest.com",
+        topic: TOPIC,
+      });
+    });
   });
 
   it("shows no form when the app has no Google client", async () => {
