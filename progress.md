@@ -281,6 +281,10 @@ Last updated: 10 Nov 2026
 - The user found the product gap: no self-service onboarding (create company, invites, ERP/CRM/SSO connections, MCP for Claude.ai/ChatGPT). Approved **6.6c Onboarding** (SES invites); built overnight by a helper and merged (#122, ADR-043; CI integration passed on its first run); release digests #123; env destroyed (175) + cost-check. Doubts 76–80. Next: one EKS session for the full live A-to-Z (onboarding + Gmail + Claude.ai/ChatGPT).
 - 19 Dec: 6.6d (#125): password reset by e-mail + platform e-mails through the owner's Gmail (SES needs a domain: DMARC); CI integration green on the first run; release digests #126. Doubt 81.
 
+### Session 19 Dec 2026: the full live A-to-Z (a new customer, real systems)
+- `up` stopped at wave 1: our resync dropped Argo CD's ServerSideApply (#128; plus #127 auto re-ask). Then the user ran the whole product as a new customer: staff console → create Desert Falcon → invite e-mail → Odoo/Salesforce/Gmail connected in Settings → AI match approved → a real dispute → credit note RINV/2026/00001 in Odoo → reply sent by Gmail → password reset e-mail → Claude.ai connector. Env ≈ $5–6, destroyed.
+- The test produced a 22-item fix list (P1 UI, P2 product incl. contract upload, P3 infra) in CHECKPOINT. Mentor: Full Stack + Business path chosen. The user's big-company interview next week takes priority; Doubts 82–86.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.
