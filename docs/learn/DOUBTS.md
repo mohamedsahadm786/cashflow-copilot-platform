@@ -2797,3 +2797,48 @@ Mallory compares: same status, same body, same length, and the same time (the sl
 ```
 reset: same 202 for all --(work after the answer)--> token (e-mail only) --hash--> password_resets --once, 30 min--> new password + all sessions out;  mail: From domain must match the signer (DMARC) --> Gmail API now, SES + own domain later
 ```
+
+## Doubt 82 (19 Dec 2026): "The up failed again — what actually happened?" (phase 6.6)
+
+| Name | Example | What it is |
+|---|---|---|
+| Argo CD app | `external-secrets` | installs one add-on from a Helm chart |
+| syncOptions | `ServerSideApply=true` | how Argo CD applies objects |
+| CRD | `clustersecretstores…` (> 256 KB) | the add-on's own object type definitions |
+| our `resync()` | `scripts/argocd.py` | asks Argo CD for a fresh sync |
+
+1. `up` → Terraform ✅ → Argo CD waves 0–1.
+2. The webhook-CA repair ran → it called `resync()` → `resync()` created a sync **operation without syncOptions**.
+3. Argo CD does not copy the app's syncOptions into a kubectl-made operation → **client-side apply** → the whole CRD goes into an annotation → `Too long: may not be more than 262144 bytes` → Failed.
+4. The root app waits for every earlier wave to succeed → waves 2–7 never started → timeout.
+5. Fix (#128): the operation copies the app's syncOptions + retry; (#127) Failed operations are re-asked every 5 min.
+
+| What if… | Result |
+|---|---|
+| the next `up` repairs the webhook CA | resync carries ServerSideApply → the CRDs apply server-side ✅ |
+| a first install fails once | re-asked after 5 min ✅ |
+
+**Mind map:** `our helper changed state without the normal path's settings → client-side apply → CRD too big → waves stuck`.
+
+## Doubt 83 (19 Dec 2026): "As a new customer, where do I get the Odoo key and the Salesforce values? What is AWS to them?" (phase 6.6c)
+
+A customer never sees AWS. Their **own** systems give the values: **Odoo** → avatar → Preferences → Account Security → **New API Key** (plus their Odoo URL and database name); **Salesforce** → Setup → **My Domain** (the address) and **External Client App Manager** → a new app with the client-credentials flow → **consumer key + secret**. They paste these into Settings → Connections → Test → Save. In our demo the Odoo happens to run on our AWS (a `cloudfront.net` address for lack of a domain), and its admin password is in our Secrets Manager only because we host it. Gap found: the forms must explain these steps in the app, not point to our runbook.
+
+## Doubt 84 (19 Dec 2026): "Do I have to click Sync now every time Odoo changes? Then how is it automation?" (phase 6.6c)
+
+No: after the first save the ERP sync runs **every 15 minutes** on its own (a Temporal schedule pulls only what changed since the last cursor). "Sync now" is only for setup and demos. Instant updates would need Odoo to push changes to us (an automation rule / webhook in the customer's Odoo): not built. E-mail is already instant (Gmail → Pub/Sub → our webhook in seconds).
+
+## Doubt 85 (19 Dec 2026): "How does a customer's dispute e-mail flow through the system?" (phase 6.6)
+
+1. The customer's e-mail lands in the company's **AR Gmail** (connected with read + send).
+2. Gmail notifies **our** Pub/Sub topic (our GCP project; the customer only clicked "allow").
+3. Pub/Sub POSTs to `/webhooks/gmail` with a Google-signed token → we verify, record, answer 202 and **start a Temporal workflow**.
+4. Workers run its activities with retries: fetch the new message with **that tenant's** sealed Google key → raw e-mail to **S3** `tenants/<id>/…` + one row (stored once) → **classify** (quarantined model, no tools) → **extract facts** → **grounding check** (every value must be in the e-mail) → **sender check** (a contact in the ERP).
+5. A **dispute** is opened → the **dispute agent** (Sonnet via the gateway → OpenRouter) runs a bounded **tool loop** and *chooses* lookups: invoice, customer exposure, contract clause (section index of that customer's MSA), similar past disputes (pgvector cosine + full-text, **this tenant only**, then **this customer only**). It never sees the e-mail text.
+6. Recommendation + evidence saved → a person decides → the **saga**: credit note in the ERP → reply drafted (reviewed template) → approved by a person who didn't edit it → **sent from the AR Gmail**.
+
+**Mind map:** `Gmail → Pub/Sub → webhook → Temporal → fetch/S3 → classify → facts → grounding → sender → agent (tools) → person → ERP credit note → reply → Gmail`.
+
+## Doubt 86 (19 Dec 2026): "Which mentor track, and what do I ask?" (competition)
+
+Track: **Full Stack Development + Business, Ideation** (a code-built agent). Questions: (1) is the agent's scope clear in a 2-minute demo, or should we show one flow? (2) do judges value synthetic-data evals or a real pilot? (3) is selling via e-invoicing ASPs and ERP partners, deployed in the customer's own UAE cloud, a convincing go-to-market? (4) is "a human approves every outbound action" a strength or "less agentic"? (5) in the 6-minute pitch, what weighs most: demo, business case or technical depth?
