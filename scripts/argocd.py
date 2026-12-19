@@ -809,11 +809,20 @@ def resync() -> list[str]:
         if row["sync"] == "Synced" and row["operation"] in ("Succeeded", "-") and row["health"] == "Healthy":
             continue
         name = a["metadata"]["name"]
-        revision = (a.get("spec", {}).get("source") or {}).get("targetRevision") or "HEAD"
+        spec = a.get("spec") or {}
+        revision = (spec.get("source") or {}).get("targetRevision") or "HEAD"
+        policy = spec.get("syncPolicy") or {}
+        # Argo CD does NOT copy spec.syncPolicy.syncOptions into an operation made with kubectl
+        # (docs: user-guide/sync-kubectl.md): without them ServerSideApply=true is lost and a big
+        # CRD fails client-side apply ("metadata.annotations: Too long", 19 Dec live:
+        # external-secrets). Copy the app's own options and retry policy.
+        sync: dict[str, Any] = {"revision": revision, "prune": True, "syncStrategy": {"hook": {}}}
+        if policy.get("syncOptions"):
+            sync["syncOptions"] = list(policy["syncOptions"])
         patch = json.dumps({"operation": {
             "initiatedBy": {"username": "ci-resync"},
-            "retry": {"limit": 5, "backoff": {"duration": "30s", "factor": 2, "maxDuration": "5m"}},
-            "sync": {"revision": revision, "prune": True, "syncStrategy": {"hook": {}}},
+            "retry": policy.get("retry") or {"limit": 5, "backoff": {"duration": "30s", "factor": 2, "maxDuration": "5m"}},
+            "sync": sync,
         }})  # fmt: skip
         r = kubectl("-n", ARGOCD_NS, "patch", "application", name, "--type", "merge", "-p", patch,
                     capture=True, check=False, timeout=60, echo=False)  # fmt: skip
