@@ -15,6 +15,14 @@ app:
 workerAgents:
   replicas: 0
 
+# One api pod in Kafka mode (P3-18, 20 Dec 2026): the events proof tests the event road, not
+# api availability (the zero-downtime upgrade proof runs in the core `helm` job with two).
+# The whole k3d stack had crept to 5,123-5,247 MiB against WSL's 5 GiB (pods ~2.9-3.0 GiB;
+# k3s + containerd the rest); a second api pod is ~135-160 MiB of it.
+api:
+  replicas: 1
+  autoscaling: {enabled: true, minReplicas: 1, maxReplicas: 2, targetCPUUtilizationPercentage: 80}
+
 events:
   replicas: 1
   # The fake ERP for the demo / proof tenant (`fake://corpus` connections): make k3d-kafka
