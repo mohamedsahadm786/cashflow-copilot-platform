@@ -28,11 +28,12 @@ import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cashflow.api.deps import Principal, TenantSession, require
+from cashflow.api.fields import TrimmedSecret, TrimmedStr
 from cashflow.api.mailbox import update_schedules
 from cashflow.api.problems import ProblemError
 from cashflow.auth.permissions import Permission
@@ -133,9 +134,9 @@ async def _schedules(request: Request) -> str:
 
 # ------------------------------------------------------------------ Odoo
 class OdooBody(BaseModel):
-    url: str = Field(min_length=8, max_length=300)
-    database: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
-    api_key: SecretStr = Field(min_length=8, max_length=200)
+    url: TrimmedStr = Field(min_length=8, max_length=300)
+    database: TrimmedStr = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
+    api_key: TrimmedSecret = Field(min_length=8, max_length=200)
 
 
 class TestResult(BaseModel):
@@ -222,9 +223,9 @@ async def odoo_disconnect(principal: Admin, request: Request) -> Disconnected:
 
 # ------------------------------------------------------------------ Salesforce
 class SalesforceBody(BaseModel):
-    domain: str = Field(min_length=10, max_length=200)
-    client_id: str = Field(min_length=10, max_length=300)
-    client_secret: SecretStr = Field(min_length=10, max_length=300)
+    domain: TrimmedStr = Field(min_length=10, max_length=200)
+    client_id: TrimmedStr = Field(min_length=10, max_length=300)
+    client_secret: TrimmedSecret = Field(min_length=10, max_length=300)
     currency: str | None = Field(default=None, max_length=3)
 
 

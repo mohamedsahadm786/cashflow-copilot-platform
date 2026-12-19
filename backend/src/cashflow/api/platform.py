@@ -36,6 +36,7 @@ from sqlalchemy import text
 
 from cashflow.api.auth import NO_STORE, TokenResponse
 from cashflow.api.deps import anonymous_rate_limit
+from cashflow.api.fields import TrimmedSecret
 from cashflow.api.invites import InviteOut, deliver_invite
 from cashflow.api.mailbox import update_schedules
 from cashflow.api.problems import ProblemError
@@ -157,7 +158,7 @@ async def status(request: Request) -> PlatformStatus:
 
 
 class SetupBody(BaseModel):
-    token: SecretStr = Field(min_length=1, max_length=500)
+    token: TrimmedSecret = Field(min_length=1, max_length=500)
     email: str = Field(min_length=3, max_length=254)
     display_name: str = Field(min_length=1, max_length=200)
     password: SecretStr = Field(min_length=1, max_length=1024)

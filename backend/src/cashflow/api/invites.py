@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 from cashflow.api.auth import TokenResponse, _token_response
 from cashflow.api.deps import anonymous_rate_limit
+from cashflow.api.fields import TrimmedStr
 from cashflow.api.problems import ProblemError
 from cashflow.auth.passwords import WeakPasswordError
 from cashflow.auth.service import AuthService
@@ -73,7 +74,7 @@ async def deliver_invite(
 
 
 class TokenBody(BaseModel):
-    token: str = Field(min_length=20, max_length=200)
+    token: TrimmedStr = Field(min_length=20, max_length=200)
 
 
 class AcceptBody(TokenBody):
