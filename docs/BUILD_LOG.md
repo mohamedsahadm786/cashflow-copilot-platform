@@ -2379,3 +2379,9 @@ Also: the low-memory reaper stopped a long background build twice → long lapto
 **Gaps found → the fix list** (CHECKPOINT hand-off 19 Dec): P1 UI (loading, pre-filled code, SSO buttons, topic field, in-app help, auto-fill, role-hidden actions, whitespace, company name in MCP, real name in sales hold); P2 product (contract/policy upload, automatic dispute index, customer pre-filter, Spam→Inbox mail, own Odoo DB per company, typo reasoning); P3 infra.
 
 **Lesson.** The product owner testing as a *new customer* found what no CI test could: every step must be explainable to someone who has never seen AWS, our repo or our Google project. And our own recovery tool caused the outage: a helper that changes cluster state must carry every setting the normal path carries.
+
+## #074 · Phase 6.6e · The 19 Dec fix list, item by item (worked through autonomously, 20 Dec night)
+
+Each item: one PR, green CI, merged; the list itself is in the CHECKPOINT hand-off of 19 Dec.
+
+- **P1-01 ✅ (#130)** Pages stuck on "Loading…": no API request had a time limit, so a stalled one waited forever. Every call (company app + staff console, incl. token refresh) now has a **30 s deadline** (CloudFront's default origin response timeout); a timeout reads "The server took too long to answer. Try again."; the Disputes and Needs-a-person lists show the reason with **Try again**; the caller's own abort still wins. Tests: deadline / normal / caller abort + the Disputes list recovering.
