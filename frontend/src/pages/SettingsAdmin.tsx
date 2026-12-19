@@ -451,11 +451,28 @@ function OdooForm({ httpAllowed, connected }: { httpAllowed: boolean; connected:
   return (
     <form onSubmit={submit} aria-label="Odoo connection" className="space-y-2">
       <p className="text-xs text-slate-600">
-        Use a dedicated Odoo user with read access to customers and invoices, and an API key made
-        for it (Odoo: Preferences → Account Security → New API key). The key is sealed with your
-        company&apos;s encryption key and never shown again.
+        Use a dedicated Odoo user with read access to customers and invoices. The key is sealed with
+        your company&apos;s encryption key and never shown again.
         {httpAllowed ? "" : " The address must start with https://."}
       </p>
+      <details className="text-xs text-slate-600">
+        <summary className="cursor-pointer text-slate-800">How to get these values</summary>
+        <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+          <li>
+            <b>Odoo URL</b>: the address you open Odoo at, e.g.{" "}
+            <span className="font-mono">https://yourcompany.odoo.com</span>.
+          </li>
+          <li>
+            <b>Database</b>: in Odoo, your avatar (top right) → <i>About</i> shows it; on odoo.com
+            it is usually the first part of the address.
+          </li>
+          <li>
+            <b>API key</b>: sign in to Odoo as that user → avatar → <i>Preferences</i> →{" "}
+            <i>Account Security</i> → <i>New API Key</i> → name it &quot;Cashflow Copilot&quot; →
+            copy the key (Odoo shows it only once).
+          </li>
+        </ol>
+      </details>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col text-sm text-slate-700">
           Odoo URL
@@ -488,7 +505,7 @@ function OdooForm({ httpAllowed, connected }: { httpAllowed: boolean; connected:
         <input
           aria-label="Odoo API key"
           type="password"
-          autoComplete="off"
+          autoComplete="new-password"
           value={apiKey}
           onChange={(e) => {
             test.reset();
@@ -572,9 +589,28 @@ function SalesforceForm({ connected }: { connected: boolean }) {
   return (
     <form onSubmit={submit} aria-label="Salesforce connection" className="space-y-2">
       <p className="text-xs text-slate-600">
-        An External Client App with the client-credentials flow, run as a read-only integration user
-        (docs/runbooks/salesforce.md). Its consumer secret is sealed and never shown again.
+        A read-only connection your Salesforce admin creates once. The consumer secret is sealed and
+        never shown again.
       </p>
+      <details className="text-xs text-slate-600">
+        <summary className="cursor-pointer text-slate-800">How to get these values</summary>
+        <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+          <li>
+            <b>My Domain</b>: Salesforce → ⚙ <i>Setup</i> → search &quot;My Domain&quot; → the{" "}
+            <i>Current My Domain URL</i> (e.g.{" "}
+            <span className="font-mono">yourcompany.my.salesforce.com</span>).
+          </li>
+          <li>
+            <b>Consumer key and secret</b>: <i>Setup</i> → <i>External Client App Manager</i> →{" "}
+            <i>New External Client App</i> → name &quot;Cashflow Copilot&quot; → enable OAuth and
+            the <i>Client Credentials Flow</i> → set a read-only <i>Run As</i> user → save → copy
+            the <i>Consumer Key</i> and <i>Consumer Secret</i>.
+          </li>
+          <li>
+            <b>Currency</b>: only if your org uses one currency (e.g. AED).
+          </li>
+        </ol>
+      </details>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col text-sm text-slate-700">
           My Domain
@@ -604,6 +640,8 @@ function SalesforceForm({ connected }: { connected: boolean }) {
           Consumer key
           <input
             aria-label="Salesforce consumer key"
+            autoComplete="off"
+            spellCheck={false}
             value={clientId}
             onChange={(e) => {
               setClientId(e.target.value);
@@ -616,7 +654,7 @@ function SalesforceForm({ connected }: { connected: boolean }) {
           <input
             aria-label="Salesforce consumer secret"
             type="password"
-            autoComplete="off"
+            autoComplete="new-password"
             value={secret}
             onChange={(e) => {
               setSecret(e.target.value);
