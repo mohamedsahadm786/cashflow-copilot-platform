@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import { ApiError, api, unwrap, type Schemas } from "../api/client";
+import { can, useMe } from "./AppLayout";
 
 const MAX_BYTES = 10 * 1024 * 1024; // the API refuses more (BLUEPRINT 5.4, approved 15 Nov)
 
@@ -20,6 +21,7 @@ function summary(r: Schemas["UploadResult"]): string {
 
 /** Upload one bank file (MT940, camt.053 or CSV). The server matches its payments at once. */
 export function UploadButton() {
+  const me = useMe();
   const input = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -46,6 +48,9 @@ export function UploadButton() {
       });
     },
   });
+
+  // P1-07: only for roles the server lets upload (a tenant_admin configures, staff upload).
+  if (!can(me.data, "upload_and_match")) return null;
 
   return (
     <div className="flex flex-col items-end gap-1">

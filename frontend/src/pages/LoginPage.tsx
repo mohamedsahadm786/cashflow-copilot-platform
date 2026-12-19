@@ -37,7 +37,9 @@ export function LoginPage({
   /** A full-page navigation: SSO leaves the app for Microsoft or Google and comes back. */
   go?: (url: string) => void;
 }) {
-  const [tenant, setTenant] = useState("rimalcrest");
+  // P1-02 (19 Dec live test): no company is pre-filled (it showed the demo tenant to every
+  // customer). Nothing is remembered either: the browser stores nothing (see app.test).
+  const [tenant, setTenant] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(

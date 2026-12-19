@@ -52,6 +52,14 @@ const ADMIN: Schemas["MeResponse"] = {
   display_name: "Hana",
   role: "tenant_admin",
   approval_limits: [],
+  permissions: [
+    "approve",
+    "manage_tenant",
+    "read_audit",
+    "read_data",
+    "read_limits",
+    "release_sales_hold",
+  ],
 };
 
 describe("helpers", () => {
@@ -91,7 +99,14 @@ describe("platform console", () => {
     });
     wrap(<PlatformPage />);
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText("Setup token"), "x".repeat(40));
+    const token = await screen.findByLabelText("Setup token");
+    // P1-06: never auto-filled with a saved password.
+    expect(token).toHaveAttribute("autocomplete", "one-time-code");
+    expect(screen.getByLabelText("Password (15+ characters)")).toHaveAttribute(
+      "autocomplete",
+      "new-password",
+    );
+    await user.type(token, "x".repeat(40));
     await user.type(screen.getByLabelText("Your name"), "Ops");
     await user.type(screen.getByLabelText("Your e-mail"), "ops@cashflow.example");
     await user.type(screen.getByLabelText("Password (15+ characters)"), "a-long-password-123");
@@ -288,6 +303,14 @@ describe("settings: users, connections, AI apps", () => {
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Odoo URL"), "https://erp.harbor.example");
     await user.type(screen.getByLabelText("Odoo database"), "harbor");
+    // P1-05 / P1-06: the steps are in the app (not our runbook); secrets aren't auto-filled.
+    expect(screen.getAllByText("How to get these values").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/docs\/runbooks/)).toBeNull();
+    expect(screen.getByLabelText("Odoo API key")).toHaveAttribute("autocomplete", "new-password");
+    expect(screen.getByLabelText("Salesforce consumer secret")).toHaveAttribute(
+      "autocomplete",
+      "new-password",
+    );
     await user.type(screen.getByLabelText("Odoo API key"), WRONG_KEY);
     const odoo = screen.getByRole("form", { name: "Odoo connection" });
     await user.click(within(odoo).getByRole("button", { name: "Test connection" }));

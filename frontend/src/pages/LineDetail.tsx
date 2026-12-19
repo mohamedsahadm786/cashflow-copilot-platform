@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { ApiError, api, newIdempotencyKey, unwrap, type Schemas } from "../api/client";
 import { date, method, money, statusLabel } from "../format";
+import { can, useMe } from "./AppLayout";
 import { ReassignForm } from "./ReassignForm";
 
 const DECIDABLE = new Set(["pending_review", "awaiting_controller"]);
@@ -34,6 +35,7 @@ export function LineDetail({ lineId }: { lineId: string }) {
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [reassigning, setReassigning] = useState(false);
+  const me = useMe();
 
   const line = useQuery({
     queryKey: ["bank-line", lineId],
@@ -98,7 +100,9 @@ export function LineDetail({ lineId }: { lineId: string }) {
   const handOverNotice = l.highest_approval_limit
     ? `Above every approval limit in this company (highest: ${money(l.highest_approval_limit)}). It has to be handled in the ERP under your delegation of authority.`
     : "No role in this company has an approval limit for this. It has to be handled in the ERP under your delegation of authority.";
-  const canReassign = l.status === "review" || l.status === "unmatched";
+  // P1-07: matching by hand needs the same permission as uploading.
+  const canReassign =
+    (l.status === "review" || l.status === "unmatched") && can(me.data, "upload_and_match");
 
   return (
     <article className="space-y-4 rounded-xl bg-white p-5 ring-1 ring-slate-200">

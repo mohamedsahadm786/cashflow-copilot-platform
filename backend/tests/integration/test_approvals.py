@@ -22,6 +22,7 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 
 from cashflow.auth.approvals import seed_default_limits
+from cashflow.auth.permissions import ROLE_PERMISSIONS, Permission
 from cashflow.db.enums import Role
 from cashflow.tenancy.context import tenant_transaction
 from tests.integration.helpers import (
@@ -518,6 +519,15 @@ async def test_me_lists_my_limits(shop: Shop) -> None:
         {"action_type": "payment_allocation", "max_amount": "25000.00"},
     ]
     assert rashid["approval_limits"] == []
+    # P1-07: the role's permissions come with /me, from the server's table, so the web app
+    # hides what the server would refuse.
+    assert "upload_and_match" in priya["permissions"]
+    for me in (priya, rashid):
+        role = Role(me["role"])
+        assert me["permissions"] == sorted(x.value for x in ROLE_PERMISSIONS[role])
+    assert ("upload_and_match" in rashid["permissions"]) == (
+        Permission.UPLOAD_AND_MATCH in ROLE_PERMISSIONS[Role(rashid["role"])]
+    )
 
 
 async def test_access_token_tenant_is_the_only_tenant(shop: Shop, app: FastAPI) -> None:

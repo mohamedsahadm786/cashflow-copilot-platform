@@ -122,6 +122,12 @@ function Setup({ onDone }: { onDone: () => void }) {
           <input
             aria-label={label}
             type={type}
+            // P1-06: the setup token is a one-time code, the password a new one: neither may be
+            // auto-filled with a saved password (19 Dec live: the token was refused).
+            autoComplete={
+              k === "token" ? "one-time-code" : k === "password" ? "new-password" : "on"
+            }
+            spellCheck={false}
             value={form[k]}
             onChange={(e) => {
               setForm({ ...form, [k]: e.target.value });
