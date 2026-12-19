@@ -22,6 +22,7 @@ from sqlalchemy import select
 from cashflow.api.deps import CurrentPrincipal, TenantSession, anonymous_rate_limit
 from cashflow.api.problems import ProblemError
 from cashflow.auth.login_limits import LimiterUnavailableError, LoginLimitedError
+from cashflow.auth.permissions import ROLE_PERMISSIONS
 from cashflow.auth.service import (
     AccountLockedError,
     AuthService,
@@ -68,6 +69,9 @@ class MeResponse(BaseModel):
     tenant_slug: str
     tenant_name: str
     approval_limits: list[MyLimit]  # empty = this role can't approve anything
+    # P1-07 (19 Dec live test): what this role may do, from the server's own table, so the web
+    # app hides what it would refuse (a tenant_admin saw "Upload bank file" and got a 403).
+    permissions: list[str]
 
 
 def _service(request: Request) -> AuthService:
@@ -200,6 +204,7 @@ async def me(principal: CurrentPrincipal, session: TenantSession) -> MeResponse:
             )
             for lim in sorted(limits, key=lambda lim: lim.action_type.value)
         ],
+        permissions=sorted(p.value for p in ROLE_PERMISSIONS[user.role]),
     )
 
 

@@ -3343,6 +3343,8 @@ export interface components {
       display_name: string;
       /** Email */
       email: string;
+      /** Permissions */
+      permissions: string[];
       /** Role */
       role: string;
       /** Tenant Id */

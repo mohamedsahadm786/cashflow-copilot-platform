@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type Schemas } from "../api/client";
 import { SettingsPage, amountError } from "../pages/SettingsPage";
-import { fakeApi, problem } from "./fakeApi";
+import { ROLE_PERMISSIONS, fakeApi, problem } from "./fakeApi";
 
 function wrap(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -29,6 +29,7 @@ function me(role: string): Schemas["MeResponse"] {
     display_name: role,
     role,
     approval_limits: [],
+    permissions: ROLE_PERMISSIONS[role] ?? [],
   };
 }
 
