@@ -32,6 +32,62 @@ export class ApiError extends Error {
   }
 }
 
+/** P1-01 (19 Dec 2026 live test): a request that never answered left a page on "Loading…"
+ *  until F5. Every call now has a deadline: CloudFront's default origin response timeout is
+ *  30 s (AWS CloudFront developer guide, "Response timeout"), so nothing legitimate takes
+ *  longer. The caller's own abort (e.g. React Query cancelling) still wins. */
+export const REQUEST_TIMEOUT_MS = 30_000;
+
+export function withDeadline(
+  base: AbortSignal | null | undefined,
+  ms: number = REQUEST_TIMEOUT_MS,
+): { signal: AbortSignal; done: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort(new DOMException("The request timed out", "TimeoutError"));
+  }, ms);
+  if (base) {
+    if (base.aborted) controller.abort(base.reason);
+    else
+      base.addEventListener(
+        "abort",
+        () => {
+          controller.abort(base.reason);
+        },
+        { once: true },
+      );
+  }
+  return {
+    signal: controller.signal,
+    done: () => {
+      clearTimeout(timer);
+    },
+  };
+}
+
+/** fetch with the deadline; a timeout becomes an ApiError the page can show with "Try again". */
+export async function fetchWithDeadline(req: Request): Promise<Response> {
+  const d = withDeadline(req.signal);
+  try {
+    return await fetch(req, { signal: d.signal });
+  } catch (err) {
+    if (
+      d.signal.aborted &&
+      (d.signal.reason as DOMException | undefined)?.name === "TimeoutError"
+    ) {
+      throw new ApiError({
+        type: "about:blank",
+        title: "Timed out",
+        status: 0,
+        detail: "The server took too long to answer. Try again.",
+      });
+    }
+    throw err;
+  } finally {
+    d.done();
+  }
+}
+
 let accessToken: string | null = null;
 const listeners = new Set<(signedIn: boolean) => void>();
 
@@ -55,10 +111,12 @@ const REFRESH_RETRIES = 2;
 const MAX_RETRY_WAIT_MS = 10_000;
 
 function postRefresh(): Promise<Response> {
-  return fetch(`${globalThis.location.origin}/api/v1/auth/refresh`, {
-    method: "POST",
-    credentials: "same-origin",
-  });
+  return fetchWithDeadline(
+    new Request(`${globalThis.location.origin}/api/v1/auth/refresh`, {
+      method: "POST",
+      credentials: "same-origin",
+    }),
+  );
 }
 
 function isTransient(status: number): boolean {
@@ -110,7 +168,7 @@ async function authFetch(request: Request): Promise<Response> {
   const retry = request.clone();
   const send = (req: Request) => {
     if (accessToken) req.headers.set("Authorization", `Bearer ${accessToken}`);
-    return fetch(req);
+    return fetchWithDeadline(req);
   };
   const response = await send(request);
   if (response.status !== 401 || request.url.includes("/auth/")) return response;

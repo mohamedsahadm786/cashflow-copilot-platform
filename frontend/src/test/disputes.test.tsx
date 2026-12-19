@@ -224,6 +224,20 @@ describe("the disputes list", () => {
     await userEvent.click(screen.getByRole("button", { name: "D-2026-0003" }));
     expect(onOpen).toHaveBeenCalledWith(D);
   });
+
+  it("a failed load shows the reason and Try again loads it (P1-01, never stuck on Loading)", async () => {
+    let n = 0;
+    fakeApi({
+      "GET /api/v1/disputes": () =>
+        ++n <= 1
+          ? problem(503, "unavailable", "Service unavailable")
+          : { body: { items: [listRow], next_after: null } },
+    });
+    wrap(<DisputesPage onOpen={vi.fn()} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Try again");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Al Noor Medical Supplies")).toBeInTheDocument();
+  });
 });
 
 describe("one dispute", () => {

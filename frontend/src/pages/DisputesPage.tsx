@@ -67,7 +67,14 @@ export function DisputesPage({ onOpen }: { onOpen: (disputeId: string) => void }
       {pages.isPending && <p className="text-sm text-slate-500">Loading…</p>}
       {pages.error && (
         <p role="alert" className="text-sm text-red-700">
-          {pages.error.message}
+          {pages.error.message}{" "}
+          <button
+            type="button"
+            className="ml-2 rounded border border-red-300 px-2 py-0.5 text-xs text-red-800"
+            onClick={() => void pages.refetch()}
+          >
+            Try again
+          </button>
         </p>
       )}
       {pages.data && rows.length === 0 && (
