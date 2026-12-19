@@ -12,6 +12,12 @@ export function useMe() {
   });
 }
 
+/** P1-07: whether the signed-in person may do something, from the server's own table (/me's
+ *  `permissions`). False while /me loads, so a refused action never flashes on screen. */
+export function can(me: { permissions?: string[] } | undefined, permission: string): boolean {
+  return me?.permissions?.includes(permission) ?? false;
+}
+
 const NAV = [
   // 4.6: the AR dashboard (every role may read it; controllers and admins land on it).
   { to: "/dashboard", label: "Dashboard", roles: null },

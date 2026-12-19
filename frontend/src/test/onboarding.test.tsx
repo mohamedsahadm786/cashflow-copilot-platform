@@ -52,6 +52,14 @@ const ADMIN: Schemas["MeResponse"] = {
   display_name: "Hana",
   role: "tenant_admin",
   approval_limits: [],
+  permissions: [
+    "approve",
+    "manage_tenant",
+    "read_audit",
+    "read_data",
+    "read_limits",
+    "release_sales_hold",
+  ],
 };
 
 describe("helpers", () => {

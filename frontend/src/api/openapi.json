@@ -4968,6 +4968,13 @@
             "title": "Email",
             "type": "string"
           },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
           "role": {
             "title": "Role",
             "type": "string"
@@ -4997,7 +5004,8 @@
           "tenant_id",
           "tenant_slug",
           "tenant_name",
-          "approval_limits"
+          "approval_limits",
+          "permissions"
         ],
         "title": "MeResponse",
         "type": "object"

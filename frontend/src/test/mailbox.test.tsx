@@ -28,6 +28,14 @@ const ADMIN: Schemas["MeResponse"] = {
   display_name: "admin",
   role: "tenant_admin",
   approval_limits: [],
+  permissions: [
+    "approve",
+    "manage_tenant",
+    "read_audit",
+    "read_data",
+    "read_limits",
+    "release_sales_hold",
+  ],
 };
 
 const TOPIC = "projects/cashflow-demo/topics/gmail-push";

@@ -9,7 +9,20 @@ import { setAccessToken } from "../api/client";
 import { AuditPage } from "../pages/AuditPage";
 import { tabsFor } from "../pages/QueuePage";
 import { UploadButton } from "../pages/UploadButton";
-import { fakeApi, problem } from "./fakeApi";
+import { ROLE_PERMISSIONS, fakeApi, problem } from "./fakeApi";
+
+// P1-07: the upload button shows only for a role that may upload (an analyst here).
+const ANALYST = {
+  user_id: "66666666-6666-4666-8666-666666666666",
+  tenant_id: "77777777-7777-4777-8777-777777777777",
+  tenant_slug: "rimalcrest",
+  tenant_name: "Rimalcrest Distribution LLC",
+  email: "priya@rimalcrest-distribution.example.com",
+  display_name: "Priya",
+  role: "analyst",
+  approval_limits: [],
+  permissions: ROLE_PERMISSIONS.analyst,
+};
 
 function wrap(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -36,6 +49,7 @@ describe("the queue tabs", () => {
 describe("uploading a bank file", () => {
   it("sends the raw file with its name and reports what matching did", async () => {
     const { calls } = fakeApi({
+      "GET /api/v1/me": { body: ANALYST },
       "POST /api/v1/bank-statements": {
         body: {
           statement_id: "s",
@@ -51,17 +65,18 @@ describe("uploading a bank file", () => {
     });
     wrap(<UploadButton />);
     const file = new File([":20:X\n"], "statement_2026-11-11.mt940", { type: "" });
-    await userEvent.upload(screen.getByLabelText("Bank file"), file);
+    await userEvent.upload(await screen.findByLabelText("Bank file"), file);
     expect(await screen.findByRole("status")).toHaveTextContent(
       "4 payments → 3 applied automatically, 1 for review, 0 unmatched",
     );
-    const post = calls[0];
+    const post = calls.find((c) => c.method === "POST");
     expect(post?.path).toBe("/api/v1/bank-statements?file_name=statement_2026-11-11.mt940");
     expect(post?.headers.get("Content-Type")).toBe("application/octet-stream");
   });
 
   it("says so when the matching workflow is still running", async () => {
     fakeApi({
+      "GET /api/v1/me": { body: ANALYST },
       "POST /api/v1/bank-statements": {
         body: {
           statement_id: "s",
@@ -79,7 +94,7 @@ describe("uploading a bank file", () => {
     });
     wrap(<UploadButton />);
     const file = new File([":20:X\n"], "statement_2026-11-12.mt940", { type: "" });
-    await userEvent.upload(screen.getByLabelText("Bank file"), file);
+    await userEvent.upload(await screen.findByLabelText("Bank file"), file);
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent("Matching is still running");
     expect(status).not.toHaveTextContent("0 applied automatically");
@@ -87,6 +102,7 @@ describe("uploading a bank file", () => {
 
   it("explains a refused file", async () => {
     fakeApi({
+      "GET /api/v1/me": { body: ANALYST },
       "POST /api/v1/bank-statements": problem(
         422,
         "bad-bank-file",
@@ -95,17 +111,32 @@ describe("uploading a bank file", () => {
       ),
     });
     wrap(<UploadButton />);
-    await userEvent.upload(screen.getByLabelText("Bank file"), new File(["x"], "bad.mt940"));
+    await userEvent.upload(await screen.findByLabelText("Bank file"), new File(["x"], "bad.mt940"));
     expect(await screen.findByRole("status")).toHaveTextContent("doesn't balance (off by 0.01)");
   });
 
   it("refuses more than 10 MB before sending anything", async () => {
-    const { calls } = fakeApi({});
+    const { calls } = fakeApi({
+      "GET /api/v1/me": { body: ANALYST },
+    });
     wrap(<UploadButton />);
     const big = new File([new Uint8Array(10 * 1024 * 1024 + 1)], "big.csv");
-    await userEvent.upload(screen.getByLabelText("Bank file"), big);
+    await userEvent.upload(await screen.findByLabelText("Bank file"), big);
     expect(await screen.findByRole("status")).toHaveTextContent("larger than 10 MB");
-    expect(calls).toHaveLength(0);
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(0); // nothing uploaded
+  });
+
+  it("is not shown to a tenant admin (P1-07: the server would refuse it)", async () => {
+    fakeApi({
+      "GET /api/v1/me": {
+        body: { ...ANALYST, role: "tenant_admin", permissions: ROLE_PERMISSIONS.tenant_admin },
+      },
+    });
+    const { container } = wrap(<UploadButton />);
+    await waitFor(() => {
+      expect(container).toBeEmptyDOMElement();
+    });
+    expect(screen.queryByText("Upload bank file")).toBeNull();
   });
 });
 

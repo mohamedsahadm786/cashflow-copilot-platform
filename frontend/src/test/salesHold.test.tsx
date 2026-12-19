@@ -13,7 +13,7 @@ import { type Schemas } from "../api/client";
 import { InboxPage } from "../pages/InboxPage";
 import { InvoicesPage } from "../pages/InvoicesPage";
 import { SettingsPage, windowError } from "../pages/SettingsPage";
-import { fakeApi, problem } from "./fakeApi";
+import { ROLE_PERMISSIONS, fakeApi, problem } from "./fakeApi";
 
 const HOLD = "11111111-1111-4111-8111-111111111111";
 
@@ -32,6 +32,7 @@ function me(role: string): Schemas["MeResponse"] {
     display_name: role,
     role,
     approval_limits: [],
+    permissions: ROLE_PERMISSIONS[role] ?? [],
   };
 }
 

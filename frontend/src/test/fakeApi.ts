@@ -65,3 +65,26 @@ function parse(text: string): unknown {
     return text;
   }
 }
+
+/** The server's role → permission table (backend cashflow/auth/permissions.py, ROLE_PERMISSIONS),
+ *  for /me fixtures (P1-07). backend/tests/integration/test_approvals.py holds /me to the table. */
+export const ROLE_PERMISSIONS: Record<string, string[]> = {
+  viewer: ["read_data"],
+  analyst: ["approve", "read_data", "upload_and_match"],
+  controller: [
+    "approve",
+    "read_audit",
+    "read_data",
+    "read_limits",
+    "release_sales_hold",
+    "upload_and_match",
+  ],
+  tenant_admin: [
+    "approve",
+    "manage_tenant",
+    "read_audit",
+    "read_data",
+    "read_limits",
+    "release_sales_hold",
+  ],
+};
