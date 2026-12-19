@@ -572,11 +572,23 @@ def wait_apps(env: str, kafka: bool, timeout: float) -> None:
     names = expected_children(env, kafka) | {ROOT_APP}
     deadline = time.monotonic() + timeout
     last = 0.0
+    last_resync = time.monotonic()
     while not all_done(names):
         # EKS: a webhook CA that doesn't match the served certificate blocks every
         # TargetGroupBinding; repair it, then ask again for the syncs it made fail.
         if env.startswith("eks") and lbc_webhook_ca_repair():
             resync()
+        # EKS: an app whose sync operation failed (e.g. a first-install race: Synced + Healthy
+        # now, but the last operation is Failed after its retries) holds the root's waves forever;
+        # Argo CD never retries it on its own (19 Dec live: external-secrets, wave 1). Ask again,
+        # at most every 5 minutes.
+        if env.startswith("eks") and time.monotonic() - last_resync > 300:
+            failed = [a["metadata"]["name"] for a in applications()
+                      if app_row(a)["operation"] in ("Failed", "Error")]  # fmt: skip
+            if failed:
+                print(f"{time.strftime('%H:%M:%S')} failed sync operations {failed}: asking again", flush=True)
+                resync()
+                last_resync = time.monotonic()
         if time.monotonic() > deadline:
             diagnose()
             sys.exit(f"timed out after {timeout:.0f} s: not every Application is Synced + Healthy")
