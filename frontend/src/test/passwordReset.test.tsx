@@ -61,6 +61,7 @@ describe("forgot password", () => {
     });
     wrap(<LoginPage onSignedIn={vi.fn()} />);
     const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Company code"), "rimalcrest");
     await user.type(screen.getByLabelText("Email"), "hana@harbor.example");
     await user.click(screen.getByRole("button", { name: "Forgot password?" }));
     // The company code and e-mail typed on the sign-in form come along.
@@ -80,6 +81,7 @@ describe("forgot password", () => {
     wrap(<LoginPage onSignedIn={vi.fn()} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Forgot password?" }));
+    await user.type(screen.getByLabelText("Company code"), "rimalcrest");
     await user.type(screen.getByLabelText("Email"), "x@harbor.example");
     await user.click(screen.getByRole("button", { name: "Send the link" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Too many requests");

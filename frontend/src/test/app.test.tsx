@@ -92,6 +92,8 @@ describe("login", () => {
     });
     const done = vi.fn();
     render(<LoginPage onSignedIn={done} />);
+    expect(screen.getByLabelText("Company code")).toHaveValue("");
+    await userEvent.type(screen.getByLabelText("Company code"), "rimalcrest");
     await userEvent.type(
       screen.getByLabelText("Email"),
       "priya@rimalcrest-distribution.example.com",
@@ -120,6 +122,7 @@ describe("login", () => {
       ),
     });
     render(<LoginPage onSignedIn={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText("Company code"), "rimalcrest");
     await userEvent.type(screen.getByLabelText("Email"), "x@y.ae");
     await userEvent.type(screen.getByLabelText("Password"), "nope");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -129,6 +132,7 @@ describe("login", () => {
   it("starts SSO for the company code with a full-page navigation (2.7)", async () => {
     const go = vi.fn();
     render(<LoginPage onSignedIn={vi.fn()} go={go} />);
+    await userEvent.type(screen.getByLabelText("Company code"), "rimalcrest");
     await userEvent.click(screen.getByRole("button", { name: "Sign in with Microsoft" }));
     expect(go).toHaveBeenLastCalledWith("/api/v1/auth/sso/entra/start?tenant=rimalcrest");
     const company = screen.getByLabelText("Company code");

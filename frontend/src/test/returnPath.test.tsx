@@ -85,6 +85,7 @@ describe("SSO carries the return path through the provider", () => {
   it("the login page passes next to the SSO start, and drops a foreign one", async () => {
     const go = vi.fn();
     const { rerender } = render(<LoginPage onSignedIn={vi.fn()} go={go} next={CONSENT} />);
+    await userEvent.type(screen.getByLabelText("Company code"), "rimalcrest");
     await userEvent.click(screen.getByRole("button", { name: "Sign in with Microsoft" }));
     expect(go).toHaveBeenLastCalledWith(
       `/api/v1/auth/sso/entra/start?tenant=rimalcrest&next=${encodeURIComponent(CONSENT)}`,
@@ -104,6 +105,7 @@ describe("SSO carries the return path through the provider", () => {
       </QueryClientProvider>,
     );
     await screen.findByRole("form", { name: "Sign in" });
+    await userEvent.type(screen.getByLabelText("Company code"), "rimalcrest");
     await userEvent.click(screen.getByRole("button", { name: "Sign in with Microsoft" }));
     expect(go).toHaveBeenCalledWith(
       `/api/v1/auth/sso/entra/start?tenant=rimalcrest&next=${encodeURIComponent(CONSENT)}`,
