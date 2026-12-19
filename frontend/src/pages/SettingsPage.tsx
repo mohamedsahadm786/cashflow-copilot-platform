@@ -772,12 +772,17 @@ function MailboxList({ rows }: { rows: Schemas["MailboxRow"][] }) {
 
 function ConnectGmail({ current }: { current: Schemas["MailboxesOut"] }) {
   const [mailbox, setMailbox] = useState("");
-  const [topic, setTopic] = useState(current.default_topic ?? "");
+  // P1-04 (19 Dec live test): the Pub/Sub topic and the OAuth redirect address are our
+  // plumbing, the same for every company. When the platform has a topic configured, the form
+  // shows neither and sends no topic (the server uses its own); only a setup without one
+  // (a developer's laptop) asks for them.
+  const platformManaged = Boolean(current.default_topic);
+  const [topic, setTopic] = useState("");
   const start = useMutation({
     mutationFn: async () =>
       unwrap(
         await api.POST("/api/v1/connections/gmail/start", {
-          body: { mailbox: mailbox.trim(), topic: topic.trim() || null },
+          body: { mailbox: mailbox.trim(), topic: platformManaged ? null : topic.trim() || null },
         }),
       ),
     onSuccess: (answer) => {
@@ -799,9 +804,16 @@ function ConnectGmail({ current }: { current: Schemas["MailboxesOut"] }) {
   return (
     <form onSubmit={submit} className="space-y-3">
       <p className="text-sm text-slate-600">
-        Connect the AR mailbox: Google asks its owner to allow reading mail and sending replies.
-        Only mail that arrives after this is read. Google must list this redirect address for our
-        OAuth client: <span className="font-mono">{current.redirect_uri}</span>
+        Connect your accounts-receivable inbox (the address customers write to). Google asks the
+        inbox&apos;s owner to allow reading mail and sending the replies you approve. Only mail that
+        arrives after this is read.
+        {!platformManaged && (
+          <>
+            {" "}
+            Google must list this redirect address for the OAuth client:{" "}
+            <span className="font-mono">{current.redirect_uri}</span>
+          </>
+        )}
       </p>
       <label className="flex flex-col text-sm text-slate-700">
         Mailbox address
@@ -815,18 +827,20 @@ function ConnectGmail({ current }: { current: Schemas["MailboxesOut"] }) {
           className="w-80 rounded border border-slate-300 px-2 py-1 font-mono"
         />
       </label>
-      <label className="flex flex-col text-sm text-slate-700">
-        Pub/Sub topic
-        <input
-          value={topic}
-          onChange={(e) => {
-            start.reset();
-            setTopic(e.target.value);
-          }}
-          placeholder="projects/<project-id>/topics/<name>"
-          className="w-96 rounded border border-slate-300 px-2 py-1 font-mono"
-        />
-      </label>
+      {!platformManaged && (
+        <label className="flex flex-col text-sm text-slate-700">
+          Pub/Sub topic
+          <input
+            value={topic}
+            onChange={(e) => {
+              start.reset();
+              setTopic(e.target.value);
+            }}
+            placeholder="projects/<project-id>/topics/<name>"
+            className="w-96 rounded border border-slate-300 px-2 py-1 font-mono"
+          />
+        </label>
+      )}
       <button
         type="submit"
         disabled={!mailbox.includes("@") || start.isPending}
