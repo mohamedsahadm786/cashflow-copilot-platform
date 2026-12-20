@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:document.replaced:v1",
+  "title": "document.replaced v1",
+  "description": "A newer upload took this document's place (P2-11): it and its tree were deleted in the transaction that made the new one ready.",
+  "type": "object",
+  "properties": {
+    "document_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "replaced_by_document_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "upload_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "msa",
+        "policy"
+      ]
+    },
+    "customer_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "document_id",
+    "replaced_by_document_id",
+    "upload_id",
+    "kind",
+    "customer_id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "document_id": "01a23794-c001-7a11-8000-000000000003",
+      "replaced_by_document_id": "01a23794-c001-7a11-8000-000000000002",
+      "upload_id": "01a23794-c001-7a11-8000-000000000001",
+      "kind": "msa",
+      "customer_id": "01a23794-b483-7ac4-9b6e-0d2a3ca36403"
+    }
+  ]
+}

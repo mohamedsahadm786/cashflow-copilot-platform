@@ -271,6 +271,18 @@ class DocumentKind(StrEnum):
     POLICY = "policy"  # one of the tenant's own policies: no customer
 
 
+class DocumentUploadStatus(StrEnum):
+    """A contract or policy uploaded from the web app (P2-11, `document_uploads.status`).
+
+    `queued` (stored, the indexing workflow started) → `indexing` → `ready` (its
+    `documents` row and tree exist) or `failed` (`failure_reason` says why, in short)."""
+
+    QUEUED = "queued"
+    INDEXING = "indexing"
+    READY = "ready"
+    FAILED = "failed"
+
+
 class DisputeClaimType(StrEnum):
     """What a customer disputes (section 5.5; phase 3.4). The corpus's and the extractor's
     words (`EmailFacts.claim_type`, 3.3), so a dispute opened from an email keeps its type;

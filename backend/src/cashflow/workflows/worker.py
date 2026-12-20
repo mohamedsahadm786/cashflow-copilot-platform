@@ -51,6 +51,8 @@ from cashflow.workflows.crm import CrmSync, SalesHoldReview
 from cashflow.workflows.crm_activities import CrmActivities
 from cashflow.workflows.dispute_activities import DisputeActivities
 from cashflow.workflows.disputes import DisputeTriage
+from cashflow.workflows.document_activities import DocumentActivities
+from cashflow.workflows.documents import DocumentIndex
 from cashflow.workflows.intake import BankStatementPoll, ErpSync
 from cashflow.workflows.mail import EmailIngest, MailboxSync, MailSubscriptionRenew
 from cashflow.workflows.mail_activities import MailActivities
@@ -100,6 +102,8 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
             # 4.0: the CRM sync, its daily check and the sales-hold rule.
             *CrmActivities(sessions, kms_from_settings(settings), allow_fake=allow_fake).all(),
             *DisputeActivities(sessions).all(),  # 3.6: open/escalate; 3.7: state, reminders
+            # P2-11: an uploaded document whose indexing failed for good.
+            *DocumentActivities(sessions, store).all(),
             # 4.1: the collection cases' scan, state machine and send (the tenant's mailbox).
             *CollectionActivities(
                 sessions,
@@ -139,6 +143,7 @@ async def run_worker(settings: Settings, stop: asyncio.Event) -> None:
                         SalesHoldReview,
                         CollectionsScan,
                         CollectionCase,
+                        DocumentIndex,  # P2-11: contracts and policies uploaded in the app
                     ],
                 )
             )

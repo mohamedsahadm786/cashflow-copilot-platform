@@ -18,12 +18,19 @@ In order (each model call **outside** any transaction, as in `cashflow.search.in
 
 The kind and the customer are the caller's: an MSA names the tenant's customer it belongs to
 (`corpus.py` finds it for the demo by the Buyer named on the cover page).
+
+`on_written` (P2-11, an upload from the web app): called with the session and the document's
+id **inside** step 5's transaction (or, for an unchanged file, in a transaction of its own),
+so the upload's own bookkeeping (status `ready`, the replaced document deleted, audit,
+outbox) commits together with the tree: the dispute agent never sees both the old and the
+new contract, or neither.
 """
 
 from __future__ import annotations
 
 import hashlib
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from sqlalchemy import bindparam, text
@@ -37,6 +44,7 @@ from cashflow.storage.objects import ObjectStore, tenant_prefix
 from cashflow.tenancy.context import tenant_transaction
 
 CONTENT_TYPE = "application/pdf"
+OnWritten = Callable[[AsyncSession, uuid.UUID], Awaitable[None]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,6 +147,7 @@ async def index_document(
     customer_id: uuid.UUID | None,
     fallback_title: str,
     workflow_id: str | None = None,
+    on_written: OnWritten | None = None,
 ) -> IndexResult:
     if (kind is DocumentKind.MSA) != (customer_id is not None):
         raise ValueError("an MSA names its customer; a policy has none")
@@ -146,6 +155,9 @@ async def index_document(
     async with tenant_transaction(sessions, tenant_id) as s:
         existing = (await s.execute(_EXISTING, {"sha": sha})).one_or_none()
     if existing is not None and existing.parser_version == PARSER_VERSION and existing.nodes:
+        if on_written is not None:
+            async with tenant_transaction(sessions, tenant_id) as s:
+                await on_written(s, existing.id)
         return IndexResult(
             document_id=existing.id,
             title=existing.title,
@@ -185,6 +197,8 @@ async def index_document(
             )
         ).scalar_one()
         await _write_tree(s, tenant_id, document_id, doc, inputs, written)
+        if on_written is not None:
+            await on_written(s, document_id)
     return IndexResult(
         document_id=document_id,
         title=doc.title,

@@ -62,11 +62,11 @@ def test_weaker_old_hashes_are_flagged_for_rehash() -> None:
 # ------------------------------------------------------------------ the matrix (BLUEPRINT 12.4)
 P = Permission
 EXPECTED = {
-    #                       read   approve upload  limits  manage  audit  release hold (4.0)
-    Role.VIEWER: (1, 0, 0, 0, 0, 0, 0),
-    Role.ANALYST: (1, 1, 1, 0, 0, 0, 0),
-    Role.CONTROLLER: (1, 1, 1, 1, 0, 1, 1),
-    Role.TENANT_ADMIN: (1, 1, 0, 1, 1, 1, 1),
+    # read, approve, upload, limits, manage, audit, release hold (4.0), documents (P2-11)
+    Role.VIEWER: (1, 0, 0, 0, 0, 0, 0, 0),
+    Role.ANALYST: (1, 1, 1, 0, 0, 0, 0, 0),
+    Role.CONTROLLER: (1, 1, 1, 1, 0, 1, 1, 1),
+    Role.TENANT_ADMIN: (1, 1, 0, 1, 1, 1, 1, 1),
 }
 COLUMNS = (
     P.READ_DATA,
@@ -76,6 +76,7 @@ COLUMNS = (
     P.MANAGE_TENANT,
     P.READ_AUDIT,
     P.RELEASE_SALES_HOLD,
+    P.MANAGE_DOCUMENTS,
 )
 
 
