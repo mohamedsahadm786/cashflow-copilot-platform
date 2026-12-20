@@ -1047,19 +1047,109 @@ def collect_billable() -> tuple[list[Billable], list[str]]:
         "--tag-filters",
         f"Key=project,Values={PROJECT}",
     )
-    for res in tagged["ResourceTagMappingList"]:
-        tags = {t["Key"]: t["Value"] for t in res.get("Tags", [])}
-        if tags.get("expires") and tags["expires"] < now:
-            items.append(
-                Billable(
-                    "past its expires tag",
-                    res["ResourceARN"].split(":")[-1],
-                    tags["expires"],
-                    0.0,
-                    True,
-                )
-            )
+    expired = [
+        (res["ResourceARN"], tags["expires"])
+        for res in tagged["ResourceTagMappingList"]
+        for tags in [{t["Key"]: t["Value"] for t in res.get("Tags", [])}]
+        if tags.get("expires") and tags["expires"] < now
+    ]
+    live = still_exists([arn for arn, _ in expired], aws)
+    stale = 0
+    for arn, expires in expired:
+        if live[arn] is False:
+            stale += 1  # deleted: only AWS's tag index still lists it (P3-17)
+            continue
+        note = expires if live[arn] else f"{expires} (existence not checked for this type)"
+        items.append(Billable("past its expires tag", arn.split(":")[-1], note, 0.0, True))
+    if stale:
+        kept.append(
+            f"{stale} stale tag records: deleted, checked one by one (AWS's tag index keeps"
+            " deleted resources for a while)"
+        )
     return items, kept
+
+
+def _arn_parts(arn: str) -> tuple[str, str]:
+    """`arn:aws:<service>:<region>:<account>:<resource>` -> (service, resource)."""
+    parts = arn.split(":", 5)
+    return (parts[2], parts[5]) if len(parts) == 6 else ("", arn)
+
+
+def still_exists(arns: list[str], call: Any) -> dict[str, bool | None]:
+    """For each tagged ARN: True = it exists, False = it is gone (only the Resource Groups
+    Tagging API's index still lists it: AWS documents that deleted resources can stay in
+    `get-resources` results for a while), None = a type we don't check (reported, to be safe).
+    Read-only: Describe / List calls only, a few per run (`call` is `aws`, a fake in tests)."""
+    found: dict[str, bool | None] = {}
+    by_service: dict[str, list[tuple[str, str]]] = {}
+    for arn in arns:
+        service, resource = _arn_parts(arn)
+        by_service.setdefault(service, []).append((arn, resource))
+    for arn, resource in by_service.pop("ec2", []):
+        # `describe-tags` answers only for resources that still exist (any EC2 type).
+        rid = resource.split("/")[-1]
+        tags = call("ec2", "describe-tags", "--filters", f"Name=resource-id,Values={rid}")["Tags"]
+        found[arn] = bool(tags)
+    eks = by_service.pop("eks", [])
+    if eks:
+        clusters = set(call("eks", "list-clusters")["clusters"])
+        for arn, resource in eks:
+            kind, _, rest = resource.partition("/")
+            cluster = rest.split("/")[0]
+            if kind == "cluster" or cluster not in clusters:
+                found[arn] = cluster in clusters
+            elif kind == "nodegroup":
+                groups = call("eks", "list-nodegroups", "--cluster-name", cluster)["nodegroups"]
+                found[arn] = rest.split("/")[1] in groups
+            elif kind == "addon":
+                addons = call("eks", "list-addons", "--cluster-name", cluster)["addons"]
+                found[arn] = rest.split("/")[1] in addons
+            else:
+                found[arn] = None
+    rds = by_service.pop("rds", [])
+    if rds:
+        names = {d["DBInstanceIdentifier"] for d in call("rds", "describe-db-instances")["DBInstances"]}
+        for arn, resource in rds:
+            kind, _, name = resource.partition(":")
+            found[arn] = (name in names) if kind == "db" else None
+    cache = by_service.pop("elasticache", [])
+    if cache:
+        groups = {
+            g["ReplicationGroupId"]
+            for g in call("elasticache", "describe-replication-groups")["ReplicationGroups"]
+        }
+        for arn, resource in cache:
+            kind, _, name = resource.partition(":")
+            found[arn] = (name in groups) if kind == "replicationgroup" else None
+    secrets = by_service.pop("secretsmanager", [])
+    if secrets:
+        live = {x["ARN"] for x in call("secretsmanager", "list-secrets")["SecretList"]}
+        for arn, _ in secrets:
+            found[arn] = arn in live
+    kms = by_service.pop("kms", [])
+    if kms:  # list first: describe-key on a key past its deletion window is an error
+        keys = {k["KeyArn"] for k in call("kms", "list-keys")["Keys"]}
+        for arn, _ in kms:
+            if arn not in keys:
+                found[arn] = False
+                continue
+            meta = call("kms", "describe-key", "--key-id", arn)["KeyMetadata"]
+            found[arn] = meta["KeyState"] not in ("PendingDeletion", "PendingReplicaDeletion")
+    logs = by_service.pop("logs", [])
+    if logs:
+        groups = {g["logGroupName"] for g in call("logs", "describe-log-groups")["logGroups"]}
+        for arn, resource in logs:
+            found[arn] = resource.removeprefix("log-group:").removesuffix(":*") in groups
+    elb = by_service.pop("elasticloadbalancing", [])
+    if elb:
+        lbs = {x["LoadBalancerArn"] for x in call("elbv2", "describe-load-balancers")["LoadBalancers"]}
+        tgs = {x["TargetGroupArn"] for x in call("elbv2", "describe-target-groups")["TargetGroups"]}
+        for arn, _ in elb:
+            found[arn] = arn in lbs or arn in tgs
+    for rest in by_service.values():
+        for arn, _ in rest:
+            found[arn] = None
+    return found
 
 
 def is_expected(item: Billable, judge_expected: bool) -> bool:
