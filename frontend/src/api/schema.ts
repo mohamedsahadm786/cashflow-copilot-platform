@@ -577,6 +577,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/customers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Customers
+     * @description The tenant's customers as the ERP sync wrote them, by name.
+     */
+    get: operations["list_customers_api_v1_customers_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/dashboard": {
     parameters: {
       query?: never;
@@ -657,6 +677,52 @@ export interface paths {
     /** Reject Dispute */
     post: operations["reject_dispute_api_v1_disputes__dispute_id__reject_post"];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Documents */
+    get: operations["list_documents_api_v1_documents_get"];
+    put?: never;
+    /**
+     * Upload Document
+     * @description Upload one contract (MSA, for one customer) or company policy as the raw request body.
+     *     Refused: not a PDF by its bytes, over 10 MB or 300 pages, password-protected, no text
+     *     (scanned), the same file again, a second upload in flight for the same document. An MSA
+     *     for a customer who has one replaces it once the new one is ready; a policy replaces the
+     *     one named in `replaces_document_id`, or none.
+     */
+    post: operations["upload_document_api_v1_documents_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{item_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Document
+     * @description Delete a document: its row, its section tree and the stored PDF (audited, outbox
+     *     `document.deleted`). A failed upload's id dismisses it from the list.
+     */
+    delete: operations["delete_document_api_v1_documents__item_id__delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -2378,6 +2444,23 @@ export interface components {
       | "accepted"
       | "rejected"
       | "cancelled";
+    /** CustomerChoice */
+    CustomerChoice: {
+      /** Has Contract */
+      has_contract: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+    };
+    /** CustomerChoices */
+    CustomerChoices: {
+      /** Items */
+      items: components["schemas"]["CustomerChoice"][];
+    };
     /** DashAging */
     DashAging: {
       /**
@@ -2920,6 +3003,85 @@ export interface components {
       | "closed_no_action"
       | "needs_manual_action"
       | "awaiting_evidence";
+    /** DocumentDeleteOut */
+    DocumentDeleteOut: {
+      /** Deleted */
+      deleted: string;
+    };
+    /** DocumentItem */
+    DocumentItem: {
+      /** Customer Id */
+      customer_id: string | null;
+      /** Customer Name */
+      customer_name: string | null;
+      /** Document Id */
+      document_id: string | null;
+      /** File Name */
+      file_name: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["DocumentKind"];
+      /** Pages */
+      pages: number | null;
+      /** Reason */
+      reason: string | null;
+      /** Replaces Document Id */
+      replaces_document_id: string | null;
+      /** Sections */
+      sections: number | null;
+      status: components["schemas"]["DocumentUploadStatus"];
+      /** Title */
+      title: string;
+      /** Upload Id */
+      upload_id: string | null;
+      /**
+       * Uploaded At
+       * Format: date-time
+       */
+      uploaded_at: string;
+      /** Uploaded By */
+      uploaded_by: string | null;
+    };
+    /**
+     * DocumentKind
+     * @description What a stored contract or policy PDF is (section 5.6, phase 3.5).
+     * @enum {string}
+     */
+    DocumentKind: "msa" | "policy";
+    /** DocumentListOut */
+    DocumentListOut: {
+      /** Indexing */
+      indexing: boolean;
+      /** Items */
+      items: components["schemas"]["DocumentItem"][];
+    };
+    /** DocumentUploadOut */
+    DocumentUploadOut: {
+      /** Document Id */
+      document_id?: string | null;
+      /** Reason */
+      reason?: string | null;
+      status: components["schemas"]["DocumentUploadStatus"];
+      /**
+       * Upload Id
+       * Format: uuid
+       */
+      upload_id: string;
+      /** Workflow Id */
+      workflow_id?: string | null;
+    };
+    /**
+     * DocumentUploadStatus
+     * @description A contract or policy uploaded from the web app (P2-11, `document_uploads.status`).
+     *
+     *     `queued` (stored, the indexing workflow started) → `indexing` → `ready` (its
+     *     `documents` row and tree exist) or `failed` (`failure_reason` says why, in short).
+     * @enum {string}
+     */
+    DocumentUploadStatus: "queued" | "indexing" | "ready" | "failed";
     /** Done */
     Done: {
       /**
@@ -5143,6 +5305,26 @@ export interface operations {
       };
     };
   };
+  list_customers_api_v1_customers_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomerChoices"];
+        };
+      };
+    };
+  };
   dashboard_api_v1_dashboard_get: {
     parameters: {
       query?: {
@@ -5299,6 +5481,96 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DisputeDecisionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_documents_api_v1_documents_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentListOut"];
+        };
+      };
+    };
+  };
+  upload_document_api_v1_documents_post: {
+    parameters: {
+      query: {
+        kind: components["schemas"]["DocumentKind"];
+        file_name: string;
+        customer_id?: string | null;
+        replaces_document_id?: string | null;
+        title?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/octet-stream": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentUploadOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_document_api_v1_documents__item_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentDeleteOut"];
         };
       };
       /** @description Validation Error */

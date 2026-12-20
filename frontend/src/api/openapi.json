@@ -2153,6 +2153,46 @@
         "title": "CreditNoteStatus",
         "type": "string"
       },
+      "CustomerChoice": {
+        "properties": {
+          "has_contract": {
+            "title": "Has Contract",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "has_contract"
+        ],
+        "title": "CustomerChoice",
+        "type": "object"
+      },
+      "CustomerChoices": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerChoice"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CustomerChoices",
+        "type": "object"
+      },
       "DashAging": {
         "properties": {
           "as_of": {
@@ -8993,6 +9033,33 @@
         "summary": "Sync Now",
         "tags": [
           "connections"
+        ]
+      }
+    },
+    "/api/v1/customers": {
+      "get": {
+        "description": "The tenant's customers as the ERP sync wrote them, by name.",
+        "operationId": "list_customers_api_v1_customers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerChoices"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Customers",
+        "tags": [
+          "documents"
         ]
       }
     },

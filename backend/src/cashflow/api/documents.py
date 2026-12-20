@@ -4,6 +4,8 @@ GET    /api/v1/documents                       every role: documents + uploads n
 POST   /api/v1/documents?kind=…&file_name=…    controller, tenant_admin: upload one PDF
 DELETE /api/v1/documents/{id}                  controller, tenant_admin: delete a document
                                                (or dismiss a failed upload)
+GET    /api/v1/customers                       every role: the synced customers (id, name),
+                                               for the upload form's customer picker
 
 The upload body is the PDF itself (`Content-Type: application/octet-stream`), as a bank
 file's: no form parser to trust, and the 10 MB limit is checked while the body is read.
@@ -24,7 +26,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from cashflow.api.cash import _store
 from cashflow.api.deps import Principal, TenantSession, rate_limit, require
@@ -32,7 +34,8 @@ from cashflow.api.problems import ProblemError
 from cashflow.auth.permissions import Permission
 from cashflow.config import Settings, WorkflowsBackend
 from cashflow.db.enums import DocumentKind, DocumentUploadStatus
-from cashflow.db.models.documents import DocumentUpload
+from cashflow.db.models.customers import Customer
+from cashflow.db.models.documents import Document, DocumentUpload
 from cashflow.documents import uploads
 from cashflow.llm.gateway import build_gateway
 from cashflow.llm.providers.registry import providers_from_settings
@@ -84,6 +87,38 @@ class DocumentUploadOut(BaseModel):
 
 class DocumentDeleteOut(BaseModel):
     deleted: str  # "document" | "upload" (a failed upload dismissed)
+
+
+class CustomerChoice(BaseModel):
+    id: uuid.UUID
+    name: str
+    has_contract: bool  # an MSA is on file: a new one replaces it
+
+
+class CustomerChoices(BaseModel):
+    items: list[CustomerChoice]
+
+
+MAX_CUSTOMERS = 2000  # a mid-market AR book; the picker is a plain select
+
+
+@router.get("/customers", response_model=CustomerChoices)
+async def list_customers(principal: Reader, session: TenantSession) -> CustomerChoices:
+    """The tenant's customers as the ERP sync wrote them, by name."""
+    has_msa = (
+        select(func.count())
+        .select_from(Document)
+        .where(Document.customer_id == Customer.id, Document.kind == DocumentKind.MSA)
+        .scalar_subquery()
+    )
+    rows = await session.execute(
+        select(Customer.id, Customer.name, has_msa.label("msas"))
+        .order_by(Customer.name, Customer.id)
+        .limit(MAX_CUSTOMERS)
+    )
+    return CustomerChoices(
+        items=[CustomerChoice(id=r.id, name=r.name, has_contract=r.msas > 0) for r in rows]
+    )
 
 
 @router.get("/documents", response_model=DocumentListOut)

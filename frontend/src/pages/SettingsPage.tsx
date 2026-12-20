@@ -6,6 +6,7 @@ import { money } from "../format";
 import { useMe } from "./AppLayout";
 import { BankAccountsPage } from "./BankAccountsPage";
 import { AiAppsTab, ConnectionsTab, UsersTab } from "./SettingsAdmin";
+import { DocumentsTab } from "./SettingsDocuments";
 
 /** The tenant settings tab (phase 3.7b): approval limits, dual approval, email caps and the
  *  bank accounts. Tenant admins only. The API refuses every write to anyone else (403); hiding
@@ -23,7 +24,8 @@ export type SettingsTab =
   | "dunning"
   | "bank"
   | "mailbox"
-  | "aiapps";
+  | "aiapps"
+  | "documents";
 
 export const SETTINGS_TABS: readonly SettingsTab[] = [
   "users",
@@ -36,6 +38,7 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
   "bank",
   "mailbox",
   "aiapps",
+  "documents",
 ];
 
 const TABS: { id: SettingsTab; label: string }[] = [
@@ -50,7 +53,11 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: "bank", label: "Bank accounts" },
   { id: "mailbox", label: "Mailbox" },
   { id: "aiapps", label: "AI apps" },
+  // P2-11: contracts and policies (every role sees them; controllers and admins upload).
+  { id: "documents", label: "Documents" },
 ];
+/** P2-11: the one tab every role gets (the rest of Settings is for tenant admins). */
+const EVERYONE: readonly SettingsTab[] = ["documents"];
 
 const ROLES = ["analyst", "controller", "tenant_admin"] as const;
 const ROLE_LABELS: Record<(typeof ROLES)[number], string> = {
@@ -87,22 +94,17 @@ const clean = (text: string) => text.trim().replaceAll(",", "");
 
 export function SettingsPage({ initialTab = "limits" }: { initialTab?: SettingsTab }) {
   const me = useMe();
-  const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const [chosen, setTab] = useState<SettingsTab>(initialTab);
 
   if (me.isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
-  if (me.data?.role !== "tenant_admin") {
-    return (
-      <p role="alert" className="text-sm text-slate-700">
-        Settings are for tenant admins. Ask your admin to change users, connections, limits, dual
-        approval, email caps, the sales hold, bank accounts or AI apps.
-      </p>
-    );
-  }
+  const admin = me.data?.role === "tenant_admin";
+  const tabs = admin ? TABS : TABS.filter((t) => EVERYONE.includes(t.id));
+  const tab = admin || EVERYONE.includes(chosen) ? chosen : "documents";
   return (
     <section aria-label="Settings" className="space-y-4">
       <h1 className="text-lg font-semibold text-slate-900">Settings</h1>
       <div role="tablist" className="flex gap-2 border-b border-slate-200">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             role="tab"
@@ -136,6 +138,13 @@ export function SettingsPage({ initialTab = "limits" }: { initialTab?: SettingsT
       {tab === "dunning" && <DunningTab />}
       {tab === "bank" && <BankAccountsPage />}
       {tab === "mailbox" && <MailboxTab />}
+      {tab === "documents" && <DocumentsTab />}
+      {!admin && (
+        <p className="text-xs text-slate-500">
+          Users, connections, limits, dual approval, email caps, the sales hold, bank accounts and
+          AI apps are for tenant admins.
+        </p>
+      )}
     </section>
   );
 }

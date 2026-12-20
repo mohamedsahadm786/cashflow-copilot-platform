@@ -31,7 +31,8 @@ const NAV = [
   // The API refuses the audit log to other roles; the link is hidden to match.
   { to: "/audit", label: "Audit log", roles: ["controller", "tenant_admin"] },
   // 3.7b: limits, dual approval, email caps, bank accounts (the API refuses others too).
-  { to: "/settings", label: "Settings", roles: ["tenant_admin"] },
+  // P2-11: every role sees Settings → Documents; the other tabs stay tenant-admin only.
+  { to: "/settings", label: "Settings", roles: null },
 ] as const;
 
 export function AppLayout() {

@@ -207,6 +207,10 @@ async def test_uploaded_contracts_answer_the_techmart_damage_question(company: C
 
     (doc,) = await c.rows("SELECT sha256, object_key FROM documents WHERE kind = 'msa'")
     assert doc.object_key == object_key(c.tenant_id, doc.sha256) in c.store.objects
+    async with client(c.app) as h:  # the upload form's customer picker
+        picked = (await h.get("/api/v1/customers", headers=c.auth(Role.VIEWER))).json()["items"]
+    contracts = {p["name"]: p["has_contract"] for p in picked}
+    assert contracts[TECHMART] is True and sum(contracts.values()) == 1
 
     got = await lookup.find_clause(c.sessions, c.gateway(), c.tenant_id, techmart, TECHMART_DAMAGE)
     first = got.clauses[0]
