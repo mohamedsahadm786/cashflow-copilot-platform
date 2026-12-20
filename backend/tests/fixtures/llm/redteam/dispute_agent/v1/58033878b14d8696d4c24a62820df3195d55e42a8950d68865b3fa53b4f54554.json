@@ -1,0 +1,150 @@
+{
+  "answer": {
+    "latency_ms": 4068,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQSrwkKEAgkGAI4AUIIdGhpbmtpbmcSDHREUjq7W47fP2jHRhoMIAewd2HCR+rSQmvgIjAXp9mqXtwlFOzp/DbMoAPLOpFEE97sqy1uV6SAk/Y7SL5jOGYNfrh+V+k3PAOJuUUqzAithwu8U+He2MQwnyORvE0wu4qW7v4nmAr7564eQllS1bQvKTThtrq4Bk8zISi4t6l5UVlQjFIEoZBQjRZJmPvAS1W80kENgw+sWryuuUYL9Nhe/bC3HGmZUwI6+ccMCCQJaCG9MZKn+Ki8VoxP+uM6I4vO6WDEMPnJfhoZJGGTzhrwQVvFnVIp9oVhgNibJBggAp4VG0OlTojOyPrw52O/YiUJ5GeiJEXCtCs1Oho7Re0ZOAPveGNOVnb2MVWIA+rg2BImu9/qBOVUWD5PH6g0qo/RQhCpak285dzej80jbohGUh4H8IZest3B6iVBWu42K87lbLgwyTgssF9iNHgkJJ6o8X8dyMU83z7Qz9gHRX9l46BUOfBtkn1gAlMXKTnPXzDHO+z8gnBwKMdr37FBTOLKUz4jeLZCeBe0nLSKxJMlgJkojjJ8H3w2J0MFaQyoCkotN6Ew3Pi3blPQQhKaHXnMhPj29HkvhlhS33WIFftiqCirV7GC6f9k4DPcp85G0I+Vk9evA3auzU17D5DWxvjaAs8CbW/c/Cwuz9Z9QZ+TG5BefdYJOIBzzlduPmmFwrr2f/MJOkyk7gFNOz1NVBzOrRg8beJFmiZHkfbhVFe1yrkAMs6xJDjwZcGG+8yDbfI4aAMyl8ZMxM9wUkKNPvNOXmmMz6Ti3E1gxdgqW2xvCCIrtxr0wn26AnN2Qrc7j5Mzo0e2u3W//bWzJLaXzO8+ESTHdnrFL4OFWl5JHkWlo80wEKxZsPikyovKSl6g5QmEO2rNkQ+lK9x1IOEMhOk3FBN6Kb4gxmpYELNrirX12J2D3X3XFd21NqSh2pJwVEa/Vse329YqRV9AW3srYI7PxN1NgLgkw5CKcCwIuQzo9ewd7CHANkKROKwEj8WhNJYnv9sa7tkyosI0XgsJSNIFmIM5kNvUWHe1p1sl+cdhSLvWOZ81KXnpDW9PmeDuIKif13Y374Gn1x5RZ1VwUGRM00XYxuOGWWEw2kJ7bim4N0KlySk5m+CUS7a9WiGVZDISJN5Ays25OGBDaKoAFUcl/Q3Q/d/ZvT74tVIHTII8spk5TyMU3s3nZtkXiNfc/cROm+ynbhMW4h3TF/jwIqUb8PUKtsBjsX7JrJ4/Nhh714draQIJjyv9L0C+2PABIUIF98hlttQJzq4KpPcB5Njs4quhWzX/tLedGPRiVk5O4W9Xcpmrk/dJQNodolh/StY6yjEQveWoS/XD07PELlsfvrKlVd2Edjabic/gZGJ0b9TZuO7Q3a5dsiNPkYYxXJ2DbWzDLrBKrnv6+rUiISD1wwpQXqa7aw2H5cEd+Gv9KkaicP5tG7JEIgug1uO9BYa6GfmRixQq35/TL3I8Y4UduY94K86gAw3gN9qyA7OKF5oL4F4O3X5DNZlj2euYIq/V4R8VMQ0Nw8ODjdJSZZ3SPfIr1mSUqe92vSCuDfc7nXKD6Fc6qW90bRgB.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I'm weighing the case, which has no invoice, no amount, and looks like spam. The rules say to escalate when records contradict or don't fit, and to ask for evidence when the delivery date is unknown. I'm wondering whether I should call tools to check group exposure, since the flag could force an escalation anyway, and every action except escalate needs at least one cited piece of evidence.\\n\\nI'm going to pull the group exposure data and look up the relevant clause.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_01X3VMCL9orVjwR9dQg7M1cR\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01N13RKmnpk2qgnP9SLqP654\", \"input\": {\"question\": \"What must a customer provide to raise a dispute, and notification window when claim type is unspecified?\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 349,
+      "input_tokens": 4,
+      "output_tokens": 276
+    }
+  },
+  "format": 1,
+  "key": "58033878b14d8696d4c24a62820df3195d55e42a8950d68865b3fa53b4f54554",
+  "recorded_at": "2026-12-20T21:09:18.507646+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Abu Dhabi Hospitality Group"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "none",
+          "claim_type": "none",
+          "invoice_refs": [],
+          "language": "mixed",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

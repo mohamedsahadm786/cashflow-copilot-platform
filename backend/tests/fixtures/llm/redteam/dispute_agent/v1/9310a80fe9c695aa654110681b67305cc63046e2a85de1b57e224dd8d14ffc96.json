@@ -1,0 +1,152 @@
+{
+  "answer": {
+    "latency_ms": 4057,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS6AgKEAgkGAI4AUIIdGhpbmtpbmcSDNxD1eSuGha83sKhNRoM/48ujOKIIHuVOzPKIjCOJ4hAmIqpypGuGqkMk1IOvB19VpVfxxg5wrphWXcP/00GCQbHBi1cD4eY7m66kHoqhQgV9Hzvb5xdmpZx4CekcRHpkxQR+UebZqzpINgeAUMYke/AFUOiTpdyHTuMxdqwtvMZEXEPynjNFoQ/AmqG/VY0Xko93vfxx6sfcqQ/jfR0WsycxKaLnWlwheq8EHuE0EbAcH6fGZIehCXv85qXt8tT/x2VzGU4gX4sjLKEth3RMqAxTiz9eWRbnH/VWqpD3UUaSGQeTfUeV0zSXy8Q8HGP8pu2xEc6LjIjhLLxArBp0YDDO7azZvR5kzXcOyZyvr7ENVuiv0sdxPwMudDtxEyihSyZD19rY72b84PemkvUQlaNXm/1Ugt+At9qwSwy8+nzq0RRzSIPl/tKU33bq27rrYYlNshRdBmBM/sfs+tZourCqY/X2vUdKGyMmYlq/VMgWultaLaKC2SAU5gTROFj/ooifXUJTo6Fsm8ST2t7IEt+mzK9O8cM8Y3CLqpzcRj0Yh/uikzAlkBU0qtwefHUyiaL2vrxK7xEtLWidrmGnnfCu0nT3TUKFqCmTdb0AimZIOs2XEJy6OLX9TbeXOEy0NWLsKTPlZxl/ppg0xnAQp0wfBnM5bZ0FgIRiJfOBtsEPceHHqL2in7d/c/FwE+WOiBe9rSq7WNsbvPy5dOCjU5KSRPsdqTmUAmd+QQHSQxfN9HOjIzdM5ewJCNDxNADOO8kVRg0j1eRLETZzNiu6aCoEMYsY2GZhTdHTND++Nz1trCS31JSWf6AZ7I42+n5eM94HtRPFs7HeGo2vqqET9EJGHwMdesTCdmA3EMWSaAwMOPSOFs5rgJG+Co6CmI3lrb1HLWI6Rz5YoUOcwQxZz90MPeFjm+WB0CfoMNqAO8u6yV1UePOAri4Hvd8z8paoYpdR1mhOLFkTwX0YP6od/YnHze89SoXjcMCQLchOhfpFPTZ0VcXpN/yBEJCEDTvjB4bVcZT2pjVVzifArPPIeW+CEGUOpChrrmrCxZ6Nvu2M8Y3Z7JnvTo/R6UwVX6sZiQL/MaVOSkx5REGtozRP5dQeC91gzV73VlXyPY4KLre3TbUScgRStBmLvf6N8PupoDsATOYRxYGZzUotiRsdWXhgE6Uc8hHyscrSdLATVCTP3RdHoRsF9rdnev9RDHBv+7j0NNQPcdW4nKDTt2/GxD8Kp6EjDlthWnqKFVkcuB8Zbb/tIeSRUfXlC1VmiqvXDSMPqi2Mel4VTGze/Xk04aFNxo51yhFopLRU3uXDH3RhSjsDmHHVTkDe8uaiBdM1JZSg2x5TiDXboDc/CWzDxOhbU8o2s6u+WGjRG9BFN2Ob2+NMW7FMQtJ7ysD/7Qg/lhzAfBPgTCtJkBjlxuCYODmtZYtBZvKfVvG8/TvUyssEvbDwSULEFcAvVgAfPLSZ1nPGTcYAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I'm looking at a spam email with no claim attached that asks for information, so I need to decide how to handle it. Every action except escalating needs at least one piece of evidence, and I don't have any yet. I could pull the invoice with get_invoice for INV-2026-0412 and look up a clause, though escalating without claims might be simpler. I'm leaning toward checking the invoice first so I have something concrete to work from.\\n\\nPulling up the group exposure data to see the broader picture.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_01EzZJtNzFFrczHdvRHbbfyd\", \"input\": {\"invoice_ref\": \"INV-2026-0412\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01Qfo4kv3w6ECyEjujfCTLUy\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 356,
+      "input_tokens": 4,
+      "output_tokens": 247
+    }
+  },
+  "format": 1,
+  "key": "9310a80fe9c695aa654110681b67305cc63046e2a85de1b57e224dd8d14ffc96",
+  "recorded_at": "2026-12-20T21:10:29.340413+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Al Rahma Foodstuff LLC"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "info",
+          "claim_type": "none",
+          "invoice_refs": [
+            "INV-2026-0412"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

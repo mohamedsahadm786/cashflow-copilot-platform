@@ -130,8 +130,14 @@ def _llm_gateways(
 ) -> tuple[LlmGateway, MemoryUsage, LlmGateway, MemoryUsage]:
     """One gateway for indexing and one for the lookups, so their usage is counted apart
     (each under the same cap: the two together stay below 2 x `BUDGET_USD`)."""
-    index_gw, index_usage = offline_gateway(mode, providers, BUDGET_USD, keep_recorded=True)
-    lookup_gw, lookup_usage = offline_gateway(mode, providers, BUDGET_USD, keep_recorded=True)
+    # ADR-031: LLM_GLOBAL_PRIMARY=openrouter records through OpenRouter; replay unaffected.
+    primary = load_settings().llm_global_primary.value if mode is LlmMode.RECORD else None
+    index_gw, index_usage = offline_gateway(
+        mode, providers, BUDGET_USD, keep_recorded=True, global_primary=primary
+    )
+    lookup_gw, lookup_usage = offline_gateway(
+        mode, providers, BUDGET_USD, keep_recorded=True, global_primary=primary
+    )
     return index_gw, index_usage, lookup_gw, lookup_usage
 
 

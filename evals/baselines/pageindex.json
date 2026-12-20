@@ -8,24 +8,25 @@
   "production": 0
  },
  "llm": {
-  "calls": 24,
-  "cost_usd_live": "0.026557",
-  "cost_per_case_usd": "0.001107",
+  "calls": 46,
+  "cost_usd_live": "0.039702",
+  "cost_per_case_usd": "0.001654",
   "tokens": {
-   "input": 242280,
-   "output": 3787,
-   "cache_read": 28221,
+   "input": 357208,
+   "output": 6548,
+   "cache_read": 55215,
    "cache_write": 1227
   },
   "latency_ms": {
-   "p50": 1611,
-   "p95": 3353,
-   "recorded": 24
+   "p50": 1637,
+   "p95": 4356,
+   "recorded": 46
   },
   "prompts": [
    "navigate_tree@v1"
   ],
   "models": [
+   "anthropic/claude-haiku-5.5",
    "claude-haiku-5-5"
   ]
  },
@@ -106,13 +107,26 @@
    "passed": true
   },
   "lookups": {
-   "model_calls": 24,
-   "two_call_lookups": 0,
-   "dropped_picks": 0,
-   "dropped_by_case": {},
-   "cost_usd_live": "0.026557",
-   "latency_ms_p50": 1611,
-   "latency_ms_p95": 3353
+   "model_calls": 46,
+   "two_call_lookups": 22,
+   "dropped_picks": 4,
+   "dropped_by_case": {
+    "rag-p-006": [
+     "D2 cover"
+    ],
+    "rag-p-006-ar": [
+     "D2 cover"
+    ],
+    "rag-p-007-ar": [
+     "D2 cover"
+    ],
+    "rag-p-009-ar": [
+     "D2 cover"
+    ]
+   },
+   "cost_usd_live": "0.039702",
+   "latency_ms_p50": 3303,
+   "latency_ms_p95": 6088
   },
   "indexing": {
    "documents": {
@@ -425,9 +439,9 @@
    "rag-p-009": "policy_dispute_handling.pdf 7.1 policy_dispute_handling.pdf 3.2",
    "rag-p-010": "msa_04_dubaifashion.pdf 6.4 policy_credit.pdf 3",
    "rag-p-011": "policy_collections.pdf 4 policy_collections.pdf 4.1 policy_collections.pdf 4.2",
-   "rag-p-012": "policy_dispute_handling.pdf 4 policy_dispute_handling.pdf 3.2",
+   "rag-p-012": "policy_dispute_handling.pdf 4 policy_dispute_handling.pdf 3.2 msa_05_emiratesretail.pdf 7.3 msa_05_emiratesretail.pdf 7",
    "rag-p-001-ar": "msa_01_techmart.pdf 7.3 msa_01_techmart.pdf cover",
-   "rag-p-002-ar": "msa_08_alnoormedical.pdf 7.3 msa_08_alnoormedical.pdf cover",
+   "rag-p-002-ar": "msa_08_alnoormedical.pdf 7.3 msa_08_alnoormedical.pdf cover policy_dispute_handling.pdf 6.1 policy_dispute_handling.pdf 3.2",
    "rag-p-003-ar": "msa_09_oasisbuilding.pdf 6.3 msa_09_oasisbuilding.pdf cover",
    "rag-p-004-ar": "msa_05_emiratesretail.pdf 11.3 msa_05_emiratesretail.pdf cover",
    "rag-p-005-ar": "msa_07_abudhabihospitality.pdf 9.1",
@@ -437,7 +451,7 @@
    "rag-p-009-ar": "policy_dispute_handling.pdf 7.1 policy_dispute_handling.pdf 3.2",
    "rag-p-010-ar": "msa_04_dubaifashion.pdf 6.4 policy_credit.pdf 3",
    "rag-p-011-ar": "policy_collections.pdf 4",
-   "rag-p-012-ar": "policy_dispute_handling.pdf 4 policy_dispute_handling.pdf 3.2"
+   "rag-p-012-ar": "policy_dispute_handling.pdf 4 policy_dispute_handling.pdf 3.2 msa_05_emiratesretail.pdf 7.3"
   }
  }
 }
