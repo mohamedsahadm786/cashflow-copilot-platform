@@ -20,6 +20,15 @@ tenant:
   name: Rimalcrest Distribution LLC
   trn: "100000000000099"
 
+# P2-15 (21 Dec 2026): more companies, each its own empty Odoo database on the same server
+# (a new customer of the demo gets books of its own, not Rimalcrest's). Each one is set up
+# like the main one (base, the company and the admin's password, Invoicing + the UAE chart)
+# but gets no seed data and no API keys: the company's admin makes its own key in Odoo
+# (avatar -> Preferences -> Account Security), as a real customer does. The database itself is
+# created by deploy/helm/eks-platform (`odooExtraDatabases`: keep the two lists the same).
+# A name: lower-case letters, digits, underscores. ~5-10 min of first set-up each.
+extraDatabases: []           # [{name: company2, company: "Demo Company 2 LLC", trn: "..."}]
+
 # Threaded mode (workers = 0), as the laptop: one demo company and one person; HTTP, its
 # websocket (bus) and the JSON-2 API share port 8069, so one target group serves all of it
 # (prefork workers would put the websocket on 8072: a second target group for nothing). The
