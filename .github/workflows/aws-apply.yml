@@ -220,9 +220,16 @@ jobs:
             echo "waiting for External Secrets: $pending"; sleep 5
           done
           [ -z "$pending" ] || { echo "External Secrets not refreshed: $pending"; $K -n cashflow get externalsecrets; exit 1; }
-          $K -n cashflow rollout restart deployment
+          # P3-20: one Deployment at a time (all at once needed spare room for every surge pod;
+          # on 19 Dec worker-agents stalled until its 600 s deadline); evidence if one stalls.
           for d in $($K -n cashflow get deployment -o name); do
-            $K -n cashflow rollout status "$d" --timeout=600s
+            $K -n cashflow rollout restart "$d"
+            if ! $K -n cashflow rollout status "$d" --timeout=600s; then
+              $K -n cashflow get pods -o wide
+              $K -n cashflow describe "$d" | tail -40
+              $K -n cashflow get events --sort-by=.lastTimestamp | tail -40
+              exit 1
+            fi
           done
           echo "the app restarted on the new secrets"
 
