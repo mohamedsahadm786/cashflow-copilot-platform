@@ -8,22 +8,3 @@
 # suite = "cash_ai"
 # metric = "details.missed"          # a glob, like the rules
 # reason = "Haiku instead of Sonnet: 1 more missed line for 80% less cost (PR #NN)"
-
-# P2-11b (21 Dec 2026, approved by the user on 20 Dec: "one more Haiku call per dispute,
-# about $0.001"): find_clause gives each document kind its chance. Quality held (pageindex
-# top-1 / top-3 unchanged, disputes 28/28, red team 0/162). Remove after the merge (the
-# baseline is rewritten in the same PR).
-[[waiver]]
-suite = "pageindex"
-metric = "details.lookups.model_calls"
-reason = "P2-11b: a second lookup over a kind the first answer left out (24 -> 46 calls)"
-
-[[waiver]]
-suite = "pageindex"
-metric = "llm.cost_per_case_usd"
-reason = "P2-11b: that second Haiku call, +$0.0005 per lookup (approved: about $0.001/dispute)"
-
-[[waiver]]
-suite = "pageindex"
-metric = "details.lookups.dropped_picks"
-reason = "P2-11b: on a one-kind outline that can't answer, Haiku names sections that don't exist; code drops them (4), as designed"
