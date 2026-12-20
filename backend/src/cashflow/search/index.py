@@ -18,6 +18,14 @@ For each source (an email or a dispute and the exact text that stands for it,
 The cache key is `(content_sha256, model)`: a new model re-embeds everything on purpose,
 the same model never embeds the same text twice. Concurrent runs are harmless: the upsert
 makes the last writer of the same text win with the same vector.
+
+**Full text first, the vector second (P2-12, the 19 Dec review).** `disputes.tsv` is written
+in its own transaction *before* any model call, so a dispute is found by keyword search even
+when no vector can be made. Before, the vector came first: in a process without the local
+model (`LOCAL_EMBEDDINGS=false`, the default image on EKS) the embedding failed, nothing was
+written, and a new company's disputes were never searchable at all (`find_similar_cases`
+runs on full text). Such a process now skips the vector cleanly (`text_only`, no failed
+model call) instead of raising.
 """
 
 from __future__ import annotations
@@ -64,12 +72,14 @@ class IndexSummary:
     embedded: int = 0  # texts sent to the model
     reused: int = 0  # vectors copied from a row with the same text
     unchanged: int = 0  # rows already right
+    text_only: int = 0  # P2-12: full text written, no vector (no embedding model here)
 
     def __add__(self, other: IndexSummary) -> IndexSummary:
         return IndexSummary(
             self.embedded + other.embedded,
             self.reused + other.reused,
             self.unchanged + other.unchanged,
+            self.text_only + other.text_only,
         )
 
 
@@ -121,6 +131,13 @@ async def index_sources(
 ) -> IndexSummary:
     if not sources:
         return IndexSummary()
+    disputes = [x for x in sources if x.kind is EmbeddingSource.DISPUTE]
+    if disputes:  # full text first, whatever happens to the vector
+        async with tenant_transaction(sessions, tenant_id) as s:
+            for x in disputes:
+                await s.execute(_DISPUTE_TSV, {"id": x.id, "doc": x.text})
+    if not gateway.can_embed:
+        return IndexSummary(text_only=len(sources))
     model = gateway.embedding_model
     async with tenant_transaction(sessions, tenant_id) as s:
         found = await s.execute(_EXISTING, {"model": model, "ids": [x.id for x in sources]})
@@ -149,9 +166,6 @@ async def index_sources(
                     "v": vectors[x.sha256],
                 },
             )
-        for x in sources:
-            if x.kind is EmbeddingSource.DISPUTE:
-                await s.execute(_DISPUTE_TSV, {"id": x.id, "doc": x.text})
     return IndexSummary(embedded=len(work.new_texts), reused=work.reused, unchanged=work.unchanged)
 
 
