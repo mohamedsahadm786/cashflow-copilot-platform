@@ -77,8 +77,15 @@ def _context(book: Any, text: str | None, payer: str | None, amount: Decimal) ->
 async def evaluate(mode: LlmMode, usage_sink: list[UsageRecord] | None = None) -> dict[str, Any]:
     """`usage_sink` receives every LLM call's usage row (the gate's cost and latency)."""
     # Replay needs no settings at all (CI has no .env); only a recording reads the API key.
-    providers = providers_from_settings(load_settings()) if mode is not LlmMode.REPLAY else {}
-    gateway, usage = offline_gateway(mode, dict(providers), BUDGET_USD)
+    settings = load_settings() if mode is not LlmMode.REPLAY else None
+    providers = providers_from_settings(settings) if settings is not None else {}
+    gateway, usage = offline_gateway(
+        mode,
+        dict(providers),
+        BUDGET_USD,
+        # ADR-031: LLM_GLOBAL_PRIMARY=openrouter records through OpenRouter; replay unaffected
+        global_primary=settings.llm_global_primary.value if settings is not None else None,
+    )
     golden = json.loads(rules_eval.GOLDEN.read_text(encoding="utf-8"))
     expected = {
         (g["file"], g["line_no"]): {k: Decimal(v) for k, v in g["expect"].items()}
