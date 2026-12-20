@@ -295,6 +295,7 @@ def test_tools_list_names_annotations_and_output_schemas(
         assert hints["readOnlyHint"] is (name != "propose_reminder"), name
         assert hints["openWorldHint"] is False, name
         assert tool["outputSchema"]["type"] == "object", name
+        assert "company" in tool["outputSchema"]["properties"], name  # P1-09
         text = tool["description"].lower()
         assert not any(w in text for w in IMPERATIVE), (name, text)
 

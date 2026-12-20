@@ -28,6 +28,7 @@ import pytest
 from fastapi import FastAPI
 from mcp.client.client import Client
 from mcp.client.streamable_http import streamable_http_client
+from mcp_types import TextContent
 from pydantic import SecretStr
 from redis.asyncio import Redis
 from sqlalchemy import text
@@ -450,6 +451,33 @@ async def test_another_tenant_is_invisible(world: World) -> None:
             assert (await _call(c, "customer_overview", {"customer": "Only In B"}))[
                 "match"
             ] == "found"
+
+
+async def test_every_answer_names_the_company_of_the_token(world: World) -> None:
+    """P1-09 (19 Dec live run): the answer says which company it is about, from the token."""
+    for tid, name in ((world.tenant_a, "Alpha Trading LLC"), (world.tenant_b, "Beta Foods LLC")):
+        async with tenant_transaction(world.api.state.sessionmaker, tid) as s:
+            await s.execute(text("UPDATE tenants SET name = :n"), {"n": name})
+    token_a = await _grant(world, world.tenant_a, world.users["omar"], Role.CONTROLLER, "mcp:read")
+    token_b = await _grant(world, world.tenant_b, world.b_user, Role.CONTROLLER, "mcp:read")
+    calls: list[tuple[str, dict[str, Any]]] = [
+        ("aging_summary", {}),
+        ("customer_overview", {"customer": "techmart"}),
+        ("find_invoice", {"number": "INV-2026-0076"}),
+        ("dispute_status", {"ref": "D-NOPE"}),
+        ("collection_cases", {}),
+    ]
+    async with mcp_server() as app:
+        for token, name in ((token_a, "Alpha Trading LLC"), (token_b, "Beta Foods LLC")):
+            async with sdk(app, token) as c:
+                for tool, args in calls:
+                    result = await c.call_tool(tool, args)
+                    assert not result.is_error, (tool, result.content)
+                    assert result.structured_content is not None
+                    assert result.structured_content["company"] == name, tool
+                    summary = result.content[0]
+                    assert isinstance(summary, TextContent)
+                    assert summary.text.startswith(f"{name}: "), (tool, summary.text)
 
 
 async def test_propose_viewer_refused_analyst_answered_and_audited(world: World) -> None:
