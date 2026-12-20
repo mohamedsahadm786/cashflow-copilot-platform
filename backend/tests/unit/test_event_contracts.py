@@ -109,6 +109,11 @@ ENUM_FIELDS: list[tuple[str, str, type[StrEnum]]] = [
     ("collection.case_resumed", "was", E.CollectionPause),
     ("collection.case_closed", "outcome", E.CollectionOutcome),
     ("collection.case_closed", "status", E.CollectionStatus),
+    # P2-11: contracts and policies uploaded from the web app.
+    *(
+        (f"document.{t}", "kind", E.DocumentKind)
+        for t in ("uploaded", "indexed", "index_failed", "replaced", "deleted")
+    ),
 ]
 
 

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:document.deleted:v1",
+  "title": "document.deleted v1",
+  "description": "A person deleted a contract or policy (P2-11): the row, its tree and the stored PDF.",
+  "type": "object",
+  "properties": {
+    "document_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "msa",
+        "policy"
+      ]
+    },
+    "customer_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "deleted_by": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "document_id",
+    "kind",
+    "customer_id",
+    "deleted_by"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "document_id": "01a23794-c001-7a11-8000-000000000003",
+      "kind": "policy",
+      "customer_id": null,
+      "deleted_by": "01a23794-b757-7fd9-a06f-a9ef07cd7c18"
+    }
+  ]
+}

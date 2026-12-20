@@ -42,9 +42,11 @@ from cashflow.observability.health import (
     workers_check,
 )
 from cashflow.observability.logs import configure_logging
+from cashflow.storage.objects import object_store_from_settings
 from cashflow.workflows.activities import AiActivities
 from cashflow.workflows.collections_activities import CollectionAiActivities
 from cashflow.workflows.dispute_activities import DisputeAiActivities
+from cashflow.workflows.document_activities import DocumentAiActivities
 from cashflow.workflows.mail_activities import MailAiActivities
 from cashflow.workflows.policies import LLM_CONCURRENCY, LLM_QUEUE
 
@@ -74,6 +76,9 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
     try:
         sessions = async_sessionmaker(engine, expire_on_commit=False)
         gateway = build_gateway(settings, sessions, redis, providers, embedder=embedder)
+        # P2-11: an uploaded contract or policy is read back from object storage here.
+        store = object_store_from_settings(settings)
+        await store.ensure_bucket()
         client = await Client.connect(
             settings.temporal_address,
             namespace=settings.temporal_namespace,
@@ -83,12 +88,14 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
             client,
             task_queue=LLM_QUEUE,
             # 2.4: the bank-line AI step; 3.2-3.4: the email classifier, extractor, embedder;
-            # 3.6: the dispute agent.
+            # 3.6: the dispute agent; P2-11: uploaded documents.
             activities=[
                 *AiActivities(sessions, gateway).all(),
                 *MailAiActivities(sessions, gateway).all(),
                 *DisputeAiActivities(sessions, gateway).all(),
                 *CollectionAiActivities(sessions, gateway).all(),  # 4.1: reminder drafts
+                # P2-11: an uploaded contract or policy parsed, summarized, its tree written.
+                *DocumentAiActivities(sessions, gateway, store).all(),
             ],
             max_concurrent_activities=LLM_CONCURRENCY,
         ) as worker:

@@ -36,6 +36,11 @@ class ObjectStore(Protocol):
 
     async def get(self, tenant_id: uuid.UUID, key: str) -> bytes: ...
 
+    async def delete(self, tenant_id: uuid.UUID, key: str) -> None:
+        """Remove the object (P2-11: a deleted or replaced document). A missing key is not
+        an error. On a versioned bucket (AWS) this adds a delete marker: the bytes stay in
+        the old versions until the bucket's lifecycle rule expires them."""
+
 
 def tenant_prefix(tenant_id: uuid.UUID) -> str:
     return f"tenants/{tenant_id}/"
@@ -70,6 +75,10 @@ class S3ObjectStore:
         response = await asyncio.to_thread(self._client.get_object, Bucket=self._bucket, Key=key)
         return await asyncio.to_thread(response["Body"].read)
 
+    async def delete(self, tenant_id: uuid.UUID, key: str) -> None:
+        _check_key(tenant_id, key)
+        await asyncio.to_thread(self._client.delete_object, Bucket=self._bucket, Key=key)
+
     async def ensure_bucket(self) -> None:
         """Create the bucket if it isn't there (laptop and tests; in the cloud Terraform
         creates it, with versioning and encryption, and the app's role can't list buckets)."""
@@ -99,6 +108,10 @@ class MemoryObjectStore:
     async def get(self, tenant_id: uuid.UUID, key: str) -> bytes:
         _check_key(tenant_id, key)
         return self.objects[key][0]
+
+    async def delete(self, tenant_id: uuid.UUID, key: str) -> None:
+        _check_key(tenant_id, key)
+        self.objects.pop(key, None)
 
 
 def s3_client_kwargs(settings: Settings) -> dict[str, Any]:

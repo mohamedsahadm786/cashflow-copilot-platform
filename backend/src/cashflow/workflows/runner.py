@@ -12,6 +12,10 @@ since the workflow is already recorded and runs as soon as a worker is free. The
 
 A Gmail push becomes a `changed` signal to the mailbox's `MailboxSync` (signal-with-start);
 with the inline backend there is nothing to signal, so it is only logged.
+
+P2-11: an uploaded contract or policy is indexed by `DocumentIndex` (temporal: started, not
+waited for; the Documents tab shows its status) or, inline, inside the request (tests,
+`make up-lite`), as a bank file is matched there.
 """
 
 from __future__ import annotations
@@ -28,11 +32,15 @@ from temporalio.common import WorkflowIDConflictPolicy
 
 from cashflow.bankfiles.ingest import IngestResult
 from cashflow.db.enums import BankLineStatus
+from cashflow.documents import uploads
+from cashflow.llm.gateway import LlmGateway
 from cashflow.matching.service import match_new_lines
+from cashflow.storage.objects import ObjectStore
 from cashflow.workflows.bank import BankStatementIngest, statement_workflow_id
+from cashflow.workflows.documents import DocumentIndex, document_workflow_id
 from cashflow.workflows.mail import MailboxSync, mailsync_workflow_id
 from cashflow.workflows.policies import WF_QUEUE
-from cashflow.workflows.types import MailSyncRef, StatementRef
+from cashflow.workflows.types import DocumentUploadRef, MailSyncRef, StatementRef
 
 log = logging.getLogger(__name__)
 WAIT_FOR_SUMMARY_S = 20.0
@@ -134,3 +142,56 @@ class LoggedMailSyncStarter:
             "mailbox changed; no workflow backend to sync it",
             extra={"connection_id": str(connection_id), "history_id": history_id},
         )
+
+
+# ------------------------------------------------------------------ an uploaded document (P2-11)
+
+
+class DocumentIndexer(Protocol):
+    """Index one stored, queued upload. Returns the workflow id (temporal) or None."""
+
+    async def start(self, tenant_id: uuid.UUID, upload_id: uuid.UUID) -> str | None: ...
+
+
+class TemporalDocumentIndexer:
+    """Start `DocumentIndex` and return at once: the web app polls the list (the API's
+    deadline is 30 s; a long policy takes longer than that)."""
+
+    def __init__(self, client: Client) -> None:
+        self._client = client
+
+    async def start(self, tenant_id: uuid.UUID, upload_id: uuid.UUID) -> str | None:
+        workflow_id = document_workflow_id(str(tenant_id), str(upload_id))
+        await self._client.start_workflow(
+            DocumentIndex.run,
+            DocumentUploadRef(str(tenant_id), str(upload_id)),
+            id=workflow_id,
+            task_queue=WF_QUEUE,
+            id_conflict_policy=WorkflowIDConflictPolicy.USE_EXISTING,
+        )
+        return workflow_id
+
+
+class InlineDocumentIndexer:
+    """`WORKFLOWS_BACKEND=inline`: the same activity code, inside the request. An outage the
+    workflow would retry marks the upload failed here (nothing would retry it)."""
+
+    def __init__(
+        self,
+        sessionmaker: async_sessionmaker[AsyncSession],
+        gateway: LlmGateway,
+        store: ObjectStore,
+    ) -> None:
+        self._sessions, self._gateway, self._store = sessionmaker, gateway, store
+
+    async def start(self, tenant_id: uuid.UUID, upload_id: uuid.UUID) -> str | None:
+        try:
+            await uploads.index_upload(
+                self._sessions, self._gateway, self._store, tenant_id, upload_id
+            )
+        except Exception:
+            log.warning("inline document indexing failed", exc_info=True)
+            await uploads.mark_failed(
+                self._sessions, self._store, tenant_id, upload_id, uploads.REASON_UNAVAILABLE
+            )
+        return None
