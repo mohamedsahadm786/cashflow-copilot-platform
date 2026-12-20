@@ -10,23 +10,51 @@ Claude Code reads `CLAUDE.md` by itself, and `CLAUDE.md` points here. If you wan
 
 ```text
 We are continuing the Cashflow Copilot project in this repo (a new chat; the last one filled up).
-0. **First: a read-only RAM check, reported in ONE line** (free RAM of the 7.4 GB). Never stop
-   or suggest a PC restart because it looks low: free RAM rises once work starts (my rule, 28 Nov).
-1. Read START_HERE.md and follow its read order: CHECKPOINT.md (incl. the 📌 PINNED list and the
-   "Session hand-off" section: what the last session did, how to run things, gotchas),
-   CLAUDE.md, docs/learn/HOW_TO_TEACH_ME.md, the last 4 entries of docs/BUILD_LOG.md (#058–#061),
-   BUILD_GUIDE Part A + the next phase's steps, and the BLUEPRINT sections that phase touches.
-2. Check CHECKPOINT.md against the repo (git log -10, git status, the folders). If they
-   disagree, the repo wins: tell me and fix the checkpoint.
-3. Then report in at most 8 lines, plain English, a table is fine: the milestone and phase,
-   the last finished step, the exact next step, what's waiting on me (pinned items, exams),
-   which Docker services the next step needs, and any mismatch you found.
-4. Rules: never redo finished steps; one heavy process at a time (8 GB laptop); PR + green
-   CI before merge; update CHECKPOINT after every step and the docs after every phase;
-   teach me the HOW_TO_TEACH_ME way; everything stays as .md in this repo (no artifacts).
-5. Don't install anything or start coding until I say go.
-6. Be quick: short answers, few tool calls, small processes one at a time, nothing left
-   running in the background. I'm waiting to start other work.
+Repo: GitHub mohamedsahadm786/cashflow-copilot-platform (PUBLIC for CI minutes; make it private
+again after the competition). Everything is saved in the repo.
+0. First: a read-only RAM check in ONE line (assume >= 3 GB usable even if it shows ~1 GB; never
+   stop or shrink scope because it looks low).
+1. Read, in order: START_HERE.md; CHECKPOINT.md (the "Now" table, 📌 PINNED, the phase tracker and
+   the hand-off "19 Dec 2026: the full live A-to-Z — READ THIS FIRST", incl. the 22-item FIX LIST
+   and how a live session runs); CLAUDE.md; docs/learn/HOW_TO_TEACH_ME.md; docs/BUILD_LOG.md
+   #070–#074 (6.6 live, 6.6c onboarding, 6.6d reset + Gmail sender, the 19 Dec A-to-Z, the fix
+   log); the end of progress.md; docs/competition/06_PROOF_TRACKER.md (only ✅ rows may be
+   claimed); docs/runbooks/aws.md §10–12 + §11b; ADR-042, ADR-043.
+2. Check against the repo: git log --oneline -10, git status, branch, open PRs (merge any green
+   one: squash, delete branch; a helm-events memory failure on an old branch → update it from
+   main). The repo wins if anything disagrees: tell me.
+3. Report in at most 8 lines: milestone/phase, last finished step, exact next fix-list item,
+   what's waiting on me, any mismatch.
+
+WHERE WE ARE: M1–M5 done; M6 6.1–6.6d done and proven LIVE on AWS EKS (19 Dec): a new company
+onboarded from the UI, invites + password reset by e-mail, Odoo/Salesforce/Gmail connected in
+Settings, live AI match, a dispute → credit note in the real Odoo → reply sent by real Gmail,
+Claude.ai connector. 20 Dec night: fix list P1-01..P1-08 + P3-18 done (#130–#136, BUILD_LOG
+#074). AWS: demo env destroyed, bootstrap only. NEXT: the fix list from P1-09 (MCP names the
+company), P1-10 (rename the Salesforce org user: my real name shows), then P2-11 contract/policy
+upload (plan + values first), P2-12..16, P3; then one live session + the 2-min video, the mentor
+(Full Stack + Business path), deck + 6-min pitch, submit before 4 Jan 2027 23:59 GST.
+Waiting on me: decide P1-03 (I chose "no change" for security unless I say otherwise).
+
+AI CREDIT: OpenRouter key in .env (LLM_GLOBAL_PRIMARY=openrouter), $95.57 left on 19 Dec; AI spend
+for evals/demos is pre-approved — tell me the real cost after.
+
+HOW WE WORK (keep exactly):
+- Plan + values WITH real references → my OK → build (a helper agent for big items, directly
+  for small fixes) → PR via gh REST (JSON body from a FILE, never inline shell strings) → green
+  CI (check runs by head_sha; never cancel; rerun a flaky job only after the run ends) → merge
+  (squash, delete branch) → docs (BUILD_LOG, proof tracker with honest caveats, INTERVIEW_PREP,
+  CHECKPOINT, progress; every question I ask → docs/learn/DOUBTS.md).
+- Fix list: one item per PR; build the next while CI runs; a rolling docs branch for the log.
+- AWS only via `gh workflow run aws-apply.yml` (plan|up|down|cost-check|secrets|diagnose|resync);
+  up/down/secrets/diagnose/resync wait for MY Approve — send the run link; state the money and
+  the remaining credit; destroy after every session; cost-check after.
+- Demos/proofs use the REAL system; after UI/cloud work guide me click by click, one step per
+  reply, thinking like a NEW CUSTOMER (never assume AWS/GCP knowledge); I send screenshot paths.
+- Privacy: the repo is public — no real e-mails, account IDs, keys, local paths in commits.
+  Everything stays as .md in the repo (no claude.ai artifacts). Never state a value (limits,
+  file paths, prices) without reading it first.
+- Short, simple English; few tool calls; warn me when about 50k context is left.
 ```
 
 ---
