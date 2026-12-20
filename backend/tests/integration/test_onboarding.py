@@ -37,6 +37,7 @@ from tests.integration.helpers import (
     migrate_test_db,
     running_app,
     sql,
+    staff_sign_in,
 )
 
 pytestmark = pytest.mark.integration
@@ -122,17 +123,15 @@ async def _company_one(app: FastAPI) -> uuid.UUID:
     return tid
 
 
-async def _staff_token(c: httpx2.AsyncClient) -> dict[str, str]:
+async def _staff_token(app: FastAPI, c: httpx2.AsyncClient) -> dict[str, str]:
     r = await c.post(
         "/api/v1/platform/setup",
         json={"token": BOOT, "email": STAFF_EMAIL, "display_name": "Ops", "password": STAFF_PW},
     )
     assert r.status_code == 201, r.text
-    r = await c.post(
-        "/api/v1/platform/auth/login", json={"email": STAFF_EMAIL, "password": STAFF_PW}
-    )
-    assert r.status_code == 200, r.text
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+    # P3-22a: the setup enrols the authenticator app; a later sign-in needs a code.
+    await staff_sign_in(app, c, STAFF_EMAIL, challenge=r.json()["challenge"])
+    return await staff_sign_in(app, c, STAFF_EMAIL, STAFF_PW)
 
 
 async def _create(
@@ -176,7 +175,7 @@ async def test_company_two_is_created_and_isolated(app: FastAPI) -> None:
             },
         )
         assert wrong.status_code == 403
-        staff = await _staff_token(c)
+        staff = await _staff_token(app, c)
         # The setup is closed for good once a platform user exists, whatever the token.
         again = await c.post(
             "/api/v1/platform/setup",
@@ -254,7 +253,7 @@ async def test_company_two_is_created_and_isolated(app: FastAPI) -> None:
 
 async def test_a_support_user_lists_but_cannot_create(app: FastAPI) -> None:
     async with client(app) as c:
-        await _staff_token(c)
+        await _staff_token(app, c)
         async with app.state.sessionmaker() as s, s.begin():
             await s.execute(
                 text(
@@ -263,11 +262,7 @@ async def test_a_support_user_lists_but_cannot_create(app: FastAPI) -> None:
                 ),
                 {"h": hash_password(STAFF_PW)},
             )
-        r = await c.post(
-            "/api/v1/platform/auth/login",
-            json={"email": "sup@cashflow.example", "password": STAFF_PW},
-        )
-        support = {"Authorization": f"Bearer {r.json()['access_token']}"}
+        support = await staff_sign_in(app, c, "sup@cashflow.example", STAFF_PW)
         assert (await c.get("/api/v1/platform/tenants", headers=support)).status_code == 200
         refused = await c.post(
             "/api/v1/platform/tenants",
@@ -280,7 +275,7 @@ async def test_a_support_user_lists_but_cannot_create(app: FastAPI) -> None:
 async def test_a_tenant_token_is_refused_by_the_platform_api(app: FastAPI) -> None:
     one = await _company_one(app)
     async with client(app) as c:
-        await _staff_token(c)
+        await _staff_token(app, c)
         tenant_admin = bearer(app, uuid.uuid4(), one, Role.TENANT_ADMIN)
         assert (await c.get("/api/v1/platform/tenants", headers=tenant_admin)).status_code == 401
 
