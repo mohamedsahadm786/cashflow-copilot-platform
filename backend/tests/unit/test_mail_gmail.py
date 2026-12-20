@@ -100,6 +100,29 @@ async def test_history_pages_are_followed_and_the_cursor_is_the_mailbox_position
     assert again.refs == () and again.cursor == page.cursor
 
 
+async def test_a_message_moved_from_spam_to_the_inbox_is_listed(google: FakeGoogle) -> None:
+    """P2-14 (19 Dec live run): "Not spam" is a label change, not a new message."""
+    spam = google.deliver(_mail(1), labels=("SPAM", "UNREAD"))
+    gmail = _mailbox(google)
+    first = await gmail.list_new("1000", limit=100)
+    assert first.refs == ()  # in Spam: not ours yet
+    google.relabel(spam, added=("INBOX",), now=("INBOX", "UNREAD"))
+    second = await gmail.list_new(first.cursor, limit=100)
+    await gmail.aclose()
+    assert [r.message_id for r in second.refs] == [spam]
+
+
+async def test_other_label_changes_are_not_new_mail(google: FakeGoogle) -> None:
+    mid = google.deliver(_mail(1))
+    google.relabel(mid, added=("STARRED",), now=("INBOX", "STARRED"))  # starred inbox mail
+    moved = google.deliver(_mail(2), labels=("SPAM",))
+    google.relabel(moved, added=("INBOX",), now=("SPAM",))  # back in Spam since
+    gmail = _mailbox(google)
+    page = await gmail.list_new("1000", limit=100)
+    await gmail.aclose()
+    assert [r.message_id for r in page.refs] == [mid]  # listed once, for its arrival
+
+
 async def test_a_full_page_stops_with_more_and_the_last_record_as_cursor(
     google: FakeGoogle,
 ) -> None:
