@@ -41,7 +41,7 @@ from sqlalchemy import bindparam, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cashflow.audit import log as audit
-from cashflow.db.enums import ActorType, EmbeddingSource, EvidenceKind
+from cashflow.db.enums import ActorType, DocumentKind, EmbeddingSource, EvidenceKind
 from cashflow.db.models.customers import Invoice, InvoiceLine
 from cashflow.db.models.search import DisputeEvidence
 from cashflow.disputes.case import DisputeCase
@@ -59,6 +59,7 @@ SIMILAR_K = 5
 EXCERPT_MAX = 2000  # the column's cap
 CLAUSE_TEXT_TO_MODEL = 1500  # characters of a clause's text the model reads (cost cap)
 SimilarMode = Literal["hybrid", "fts"]
+KIND_SHOWN = {DocumentKind.MSA: "customer contract", DocumentKind.POLICY: "company policy"}
 # 3.6 ships `find_similar_cases` on 3.4's search with the **full-text half only**. Why: the
 # model writes a new query every run, and a replayed run needs that query's vector recorded;
 # the laptop that recorded 3.6 could not load bge-m3 (~2.7 GB) beside Postgres (1.5 GB free).
@@ -116,8 +117,11 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
     ToolSpec(
         "find_clause",
         "Find the sections of this customer's contract (MSA) and of our company policies that "
-        "answer a question; returns each section's number, title and text. Ask about one "
-        "topic per call, in plain words (at most 500 characters).",
+        "answer a question, best first, with at least one try at each; returns each "
+        "section's kind (customer contract or company policy), number, title and text. "
+        "Where both cover a term agreed with this customer (a claim window, credit terms), "
+        "the customer contract applies. Ask about one topic per call, in plain words (at "
+        "most 500 characters).",
         _closed({"question": {"type": "string"}}),
     ),
     ToolSpec(
@@ -340,6 +344,7 @@ class DisputeTools:
             ref = f"{c.document_title} §{c.section_no}"[:200]
             body = " ".join(c.text.split())
             shown = {
+                "kind": KIND_SHOWN[c.kind],  # P2-11b: which one applies to customer terms
                 "document": c.document_title,
                 "section": c.section_no,
                 "title": c.title,

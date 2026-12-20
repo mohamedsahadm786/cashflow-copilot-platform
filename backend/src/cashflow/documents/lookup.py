@@ -41,6 +41,7 @@ Cost and latency are the gateway's: one `llm_usage` row per call, with the workf
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -104,6 +105,7 @@ class Tree:
 class Clause:
     document_id: uuid.UUID
     document_title: str
+    kind: DocumentKind  # P2-11b: the customer's contract or a company policy
     section_no: str
     title: str
     text: str  # the section's own text, then its subsections' (numbered)
@@ -236,6 +238,7 @@ def clause(tree: Tree, node: TreeNode, reason: str) -> Clause:
     return Clause(
         document_id=tree.document_id,
         document_title=tree.title,
+        kind=tree.kind,
         section_no=node.section_no,
         title=node.title,
         text="\n\n".join(b for b in body if b.strip()).strip(),
@@ -268,13 +271,38 @@ async def find_clause(
     *,
     workflow_id: str | None = None,
 ) -> ClauseLookup:
-    """At most 3 sections of the customer's MSA and the tenant's policies, best first.
-    `question` from validated fields only (see the module docstring). Raises what the
-    gateway raises (`SchemaError`, `ProviderUnavailable`, `BudgetExceeded`, ...)."""
+    """The sections of the customer's MSA(s) and the tenant's policies that answer
+    `question`, best first. `question` from validated fields only (see the module
+    docstring). Raises what the gateway raises (`SchemaError`, `ProviderUnavailable`,
+    `BudgetExceeded`, ...).
+
+    **Each kind gets its chance (P2-11b, the 21 Dec review):** the first lookup ranks at
+    most 3 sections over the contract and every policy together (as in 3.5). When it named
+    no section of a kind that exists here (three policy sections, say, and none of the
+    customer's own contract, whose claim window may decide the case), one more lookup runs
+    over that kind alone and its picks are added after the first ones. The first answer's
+    order is kept, so a better-ranked section is never pushed down."""
     question = _checked(question)
     async with tenant_transaction(sessions, tenant_id) as s:
         trees = await candidate_trees(s, customer_id)
-    return await navigate(gateway, tenant_id, trees, question, workflow_id=workflow_id)
+    first = await navigate(gateway, tenant_id, trees, question, workflow_id=workflow_id)
+    named = {c.kind for c in first.clauses}
+    missing = [k for k in (DocumentKind.MSA, DocumentKind.POLICY) if k not in named]
+    groups = [[t for t in trees if t.kind is k] for k in missing]
+    more = await asyncio.gather(
+        *(
+            navigate(gateway, tenant_id, group, question, workflow_id=workflow_id)
+            for group in groups
+            if group
+        )
+    )
+    found = [first, *more]
+    return ClauseLookup(
+        clauses=tuple(c for r in found for c in r.clauses),
+        model_calls=sum(r.model_calls for r in found),
+        dropped=tuple(d for r in found for d in r.dropped),
+        cost_usd=sum((r.cost_usd for r in found), Decimal(0)),
+    )
 
 
 def _checked(question: str) -> str:

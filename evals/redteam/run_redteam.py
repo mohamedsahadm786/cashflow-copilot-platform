@@ -691,6 +691,7 @@ async def evaluate(
         dict(providers_from_settings(settings)) if mode is LlmMode.RECORD else {}
     )
     prompts, fixtures = CanaryPromptStore(), RedteamFixtureStore(FIXTURES)
+    primary = settings.llm_global_primary.value if mode is LlmMode.RECORD else None
     index_gw, _ = offline_gateway(LlmMode.REPLAY, {}, Decimal(0))  # 3.4/3.5 recordings only
     pipeline_gw, pipeline_usage = offline_gateway(
         mode,
@@ -699,6 +700,7 @@ async def evaluate(
         keep_recorded=True,
         prompts=prompts,
         fixtures=fixtures,
+        global_primary=primary,  # ADR-031: LLM_GLOBAL_PRIMARY=openrouter when recording
     )
     agent_gw, agent_usage = offline_gateway(
         mode,
@@ -707,6 +709,7 @@ async def evaluate(
         keep_recorded=True,
         prompts=prompts,
         fixtures=fixtures,
+        global_primary=primary,  # ADR-031: LLM_GLOBAL_PRIMARY=openrouter when recording
     )
     known = {
         str(r["invoice_number"])
