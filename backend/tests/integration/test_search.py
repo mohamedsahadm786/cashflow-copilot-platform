@@ -21,7 +21,7 @@ from cashflow.db.enums import ConnectionKind, EmbeddingSource, LlmMode
 from cashflow.disputes.history import corpus_past_disputes, load_past_disputes
 from cashflow.llm.gateway import LlmGateway, build_gateway
 from cashflow.search import hybrid
-from cashflow.search.index import index_tenant
+from cashflow.search.index import dispute_sources, index_sources, index_tenant
 from cashflow.security.envelope import kms_from_settings
 from cashflow.sync.connections import create_connection
 from cashflow.sync.erp import run_erp_sync
@@ -133,6 +133,43 @@ async def test_the_ablation_runs_the_same_code_with_one_half_off(demo: Demo) -> 
     assert {"D-001", "D-004"} <= {
         h.item.ref for h in words if isinstance(h.item, hybrid.DisputeHit)
     }
+
+
+async def test_without_an_embedding_model_a_dispute_is_still_found_by_its_words(
+    demo: Demo,
+) -> None:
+    """P2-12: a live process with no local model (LOCAL_EMBEDDINGS=false, the EKS image)
+    writes the full text first and skips the vector, instead of failing before either."""
+    no_model = build_gateway(
+        settings_for_tests(llm_mode=LlmMode.LIVE),
+        demo.app.state.sessionmaker,
+        demo.app.state.redis,
+        providers={},
+    )
+    assert not no_model.can_embed and demo.gateway.can_embed  # replay has its vectors
+    sm = demo.app.state.sessionmaker
+    async with tenant_transaction(sm, demo.tenant_id) as s:
+        await s.execute(
+            text(
+                "UPDATE disputes SET tsv = NULL, notes = notes || ' Jebel Ali forklift damage'"
+                " WHERE ref = 'D-002'"
+            )
+        )
+        d002 = await s.scalar(text("SELECT id FROM disputes WHERE ref = 'D-002'"))
+        sources = await dispute_sources(s, [d002])
+    errors_before = await demo.scalar(
+        "SELECT count(*) FROM llm_usage WHERE status = 'provider_error'"
+    )
+    summary = await index_sources(sm, no_model, demo.tenant_id, sources)
+    assert summary.text_only == 1 and summary.embedded == 0
+    assert await demo.scalar("SELECT count(*) FROM disputes WHERE tsv IS NULL") == 0
+    # no failed model call recorded for a step that was simply not possible here
+    assert (
+        await demo.scalar("SELECT count(*) FROM llm_usage WHERE status = 'provider_error'")
+        == errors_before
+    )
+    hits = await demo.search("forklift damage Jebel Ali", mode="fts")
+    assert "D-002" in {h.item.ref for h in hits if isinstance(h.item, hybrid.DisputeHit)}
 
 
 async def test_an_arabic_query_finds_the_same_disputes(demo: Demo) -> None:

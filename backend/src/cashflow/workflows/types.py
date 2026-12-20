@@ -213,6 +213,7 @@ class EmbeddedEmail:
     email_id: str
     # embedded (sent to the model) | reused (the same text was embedded before: copied) |
     # unchanged (its vector is already right) | skipped (not searchable: spam, other, no text)
+    # | text_only (P2-12: no embedding model in this process; full-text search still finds it)
     outcome: str
 
 
@@ -315,7 +316,7 @@ class DecisionReminder:
 @dataclass(frozen=True)
 class EmbeddedDispute:
     dispute_id: str
-    outcome: str  # embedded | reused | unchanged
+    outcome: str  # embedded | reused | unchanged | text_only (P2-12: no model here)
 
 
 @dataclass(frozen=True)
