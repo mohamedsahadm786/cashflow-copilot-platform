@@ -269,6 +269,58 @@ def test_cost_check_separates_ours_from_other_projects(capsys: pytest.CaptureFix
     assert m.report(items, [], judge_expected=False) == 3  # without the judge, its parts too
 
 
+def test_expired_tag_records_are_checked_one_by_one() -> None:
+    """P3-17: the tag index keeps deleted resources for a while; each one is looked up."""
+    m = load_script()
+    acct = "arn:aws:{}:eu-north-1:111122223333:{}"
+    arns = {
+        "vol_gone": acct.format("ec2", "volume/vol-0gone"),
+        "sg_live": acct.format("ec2", "security-group/sg-0live"),
+        "cluster_gone": acct.format("eks", "cluster/cashflow-demo"),
+        "ng_gone": acct.format("eks", "nodegroup/cashflow-demo/system/abc"),
+        "db_live": acct.format("rds", "db:cashflow-demo"),
+        "key_gone": acct.format("kms", "key/1234"),
+        "key_pending": acct.format("kms", "key/5678"),
+        "log_gone": acct.format("logs", "log-group:/aws/eks/cashflow-demo/cluster"),
+        "tg_gone": acct.format("elasticloadbalancing", "targetgroup/k8s-x/1"),
+        "queue": acct.format("sqs", "cashflow-demo-interrupts"),
+    }
+    calls: list[tuple[str, ...]] = []
+
+    def fake(*args: str, **_: object) -> Any:
+        calls.append(args)
+        if args[:2] == ("ec2", "describe-tags"):
+            return {"Tags": [{"Key": "project"}] if "sg-0live" in args[-1] else []}
+        answers: dict[tuple[str, str], Any] = {
+            ("eks", "list-clusters"): {"clusters": []},
+            ("rds", "describe-db-instances"): {
+                "DBInstances": [{"DBInstanceIdentifier": "cashflow-demo"}]
+            },
+            ("kms", "list-keys"): {"Keys": [{"KeyArn": arns["key_pending"]}]},
+            ("kms", "describe-key"): {"KeyMetadata": {"KeyState": "PendingDeletion"}},
+            ("logs", "describe-log-groups"): {"logGroups": []},
+            ("elbv2", "describe-load-balancers"): {"LoadBalancers": []},
+            ("elbv2", "describe-target-groups"): {"TargetGroups": []},
+        }
+        return answers[args[0], args[1]]
+
+    found = m.still_exists(list(arns.values()), fake)
+    assert {name: found[arn] for name, arn in arns.items()} == {
+        "vol_gone": False,
+        "sg_live": True,
+        "cluster_gone": False,
+        "ng_gone": False,  # its cluster is gone: no list-nodegroups call (it would fail)
+        "db_live": True,
+        "key_gone": False,  # not even listed: no describe-key call (it would fail)
+        "key_pending": False,
+        "log_gone": False,
+        "tg_gone": False,
+        "queue": None,  # a type we don't check: still reported
+    }
+    assert not any(c[:2] == ("eks", "list-nodegroups") for c in calls)
+    assert sum(c[:2] == ("kms", "describe-key") for c in calls) == 1
+
+
 def test_nothing_is_created_without_the_confirm_phrase(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
