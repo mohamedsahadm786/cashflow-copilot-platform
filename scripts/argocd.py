@@ -316,7 +316,7 @@ def install(extra_hosts: Path | None, extra_values: list[Path] | None = None) ->
     ensure_namespace(ARGOCD_NS, "restricted")
     cmd = [
         "upgrade", "--install", RELEASE, str(k3d.upstream_chart("argo-cd")),
-        "--namespace", ARGOCD_NS, "-f", str(ARGOCD_VALUES), "--wait", "--timeout", "10m",
+        "--namespace", ARGOCD_NS, "-f", str(ARGOCD_VALUES), k3d.WAIT, "--timeout", "10m",
     ]  # fmt: skip
     for extra in extra_values or []:
         cmd += ["-f", str(extra)]
