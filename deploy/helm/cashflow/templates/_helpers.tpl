@@ -221,13 +221,22 @@ imagePullSecrets:
 {{- end }}
 {{- end -}}
 
-{{/* The rolling update every Deployment uses: never below the wanted count. */}}
+{{/* The rolling update of a Deployment. Default (api, mcp, web, events): never below the
+wanted count (maxUnavailable 0, maxSurge 1). A workload's `rollout` may set both, an explicit
+0 included (`default` would turn a 0 into the default): the Temporal workers use
+maxUnavailable 1 / maxSurge 0 (P3-20), so a restart needs no spare node capacity. */}}
 {{- define "cashflow.strategy" -}}
+{{- $r := .rollout | default dict -}}
+{{- $unavailable := ternary $r.maxUnavailable 0 (hasKey $r "maxUnavailable") -}}
+{{- $surge := ternary $r.maxSurge 1 (hasKey $r "maxSurge") -}}
+{{- if and (eq (toString $unavailable) "0") (eq (toString $surge) "0") -}}
+{{- fail "rollout: maxUnavailable and maxSurge can't both be 0 (the rollout could never start)" -}}
+{{- end }}
 strategy:
   type: RollingUpdate
   rollingUpdate:
-    maxUnavailable: {{ .maxUnavailable | default 0 }}
-    maxSurge: {{ .maxSurge | default 1 }}
+    maxUnavailable: {{ $unavailable }}
+    maxSurge: {{ $surge }}
 {{- end -}}
 
 {{/* Fail early, with a clear message, on settings that can't work. */}}
