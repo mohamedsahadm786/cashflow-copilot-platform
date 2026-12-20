@@ -422,3 +422,29 @@ class CaseChanged:
 class ScanSummary:
     cases: int  # cases not ended (started or already running)
     started: int  # workflows started by this scan
+
+
+# ------------------------------------------------------------------ document upload (P2-11)
+
+
+@dataclass(frozen=True)
+class DocumentUploadRef:
+    """An uploaded contract or policy to index: ids only (the PDF is read back from object
+    storage by the activity, never carried in the history)."""
+
+    tenant_id: str
+    upload_id: str
+
+
+@dataclass(frozen=True)
+class DocumentFailure:
+    tenant_id: str
+    upload_id: str
+    reason: str  # one of our own short sentences (`documents.uploads.REASON_*`)
+
+
+@dataclass(frozen=True)
+class DocumentIndexed:
+    status: str  # ready | failed
+    document_id: str | None = None
+    reason: str | None = None

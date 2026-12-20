@@ -12,6 +12,7 @@ Checklist items, in order, each with the Settings tab that does it:
     bank_account a registered bank account (statements load only for one) -> bank
     mailbox      a mailbox connection that isn't disconnected          -> mailbox
     team         more than one person (someone invited)                -> users
+    documents    a contract or policy the dispute agent can cite (P2-11) -> documents
     crm, sso     optional                                              -> connections
 `show` is true while a required item is open; the dashboard shows the card only then.
 """
@@ -33,6 +34,7 @@ from cashflow.db.enums import ActorType, AiApp, ConnectionKind, ConnectionStatus
 from cashflow.db.models.access import Tenant, TenantSsoConfig, User
 from cashflow.db.models.cash import TenantBankAccount
 from cashflow.db.models.customers import Invoice
+from cashflow.db.models.documents import Document
 from cashflow.db.models.integrations import Connection
 from cashflow.db.models.mcp import McpGrant
 from cashflow.oauth.clients import APP_NAMES
@@ -73,6 +75,7 @@ async def checklist(_: Admin, session: TenantSession) -> Checklist:
     people = int(await session.scalar(select(func.count()).select_from(User)) or 0)
     crm = await _live(session, ConnectionKind.SALESFORCE)
     sso = await session.scalar(select(TenantSsoConfig.id).limit(1)) is not None
+    documents = await session.scalar(select(Document.id).limit(1)) is not None
     items = [
         ChecklistItem(
             key="erp",
@@ -104,6 +107,14 @@ async def checklist(_: Admin, session: TenantSession) -> Checklist:
         ),
         ChecklistItem(
             key="team", label="Invite your team", done=people > 1, optional=False, tab="users"
+        ),
+        # P2-11: without them the dispute agent finds no clause (Desert Falcon, 19 Dec).
+        ChecklistItem(
+            key="documents",
+            label="Upload contracts and policies",
+            done=documents,
+            optional=False,
+            tab="documents",
         ),
         ChecklistItem(
             key="crm",

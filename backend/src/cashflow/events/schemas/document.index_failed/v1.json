@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:document.index_failed:v1",
+  "title": "document.index_failed v1",
+  "description": "An upload could not be indexed (P2-11); a document it was to replace stays in use. `reason` is our own short sentence, never text from the file.",
+  "type": "object",
+  "properties": {
+    "upload_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "msa",
+        "policy"
+      ]
+    },
+    "customer_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "upload_id",
+    "kind",
+    "customer_id",
+    "reason"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "upload_id": "01a23794-c001-7a11-8000-000000000001",
+      "kind": "policy",
+      "customer_id": null,
+      "reason": "The AI service did not answer: upload the file again later"
+    }
+  ]
+}

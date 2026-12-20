@@ -22,6 +22,17 @@ exists for the eval's comparison with hybrid search over the same sections as ch
 
 Both tables have forced RLS (migration 0015). A node's document and parent are composite
 FKs (same tenant), `ON DELETE CASCADE`: a tree is rebuilt by deleting its nodes.
+
+**`document_uploads`** (P2-11, migration 0032, ADR-044): a PDF a person uploaded from the web
+app, from the moment it is stored until it is indexed (`ready`, `document_id` set) or refused
+(`failed`, a short `failure_reason`). `title` is the one the person typed (NULL: the PDF's
+own title, else the file name, as `index_document` picks it). A ready row stays as the
+document's "uploaded by / at" and goes with it (`ON DELETE CASCADE`).
+`replaces_document_id`: the document this upload takes the place of once ready (an MSA
+always replaces its customer's current one; a policy names it or not); the old one stays in
+use until then. Partial unique indexes: one live
+(not failed) upload per file, and one upload in flight per customer and per replaced
+document, so two uploads can't both replace the same contract.
 """
 
 from __future__ import annotations
@@ -37,12 +48,13 @@ from sqlalchemy import (
     Integer,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cashflow.db.base import Base, CreatedAt, TenantFk, UpdatedAt, UuidPk, db_enum
-from cashflow.db.enums import DocumentKind
+from cashflow.db.enums import DocumentKind, DocumentUploadStatus
 
 # The text both configurations index (the same expression in migration 0015).
 NODE_TEXT = "coalesce(title, '') || ' ' || coalesce(text, '')"
@@ -127,3 +139,79 @@ class DocumentNode(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
     page_end: Mapped[int] = mapped_column(Integer)
     depth: Mapped[int] = mapped_column(Integer)
     tsv: Mapped[Any | None] = mapped_column(TSVECTOR, Computed(NODE_TSV, persisted=True))
+
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # = bankfiles.ingest.MAX_FILE_BYTES (approved 21 Dec)
+IN_FLIGHT = "status IN ('queued', 'indexing')"
+
+
+class DocumentUpload(UuidPk, TenantFk, CreatedAt, UpdatedAt, Base):
+    __tablename__ = "document_uploads"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        ForeignKeyConstraint(["tenant_id", "customer_id"], ["customers.tenant_id", "customers.id"]),
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["documents.tenant_id", "documents.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "replaces_document_id"], ["documents.tenant_id", "documents.id"]
+        ),
+        ForeignKeyConstraint(["tenant_id", "uploaded_by"], ["users.tenant_id", "users.id"]),
+        Index(None, "tenant_id", "customer_id"),
+        Index(None, "tenant_id", "document_id"),
+        Index(None, "tenant_id", "replaces_document_id"),
+        Index(None, "tenant_id", "uploaded_by"),
+        # One live upload per file (a failed one may be tried again).
+        Index(
+            "uq_document_uploads_live_sha256",
+            "tenant_id",
+            "sha256",
+            unique=True,
+            postgresql_where=text("status <> 'failed'"),
+        ),
+        # One upload in flight per customer (its MSA) and per document being replaced.
+        Index(
+            "uq_document_uploads_customer_in_flight",
+            "tenant_id",
+            "customer_id",
+            unique=True,
+            postgresql_where=text(IN_FLIGHT),
+        ),
+        Index(
+            "uq_document_uploads_replacing_in_flight",
+            "tenant_id",
+            "replaces_document_id",
+            unique=True,
+            postgresql_where=text(IN_FLIGHT),
+        ),
+        CheckConstraint("(kind = 'msa') = (customer_id IS NOT NULL)", name="customer_iff_msa"),
+        CheckConstraint("length(title) BETWEEN 1 AND 300", name="title_length"),
+        CheckConstraint("length(file_name) BETWEEN 1 AND 200", name="file_name_length"),
+        CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_format"),
+        CheckConstraint(f"size_bytes BETWEEN 1 AND {MAX_UPLOAD_BYTES}", name="size_range"),
+        CheckConstraint("page_count BETWEEN 1 AND 2000", name="page_count_range"),
+        CheckConstraint(
+            "(status = 'failed') = (failure_reason IS NOT NULL)", name="reason_iff_failed"
+        ),
+        CheckConstraint("length(failure_reason) BETWEEN 1 AND 500", name="reason_length"),
+        CheckConstraint(
+            "(status = 'ready') = (document_id IS NOT NULL)", name="document_iff_ready"
+        ),
+    )
+
+    kind: Mapped[DocumentKind] = mapped_column(db_enum(DocumentKind, "document_kind"))
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    title: Mapped[str | None] = mapped_column(Text)  # typed by the person; NULL = the PDF's own
+    file_name: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(Text)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    page_count: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[DocumentUploadStatus] = mapped_column(
+        db_enum(DocumentUploadStatus, "document_upload_status")
+    )
+    failure_reason: Mapped[str | None] = mapped_column(Text)
+    replaces_document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))

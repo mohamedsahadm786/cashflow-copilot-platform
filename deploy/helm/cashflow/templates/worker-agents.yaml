@@ -33,7 +33,7 @@ ADR-036). The init container fills it (and embeds one text); the worker then run
   "command" (list "python" "-m" "cashflow.workflows.agents_worker")
   "port" 0 "live" "/livez" "ready" "/readyz" "jwt" false
   "env" $env "volumes" $volumes "mounts" $mounts "initContainers" $init
-  "egress" (dict "postgres" true "redis" true "temporal" true "internet" $w.egressInternet)
+  "egress" (dict "postgres" true "redis" true "temporal" true "s3" true "internet" $w.egressInternet)
   "resources" (ternary $w.embed.resources $w.resources $embed)) }}
 ---
 {{ include "cashflow.pdb" (list . "worker-agents" $w.pdb) }}

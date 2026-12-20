@@ -1,7 +1,7 @@
 /**
  * The tenant settings tab (phase 3.7b), against a fake backend: only a tenant admin gets the
- * screen; the forms check the approved ranges before saving (the messages a person sees); a
- * save sends the whole table; the self-promotion warning; dual approval and the email caps;
+ * admin tabs (P2-11: other roles get Documents only); the forms check the approved ranges
+ * before saving (the messages a person sees); a save sends the whole table; the self-promotion warning; dual approval and the email caps;
  * the server's refusal shown as it is.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -61,11 +61,24 @@ describe("settings", () => {
     expect(amountError("-5")).toBe("Use a number with at most 2 decimals");
   });
 
-  it("is not shown to a controller, and nothing is loaded", async () => {
-    const { calls } = fakeApi({ "GET /api/v1/me": { body: me("controller") } });
+  it("shows a controller only the Documents tab, and loads nothing else", async () => {
+    const { calls } = fakeApi({
+      "GET /api/v1/me": { body: me("controller") },
+      "GET /api/v1/documents": { body: { items: [], indexing: false } },
+      "GET /api/v1/customers": { body: { items: [] } },
+    });
     wrap(<SettingsPage />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Settings are for tenant admins");
-    expect(calls.map((c) => c.path)).toEqual(["/api/v1/me"]);
+    expect(await screen.findByRole("tab", { name: "Documents" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    expect(screen.getByText(/are for tenant admins/)).toBeInTheDocument();
+    await screen.findByText(/No contracts or policies yet/);
+    expect(calls.map((c) => c.path).filter((p) => !p.startsWith("/api/v1/me"))).toEqual(
+      expect.arrayContaining(["/api/v1/documents"]),
+    );
+    expect(calls.some((c) => c.path.includes("approval-limits"))).toBe(false);
   });
 
   it("validates a limit before saving, then sends the whole table", async () => {

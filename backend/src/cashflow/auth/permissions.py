@@ -27,6 +27,9 @@ class Permission(StrEnum):
     # Release a sales hold (4.0, ADR-021): dunning may go on although a large deal is open.
     # Controllers and tenant admins, the roles that own collections; not analysts.
     RELEASE_SALES_HOLD = "release_sales_hold"
+    # Upload, replace and delete contracts and policies (P2-11, ADR-044): what the dispute
+    # agent cites. Controllers (who own disputes) and tenant admins; every role may view them.
+    MANAGE_DOCUMENTS = "manage_documents"
 
 
 ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
@@ -42,6 +45,7 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.READ_LIMITS,
             Permission.READ_AUDIT,
             Permission.RELEASE_SALES_HOLD,
+            Permission.MANAGE_DOCUMENTS,
         }
     ),
     Role.TENANT_ADMIN: frozenset(
@@ -52,6 +56,7 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.MANAGE_TENANT,
             Permission.READ_AUDIT,
             Permission.RELEASE_SALES_HOLD,
+            Permission.MANAGE_DOCUMENTS,
         }
     ),
 }
