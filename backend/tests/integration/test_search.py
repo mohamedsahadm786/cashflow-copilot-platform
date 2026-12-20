@@ -135,6 +135,51 @@ async def test_the_ablation_runs_the_same_code_with_one_half_off(demo: Demo) -> 
     }
 
 
+async def test_one_customers_search_returns_only_its_disputes_and_never_the_excluded(
+    demo: Demo,
+) -> None:
+    """P2-13: the customer filter is inside both halves (vector + full text)."""
+    techmart = await demo.scalar("SELECT customer_id FROM disputes WHERE ref = 'D-001'")
+    d001 = await demo.scalar("SELECT id FROM disputes WHERE ref = 'D-001'")
+    hits = await demo.search(TECHMART_DAMAGED, of=hybrid.OfCustomer(techmart, (d001,)))
+    items = [h.item for h in hits if isinstance(h.item, hybrid.DisputeHit)]
+    assert items and all(i.customer_id == techmart for i in items)
+    assert "D-001" not in {i.ref for i in items} and "D-004" in {i.ref for i in items}
+    assert any(h.vector_rank is not None for h in hits)  # the vector half ran, filtered
+    with pytest.raises(ValueError, match="disputes only"):
+        await hybrid.search(
+            demo.app.state.sessionmaker,
+            demo.gateway,
+            demo.tenant_id,
+            TECHMART_DAMAGED,
+            (EmbeddingSource.EMAIL,),
+            of=hybrid.OfCustomer(techmart),
+        )
+
+
+async def test_other_customers_cannot_crowd_out_this_customers_history(
+    demo: Demo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """P2-13 (the 19 Dec review): with a top list of 3, filtering *after* it leaves some
+    customer with nothing although it has a matching dispute; filtering inside finds it."""
+    monkeypatch.setattr(hybrid, "CANDIDATES", 3)
+    query = "damaged goods short delivery pricing"
+    tenant_wide = await demo.search(query, mode="fts", k=3)
+    shown = {h.item.customer_id for h in tenant_wide if isinstance(h.item, hybrid.DisputeHit)}
+    async with tenant_transaction(demo.app.state.sessionmaker, demo.tenant_id) as s:
+        rows = (await s.execute(text("SELECT DISTINCT customer_id FROM disputes"))).all()
+    crowded = [r.customer_id for r in rows if r.customer_id not in shown]
+    assert crowded, "the corpus has more customers with disputes than a top 3 can show"
+    found = 0
+    for customer in crowded:
+        mine = await demo.search(query, mode="fts", of=hybrid.OfCustomer(customer))
+        assert all(
+            h.item.customer_id == customer for h in mine if isinstance(h.item, hybrid.DisputeHit)
+        )
+        found += bool(mine)
+    assert found >= 1  # at least one crowded-out customer now gets its own history
+
+
 async def test_an_arabic_query_finds_the_same_disputes(demo: Demo) -> None:
     hits = await demo.search("هل سبق أن رفعت TechMart Electronics نزاعاً بشأن بضائع تالفة؟")
     refs = {h.item.ref for h in hits if isinstance(h.item, hybrid.DisputeHit)}
