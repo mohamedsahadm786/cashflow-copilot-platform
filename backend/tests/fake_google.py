@@ -89,6 +89,7 @@ class FakeGoogle:
     size_override: dict[str, int] = field(default_factory=dict)
     messages: dict[str, bytes] = field(default_factory=dict)
     history: list[tuple[int, str, tuple[str, ...]]] = field(default_factory=list)
+    label_records: dict[int, tuple[str, ...]] = field(default_factory=dict)  # labelAdded
     refresh_tokens: set[str] = field(default_factory=set)
     access_tokens: set[str] = field(default_factory=set)
     calls: Counter[str] = field(default_factory=Counter)
@@ -127,6 +128,13 @@ class FakeGoogle:
         self.messages[message_id] = raw
         self.history.append((self.history_id, message_id, labels))
         return message_id
+
+    def relabel(self, message_id: str, added: tuple[str, ...], now: tuple[str, ...]) -> None:
+        """A person changes a message's labels ("Not spam": added INBOX, now INBOX): Gmail
+        records a `labelAdded` history entry, not a new message."""
+        self.history_id += 1
+        self.history.append((self.history_id, message_id, now))
+        self.label_records[self.history_id] = added
 
     def fail(self, endpoint: str, *statuses: int) -> None:
         """The next calls to `endpoint` (token, watch, stop, profile, history, messages)
@@ -251,7 +259,8 @@ class FakeGoogle:
 
     def _history(self, request: httpx2.Request) -> httpx2.Response:
         params = request.url.params
-        assert params["historyTypes"] == "messageAdded" and params["labelId"] == "INBOX"
+        assert params.get_list("historyTypes") == ["messageAdded", "labelAdded"]
+        assert params["labelId"] == "INBOX"
         start = int(params["startHistoryId"])
         if start < self.oldest_history:
             return self._error(404)
@@ -261,19 +270,21 @@ class FakeGoogle:
         chunk = records[offset : offset + size]
         body: dict[str, Any] = {"historyId": str(self.history_id)}
         if chunk:  # Google leaves `history` out when there is none
-            body["history"] = [
-                {
-                    "id": str(rid),
-                    "messages": [{"id": mid, "threadId": mid}],
-                    "messagesAdded": [
-                        {"message": {"id": mid, "threadId": mid, "labelIds": list(labels)}}
-                    ],
-                }
-                for rid, mid, labels in chunk
-            ]
+            body["history"] = [self._record(rid, mid, labels) for rid, mid, labels in chunk]
         if offset + size < len(records):
             body["nextPageToken"] = str(offset + size)
         return httpx2.Response(200, json=body)
+
+    def _record(self, rid: int, mid: str, labels: tuple[str, ...]) -> dict[str, Any]:
+        message = {"id": mid, "threadId": mid, "labelIds": list(labels)}
+        record: dict[str, Any] = {"id": str(rid), "messages": [{"id": mid, "threadId": mid}]}
+        if rid in self.label_records:
+            record["labelsAdded"] = [
+                {"message": message, "labelIds": list(self.label_records[rid])}
+            ]
+        else:
+            record["messagesAdded"] = [{"message": message}]
+        return record
 
     def _message(self, message_id: str, request: httpx2.Request) -> httpx2.Response:
         assert request.url.params["format"] == "raw"

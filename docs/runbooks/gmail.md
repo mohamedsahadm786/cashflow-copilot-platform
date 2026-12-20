@@ -191,8 +191,8 @@ Testing mode with named test users is fine for demos and pilots.
 - **Edit the subscription from Cloud Shell** (§2): the console form wouldn't change the endpoint.
 - **Gmail's own spam filter is an outside layer:** the first email from a new sender may land in
   the connected inbox's **Spam** folder, and nothing reaches us. "Report not spam" moves it to the
-  Inbox, Google pushes, but **we don't ingest it**: MailboxSync lists only
-  `historyTypes=messageAdded`, and "not spam" is a `labelAdded` (INBOX) event. For a demo, send
-  the email again; the product fix (handle `labelAdded` INBOX) is an M4 item.
+  Inbox, Google pushes, and (since P2-14, 21 Dec 2026) **we ingest it**: MailboxSync lists
+  `historyTypes=messageAdded` **and** `labelAdded`, and "not spam" is a `labelAdded` (INBOX)
+  event. (Before P2-14 it was never read: seen in 3.10 and in the 19 Dec live run.)
 - The sending address is visible on screen (checked facts, Needs a person): use a dedicated demo
   account for recordings.

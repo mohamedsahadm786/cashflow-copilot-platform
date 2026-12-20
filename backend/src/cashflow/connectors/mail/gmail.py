@@ -2,7 +2,8 @@
 
     mailbox = GmailMailbox(app, "ar@x.com", refresh_token, "projects/p/topics/gmail")
     sub = await mailbox.subscribe()          # POST users/me/watch  → historyId + expiry
-    page = await mailbox.list_new(cursor, 100)   # GET users/me/history (messageAdded, INBOX)
+    page = await mailbox.list_new(cursor, 100)   # GET users/me/history (messageAdded +
+                                                 #   labelAdded INBOX, i.e. "Not spam")
     raw = await mailbox.fetch(page.refs[0])  # GET users/me/messages/{id}?format=raw
     await mailbox.stop()                     # POST users/me/stop (disconnect)
 
@@ -24,6 +25,14 @@ the OIDC client (`auth/oidc.py`). What this module decides:
   `history.list` means the saved `historyId` is too old (Google: "typically valid for at
   least a week") → `MailboxCursorExpired`. Messages hold the status code and Google's short
   error reason only, **never the response body**: it can quote mail data.
+- **What counts as new** (P2-14, the 19 Dec live run): a message *added* with the INBOX label,
+  and a message that *gets* the INBOX label later. Gmail records a person's "Not spam" (or
+  moving a message back from Spam or the archive) as `labelAdded`, not as a new message
+  (developers.google.com/workspace/gmail/api/guides/sync; seen live in 3.10 and 19 Dec,
+  when the first dispute e-mail landed in Spam and was never read). Only a label change
+  that adds INBOX itself counts (starring an inbox message doesn't). A message listed twice
+  (moved out and back) is harmless: its `EmailIngest` id is the message id, so the second
+  start is refused and `fetch_email` returns the stored row.
 - **Cursor = `historyId`.** `list_new` follows `nextPageToken` until it has `limit` ids or
   no more pages. All pages read → the next cursor is the response's `historyId` (the
   mailbox's current position). Stopped early → the id of the last history record read,
@@ -345,9 +354,9 @@ class GmailMailbox:
             return MessagePage((), None, False)
         if not cursor.isdecimal():
             raise PermanentConnectorError("a mailbox cursor is a decimal position")
-        params = {
+        params: dict[str, str | list[str]] = {
             "startHistoryId": cursor,
-            "historyTypes": "messageAdded",
+            "historyTypes": ["messageAdded", "labelAdded"],
             "labelId": "INBOX",
             "maxResults": str(min(limit, HISTORY_MAX_RESULTS)),
         }
@@ -359,14 +368,8 @@ class GmailMailbox:
             except _NotFound:
                 raise MailboxCursorExpired("gmail history.list: position too old") from None
             for record in page.get("history") or []:
-                for added in record.get("messagesAdded") or []:
-                    message = added.get("message") or {}
-                    labels = message.get("labelIds")
-                    message_id = message.get("id")
-                    if isinstance(labels, list) and "INBOX" not in labels:
-                        continue
-                    if isinstance(message_id, str) and _MESSAGE_ID.match(message_id):
-                        ids[message_id] = None
+                for message_id in _inbox_arrivals(record):
+                    ids[message_id] = None
                 last_record = _decimal(record.get("id")) or last_record
             refs = tuple(MessageRef(i) for i in ids)
             token = page.get("nextPageToken")
@@ -524,3 +527,25 @@ def gmail_app_from_settings(settings: Settings) -> GmailApp | None:
     return GmailApp(
         settings.gmail_oauth_client_id, settings.gmail_oauth_client_secret.get_secret_value()
     )
+
+
+def _inbox_arrivals(record: dict[str, Any]) -> list[str]:
+    """The message ids one history record brings into the inbox: added with INBOX, or given
+    the INBOX label later ("Not spam", back from the archive). Malformed ids are skipped."""
+    found: list[object] = []
+    for added in record.get("messagesAdded") or []:
+        message = added.get("message") or {}
+        labels = message.get("labelIds")
+        if isinstance(labels, list) and "INBOX" not in labels:
+            continue
+        found.append(message.get("id"))
+    for change in record.get("labelsAdded") or []:
+        added_labels = change.get("labelIds")
+        message = change.get("message") or {}
+        now = message.get("labelIds")
+        if not isinstance(added_labels, list) or "INBOX" not in added_labels:
+            continue  # another label (starred, important ...) on a message
+        if isinstance(now, list) and ("INBOX" not in now or "SPAM" in now):
+            continue  # moved again since: not in the inbox any more
+        found.append(message.get("id"))
+    return [m for m in found if isinstance(m, str) and _MESSAGE_ID.match(m)]
