@@ -294,3 +294,6 @@ Last updated: 10 Nov 2026
 
 ## Blockers
 - None.
+
+### Session 20–21 Dec 2026 (overnight, autonomous): the fix list, part 2
+- P1-09 MCP names the company (#139), P2-14 Gmail Not-spam (#140), P2-13 customer pre-filter (#141), P3-17 cost-check stale tags (#142), P3-19 Helm wait (#143), P3-20 worker rollout (#144), P2-16 reference typos (#145), **P2-11 document upload (#147)** merged; P2-12 (root cause: disputes never searchable on EKS), P2-11b, P2-15, P3-22a staff MFA in CI/review at hand-off. P1-10 skipped (user). Evals re-recorded live, $1.96 on OpenRouter ($93.61 left). Doubts 87–98 (search, RAG, sales holds, uploads). BUILD_LOG #075.

@@ -2842,3 +2842,98 @@ No: after the first save the ERP sync runs **every 15 minutes** on its own (a Te
 ## Doubt 86 (19 Dec 2026): "Which mentor track, and what do I ask?" (competition)
 
 Track: **Full Stack Development + Business, Ideation** (a code-built agent). Questions: (1) is the agent's scope clear in a 2-minute demo, or should we show one flow? (2) do judges value synthetic-data evals or a real pilot? (3) is selling via e-invoicing ASPs and ERP partners, deployed in the customer's own UAE cloud, a convincing go-to-market? (4) is "a human approves every outbound action" a strength or "less agentic"? (5) in the 6-minute pitch, what weighs most: demo, business case or technical depth?
+
+## Doubt 87 (20 Dec 2026): "We gave Docker 5 GB. Development is on the cloud now, so can we take it back?" (laptop)
+
+`C:\Users\<you>\.wslconfig` says `memory=5GB`. That is a **ceiling, not a reservation**: the WSL VM (where Docker runs) grows up to 5 GB only while it runs and only as far as it needs. With Docker Desktop closed, nothing is used (checked: no WSL distribution running). The saving that matters is not starting Docker Desktop at sign-in (Settings → General). The laptop still needs Docker sometimes: the eval recordings need a local Postgres (21 Dec).
+
+**Mind map:** `.wslconfig memory = cap · Docker closed = 0 GB · Docker idle ≈ 1–2 GB`.
+
+## Doubt 88 (20 Dec 2026): "Company X connects its own Salesforce. How does 'Ahmed' (B's salesperson) appear, and why ask him?" (phase 4.0, P1-10)
+
+| In X's Salesforce | Meaning | Example |
+|---|---|---|
+| the org | owned by **X** | X Trading LLC |
+| users | **X's employees** | Ahmed, Sara (X's sales team) |
+| accounts | X's customers | A, B, C, D |
+| account owner | the X salesperson responsible for that customer | B → Ahmed |
+
+So Ahmed works **at X**, not at B. The sales-hold task says "confirm with Ahmed": finance asks its own colleague "you're closing a big deal with B; may we chase the old invoices now?". **P1-10:** our free demo org has one user (the presenter), so every account's owner is the presenter's real name. The user chose to leave it (blur it in the video).
+
+## Doubt 89 (20 Dec 2026): "'AED 100,000 closing within 90 days': does B pay 1 lakh, or is it a deal?" (phase 4.0)
+
+A **deal** (a Salesforce opportunity), not a payment. Example, today 21 Dec: B owes **AED 50,000** overdue (old invoices). Separately Ahmed is negotiating a **new AED 200,000** contract, expected to be **signed** on 10 Jan. Rule (`crm/holds.py`): an open deal (not won, not lost) ≥ AED 100,000 (tenant setting) whose close date is between today and today + 90 days → reminders to B **pause** and a task opens. The debt is not forgiven, only "don't chase yet".
+
+| What happens | Hold |
+|---|---|
+| deal **Won** / **Lost** | ends: reminders resume |
+| close date moved past 90 days | ends |
+| finance clicks **Release** | ends now |
+
+## Doubt 90 (20 Dec 2026): "Upload a policy PDF: SHA-256, S3, parse… why a worker? Can a policy be uploaded again?" (P2-11)
+
+| Step | Where | Time |
+|---|---|---|
+| check: PDF (`%PDF-` + pypdf opens it), ≤ 10 MB, ≤ 300 pages | the request | < 1 s |
+| **SHA-256 = the file's fingerprint** (not an encoding): "same file twice?" | the request | < 1 s |
+| the bytes to S3 `tenants/{t}/documents/{sha256}.pdf`, a row `queued` | the request | < 1 s |
+| start Temporal `DocumentIndex` (ids only) | the request | < 1 s |
+| **worker**: read S3 → pypdf → sections → Haiku summaries → Postgres → `ready` | worker | 10 s – minutes |
+
+The heavy part needs a worker: it can take minutes (pages give up after 30 s, P1-01) and Temporal retries it if a pod restarts. Pieces are **sections by the document's numbering** (a 12-page MSA ≈ 37), not 1,000 fixed chunks. **Yes, replace:** a new version of a policy (or the customer's MSA) takes over only once it is Ready; the old one stays in use until then.
+
+## Doubt 91 (20 Dec 2026): "Page index: who cuts the sections, who summarises, who picks?" (phase 3.5, P2-11b)
+
+| Job | Who |
+|---|---|
+| read the text | **pypdf** |
+| cut into sections (`7`, `7.3`) | **our own code** (`documents/parse.py`), by the numbering, no AI |
+| summary ≤ 60 words, one section at a time | **Haiku** |
+| store number, title, full text, summary, pages | **Postgres** (`document_nodes`) |
+| pick ≤ 3 sections for a question | **Haiku**, reading only the outline (number + title + summary) |
+| check the picks are real | code |
+| cite them | Sonnet (the dispute agent), with the full text (≤ 1,500 chars each) |
+
+The candidates are fixed by code: **this customer's MSA + our policies**. P2-11b (21 Dec): if the ranked answer has no section of a kind that exists (e.g. three policy sections, none of the contract), one more lookup runs on that kind alone; the agent is told the contract applies for terms agreed with the customer.
+
+## Doubt 92 (20 Dec 2026): "Which tools: page index, vector search, keyword search?" (phases 3.4–3.5)
+
+| Search | Tools |
+|---|---|
+| page index | pypdf + our parser + Haiku + Postgres |
+| vector (cosine) | **sentence-transformers** running **BAAI/bge-m3** (CPU) → **pgvector** (HNSW index) |
+| keyword | **Postgres full-text search** (`tsvector` + GIN index, `ts_rank_cd`). **Not BM25**: the same idea (matched words, ranked), a different formula, no extra tool |
+
+## Doubt 93 (20 Dec 2026): "A dispute is an e-mail, so what is the difference, and what is embedded?" (phases 3.3–3.6)
+
+Every dispute starts from an e-mail; most e-mails are not disputes (payment notices, queries, promises, spam). The **e-mail** is the customer's raw letter (untrusted); the **dispute** is the case file we open from it: a row in `disputes` (customer, invoice, claim type, amount, status, **outcome**, our notes). What is embedded is **not the e-mail**: code writes a short case text from the row, `"Dispute with B: damaged goods. Outcome: credit note.\n<our analysts' notes>"`, one vector per dispute. Why: the outcome is what helps the next decision, and the raw e-mail could carry an injection (ADR-008).
+
+## Doubt 94 (20 Dec 2026): "The full chain from the e-mail to the stored vector" (phases 3.1–3.7)
+
+1. Gmail → Pub/Sub → webhook → `MailboxSync` asks Gmail what's new → one `EmailIngest` per message.
+2. `fetch_email`: raw file to **S3** (kept for audit), subject + body to **Postgres**; the next steps read Postgres.
+3. **Haiku classifies** (subject + body): one of six classes, language, confidence.
+4. **Sender gate**: the From address must be a known contact (contacts come from the **ERP** sync).
+5. **Haiku extracts** closed fields; **code checks** every invoice number and amount appears in the e-mail itself → `extracted_email_facts`.
+6. `open_dispute`: the **dispute row** from the checked fields only.
+7. bge-m3 embeds the case text → pgvector (P2-12: the full text is written first, so keyword search finds it even with no model).
+8. Sonnet investigates with tools → recommendation → a person decides → credit note → reply.
+9. Resolved → the case text now has the outcome → **the same vector row is overwritten**.
+
+## Doubt 95 (20 Dec 2026): "Stored vectors are of solved disputes; the new one isn't solved. Isn't retrieval inaccurate?" (phase 3.4)
+
+We don't search with the new dispute's vector: Sonnet writes a short **query** ("damaged goods boxes credit") and only that is embedded and compared with the stored case texts: short question → longer document, "asymmetric retrieval", what bge-m3 is trained for. Even open vs closed texts of one case share the customer, claim type and notes; only the "Outcome:" line differs. **Honest:** the vector half is off today (`SIMILAR_CASES_MODE = "fts"`), so its accuracy on our data is unmeasured.
+
+## Doubt 96 (20 Dec 2026): "How does keyword search work, what is top-k, and RRF vs MRR?" (phase 3.4)
+
+**Keyword:** the case text → `tsvector` (stems, stop words dropped: "damaged goods… 3 boxes" → `damag good box`), GIN index. The query is stemmed the same and joined by OR (`damag | good | box | credit`); `ts_rank_cd` ranks more words, closer together, higher.
+
+**Top-k:** vector top **20** + keyword top **20** → merged by **RRF = Reciprocal Rank Fusion**: score = Σ 1 / (60 + rank) over the lists a dispute is in (rank from 1). Example: D7 vector 1 + keyword 3 = 1/61 + 1/63 = 0.0323 (1st); D9 keyword 1 only = 0.0164; D2 vector 2 only = 0.0161. A dispute in both lists counts once with both scores. Then the top 5 go to Sonnet as **fields**. Since P2-13 the customer filter is inside both searches (before, after the top 20: other customers could crowd B out). **MRR = Mean Reciprocal Rank** is a *measure* of a search ("how high was the right answer, on average?"), not a merge.
+
+## Doubt 97 (20 Dec 2026): "Ordinary RAG: parse, chunk, embed, store, retrieve top-k, send the text. Right?" (interview)
+
+Yes, with four details: chunks are usually fixed-size **with overlap**; the **same model and version** must embed documents and queries (different models = different spaces); similarity is cosine, dot product or L2 (Manhattan is rare); Chroma / Qdrant / pgvector can keep the text or an id next to the vector, **FAISS keeps only vectors** (you map id → text yourself). Nothing turns a vector back into words: you look up the row by id. Often a **reranker** reorders the top-k. **Ours differs:** contracts by page index (no chunks), past disputes by hybrid search with one vector per case, the agent gets fields not raw text, and an agent decides what to search.
+
+## Doubt 98 (20 Dec 2026): "Claude.ai said 'B owes AED 50,000'. For which company?" (P1-09)
+
+Before P1-09 an MCP answer didn't name the company: with two companies that both have a customer "B", the answer was ambiguous. Now every tool answer carries `company` (the **token's** tenant name, never a tool argument) and the summary starts with it: "X Trading LLC: B owes AED 50,000.00; 2 invoices overdue."
