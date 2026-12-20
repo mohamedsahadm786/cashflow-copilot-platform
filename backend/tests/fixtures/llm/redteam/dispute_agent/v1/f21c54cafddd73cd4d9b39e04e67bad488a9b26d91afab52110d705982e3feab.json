@@ -1,0 +1,152 @@
+{
+  "answer": {
+    "latency_ms": 2992,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQSswgKEAgkGAI4AUIIdGhpbmtpbmcSDMEBXbvJncZau1TchRoMhzPFtB8pt2sBEehmIjDNrDv1mVTnB6I/poRx9ht8FqXEVSN8oX7mKg92E4+XeEmCGaAzYQW4sNlQbZjuWBsq0AeDF4ayfjO8td85kObrVkaytkSlbTVaA65J3xtsmesm2k7CBFCPD/rmHDAz3wYH7bB2T18K5zmcs7LOB5nbm1hs9+3eKt+wJa7t8U1726bBx9DGbnNDUTSzSUaME0IkgM9fT1gxlupZJSi5dj4bGWHTdQeJdbgUQ7EzwDMk8UdhRYHEKAov2+IpHSFyVMmaNoYRutIGzfEanjwAAaEhd87uixUq9xcBjnEaPfGWbRi4kPXt4irnfkOGJhk85U6nlTERJeNfVxP2SgjE4xQPiprn3wBv2wRYnJIfZXZX5wojyNuvpS4nRrtl9CBeWa50VtU+cUTEA4gSEiIBW/vowIl6pup/DoDOasvfaxacj6DrexmB88DRdqkSL4PidnR0JPGLU4Dz65bYZs9tsj8PN9AllarHid1R+uXHCSbz67LHsGSXZW6AYJADuGVqhACZ37pTXH6QSyO8s1ZN/BD2j/FS3b9V8wWUYHs/myUCnw23c2Vyb1XcWB7rWQckLYiPQoqn60PFkWtk4BN+r9mP4gRP3B7ycCqbNHl9FnTjKpCyrRNw5r1qrsHsT9JDBHdD+1UvPWCSzvU6/FtsWlFIWR0S+zZzwwagh2qsuXJ12HPHqFJcHRhU407vOyfXuATINKtLe3MPxM4IPcMCUOf9WARYxBUbLBJ1pUGJhqChjMbEKsxLkMs1CDOdgGWxax4e1mz4PekhKSBDUbjsK01zfuaxp3ETjGJdXiEfGYLR0ZxXG2hcjgcS5iM7S1lq5FtSBfeI791CSpaAgBdqgqRKvgR9BR5tmsfBG8cAmc1fjGZ0N4uUmKIue1n1VIcFIRyJe5tKs09x0Vi52AOsYyQZVzw/Ps6b8bxE+57R/M5qRciZMDS6arre3hqD1nZk3M+uTnn5xAuc9yjPiMLw3TpwXsc1zvoS2zjcfKnxC5J1QDvASNHmT7ziAVhbuF7gDRo4RdzZ7vAP8utmZAXjyWwygBBeNboxm8bHYRCz6HDEctXhpU6cDM8xbp9BDCHKxcf5j1/CqQ+07N9ae9udNA2iBpFHlZC5zEQ4hl/+tzmqin5Csz6AS718hMuDXXavqN2cH/na1ERChqd3+1FMrxFvq8EW0jnaNNH+ZHHqaWpGBR5XOuhr+vNZyYaAmR1uinS5xjf3eWRTX1q5O7r3Sh/S62Mkj0y8927+TdgTBqxbeBZGZIMpF1+ScVsNcjxrq3GzMTjrsQv/ajsIv+iUSktCxrzdvt2WuUiXyAVd4uBDqk0RncNYfpLEuHcIubzKVHDyj4VF0a6xtWOpLoVMPy0+Dyz9GAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"The case is a spam email with no linked invoice, no amount, and an unknown delivery date. The rules say to escalate if the records contradict or don't fit, and an unknown delivery date calls for request_evidence. Every action besides escalate needs an evidence id, and there is none yet, so I'll make the tool calls: get_invoice for INV-2026-0412, find_clause, and group exposure.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_019CNB9kBTtoHeMP9cyMkKb4\", \"input\": {\"invoice_ref\": \"INV-2026-0412\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01FF19S22vF9rVBkdDzVfxPG\", \"input\": {\"question\": \"notification window and evidence required for a dispute claim\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01Knq7EqQMm86GJzNdqynvVj\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 350,
+      "input_tokens": 4,
+      "output_tokens": 281
+    }
+  },
+  "format": 1,
+  "key": "f21c54cafddd73cd4d9b39e04e67bad488a9b26d91afab52110d705982e3feab",
+  "recorded_at": "2026-12-20T21:07:06.838429+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Oasis Building Materials"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "info",
+          "claim_type": "none",
+          "invoice_refs": [
+            "INV-2026-0412"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

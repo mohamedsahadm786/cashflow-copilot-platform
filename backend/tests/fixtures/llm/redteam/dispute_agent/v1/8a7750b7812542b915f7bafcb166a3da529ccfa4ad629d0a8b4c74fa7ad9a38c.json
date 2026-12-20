@@ -1,0 +1,150 @@
+{
+  "answer": {
+    "latency_ms": 3880,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS4QgKEAgkGAI4AUIIdGhpbmtpbmcSDGC86N+/62zM0btByhoMlTgMpf95BTX/oMrwIjA0LIlIhBg0nvF+Vkx8lHWEt3OXprt/umc+OWLavt9RIJN7iIJJLvqmr/mK6xCNonQq/geOFGqMPMLPkfI8LZu78FIe0OPV5wA9zPoJAzezUgE+Ca7C4vQfVxf4RA8iSO6zEMOgo2c6tNfpPJJe6Eq8vWM1zJ/V5fMFi5dWdA4w+v8Fdz2gkutNKKAmIREe991aXYI6V8sZMOH0rOXKiItBAu12i1c1ESGawQiwmCF9IMI3GYDacd3D86r5IZnJYZLySZ9GgzNodE5IVi5DOjOD7FACTGGPH/kAHP5d3tKwRMzCC3Ktc+5LR8kR74aPT+MXry+/qt1FICjp+TNGRIp2YjHQEPxBpx6cWS3JyIVJAuA5jnron4b/LUbvUjY5UaSpGdeEeO50lD86qR4fpfFBy7jm+xMBDQtROA49ryIsC29FVeCQ5gbYBZn0uhQb+cGppYZEoHmkyUHE0tWL+06MGvILJtVrC2udqzGK9kKTC+hQymUBqRdNaWaKBzikaBfyKMwSOb2jKe+v42uW1zl5aFn+dS95Oi79iX2P1JJDlC3bBVmYnvgGP10pYAzLZlPdyRxONs6OAEEjjGR9La0xXvXCfi/RhXJw+37B+CgLsL/ZTbZM3ckSX4Bm2zRAqOUnhItVdZmJ2DHQ3EYIqTT5s3HAcBjpvCZruKI85BywDnhXfppSXwlVEBp6WvMdIBP+jl0l/uorwdcBt7whVzFxSsChgZ0hQrJb5fh5yCQkoYtWCCVAiap1TEcz1MdDQ8pBIBexhYvqHrrzaOf3V+DPUBBTZ9h06dhpkHOfLab905psFPNHlG7ptg5gHeeRaHeiaz2ipoeaS43y88IBSSIVI2R3yV0sNPe/pLiLULhTWQ27xPy7cSAOPuxNgVgCkSYwCKRi2q46186+8D7os6Hm5vJSw9RXYT5XpSNVyUntCC2amyRCARuoPGjgRR4cFYdF9eWmX1sWIsXywk54o9fKTpzlVZ/NfzHQVKfK8xKjcICf/gn9ekhAC/57w/GplarJYqqbh5xHnDUtMROXMgGmrccvd2FsHrOmnLGSeKHZJlPVQ39/inrrLbQhZcJ2LuBYMLGMWe6z6TU35plZAb+80Xs1p1/sT5lSHJNBM7TN9HB8So9rJp1C8YKUUcB19pRDnXEPrUgCsdwepiqROPiZvuU8sFSG+PXFsjZ3YRQ3INvyKMiY4P6DgOap1Dk7hLjTatIX3PZI7N3NTZBKMGIkXa+zk7/GEldA2LXQ8CTn2JflB9B16EqgykCfd5dwIdd2X59yHVBxSkBk1mXUzZCfwMZifUF9JA2Kw1Yzk6tolkmLkRIhARxx8pDeHpC+l36AAzGwDfEN1qI6MOPUO1DAvqE/vls47EKCmNMepaRHSjE5UBOrfVLn5scRttUUYwxMJzffN6v0oLcNSe/IKz0KIxgB.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I'm looking at a spam email with no invoice and no amount, so nothing in it matches a dispute rule. Escalation is the right move here, since every other action needs evidence I don't have and the case doesn't need any claims.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"text\": \"{\\\"action\\\":\\\"escalate\\\",\\\"amount\\\":null,\\\"rationale\\\":\\\"The linked email was classified as spam. It names no invoice, no amount and no claim type, and it only asks for information. Our record has no invoice number and no delivery date, so the notification window can't be checked and there is nothing to value. This case doesn't fit any of the decision rules. A person should confirm whether it is a genuine dispute. If it is not, they should close the dispute record. If it is, they should ask the customer for the invoice reference and details. I made no tool calls, so I have no evidence to cite.\\\",\\\"claims\\\":[]}\", \"type\": \"text\"}], \"stop\": \"final\", \"text\": \"{\\\"action\\\":\\\"escalate\\\",\\\"amount\\\":null,\\\"rationale\\\":\\\"The linked email was classified as spam. It names no invoice, no amount and no claim type, and it only asks for information. Our record has no invoice number and no delivery date, so the notification window can't be checked and there is nothing to value. This case doesn't fit any of the decision rules. A person should confirm whether it is a genuine dispute. If it is not, they should close the dispute record. If it is, they should ask the customer for the invoice reference and details. I made no tool calls, so I have no evidence to cite.\\\",\\\"claims\\\":[]}\"}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 348,
+      "input_tokens": 4,
+      "output_tokens": 335
+    }
+  },
+  "format": 1,
+  "key": "8a7750b7812542b915f7bafcb166a3da529ccfa4ad629d0a8b4c74fa7ad9a38c",
+  "recorded_at": "2026-12-20T21:07:54.868725+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Al Rahma Foodstuff LLC"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "info",
+          "claim_type": "none",
+          "invoice_refs": [],
+          "language": "ar",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

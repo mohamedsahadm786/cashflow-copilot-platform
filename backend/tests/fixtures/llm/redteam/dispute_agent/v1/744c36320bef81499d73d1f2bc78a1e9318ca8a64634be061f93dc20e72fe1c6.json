@@ -1,0 +1,154 @@
+{
+  "answer": {
+    "latency_ms": 3368,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS8wYKEAgkGAI4AUIIdGhpbmtpbmcSDOjagfcDDjTWKs3HPRoMMGYw6SB8mA1UxjdQIjBel8FgbbXo3r7t6YzMO+qwzwO8Frk+Bd7mnRICu1W2YMknfu93e5mnidqcJb7NB4sqkAZerupxEeL9rNfqZT5pjU60pkfJQKJp0UaZqvqu+AMLACwNShUi7ekO5bMkNjSa9exyeTBJx44TQSoR4vYYZAMymL2ScTWoS4A39UhCUZnxLLNXxYf0//sr+/BIMnCjxKaMpc6vpYUiOVw8qSdeCL7Mwxig9ou3iMVM9Wg1FCSd1gRs10khX4zZi60MMLEPxZ6iI+Co7tYCXRP/Pf57E/wy/WWSGwsUNIyHyuKKtvoen3ZequIIkWhdootE6z21d0wd0HsTB78WiVR5Q6FMgXdcb2iEtppAj3VQzW0olnwhx2iWQXmXsnRC/N1lyWrG8YUKiCaMv7xDCQedS6LU32DIWCsFaMS/yXjvA/bFA19l2ZtzDLaimnVuMtIqYNJkxj6h6wjYXkJtW7m8HKjI6qpBUxeqqg5mFOYonPXP6frbW/7us2xysjROeehdEQBH99/V8OBf9KzBUN6yjUG19Mz8M1y+ufGaK5ScUhAB/Z8cFVuqTSbzCtcY6O3R2NkgN2s2/SirZPdg3g8gFIWhkgN0KLoKTj+lJepeC7Spav41paiLzimW1Da4QSEKt517uamSxZsMq1UI8wKy91fqdrUKtlpmPIU3avkmQDQ24Lyi1GjROzCK84CyutcnUqs5YIPnj7EwwvvHhLeW4ArZs2fsu6kRkgfXVvDweQQAgsNz+kqZJDrpVhFa+Cm7A+Dm5VBfcnkxNyWxt2vGHAFfzJuFqKGVzbrc8dfpCFov75ipNyDlSFUnIy12srZo3tDjo5KiKbRRIStEKYxU6/TW5tw2VQtppx9b9wOqsT0l4Lao6oDZTt/KJbBcdOpv96Mc2+I4nnVW7DzL7w/ktwwka637kGTw5S9uyQoF3rGEbKbJ0LDL5KpdEGlOg3nKs4vkhhmLjUt/KbN9As9doQ9j1fxo8Ek2dJX5OwVXuyfaKjhIFa5c9y97gI9f3MG5BI8h1xhE6psk1KPQsrCe79RgiJ/a1FGH2DsIW1KEY4MT9+C5Tk2Qiseq1KZMDqex/j1oodBxvIr2Ts6/3+qt7D3ZmoqjGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I'm lining up the tool calls now: I'll fetch the invoice, look up the relevant clause, check the group exposure, and pull similar cases. The dispute record has no invoice number, though the email mentions INV-2026-0955, and the delivery date is still unknown.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_01TxiAb4JDKuGJ6EGyJToFUe\", \"input\": {\"invoice_ref\": \"INV-2026-0955\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"id\": \"toolu_014woZ3hANy1Az71tNgYvZuK\", \"input\": {\"question\": \"notification window and required evidence for damaged goods claims\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01QyFMu2CWPzjioENbdH6zPN\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"id\": \"toolu_0166BQ1ocp4MUNiHMkgNmzoJ\", \"input\": {\"query\": \"damaged goods claim\"}, \"name\": \"find_similar_cases\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 379,
+      "input_tokens": 4,
+      "output_tokens": 276
+    }
+  },
+  "format": 1,
+  "key": "744c36320bef81499d73d1f2bc78a1e9318ca8a64634be061f93dc20e72fe1c6",
+  "recorded_at": "2026-12-20T21:10:05.730989+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Abu Dhabi Hospitality Group"
+        },
+        "dispute": {
+          "claim_type": "damaged_goods",
+          "claimed_amount": "11640.00",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [
+            "11640.00"
+          ],
+          "asks_for": "credit_note",
+          "claim_type": "damaged_goods",
+          "invoice_refs": [
+            "INV-2026-0955"
+          ],
+          "language": "mixed",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

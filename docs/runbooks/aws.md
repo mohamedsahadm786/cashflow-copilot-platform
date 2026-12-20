@@ -388,6 +388,16 @@ CloudFront's HTTPS redirect); its links use the frozen `web.base.url` = its Clou
 Nothing here needs the CLI, kubectl or a Make target: a company is created in the platform
 console, its admin joins from an invitation link, and connects everything in Settings.
 
+**Its own Odoo books (P2-15, 21 Dec 2026).** The demo Odoo serves the seeded `rimalcrest`
+database **and** a spare empty one, `company2` ("Demo Company 2 LLC", the list in
+`deploy/argocd/envs/eks-demo/apps.yaml`; its first set-up adds ~5-10 min to `up`). For the
+second company: open `<odoo URL>/web/login?db=company2`, sign in as `admin` (the same
+password, Secrets Manager `cashflow/demo/odoo-admin`), add a customer + an invoice (and the
+customer's contact), make an API key (avatar → Preferences → Account Security → New API Key),
+then in the company's Settings → Connections → Odoo: the same URL, **database `company2`**,
+user `admin`, that key. Nothing of Rimalcrest's books is visible there, and a credit note it
+posts lands in `company2` only.
+
 ### Platform e-mails: the Gmail sender now, SES later (6.6d)
 
 Platform e-mails (invitations, password-reset links, "your password was changed") leave from

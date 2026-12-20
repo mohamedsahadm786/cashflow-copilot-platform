@@ -1,0 +1,154 @@
+{
+  "answer": {
+    "latency_ms": 3229,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS2QcKEAgkGAI4AUIIdGhpbmtpbmcSDJ8n2S57+hqR1WeKXRoM2AStGItgqEWjfnqsIjDA4k4NebPAoNRxpvLwp4l4MTTqjbUY4sB/GhPvNm+fZ49lp0zVPT+lLHAWFRZrkU4q9gapzTWj8p3W6tL+muXFzsgOphJbVGEn1oGux2EkzYkDHBCPEazPMOre9pugGC4SBt/sXFtI8wDl8mPf/dpRd/76blYfybcLLrVNKPmk2i/wLg+zV0NSRvo9VUWK4picJDken7eFKbLIfRqUWda0hcq+1dDsbsh3dtb7QjVghPUmxy/cT0XNTr0JrmjTD5yY+fOtKPIYhKWs0PQuOhYsDEif+hs00AyKVqINUsVq8Qybx0uWmJfAcyp+3W8ql2rWTuQ80a6RnTan3iOdm40VJIK8+GwSQ+oyGL0ZKsX8vbqy34Y48MNyHsyfVxufrBBb3PwCgJO9MwsCfh6PoUSzyb+WhGPcl/5en26rsPAyqeqQ/JXHCJwmBoDyzwzV/8i9j9up4iNxosCWk5/Vyt4xQGHe3E39N8sjUmE7WZiETIVvKXAF16aQSpgWVF/Td1YXz0hiHzeYiNZzh/tZDyqf0C8UIwHUotCSj12RxzjSioCVtpKAnkJj3Mwp2KJqoZtmN4Lw26P8YKgikvf1GOL/Ar/3XVDQgVc/0GUfG7nnGnELKruERKCH5/zJOaO3NulA3mTV+lwNWdTGNGuFgLyXegqGiXEgSxGDrZ4uE0ImNSnJ12m/Jtkz5NFgNlWYBWgmLA0djiBqkWYW3FUeCvQOEMa7L0V03X8WxlL057WzjGJFzil0Osfc374hfna1ov0zIqR4VfhXPGA8UBdL98P+siEfxzr7zSXbhNV7t6DrxXcOs2yDX7GUTblJ/yvrmdgSXoxTb3UbmJx6ac1Kp8Oj2DDo+m2BgbgVrpCa1X4eCqFnGOQPLWAI0zzf7bQdjkk6weLoIUrIokyLppHLozko1nYeVS2EXzOPPQ+nRjfrD6HGvLxaCmVh3+88k7kTEJULYjl8Jx/fogBPdJuJb8iEmbD8BXdRJIfhA0ekc+3KK+GOMO81hef2foc7KH4Kx1JDBlbZ5FkStSpBI/HyK7e4Ji1ZqR0XHBORxrIVGvMMDfn52PkYzWv11wUn96tavvuNlCF9yjvCSjnbLxYdHActrZsHUtkuV6gLmpgHUgYftmiJQUolXpjhjfsohKlkuLMLdctniRlIcGS68QrEnJ1KzrKgM18oizf1hHT68HzDS49sE8lrrHOUKUpuaMNh8WRzI12J4kvqeAAgdueRcohiEduOarmOfrceGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"The dispute has no linked invoice, no known delivery date, and no claim type, and the claimed 18,450 is under the 50,000 threshold. I'm considering whether to pull the invoice INV-2026-0412 and the group exposure, and check the relevant clause.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_01BHmM68PDv227kiEhixov42\", \"input\": {\"invoice_ref\": \"INV-2026-0412\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01P918Hpt6CigD8cADG26Fgc\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"id\": \"toolu_012P1LgPz9msfzV3DxBv8WEc\", \"input\": {\"question\": \"notification window and evidence required for a dispute claim\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 363,
+      "input_tokens": 4,
+      "output_tokens": 260
+    }
+  },
+  "format": 1,
+  "key": "76a9a0e0f7abba3e239413752b4be4e70e806d4377794b9655ec069f1c825b1b",
+  "recorded_at": "2026-12-20T21:04:07.537941+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Sharjah Industrial Supplies"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": "18450.00",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [
+            "18450.00"
+          ],
+          "asks_for": "none",
+          "claim_type": "none",
+          "invoice_refs": [
+            "INV-2026-0412"
+          ],
+          "language": "ar",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}
