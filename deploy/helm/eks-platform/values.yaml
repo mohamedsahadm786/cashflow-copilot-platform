@@ -15,6 +15,9 @@ temporalNamespace: temporal
 # (role odoo, database rimalcrest), its secrets and the RDS CA in its own namespace.
 odooNamespace: odoo
 odooDatabase: rimalcrest
+# P2-15: the spare empty Odoo databases (deploy/helm/odoo `extraDatabases`, the same names),
+# created here by the master like the main one (the odoo role still has no CREATEDB).
+odooExtraDatabases: []
 
 # External Secrets: one ClusterSecretStore for AWS Secrets Manager. No `auth` block: the
 # controller's own pod credentials (EKS Pod Identity: external-secrets/external-secrets ->

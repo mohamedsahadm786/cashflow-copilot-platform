@@ -32,3 +32,8 @@ capabilities:
 seccompProfile:
   type: RuntimeDefault
 {{- end -}}
+
+{{/* P2-15: the spare databases as "name|company|trn" lines for files/setup.sh. */}}
+{{- define "odoo.extraDatabases" -}}
+{{- range .Values.extraDatabases }}{{ printf "%s|%s|%s\n" .name .company (.trn | default "100000000000003") }}{{ end }}
+{{- end -}}

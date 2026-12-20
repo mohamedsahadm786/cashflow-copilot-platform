@@ -46,6 +46,13 @@ spec:
           env:
             {{- toYaml $pg | nindent 12 }}
             - {name: ODOO_DATABASE, value: {{ .Values.database | quote }}}
+            # P2-15: "name|company|trn" per spare database, one per line
+            {{- range .Values.extraDatabases }}
+            {{- if not (regexMatch "^[a-z][a-z0-9_]{1,30}$" .name) }}{{ fail (printf "extraDatabases: %q is not a plain database name" .name) }}{{ end }}
+            {{- if or (contains "|" .company) (regexMatch "[\r\n]" .company) }}{{ fail "extraDatabases: a company name can't hold | or a line break" }}{{ end }}
+            {{- end }}
+            - name: ODOO_EXTRA_DATABASES
+              value: {{ include "odoo.extraDatabases" . | quote }}
             - {name: ODOO_DB_MAXCONN, value: {{ .Values.server.dbMaxconn | quote }}}
             - {name: ODOO_CRON_THREADS, value: {{ .Values.server.cronThreads | quote }}}
             - {name: TENANT_NAME, value: {{ .Values.tenant.name | quote }}}

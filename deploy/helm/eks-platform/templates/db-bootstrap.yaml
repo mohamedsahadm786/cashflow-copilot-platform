@@ -95,6 +95,11 @@ data:
       WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'temporal_visibility') \gexec
     SELECT 'CREATE DATABASE {{ .Values.odooDatabase }} OWNER odoo'
       WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '{{ .Values.odooDatabase }}') \gexec
+    {{- range .Values.odooExtraDatabases }}
+    {{- if not (regexMatch "^[a-z][a-z0-9_]{1,30}$" .) }}{{ fail (printf "odooExtraDatabases: %q is not a plain database name" .) }}{{ end }}
+    SELECT 'CREATE DATABASE {{ . }} OWNER odoo'
+      WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '{{ . }}') \gexec
+    {{- end }}
     -- Only a role that HAS the attribute shows up here (none, unless made by hand); then
     -- PostgreSQL itself says whether the master may take it away.
     SELECT format('ALTER ROLE %I NOBYPASSRLS', rolname) FROM pg_roles
@@ -162,6 +167,9 @@ data:
     psql -v ON_ERROR_STOP=1 -d postgres -f /scripts/roles.sql
     psql -v ON_ERROR_STOP=1 -d cashflow -f /scripts/cashflow-db.sql
     psql -v ON_ERROR_STOP=1 -d {{ .Values.odooDatabase }} -f /scripts/odoo-db.sql
+    {{- range .Values.odooExtraDatabases }}
+    psql -v ON_ERROR_STOP=1 -d {{ . }} -f /scripts/odoo-db.sql
+    {{- end }}
     echo "cashflow, temporal and odoo databases and roles ready"
 ---
 apiVersion: batch/v1

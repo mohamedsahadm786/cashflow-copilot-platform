@@ -61,3 +61,33 @@ tests:
         documentSelector: {path: metadata.name, value: odoo-allow-http}
       - equal: {path: "spec.egress[0].to[0].ipBlock.cidr", value: 10.0.100.0/24}
         documentSelector: {path: metadata.name, value: odoo-egress-postgres}
+  - it: "P2-15: the spare databases reach the set-up as name|company|trn lines"
+    template: templates/deployment.yaml
+    set:
+      extraDatabases:
+        - {name: company2, company: "Demo Company 2 LLC", trn: "100000000000102"}
+    asserts:
+      - contains:
+          path: "spec.template.spec.initContainers[0].env"
+          content:
+            name: ODOO_EXTRA_DATABASES
+            value: |
+              company2|Demo Company 2 LLC|100000000000102
+  - it: "P2-15: no spare database by default"
+    template: templates/deployment.yaml
+    asserts:
+      - contains:
+          path: "spec.template.spec.initContainers[0].env"
+          content: {name: ODOO_EXTRA_DATABASES, value: ""}
+  - it: "P2-15: a bad spare database name or company is refused"
+    template: templates/deployment.yaml
+    set:
+      extraDatabases:
+        - {name: "Company-2", company: "X"}
+    asserts:
+      - failedTemplate: {errorPattern: "is not a plain database name"}
+  - it: "P2-15: the server serves every database, one per request, database manager off"
+    template: templates/configmap.yaml
+    asserts:
+      - matchRegex: {path: 'data["setup.sh"]', pattern: 'dbfilter = \^\(\$\{NAMES\}\)'}
+      - matchRegex: {path: 'data["setup.sh"]', pattern: "list_db = False"}
