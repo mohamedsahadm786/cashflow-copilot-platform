@@ -30,6 +30,11 @@ Only searchable emails come back (the work classes; spam and other never), and e
 joined back to its source row.
 
 `mode` = `vector` or `fts` runs one half alone through the same code (the eval's ablation).
+
+**One customer's disputes** (`of_customer`, P2-13, the 19 Dec review): the customer filter is
+**inside** both halves' queries (and `exclude` drops the dispute being decided), so each half
+ranks only that customer's disputes. Filtering after the top 20 of the whole tenant let
+other customers' disputes fill the list and hide this customer's own history.
 """
 
 from __future__ import annotations
@@ -148,6 +153,28 @@ _VECTOR = text(
     " WHERE model = :model AND source_kind IN :kinds"
     " ORDER BY embedding <=> CAST(CAST(:q AS text) AS vector) LIMIT :n"
 ).bindparams(bindparam("kinds", expanding=True))
+_VECTOR_OF_CUSTOMER = text(
+    "SELECT e.source_kind, e.source_id FROM embeddings e"
+    " JOIN disputes d ON d.id = e.source_id"
+    " WHERE e.model = :model AND e.source_kind = 'dispute'"
+    " AND d.customer_id = :customer AND d.id <> ALL(CAST(:exclude AS uuid[]))"
+    " ORDER BY e.embedding <=> CAST(CAST(:q AS text) AS vector) LIMIT :n"
+)
+_FTS_OF_CUSTOMER = (
+    "SELECT 'dispute' AS kind, id, ts_rank_cd(tsv, w.q) AS r"
+    " FROM disputes, (SELECT {tsq} AS q) AS w WHERE tsv @@ w.q"
+    " AND customer_id = :customer AND id <> ALL(CAST(:exclude AS uuid[]))"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class OfCustomer:
+    """Search only this customer's disputes, never the ones in `exclude` (P2-13)."""
+
+    customer_id: uuid.UUID
+    exclude: tuple[uuid.UUID, ...] = ()
+
+
 # The tsquery for each match rule. "any": the query's own lexemes (parsed and stemmed by the
 # configuration), each quoted, joined by `|`; no lexeme (only stop words) matches nothing.
 _TSQUERY: dict[FtsMatch, str] = {
@@ -189,12 +216,28 @@ _EMAILS = text(
 
 
 async def vector_candidates(
-    session: AsyncSession, query: QueryVector, kinds: Sequence[EmbeddingSource], n: int
+    session: AsyncSession,
+    query: QueryVector,
+    kinds: Sequence[EmbeddingSource],
+    n: int,
+    of: OfCustomer | None = None,
 ) -> list[Key]:
     await session.execute(text("SELECT set_config('hnsw.iterative_scan', 'strict_order', true)"))
     await session.execute(
         text("SELECT set_config('hnsw.ef_search', :ef, true)"), {"ef": str(EF_SEARCH)}
     )
+    if of is not None:
+        rows = await session.execute(
+            _VECTOR_OF_CUSTOMER,
+            {
+                "model": query.model,
+                "customer": of.customer_id,
+                "exclude": list(of.exclude),
+                "q": vector_literal(query.values),
+                "n": n,
+            },
+        )
+        return [(EmbeddingSource(r.source_kind), r.source_id) for r in rows]
     rows = await session.execute(
         _VECTOR,
         {
@@ -213,10 +256,15 @@ async def fts_candidates(
     kinds: Sequence[EmbeddingSource],
     n: int,
     match: FtsMatch = "any",
+    of: OfCustomer | None = None,
 ) -> list[Key]:
-    parts = [_FTS[k].format(tsq=_TSQUERY[match]) for k in kinds]
-    sql = " UNION ALL ".join(parts) + " ORDER BY r DESC, id LIMIT :n"
     params: dict[str, object] = {"cfg": query_config(query), "query": query, "n": n}
+    if of is not None:
+        params |= {"customer": of.customer_id, "exclude": list(of.exclude)}
+        parts = [_FTS_OF_CUSTOMER.format(tsq=_TSQUERY[match])]
+    else:
+        parts = [_FTS[k].format(tsq=_TSQUERY[match]) for k in kinds]
+    sql = " UNION ALL ".join(parts) + " ORDER BY r DESC, id LIMIT :n"
     statement = text(sql)
     if EmbeddingSource.EMAIL in kinds:
         params["classes"] = sorted(EXTRACT_CLASSES)
@@ -282,19 +330,25 @@ async def hybrid_search(
     *,
     mode: Mode = "hybrid",
     fts_match: FtsMatch = "any",
+    of: OfCustomer | None = None,
 ) -> list[SearchHit]:
-    """The top `k` of the tenant's disputes and/or emails for `query`. `session` must be the
-    tenant's transaction (`tenant_transaction`): this checks it, then RLS does the rest."""
+    """The top `k` of the tenant's disputes and/or emails for `query` (with `of`: only that
+    customer's disputes). `session` must be the tenant's transaction (`tenant_transaction`):
+    this checks it, then RLS does the rest."""
     current = await session.scalar(text("SELECT current_setting('app.tenant_id', true)"))
     if current != str(tenant_id):
         raise PermissionError("hybrid_search needs the tenant's own transaction")
     if not kinds:
         return []
+    if of is not None and tuple(kinds) != (EmbeddingSource.DISPUTE,):
+        raise ValueError("a customer filter searches disputes only")
     by_vector = (
-        await vector_candidates(session, query_vector, kinds, CANDIDATES) if mode != "fts" else []
+        await vector_candidates(session, query_vector, kinds, CANDIDATES, of)
+        if mode != "fts"
+        else []
     )
     by_text = (
-        await fts_candidates(session, query, kinds, CANDIDATES, fts_match)
+        await fts_candidates(session, query, kinds, CANDIDATES, fts_match, of)
         if mode != "vector"
         else []
     )
@@ -326,6 +380,7 @@ async def search(
     k: int = DEFAULT_K,
     *,
     mode: Mode = "hybrid",
+    of: OfCustomer | None = None,
 ) -> list[SearchHit]:
     """Embed the query (outside any transaction), then search in the tenant's transaction."""
     vector = await embed_query(gateway, tenant_id, query) if mode != "fts" else None
@@ -338,4 +393,5 @@ async def search(
             kinds,
             k,
             mode=mode,
+            of=of,
         )
