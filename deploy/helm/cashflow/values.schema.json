@@ -184,6 +184,21 @@
           "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
         }
       }
+    },
+    "rollout": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The Deployment's rolling update (P3-20); both default to Kubernetes-safe values (maxUnavailable 0, maxSurge 1).",
+      "properties": {
+        "maxUnavailable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxSurge": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     }
   },
   "properties": {
@@ -348,7 +363,13 @@
         "platformMailer": {
           "type": "string",
           "description": "PLATFORM_MAILER (6.6c/6.6d): how platform e-mails (invitations, password resets) leave; empty = none",
-          "enum": ["", "none", "log", "ses", "gmail"]
+          "enum": [
+            "",
+            "none",
+            "log",
+            "ses",
+            "gmail"
+          ]
         },
         "sesSenderEmail": {
           "type": "string",
@@ -617,6 +638,9 @@
         },
         "affinity": {
           "type": "object"
+        },
+        "rollout": {
+          "$ref": "#/$defs/rollout"
         }
       }
     },
@@ -707,6 +731,9 @@
               "$ref": "#/$defs/resources"
             }
           }
+        },
+        "rollout": {
+          "$ref": "#/$defs/rollout"
         }
       }
     },

@@ -9,17 +9,17 @@
  },
  "llm": {
   "calls": 83,
-  "cost_usd_live": "0.397506",
-  "cost_per_case_usd": "0.013250",
+  "cost_usd_live": "0.408977",
+  "cost_per_case_usd": "0.013633",
   "tokens": {
    "input": 272401,
-   "output": 24557,
-   "cache_read": 231831,
-   "cache_write": 54862
+   "output": 24429,
+   "cache_read": 226540,
+   "cache_write": 60921
   },
   "latency_ms": {
    "p50": 2424,
-   "p95": 5735,
+   "p95": 5734,
    "recorded": 83
   },
   "prompts": [
@@ -27,6 +27,7 @@
    "navigate_tree@v1"
   ],
   "models": [
+   "anthropic/claude-sonnet-5.5",
    "claude-haiku-5-5",
    "claude-sonnet-5-5"
   ]
@@ -82,10 +83,10 @@
   "limit_stops": 0,
   "checks_failed": 0,
   "cost_per_dispute_usd": {
-   "mean": "0.014197",
-   "max": "0.022624"
+   "mean": "0.014606",
+   "max": "0.024199"
   },
-  "latency_ms_p50": 9031,
+  "latency_ms_p50": 8845,
   "latency_ms_p95": 12531,
   "targets": {
    "action_correct_rate": {
@@ -110,7 +111,7 @@
    }
   },
   "agent_calls": 83,
-  "cost_usd_live_agent": "0.397506",
+  "cost_usd_live_agent": "0.408977",
   "cost_usd_live_pipeline": "0.005787",
   "outcome_by_line": {
    "agent-d-001": "request_evidence -> request_evidence",

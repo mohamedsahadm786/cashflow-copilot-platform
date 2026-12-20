@@ -203,6 +203,13 @@ box when expected (`--judge-expected`), **other projects' billable resources** (
 Elastic IPs idle or not, volumes, snapshots, load balancers, databases) with a monthly estimate,
 and the account's burn rate. Billing → Bills is the truth the next day.
 
+**Resources past their `expires` tag** come from the Resource Groups Tagging API, whose index
+keeps deleted resources for a while. Since P3-17 (21 Dec 2026) each one is looked up with a
+read-only Describe/List call (EC2 `describe-tags`, EKS cluster/node group/add-on, RDS,
+ElastiCache, Secrets Manager, KMS, CloudWatch Logs, load balancers / target groups): a deleted
+one is counted on a "stale tag records" line under *Kept*, not as billable; a type it can't
+check is still reported ("existence not checked"), to be safe.
+
 ## 8. Demo values vs production values
 
 | Setting | Demo (default) | Production (customer, me-central-1, Paid plan) |

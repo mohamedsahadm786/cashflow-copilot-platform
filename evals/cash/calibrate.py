@@ -110,9 +110,16 @@ async def answer_all(
     mode: LlmMode, model: str, usage_sink: list[UsageRecord] | None = None
 ) -> tuple[list[dict[str, Any]], Decimal]:
     # Replay needs no settings at all (CI has no .env); only a recording reads the API key.
-    providers = providers_from_settings(load_settings()) if mode is not LlmMode.REPLAY else {}
+    settings = load_settings() if mode is not LlmMode.REPLAY else None
+    providers = providers_from_settings(settings) if settings is not None else {}
     gateway, usage = offline_gateway(
-        mode, dict(providers), BUDGET_USD, catalog=catalog_for(model), keep_recorded=True
+        mode,
+        dict(providers),
+        BUDGET_USD,
+        catalog=catalog_for(model),
+        keep_recorded=True,
+        # ADR-031: LLM_GLOBAL_PRIMARY=openrouter records through OpenRouter; replay unaffected
+        global_primary=settings.llm_global_primary.value if settings is not None else None,
     )
     book = rules_eval.Book.load()
     gate = asyncio.Semaphore(CONCURRENCY)

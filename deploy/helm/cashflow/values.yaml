@@ -227,6 +227,11 @@ mcp:
 workerWorkflows:
   enabled: true
   replicas: 2
+  # P3-20: a worker serves no request (Temporal keeps its tasks queued), so it is replaced
+  # in place: one pod down at a time, no extra pod. A surge pod needed spare node memory, and
+  # a restart of every Deployment at once (the `secrets` action, 19 Dec) left worker-agents'
+  # second new pod not ready until the 600 s progress deadline.
+  rollout: {maxUnavailable: 1, maxSurge: 0}
   resources:
     requests: {cpu: 200m, memory: 320Mi}
     limits: {cpu: "1", memory: 640Mi}
@@ -244,6 +249,11 @@ workerWorkflows:
 workerAgents:
   enabled: true
   replicas: 2
+  # P3-20: a worker serves no request (Temporal keeps its tasks queued), so it is replaced
+  # in place: one pod down at a time, no extra pod. A surge pod needed spare node memory, and
+  # a restart of every Deployment at once (the `secrets` action, 19 Dec) left worker-agents'
+  # second new pod not ready until the 600 s progress deadline.
+  rollout: {maxUnavailable: 1, maxSurge: 0}
   resources:
     requests: {cpu: 200m, memory: 320Mi}
     limits: {cpu: "1", memory: 640Mi}

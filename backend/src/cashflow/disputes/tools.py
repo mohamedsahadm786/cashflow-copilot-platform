@@ -56,7 +56,6 @@ from cashflow.tenancy.context import tenant_transaction
 QUESTION_MAX_CHARS = lookup.QUESTION_MAX_CHARS  # 500, as 3.5's lookup caps it
 QUERY_MAX_CHARS = 200
 SIMILAR_K = 5
-SIMILAR_CANDIDATES = 20  # hybrid's own list size; filtered to this customer, then the top 5
 EXCERPT_MAX = 2000  # the column's cap
 CLAUSE_TEXT_TO_MODEL = 1500  # characters of a clause's text the model reads (cost cap)
 SimilarMode = Literal["hybrid", "fts"]
@@ -359,8 +358,11 @@ class DisputeTools:
             self.tenant_id,
             args.query,
             (EmbeddingSource.DISPUTE,),
-            k=SIMILAR_CANDIDATES,
+            k=SIMILAR_K,
             mode=self.similar_mode,
+            # P2-13: only this customer's disputes, inside both searches (not after a top 20
+            # of the whole tenant, where other customers' cases could crowd them out)
+            of=hybrid.OfCustomer(self.case.customer_id, (self.case.dispute_id,)),
         )
         found = []
         for h in hits:
@@ -368,7 +370,7 @@ class DisputeTools:
             if not isinstance(d, hybrid.DisputeHit):
                 continue
             if d.customer_id != self.case.customer_id or d.id == self.case.dispute_id:
-                continue  # scoped to this customer; never the dispute itself
+                continue  # defence in depth: the query is already scoped (P2-13)
             fields = {
                 "ref": d.ref,
                 "invoice_number": d.invoice_number,
