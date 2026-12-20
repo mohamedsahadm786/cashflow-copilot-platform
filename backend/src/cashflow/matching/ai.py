@@ -100,6 +100,81 @@ def clean_facts(raw: BankReferenceFactsV2, pattern: str) -> BankReferenceFactsV2
     )
 
 
+# Letters typed or scanned where a digit belongs (P2-16, the 19 Dec live run: the reference
+# said `INV-2026-0O76`, a letter O, and the match reason never said so). Only inside a run of
+# such characters that already holds a real digit, so the `I` of `INV` is never touched.
+_LOOKALIKE_RUN = re.compile(r"[0-9OoIil|]+")
+_AS_DIGIT = str.maketrans({"O": "0", "o": "0", "I": "1", "i": "1", "l": "1", "|": "1"})
+_LETTER_NAMES = {"O": "letter O", "o": "letter o", "I": "letter I", "i": "letter i",
+                 "l": "letter l", "|": "a bar"}  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class ReadAs:
+    """An invoice number the reference wrote with look-alike letters, read as digits."""
+
+    written: str  # it differs from `number` only by O/o/I/i/l/|: no free text gets through
+    number: str
+    letters: tuple[str, ...]  # what was read as a digit, e.g. ("letter O",)
+
+
+def read_typos(refs: Sequence[str], pattern: str) -> list[ReadAs]:
+    """The extracted references that miss the seller's pattern only because of look-alike
+    letters (O for 0, I/l for 1): each read as the number it fits. Anything else is dropped
+    as before (`clean_facts`). A person still approves every suggestion."""
+    out: list[ReadAs] = []
+    for ref in refs:
+        if len(ref) > 40 or re.fullmatch(pattern, ref):
+            continue
+        letters: list[str] = []
+
+        def fix(m: re.Match[str], letters: list[str] = letters) -> str:
+            run = m.group(0)
+            if not any(ch.isdigit() for ch in run):
+                return run
+            letters.extend(_LETTER_NAMES[ch] for ch in run if ch in _LETTER_NAMES)
+            return run.translate(_AS_DIGIT)
+
+        number = _LOOKALIKE_RUN.sub(fix, ref).upper()
+        if letters and re.fullmatch(pattern, number):
+            out.append(ReadAs(ref, number, tuple(dict.fromkeys(letters))))
+    return out
+
+
+_LOOKALIKES = {"0": "0Oo", "1": "1Iil|"}
+
+
+def written_with_typos(numbers: Sequence[str], reference: str) -> list[ReadAs]:
+    """The checked invoice numbers that the raw reference spells only with look-alike
+    letters: the quarantined extractor read `INV-2026-00l6` as `INV-2026-0016` (it often
+    does, 2.4b's 40 typo lines) and the matcher never learnt there was a typo. Code finds
+    the spelling in the raw text; `written` can only differ from the number by O/o/I/i/l/|
+    (the pattern below allows nothing else), so no free text reaches the matcher."""
+    text = re.sub(r"\s+", "", reference)
+    out: list[ReadAs] = []
+    for number in numbers:
+        if number.upper() in text.upper():
+            continue  # written as it is
+        spelled = "".join(
+            f"[{re.escape(_LOOKALIKES[ch])}]" if ch in _LOOKALIKES else re.escape(ch)
+            for ch in number.upper()
+        )
+        found = re.search(spelled, text, flags=re.IGNORECASE)
+        if found is None:
+            continue
+        written = found.group(0)
+        letters = tuple(
+            dict.fromkeys(
+                _LETTER_NAMES[w]
+                for w, n in zip(written, number.upper(), strict=True)
+                if w in _LETTER_NAMES and n.isdigit()
+            )
+        )
+        if letters:
+            out.append(ReadAs(written, number, letters))
+    return out
+
+
 def code_only_facts(facts: MatchFacts) -> BankReferenceFactsV2:
     """The facts without the extractor: what the rules' own parser read (eval comparison,
     2.4d: does the quarantined extractor earn its call?)."""
@@ -113,9 +188,19 @@ def code_only_facts(facts: MatchFacts) -> BankReferenceFactsV2:
 
 
 def variables(
-    payment: Payment, facts: BankReferenceFactsV2, cands: Sequence[InvoiceFacts], ctx: Context
+    payment: Payment,
+    facts: BankReferenceFactsV2,
+    cands: Sequence[InvoiceFacts],
+    ctx: Context,
+    typos: Sequence[ReadAs] = (),
 ) -> dict[str, str]:
     payers = [ctx.customer_names[c] for c in ctx.possible_payers if c in ctx.customer_names]
+    how = {
+        t.number: f'{t.number} (written "{t.written}" in the reference: {" and ".join(t.letters)}'
+        " read as a digit)"
+        for t in typos
+    }
+    named = [how.pop(n, n) for n in facts.invoice_refs] + list(how.values())
     rows = [
         f"- {i.number} | {ctx.customer_names.get(i.customer_id, '?')} | issued {i.issue_date}"
         f" | due {ctx.due_dates.get(i.id, '?')} | open {i.open_amount:.2f} {i.currency}"
@@ -126,7 +211,7 @@ def variables(
         "currency": payment.currency,
         "value_date": payment.value_date.isoformat(),
         "facts": (
-            f"- invoice numbers named: {', '.join(facts.invoice_refs) or 'none'}\n"
+            f"- invoice numbers named: {', '.join(named) or 'none'}\n"
             f"- payer name: {facts.payer_name or 'not given'}\n"
             f"- bank charges deducted: {'yes' if facts.mentions_bank_charges else 'no'}\n"
             f"- kind of money: {facts.payment_kind.replace('_', ' ')}"
@@ -192,8 +277,11 @@ async def suggest(
             ctx=CallContext(workflow_id=workflow_id, quarantined=True),
         )
         checked = clean_facts(extracted.value, ctx.invoice_pattern)
+        typos = read_typos(extracted.value.invoice_refs, ctx.invoice_pattern)
+        typos += written_with_typos(checked.invoice_refs, payment.reference_text)
     else:
         checked = code_only_facts(facts)
+        typos = []
     if checked.payment_kind in NOT_A_CUSTOMER_PAYMENT:
         kind = checked.payment_kind.replace("_", " ")
         return NoMatch(
@@ -205,7 +293,7 @@ async def suggest(
         task=MATCH_TASK,
         tenant_id=tenant_id,
         prompt=MATCH_PROMPT,
-        variables=variables(payment, checked, cands, ctx),
+        variables=variables(payment, checked, cands, ctx, typos),
         schema=MatchVerdict,
         ctx=CallContext(workflow_id=workflow_id),
     )

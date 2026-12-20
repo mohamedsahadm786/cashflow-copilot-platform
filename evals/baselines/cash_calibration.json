@@ -9,24 +9,26 @@
  },
  "llm": {
   "calls": 1209,
-  "cost_usd_live": "1.830415",
-  "cost_per_case_usd": "0.006101",
+  "cost_usd_live": "1.834572",
+  "cost_per_case_usd": "0.006115",
   "tokens": {
-   "input": 375330,
-   "output": 256084,
-   "cache_read": 2360295,
-   "cache_write": 10062
+   "input": 375386,
+   "output": 256121,
+   "cache_read": 2356941,
+   "cache_write": 13416
   },
   "latency_ms": {
-   "p50": null,
-   "p95": null,
-   "recorded": 0
+   "p50": 4565,
+   "p95": 6926,
+   "recorded": 2
   },
   "prompts": [
    "bank_reference@v2",
    "match_ambiguous@v2"
   ],
   "models": [
+   "anthropic/claude-haiku-5.5",
+   "anthropic/claude-sonnet-5.5",
    "claude-haiku-5-5",
    "claude-sonnet-5-5"
   ]
@@ -128,7 +130,7 @@
     "test_proposals": 57,
     "test_wrong_proposals": 0,
     "auroc_stated": null,
-    "ece_stated": 0.256,
+    "ece_stated": 0.2563,
     "ece_calibrated": 0.0,
     "reliability_stated": [
      {
@@ -164,7 +166,7 @@
      {
       "bin": "0.9-1.0",
       "n": 7,
-      "mean_confidence": 0.936,
+      "mean_confidence": 0.933,
       "accuracy": 1.0
      }
     ],
@@ -264,6 +266,7 @@
     "auto_apply_from": null,
     "right_in_a_row_needed": 299,
     "models_answering": [
+     "anthropic/claude-sonnet-5.5",
      "claude-sonnet-5-5"
     ],
     "outcome_by_line": {
@@ -662,7 +665,7 @@
     "test_proposals": 48,
     "test_wrong_proposals": 0,
     "auroc_stated": null,
-    "ece_stated": 0.3183,
+    "ece_stated": 0.3194,
     "ece_calibrated": 0.0,
     "reliability_stated": [
      {
@@ -704,7 +707,7 @@
      {
       "bin": "0.9-1.0",
       "n": 6,
-      "mean_confidence": 0.925,
+      "mean_confidence": 0.917,
       "accuracy": 1.0
      }
     ],
@@ -798,6 +801,7 @@
     "auto_apply_from": null,
     "right_in_a_row_needed": 299,
     "models_answering": [
+     "anthropic/claude-haiku-5.5",
      "claude-haiku-5-5"
     ],
     "outcome_by_line": {
