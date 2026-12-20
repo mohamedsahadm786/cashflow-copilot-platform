@@ -443,10 +443,15 @@ async def evaluate(
         dict(providers_from_settings(settings)) if mode is LlmMode.RECORD else {}
     )
     index_gw, _ = offline_gateway(LlmMode.REPLAY, {}, Decimal(0))  # 3.4/3.5 recordings only
+    # ADR-031: LLM_GLOBAL_PRIMARY=openrouter records through OpenRouter (as the collections
+    # recorders do); replay is unaffected.
+    primary = settings.llm_global_primary.value if mode is LlmMode.RECORD else None
     pipeline_gw, pipeline_usage = offline_gateway(
-        mode, providers, PIPELINE_BUDGET_USD, keep_recorded=True
+        mode, providers, PIPELINE_BUDGET_USD, keep_recorded=True, global_primary=primary
     )
-    agent_gw, agent_usage = offline_gateway(mode, providers, BUDGET_USD, keep_recorded=True)
+    agent_gw, agent_usage = offline_gateway(
+        mode, providers, BUDGET_USD, keep_recorded=True, global_primary=primary
+    )
     engine = create_async_engine(settings.database_url.get_secret_value())
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     got: dict[str, dict[str, Any]] = {}
