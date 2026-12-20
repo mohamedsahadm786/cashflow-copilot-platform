@@ -43,6 +43,7 @@ from cashflow.db.enums import (
     CollectionStatus,
     InvoiceStatus,
 )
+from cashflow.db.models.access import Tenant
 from cashflow.db.models.collections import CollectionCase, CollectionDraft
 from cashflow.db.models.customers import Customer, Invoice
 from cashflow.db.models.einvoice import EInvoiceSubmission
@@ -60,6 +61,14 @@ MAX_QUERY = 100
 MAX_OFFSET = 10_000
 
 # ---------------------------------------------------------------- output models
+
+
+class McpAnswer(BaseModel):
+    """Every tool's answer names the company it is about (P1-09, 19 Dec live run: a user with
+    two companies couldn't tell which one Claude.ai had answered for). Filled by `run_tool`
+    from the token's tenant, never from an argument."""
+
+    company: str = ""
 
 
 class McpMoney(BaseModel):
@@ -131,7 +140,7 @@ class McpAgingRow(BaseModel):
     total_overdue: str
 
 
-class McpAging(BaseModel):
+class McpAging(McpAnswer):
     as_of: dt.date
     group_by: Literal["total", "customer"]
     totals: list[McpAgingRow]  # one per currency
@@ -155,7 +164,7 @@ class McpSalesHold(BaseModel):
     confirm_with: str | None  # the account owner, "confirm with <owner>"
 
 
-class McpCustomerOverview(BaseModel):
+class McpCustomerOverview(McpAnswer):
     match: Literal["found", "ambiguous", "not_found"]
     candidates: list[McpCustomerRef]  # ambiguous: "which one?"
     customer: McpCustomerRef | None
@@ -169,13 +178,13 @@ class McpCustomerOverview(BaseModel):
     sales_hold: McpSalesHold | None
 
 
-class McpInvoiceFound(BaseModel):
+class McpInvoiceFound(McpAnswer):
     found: bool
     invoice: McpInvoiceLine | None
     einvoice_reason: str | None  # the ASP's text: capped, invisible characters shown
 
 
-class McpDisputeFound(BaseModel):
+class McpDisputeFound(McpAnswer):
     found: bool
     ref: str | None
     status: str | None
@@ -203,7 +212,7 @@ class McpCaseRow(BaseModel):
     days_overdue: int | None  # None when nothing is owed (6.6c)
 
 
-class McpCases(BaseModel):
+class McpCases(McpAnswer):
     as_of: dt.date
     status: str | None
     cases: list[McpCaseRow]
@@ -221,6 +230,14 @@ def owed_days_overdue(inv: Invoice, today: dt.date) -> int | None:
     if inv.status in CLOSED_INVOICE or inv.open_amount <= 0:
         return None
     return days_overdue(inv.due_date, today)
+
+
+async def company_name(s: AsyncSession) -> str:
+    """The signed-in company's name (RLS: the tenants row is visible to its own tenant only)."""
+    name = (await s.execute(select(Tenant.name).limit(2))).scalars().all()
+    if len(name) != 1:  # pragma: no cover - RLS shows exactly the token's tenant
+        raise RuntimeError("expected exactly one visible tenant")
+    return data_text(name[0], NAME_CHARS) or "(no name)"
 
 
 class BadArgument(ValueError):
