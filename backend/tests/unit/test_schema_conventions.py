@@ -33,6 +33,9 @@ GLOBAL_TABLES = {
     # 6.6d: staff password resets and the platform's own sending mailbox; no tenant data.
     "platform_password_resets": "our staff's password-reset links",
     "platform_mailbox": "the platform's own sending mailbox (gmail.send), not a tenant's",
+    # P3-22a (ADR-045): our staff's second factor; no tenant data.
+    "platform_user_mfa": "our staff's TOTP secrets (sealed), never a tenant's people",
+    "platform_mfa_recovery_codes": "our staff's MFA recovery codes (hashes only)",
 }
 # Status-like columns that are deliberately NOT a CHECK list. Each entry needs a reason.
 UNCONSTRAINED = {

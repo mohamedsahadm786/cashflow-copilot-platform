@@ -29,6 +29,11 @@ AUDIENCE = "cashflow-api"
 # verify `cashflow-api`) and no platform endpoint accepts a tenant user's token.
 PLATFORM_AUDIENCE = "cashflow-platform"
 PLATFORM_REQUIRED_CLAIMS = ("iss", "aud", "sub", "prole", "iat", "exp", "jti")
+# P3-22a: a correct staff password gives only this "MFA pending" token: a third audience
+# that no endpoint accepts except the MFA steps (enrol, verify, recovery code), for 5 min.
+MFA_AUDIENCE = "cashflow-platform-mfa"
+MFA_REQUIRED_CLAIMS = ("iss", "aud", "sub", "iat", "exp", "jti")
+MFA_TOKEN_TTL = dt.timedelta(minutes=5)
 ACCESS_TOKEN_TTL = dt.timedelta(minutes=15)
 REFRESH_TOKEN_TTL = dt.timedelta(days=7)
 # Tolerated clock difference between the pod that signs and the pod that verifies.
@@ -146,6 +151,41 @@ class TokenIssuer:
             return PlatformClaims(
                 platform_user_id=uuid.UUID(claims["sub"]), role=PlatformRole(claims["prole"])
             )
+        except (jwt.PyJWTError, ValueError, TypeError, KeyError) as exc:
+            raise InvalidTokenError(type(exc).__name__) from exc
+
+    # ------------------------------------------------------- staff MFA pending (P3-22a)
+    def issue_mfa_token(self, *, platform_user_id: uuid.UUID, now: dt.datetime) -> str:
+        """No role claim at all: the token proves a password, nothing else."""
+        claims = {
+            "iss": self._issuer,
+            "aud": MFA_AUDIENCE,
+            "sub": str(platform_user_id),
+            "iat": int(now.timestamp()),
+            "exp": int((now + MFA_TOKEN_TTL).timestamp()),
+            "jti": uuid.uuid4().hex,
+        }
+        return jwt.encode(
+            claims, self._key.private_key, algorithm=ALGORITHM, headers={"kid": self._key.kid}
+        )
+
+    def verify_mfa_token(self, token: str) -> uuid.UUID:
+        """The staff member's id, or InvalidTokenError (expired, another audience, forged)."""
+        try:
+            header = jwt.get_unverified_header(token)
+            public_key = self._verify_keys.get(str(header.get("kid")))
+            if public_key is None:
+                raise InvalidTokenError("unknown kid")
+            claims: dict[str, Any] = jwt.decode(
+                token,
+                public_key,
+                algorithms=[ALGORITHM],
+                audience=MFA_AUDIENCE,
+                issuer=self._issuer,
+                leeway=CLOCK_LEEWAY,
+                options={"require": list(MFA_REQUIRED_CLAIMS)},
+            )
+            return uuid.UUID(claims["sub"])
         except (jwt.PyJWTError, ValueError, TypeError, KeyError) as exc:
             raise InvalidTokenError(type(exc).__name__) from exc
 

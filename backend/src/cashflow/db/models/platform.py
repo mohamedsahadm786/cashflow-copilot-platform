@@ -17,6 +17,9 @@ None of these tables has a `tenant_id`, and none holds tenant data:
 - **`platform_password_resets`** (6.6d): staff password-reset links (SHA-256 only).
 - **`platform_mailbox`** (6.6d): the one Gmail mailbox platform e-mails are sent from
   (`gmail.send` only), its refresh token sealed under a platform KMS context.
+- **`platform_user_mfa`** + **`platform_mfa_recovery_codes`** (P3-22a, ADR-045): each staff
+  member's TOTP secret (sealed with KMS under a platform context bound to that person) and
+  their 10 single-use recovery codes (Argon2id hashes only).
 """
 
 from __future__ import annotations
@@ -136,6 +139,49 @@ class PlatformMailbox(UuidPk, CreatedAt, UpdatedAt, Base):
     sent_on: Mapped[dt.date | None] = mapped_column(Date)
     sent_today: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     last_error: Mapped[str | None] = mapped_column(Text)
+
+
+class PlatformUserMfa(CreatedAt, UpdatedAt, Base):
+    """P3-22a (ADR-045): one row per staff member who started enrolling. `enrolled_at` NULL =
+    enrolment started but no code confirmed yet (the secret isn't usable for sign-in).
+    `last_step` is the last accepted 30-second step: a code of that step or an earlier one is
+    never accepted again (RFC 6238 section 5.2). `failed_count` wrong codes in a row; the 5th
+    sets `locked_until` (15 minutes) and starts the count again. A platform admin's reset
+    deletes the row (and, by the foreign key, the recovery codes)."""
+
+    __tablename__ = "platform_user_mfa"
+    __table_args__ = (
+        ForeignKeyConstraint(["platform_user_id"], ["platform_users.id"], ondelete="CASCADE"),
+        CheckConstraint("failed_count >= 0", name="failed_count_not_negative"),
+        CheckConstraint("last_step IS NULL OR last_step >= 0", name="last_step_not_negative"),
+        CheckConstraint("enrolled_at IS NOT NULL OR last_step IS NULL", name="step_after_enrol"),
+    )
+
+    platform_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    secret_ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+    wrapped_data_key: Mapped[bytes] = mapped_column(LargeBinary)
+    kms_key_id: Mapped[str] = mapped_column(Text)
+    enrolled_at: Mapped[Timestamp | None]
+    last_step: Mapped[int | None] = mapped_column(BigInteger)
+    failed_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    locked_until: Mapped[Timestamp | None]
+
+
+class PlatformMfaRecoveryCode(UuidPk, CreatedAt, Base):
+    """P3-22a: a single-use recovery code (Argon2id hash only; shown once at enrolment)."""
+
+    __tablename__ = "platform_mfa_recovery_codes"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["platform_user_id"], ["platform_user_mfa.platform_user_id"], ondelete="CASCADE"
+        ),
+        Index(None, "platform_user_id"),
+        CheckConstraint("code_hash LIKE '$argon2id$%'", name="code_hash_format"),
+    )
+
+    platform_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    code_hash: Mapped[str] = mapped_column(Text)
+    used_at: Mapped[Timestamp | None]
 
 
 class PlatformAuditLog(Base):
