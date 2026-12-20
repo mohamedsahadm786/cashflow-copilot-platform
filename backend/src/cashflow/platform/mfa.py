@@ -330,7 +330,7 @@ class PlatformMfaService:
                     )
             else:
                 row.failed_count, row.locked_until = 0, None
-                tokens = await self._auth.session_in(s, user, now, ip_key, method)
+                tokens = await self._auth.session_in(s, user, ip_key, method)
         if locked_for is not None:
             raise MfaLockedError(locked_for)
         if tokens is None:

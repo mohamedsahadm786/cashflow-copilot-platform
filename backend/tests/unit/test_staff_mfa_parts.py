@@ -18,6 +18,7 @@ from cashflow.auth.keys import load_signing_key
 from cashflow.auth.passwords import hash_secret, verify_secret
 from cashflow.auth.tokens import MFA_TOKEN_TTL, InvalidTokenError, TokenIssuer
 from cashflow.db.enums import PlatformRole
+from cashflow.db.models.platform import PlatformRefreshToken, PlatformUser
 from cashflow.platform.mfa import (
     LOCK_TIME,
     MAX_FAILURES,
@@ -25,6 +26,7 @@ from cashflow.platform.mfa import (
     lock_remaining,
     mfa_context,
 )
+from cashflow.platform.service import PlatformAuthService
 from cashflow.security.envelope import DecryptionError, LocalKms, open_sealed, seal
 from tests.conftest import make_settings
 
@@ -215,3 +217,33 @@ def test_the_pending_token_carries_no_role() -> None:
     payload = pending.split(".")[1]
     claims = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)).decode()
     assert '"prole"' not in claims and '"role"' not in claims and '"tid"' not in claims
+
+
+class _FakeSession:
+    """Just enough of AsyncSession for `session_in` (execute / add / flush)."""
+
+    def __init__(self) -> None:
+        self.added: list[object] = []
+
+    async def execute(self, statement: object) -> None:
+        return None
+
+    def add(self, row: object) -> None:
+        self.added.append(row)
+
+    async def flush(self) -> None:
+        return None
+
+
+async def test_the_session_is_signed_with_the_auth_clock_not_the_mfa_clock() -> None:
+    """CI 21 Dec (PR #150): the integration tests move the MFA clock 30 s per sign-in, and the
+    session was signed with that time, so from the second sign-in its `iat` was more than the
+    30 s leeway in the future and every verifier refused it (401). `session_in` now takes no
+    time from its caller: it uses the auth service's own clock."""
+    issuer = _issuer()
+    auth = PlatformAuthService(None, issuer, None, None)  # type: ignore[arg-type]
+    user = PlatformUser(id=uuid.uuid4(), role=PlatformRole.PLATFORM_ADMIN)
+    session = _FakeSession()
+    tokens = await auth.session_in(session, user, "203.0.113.0", "totp")  # type: ignore[arg-type]
+    assert issuer.verify_platform_token(tokens.access_token).platform_user_id == user.id
+    assert any(isinstance(r, PlatformRefreshToken) for r in session.added)

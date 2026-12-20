@@ -206,10 +206,16 @@ class PlatformAuthService:
         return MfaChallenge(token, step, int(MFA_TOKEN_TTL.total_seconds()))
 
     async def session_in(
-        self, s: AsyncSession, user: PlatformUser, now: dt.datetime, ip_key: str, mfa: str
+        self, s: AsyncSession, user: PlatformUser, ip_key: str, mfa: str
     ) -> PlatformTokens:
         """A new session inside the caller's transaction (the MFA step that just passed):
-        the refresh token row, `last_login_at` and the `platform.login` audit row."""
+        the refresh token row, `last_login_at` and the `platform.login` audit row.
+
+        The session's times come from THIS service's clock, never the MFA service's: the
+        MFA clock only places a code in its 30-second step. A token signed with another
+        clock's `iat` would be refused by every verifier (PyJWT: iat in the future beyond
+        the 30 s leeway is ImmatureSignatureError)."""
+        now = self._clock()
         token, digest = new_refresh_token()
         await s.execute(
             update(PlatformUser).where(PlatformUser.id == user.id).values(last_login_at=now)
