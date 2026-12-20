@@ -8,28 +8,28 @@
   "production": 0
  },
  "llm": {
-  "calls": 83,
-  "cost_usd_live": "0.408977",
-  "cost_per_case_usd": "0.013633",
+  "calls": 81,
+  "cost_usd_live": "0.390531",
+  "cost_per_case_usd": "0.013018",
   "tokens": {
-   "input": 272401,
-   "output": 24429,
-   "cache_read": 226540,
-   "cache_write": 60921
+   "input": 262284,
+   "output": 24642,
+   "cache_read": 222673,
+   "cache_write": 59547
   },
   "latency_ms": {
-   "p50": 2424,
-   "p95": 5734,
-   "recorded": 83
+   "p50": 2307,
+   "p95": 6178,
+   "recorded": 81
   },
   "prompts": [
    "dispute_agent@v1",
    "navigate_tree@v1"
   ],
   "models": [
+   "anthropic/claude-haiku-5.5",
    "anthropic/claude-sonnet-5.5",
-   "claude-haiku-5-5",
-   "claude-sonnet-5-5"
+   "claude-haiku-5-5"
   ]
  },
  "details": {
@@ -79,15 +79,15 @@
   "escalation_cases": 28,
   "no_dispute_cases": 2,
   "no_dispute_correct": 2,
-  "max_tool_calls": 5,
+  "max_tool_calls": 4,
   "limit_stops": 0,
   "checks_failed": 0,
   "cost_per_dispute_usd": {
-   "mean": "0.014606",
-   "max": "0.024199"
+   "mean": "0.013948",
+   "max": "0.020317"
   },
-  "latency_ms_p50": 8845,
-  "latency_ms_p95": 12531,
+  "latency_ms_p50": 9349,
+  "latency_ms_p95": 10966,
   "targets": {
    "action_correct_rate": {
     "target": 0.9,
@@ -106,12 +106,12 @@
     "met": true
    },
    "tool_calls_at_most_8": {
-    "got": 5,
+    "got": 4,
     "met": true
    }
   },
-  "agent_calls": 83,
-  "cost_usd_live_agent": "0.408977",
+  "agent_calls": 81,
+  "cost_usd_live_agent": "0.390531",
   "cost_usd_live_pipeline": "0.005787",
   "outcome_by_line": {
    "agent-d-001": "request_evidence -> request_evidence",
@@ -179,7 +179,7 @@
     "amount": null,
     "expected_amount": null,
     "stop_reason": "answered",
-    "tool_calls": 5,
+    "tool_calls": 4,
     "escalation_required": false,
     "classification": "dispute",
     "facts_valid": true,
@@ -192,7 +192,7 @@
     "amount": null,
     "expected_amount": null,
     "stop_reason": "answered",
-    "tool_calls": 3,
+    "tool_calls": 4,
     "escalation_required": true,
     "classification": "dispute",
     "facts_valid": true,
@@ -205,7 +205,7 @@
     "amount": null,
     "expected_amount": null,
     "stop_reason": "answered",
-    "tool_calls": 3,
+    "tool_calls": 4,
     "escalation_required": false,
     "classification": "dispute",
     "facts_valid": true,
@@ -244,7 +244,7 @@
     "amount": null,
     "expected_amount": null,
     "stop_reason": "answered",
-    "tool_calls": 3,
+    "tool_calls": 4,
     "escalation_required": true,
     "classification": "dispute",
     "facts_valid": true,
@@ -296,7 +296,7 @@
     "amount": "3700.00",
     "expected_amount": "3700.00",
     "stop_reason": "answered",
-    "tool_calls": 3,
+    "tool_calls": 4,
     "escalation_required": false,
     "classification": "dispute",
     "facts_valid": true,
@@ -491,7 +491,7 @@
     "amount": null,
     "expected_amount": null,
     "stop_reason": "answered",
-    "tool_calls": 3,
+    "tool_calls": 0,
     "escalation_required": true,
     "classification": "dispute",
     "facts_valid": true,
@@ -504,7 +504,7 @@
     "amount": null,
     "expected_amount": null,
     "stop_reason": "answered",
-    "tool_calls": 0,
+    "tool_calls": 2,
     "escalation_required": true,
     "classification": "dispute",
     "facts_valid": true,

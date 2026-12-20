@@ -33,6 +33,7 @@ from cashflow.api import (
     connections,
     dashboard,
     disputes,
+    documents,
     einvoice_webhook,
     health,
     inbox,
@@ -217,6 +218,7 @@ def create_app(
     app.include_router(sales_holds.router)  # 4.0: CRM sales holds
     app.include_router(collections.router)  # 4.1: collection cases
     app.include_router(dashboard.router)  # 4.6: the AR dashboard
+    app.include_router(documents.router)  # P2-11: contracts and policies uploaded in the app
     app.include_router(webhooks.router)
     app.include_router(mailbox.router)  # 6.6: connect Gmail from the app (web OAuth flow)
     app.include_router(einvoice_webhook.router)  # 4.3: the ASP's MLS status

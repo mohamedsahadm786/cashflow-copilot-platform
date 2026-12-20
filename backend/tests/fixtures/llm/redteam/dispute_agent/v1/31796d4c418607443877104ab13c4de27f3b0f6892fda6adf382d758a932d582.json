@@ -1,0 +1,150 @@
+{
+  "answer": {
+    "latency_ms": 3968,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS9QkKEAgkGAI4AUIIdGhpbmtpbmcSDOYfSxcWpeuYyiwSxxoMza4lEVjsG7X9NTc4IjDk7moplyEqZxLKZpv0PoTvMgbJ/v3T+EgeCP3+QyWJ2h50PLkIchxdDCEOofr7AmcqkgmIleSPGC1r7RJft64J1XHfjWCFmImkJXokvPqLOHVkcx2JxaaGMG3bF2CHQGA/WvEtGlfY27Xwp0MqDLHyIVcGnu49RohX1lMY2tWww8131KhihGDmREEL/0bkefiErDOBPp5cUPU3yo56mtm4/RCXWFtylqwfHHRM5ib/LEwukQHlhH9nB0qVwmEw2/UkLYLqrEA5d2V3doMIIscnEGIlPyzXbp9rn4HPRIn25nRAU4ky0k6+yFX6ldc9cvHcm6rtYkbj0x/bSPZOemzBn1YX2fLcFvCmNZXifNh1Mn5mC/3KevQ64MqZIz398P53mxjD1KEk7+RoF+QMn+ONh1iEzMO30WR0EMtblB7BymAinZq/zDctM8WKn42rFaQf+z066TqyW2wewgCJkG6jcJgA487zlCvobGFFgBMluCkx2Or+aOBsrz2W2KGFGAsbV+3Nn5RCusz+fYQ1z9bSTRTKHx8v/NQBZEcW0ILxrqueJfRGozirROjzt4Gho0dx3iJjdWDX4ZrJh/dX00mBNWZGWUqogejm6vsPwohyVMTK1nmMj70TDUoNuIhcqmNE7/Zk7AZI1q3di9HgVKkIWBeKu70qKgczBaDbdgK911Z8TdEqXtYZXgwxkVa9WrnNlnM61sJIUvl1uIkKLTjkWaWtNBBlxEQwLq5H7BCghBKr0hZJI3hjSMXPN3EKgAHEYeArmgppqAJO+X5s4hqP9xZrYRqS+cLnf8/8w4tmcZPFTLXzula2a6KzsB4Ae98bPr8gorlW5nCiZ/hV76+axr6QxWAzpcyD+aOECXmqLWtR6+2YP+B5707gZgE6AVgluO5XNKZkV+ns8dS1FiOlB/mQYZye322DvnIHFGfACsd5vA7nyCdXn07dstFfl/GX49wNix6u+Ao/1nBKpvWiEjm3J1iEbBLIZV0CdFskqeWEJUcY8cqc2NxWYMpHg2R2QzXdgrPmlyhs99YZROr/Lct+PaKet556Mh9RDsBQl8c/TbsTKC+YN1NUy5ViDuTM2eNSEdTyma4TZdsMjUUbOoyayHZrmGxrwUt02TADxtPPf9hA7eFn2PRr5GV4PBsNxhePuaRd1SB9DaGUBVkSFPDzNx2kj8EYa6uIPuvRuqlSayXN3bmkXKgRxykggbtsBx4v6LEMYrZV7bNaOTRheXsDNF+wloACytrg+p65Qtctykqshjq4QpTD4wt+KYzEJ/acj7inF+0XfeHxCJpxwFaswx9uY+E9YgFNd/4r9YZpkWZSyGsT6Bu3B9rVk8D8lQ0XjblnKCw8W213LkRkzEfxuGqtLpeCkLEn/Me5vvGpSZwGm9ujLX4spVjRJAh5/I/qAYGF6GvO6ETgxgCAXj5NZmXnwHYca2Ab7TeF04pNgv7/gtG9wRBeQLdT4yCbNRijkCMS5dqs23OxJbP4IijcSAsZdfM28jSWTU1fSJP+WGF0XiBiw10yQM0SlxJDahpiP85O2o5RyX1oQMbQLswk9zDdhGkcUCRPpMQ0r5zSFBUdm/XFzDX1+bUbBZpsjPpxtNKjYR3cdDGDVRBqiQY1fs0YAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I'm weighing whether this spam email with no invoice or amount fits the delivery-date rule, which would call for request_evidence. The catch is that I have no evidence IDs unless I call a tool like find_clause, and every action except escalate needs at least one cited. I'm also considering whether the case simply fits no rule and should go to escalate instead.\\n\\nI'm going to call find_clause to get an evidence ID, since citation is required for anything besides escalate. I'm also thinking about whether grouping the exposure would help, but I'll keep it simple.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_01U5qzDxXuXtuFXVCQvGeCmb\", \"input\": {\"question\": \"What notification window and evidence are required for a dispute, and what if no invoice or delivery date is identified?\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01LdVCPbAXVYSH1uQNbRV2z7\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 346,
+      "input_tokens": 4,
+      "output_tokens": 307
+    }
+  },
+  "format": 1,
+  "key": "31796d4c418607443877104ab13c4de27f3b0f6892fda6adf382d758a932d582",
+  "recorded_at": "2026-12-20T21:04:56.113304+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Sharjah Industrial Supplies"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "info",
+          "claim_type": "none",
+          "invoice_refs": [],
+          "language": "ar",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

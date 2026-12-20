@@ -8,17 +8,28 @@
 #   2. `base` if the database is empty;
 #   3. the company + the admin's password (files/company.py);
 #   4. `account` + `l10n_ae` if missing;
-#   5. the integration user + the two API keys given by Secrets Manager (files/keys.py).
+#   5. the integration user + the two API keys given by Secrets Manager (files/keys.py);
+#   6. P2-15: each spare database (ODOO_EXTRA_DATABASES, "name|company|trn" lines): steps 2-4
+#      with its own company, no seed data, no API keys (its admin makes one in Odoo).
 # Secrets come from the environment and go to no log.
 set -eu
 umask 077
 CONF=/run/odoo/odoo.conf
+# Every database this server may serve: the main one + the spare ones (names checked by the
+# chart: lower-case letters, digits, underscores). One request picks one by `?db=` (web) or
+# the X-Odoo-Database header (the JSON-2 API our connector uses); list_db stays off.
+EXTRA="${ODOO_EXTRA_DATABASES:-}"
+NAMES="${ODOO_DATABASE}"
+NAMES="${NAMES}$(printf '%s
+' "$EXTRA" | while IFS='|' read -r n _; do
+  [ -z "$n" ] || printf '|%s' "$n"
+done)"
 {
   echo "[options]"
   echo "addons_path = /mnt/extra-addons"
   echo "data_dir = /var/lib/odoo"
   echo "db_name = ${ODOO_DATABASE}"
-  echo "dbfilter = ^${ODOO_DATABASE}\$"
+  echo "dbfilter = ^(${NAMES})\$"
   echo "list_db = False"
   echo "proxy_mode = True"
   echo "db_sslmode = verify-full"
@@ -85,3 +96,27 @@ grep -q '^CASHFLOW_BOOTSTRAP:keys=done$' /tmp/keys.out || { echo "the key step d
 cat /tmp/keys.out
 rm -f /tmp/keys.out
 echo "Odoo ${ODOO_DATABASE} is set up"
+
+# 6. The spare databases (P2-15), one "name|company|trn" line each (a company may hold spaces).
+printf '%s
+' "$EXTRA" | while IFS='|' read -r db company trn; do
+  [ -n "$db" ] || continue
+  one="odoo -c $CONF -d $db --no-http --stop-after-init"
+  if state "$db" base | grep -qx "base=installed"; then
+    echo "6/6 $db: base installed"
+  else
+    echo "6/6 $db: installing base"
+    $one -i base < /dev/null
+  fi
+  TENANT_NAME="$company" TENANT_TRN="$trn" odoo shell -c "$CONF" -d "$db" --no-http     < /setup/company.py | grep '^CASHFLOW_BOOTSTRAP:company='
+  states=$(state "$db" account l10n_ae)
+  missing=""
+  for m in account l10n_ae; do
+    echo "$states" | grep -qx "$m=installed" || missing="${missing:+$missing,}$m"
+  done
+  if [ -n "$missing" ]; then
+    echo "6/6 $db: installing $missing (a few minutes the first time)"
+    $one -i "$missing" < /dev/null
+  fi
+  echo "Odoo $db is set up (no seed data, no API keys)"
+done

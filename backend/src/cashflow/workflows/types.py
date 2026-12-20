@@ -213,6 +213,7 @@ class EmbeddedEmail:
     email_id: str
     # embedded (sent to the model) | reused (the same text was embedded before: copied) |
     # unchanged (its vector is already right) | skipped (not searchable: spam, other, no text)
+    # | text_only (P2-12: no embedding model in this process; full-text search still finds it)
     outcome: str
 
 
@@ -315,7 +316,7 @@ class DecisionReminder:
 @dataclass(frozen=True)
 class EmbeddedDispute:
     dispute_id: str
-    outcome: str  # embedded | reused | unchanged
+    outcome: str  # embedded | reused | unchanged | text_only (P2-12: no model here)
 
 
 @dataclass(frozen=True)
@@ -422,3 +423,29 @@ class CaseChanged:
 class ScanSummary:
     cases: int  # cases not ended (started or already running)
     started: int  # workflows started by this scan
+
+
+# ------------------------------------------------------------------ document upload (P2-11)
+
+
+@dataclass(frozen=True)
+class DocumentUploadRef:
+    """An uploaded contract or policy to index: ids only (the PDF is read back from object
+    storage by the activity, never carried in the history)."""
+
+    tenant_id: str
+    upload_id: str
+
+
+@dataclass(frozen=True)
+class DocumentFailure:
+    tenant_id: str
+    upload_id: str
+    reason: str  # one of our own short sentences (`documents.uploads.REASON_*`)
+
+
+@dataclass(frozen=True)
+class DocumentIndexed:
+    status: str  # ready | failed
+    document_id: str | None = None
+    reason: str | None = None

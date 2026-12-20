@@ -118,3 +118,16 @@ EINVOICE_WAIT = timedelta(hours=48)
 COLLECTIONS_SCAN_EVERY = timedelta(hours=24)
 COLLECTION_TURNS = 40
 COLLECTION_RETRY_AFTER = timedelta(days=1)
+
+# DocumentIndex (P2-11, approved 21 Dec 2026): one activity on the `llm` queue (the section
+# summaries are model calls) that parses, summarizes and writes the tree. 300 pages of short
+# sections at 4 calls at once fit well inside 5 minutes. Retried twice for an outage (after
+# 5 s, then 10 s); an unreadable file or a used-up budget is not retried: the activity marks
+# the upload failed itself.
+DOCUMENT_INDEX_TIMEOUT = timedelta(minutes=5)
+DOCUMENT_INDEX_RETRY = RetryPolicy(
+    initial_interval=timedelta(seconds=5),
+    backoff_coefficient=2.0,
+    maximum_attempts=3,
+    non_retryable_error_types=NON_RETRYABLE,
+)

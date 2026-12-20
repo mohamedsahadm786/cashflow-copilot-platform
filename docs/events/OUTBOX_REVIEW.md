@@ -47,6 +47,7 @@ configuration / security changes (audit only), don't.
 | 18 | Email classified (`classify_email`) | `ar.email.classified` | `email` | ✅ conditional UPDATE + event | `test_mailbox.py` |
 | 19 | Email facts stored, valid or not (`extract_email_facts`) | `ar.email.facts_extracted` | `email` | ✅ | `test_mailbox.py` |
 | 20 | **6.6c:** a company created in the platform console (`platform/tenants.py::create_company`): tenant row, default limits, first admin invited | `tenant.created` | `tenant` | ✅ tenant + limits + invitation + audit + event | `test_onboarding.py::test_company_two_is_created_and_isolated` |
+| 21 | **P2-11:** contracts and policies uploaded from Settings → Documents (`documents/uploads.py`): `create_upload`, `_finish` (the tree's own transaction via `index_document(on_written=...)`), `mark_failed`, `delete_document` | `document.uploaded`, `document.indexed`, `document.index_failed`, `document.replaced`, `document.deleted` | `document` | ✅ upload row / tree + status + replaced document deleted / failure / delete, each with its audit row | `test_document_uploads.py` (4 uploaded + 4 indexed; replaced; index_failed; deleted) |
 
 ## 2. Changes with no event, on purpose
 

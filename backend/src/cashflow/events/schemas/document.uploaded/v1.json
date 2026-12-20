@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:document.uploaded:v1",
+  "title": "document.uploaded v1",
+  "description": "A person uploaded a contract or policy PDF from the web app (P2-11, ADR-044); it is stored and queued for indexing. Never the file name or the text.",
+  "type": "object",
+  "properties": {
+    "upload_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "msa",
+        "policy"
+      ]
+    },
+    "customer_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "size_bytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "page_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "replaces_document_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "uploaded_by": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "upload_id",
+    "kind",
+    "customer_id",
+    "sha256",
+    "size_bytes",
+    "page_count",
+    "replaces_document_id",
+    "uploaded_by"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "upload_id": "01a23794-c001-7a11-8000-000000000001",
+      "kind": "msa",
+      "customer_id": "01a23794-b483-7ac4-9b6e-0d2a3ca36403",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size_bytes": 48213,
+      "page_count": 6,
+      "replaces_document_id": null,
+      "uploaded_by": "01a23794-b757-7fd9-a06f-a9ef07cd7c18"
+    }
+  ]
+}

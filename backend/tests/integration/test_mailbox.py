@@ -169,7 +169,11 @@ class Setup:
             return self.replay_gateway()
         real = load_settings()
         settings = settings_for_tests(
-            llm_mode=LlmMode.RECORD, anthropic_api_key=real.anthropic_api_key
+            llm_mode=LlmMode.RECORD,
+            anthropic_api_key=real.anthropic_api_key,
+            # ADR-031: LLM_GLOBAL_PRIMARY=openrouter records through OpenRouter
+            openrouter_api_key=real.openrouter_api_key,
+            llm_global_primary=real.llm_global_primary,
         )
         return build_gateway(
             settings,

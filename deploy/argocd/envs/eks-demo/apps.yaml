@@ -134,6 +134,8 @@ apps:
     releaseName: eks-platform
     source: {type: git, path: deploy/helm/eks-platform}
     valuesTemplate: |
+      # P2-15: one spare empty Odoo database for a second demo company (keep = odoo's list)
+      odooExtraDatabases: [company2]
       infra:
         region: {{ .Values.infra.region | quote }}
         dbHost: {{ .Values.infra.dbHost | quote }}
@@ -167,6 +169,9 @@ apps:
     releaseName: odoo
     source: {type: git, path: deploy/helm/odoo}
     valuesTemplate: |
+      # P2-15: a second demo company gets its own empty books (keep = eks-platform's list)
+      extraDatabases:
+        - {name: company2, company: "Demo Company 2 LLC", trn: "100000000000102"}
       infra:
         dbHost: {{ .Values.infra.dbHost | quote }}
         odooUrl: {{ .Values.infra.odooUrl | quote }}

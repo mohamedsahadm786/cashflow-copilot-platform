@@ -200,6 +200,8 @@ class DisputeAiActivities:
             sources,
             workflow_id=activity.info().workflow_id,
         )
+        if summary.text_only:  # P2-12: searchable by full text; no vector in this process
+            return EmbeddedDispute(ref.dispute_id, "text_only")
         if summary.embedded:
             return EmbeddedDispute(ref.dispute_id, "embedded")
         return EmbeddedDispute(ref.dispute_id, "reused" if summary.reused else "unchanged")

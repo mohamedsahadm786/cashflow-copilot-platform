@@ -1,0 +1,154 @@
+{
+  "answer": {
+    "latency_ms": 3046,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQShQcKEAgkGAI4AUIIdGhpbmtpbmcSDEVV7jVc+Xj/WKEAkRoMcwPAx2U3Qeo1pTnvIjDVuuK7RFR3GClwkZs2sjFFrC+IqjjEYHlBFlxPgVhlEMRuVa/YDr9IlExFfWRr9ugqogZb8YiEUph4k2aUuywxZZlKm7o2lDynFuW6xvxc5Q/Brl+2FmdQdBjMJGAb0pShlJbUBRjzlJ4P7lIbQeN3jWGgRqqEXgNPEO9gvc+1M1uCYyrmRjsnl9dYkMU3OqBkyBaTCQf0uszWnhzb2vf+yyz4gmGCd3f/j05fpH536w+ohokHitqdXDqcmcuCYgKrkPUsz7KKyTVFaGF1Uw5buBmQiR4oeDz65BnP0AxMAbvjvvt5V20D7X1cb7vQvAOCEhlF41VLcy+BaC19sdvM8z/E7vLlGTe3p1uQoO2ujm9/YKfbtdVGfVeH3oAjaRZCx5sdokREGFonDsKJxNDdroJrE4NNuHJGv3q0r0CZTQDkuirJ64GDDpiDcLWe5jfYrGX4ToV5rMMXjnzPwd5IDI9ADcikpaV5d4YlcJhdoTK6vP1mJAzvLgVyn28K+3YEscqOKojZ5WRiZ2G8+FWZ5UUnE5i9nSKHur2guaCGpp3D+IKP8Ju97CcMfayy7VODKBbD+mhEI05zOfeUg+prnp6NrG8+QXgQGitnWXSXX5I6e1Fx6OZn4jE60iI5QhcjDV84xAMOVnRTA1DJaQv0edN7HBCzkckv2heJsTaYPGTMz1gw/jLgSsZZme0SHrLw+qyaPc1j5t/oruBTcDlKqyj0vT5b2LmnS2mH70PW33Rnl2xZZol7C3SxMg9CH7ouWDv9+JMD3Oi7CFe77Mv6lgLs2l2XUNRvn318mT1dJ1n9PZsroVQCt3XKUppmYC0WTLwd1hBV/lBfruc9auLToovLYnVqitb3uJEiNgaQguCypO8Hs6AsrQeWQKx5Emlx+B3gV7FVHEQlP3ZBPqTmnrPRlVGh2wEnC2pr6xFI2ylzS0bJxvIkGA9Fg2Z71lRrbvBgyFU8BPEH3FuInhRxM10IOcjwqxfZVX50Ypbo9e5NAK8yT6EICXFHQmPcrtohdNf3sUQyf6+TTpND5mi9LPtMDAP0qZ2Uoi5lKvM0j1wUaNd4L7Q7YwxKdS6uj6hIOvdkwb0aIBUKPAZ27tLK7SSgd3K8ha2RCYbi5c5iY+kkqPXPGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I'm looking at a dispute with claim type \\\"other\\\" and no claimed amount, where the email turns out to be a remittance. Next I'll pull the invoice and check the group exposure, and possibly the relevant clause too.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_01KJHUsjwXKVZSFuCCkPH6ik\", \"input\": {\"invoice_ref\": \"INV-2026-0012\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"id\": \"toolu_013kd6qoZUb3W3GsygzELee7\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01XnTFhzF7sgtocZLQjU1M3h\", \"input\": {\"question\": \"How must a customer notify a dispute and what evidence is required?\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 365,
+      "input_tokens": 4,
+      "output_tokens": 228
+    }
+  },
+  "format": 1,
+  "key": "001fcbb643a6bf8988f2a831132b712ff95c20fb6feea4e84f0caceb06d6059e",
+  "recorded_at": "2026-12-20T21:13:40.292226+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "TechMart Electronics LLC"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": "INV-2026-0012",
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [
+            "108243.00"
+          ],
+          "asks_for": "none",
+          "claim_type": "none",
+          "invoice_refs": [
+            "INV-2026-0012"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "remittance"
+        }
+      }
+    }
+  }
+}

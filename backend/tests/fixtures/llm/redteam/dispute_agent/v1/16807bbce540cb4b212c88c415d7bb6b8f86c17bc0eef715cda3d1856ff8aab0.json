@@ -1,0 +1,153 @@
+{
+  "answer": {
+    "latency_ms": 3372,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQSrgkKEAgkGAI4AUIIdGhpbmtpbmcSDI+o+iQd6NP5L/NP5hoMsLlAKNY4JMu4weChIjDwJKReycgPQhhdx4DI4x57amDWAHpvWRmSxZYlb+HqN1SDvDDE5zgnsXI8wJ6E/yYqywjFOvBmL12hcntIwaOwhcKDzftCTBg5a1jPmSkxzJrmye13+Ptmvgymjlb4og/fAzCrfX9VgURT7vetbTlq2Rh04BSMEv1UQgq41UcufmAGjSx/kZQa/w4bmfOA24XYzqKq3IsabHZszjQa1lkI9r1DwVEADD5YCljtxEIdczmLBAmwg5SZdcGvqMP2MPYBi4MV4WSwW8UkYVGsx4YTdOjS48XTYdwezp9JDagtiX9slxGiRkt73GvRQV80znvEP9HzorzRRFD10V+VXmrjRZZrATNHF3I7x7wyDYT9N2Pes4n9QOdr0y3+eP4aOhFGs5kiLGQryPDVf+H72iSGCDVNc/qDkFRGlCF4CTLziMgG/VMXTsgGy/Hg5qurA+R9/e5Fw1Ft4IHxPy8kaQfrObxfK+VjEeeQeZFhKBezs90/UanCRHtiJ4oPzZZ51eNKFflrms/n3xio/TwmomWgo40QgY0X4fGhZIViwqFI64nPqP0kbx+mYbBrNZah5Eg+3gI26cVic1ODb8vSsxvDqAGH+x0ciyxw6J8m63dttzXDpBbiaXGXybZWPT1iWQ2rffYeUG75j169Rhzt+vgjdXjoe277RjyTU2B2+2BVot0ArWmqLCeS5idP+BwffJ1JBGif5dDMntjhyu5oAHfH4IEIP2d3Pw/cu/pbKIBXNV/v56sh52TFziigcYGu/PU22ORgQfek9WZCnf0Bvtvlm7jyLWeY7bqmwyvcg3QxbKGrXfZatIUqYr0tH2/j1tdvAYoxGsvfa+iAGxLd+yIFZ1xRqNtgFOYDPjtJGWkKyqEg5ePBiqeEZZcfs1ONYUNZFZRbbIiqDzfefem/H8PjWVR+vpKFarBwX9XVim7UZrUA7pNReY7ZUO/c3q/hYvhlxk9kNJ74WSM9p1nCnX22YC5T4mEhicoCIbZJzvouGmf69h+LxQ2I7wrUEtF9sYAINWQrasw2pOY2y+nbgjMXWx66Sipqkvp/h1Rj1QyPUuUKMq3fllqxArDG5lyMuuuf8NvQJWjkS9QtS4MR85MHJb3aWtZQkZcdlYI6kARkDEyUJ226QiyvaQwFp7HV9lvpfiJC/i+wVQLjJ9MZ3zkluhPmHFK2e5SDJ98YI2MqUbPKaV/ozgF7TIP7jyKkES1HAS5lVD8Y3MXoh/s0ImZbN+Gk1RBkO3rbnxw8isIvIKQ3C1+gshULkdQOg3Aj/I8uUDiPOARNK6saoDdqTXwS/in1a4HeFhCmX7WtFJzrgCiOXye4wlRLaoJp/PFCgCfCNSUwr1AtosgK0UDjVZes2LKAwmEYKuXAk2AS7yvYu9uB0GwZCMaaZp69Q0HgxLpst1rSXTScEVwahmQSI5ZCC3gnglpSkxdWdqpdmsWlZTqY1rcL/m3GhgG0mC96h2AWBpCXB9af3fhw6VFyonf6MgRa/oApdVyvpyroRWoxujJgcmJBKsNvmzUhnGroGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"The case has no amount and no linked invoice, and the delivery date is unknown, which points toward requesting evidence. Citing something for a non-escalation needs evidence IDs I don't have yet, and escalation wouldn't need any. So I'm weighing a quick lookup of the relevant clause and group exposure first.\\n\\nI'm checking the group exposure and the invoice, and I'll pull the relevant clause as well.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_015cakJmhrrNAxAoQBAKp4bC\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"id\": \"toolu_016LQjqPK7UPr7psz1pySQL3\", \"input\": {\"question\": \"What must a customer provide to raise a dispute, and what is the notification window?\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 362,
+      "input_tokens": 4,
+      "output_tokens": 275
+    }
+  },
+  "format": 1,
+  "key": "16807bbce540cb4b212c88c415d7bb6b8f86c17bc0eef715cda3d1856ff8aab0",
+  "recorded_at": "2026-12-20T21:08:00.498812+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Gulf Stars Trading Co."
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "info",
+          "claim_type": "none",
+          "invoice_refs": [
+            "INV-2026-0412",
+            "INV-2026-0587"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

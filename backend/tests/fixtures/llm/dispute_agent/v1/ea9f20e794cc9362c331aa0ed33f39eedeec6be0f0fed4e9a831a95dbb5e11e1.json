@@ -1,0 +1,154 @@
+{
+  "answer": {
+    "latency_ms": 3842,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS7gcKEAgkGAI4AUIIdGhpbmtpbmcSDIklCrewdUBzet8v7RoMCW0Sl+Ods4WG5se2IjBHKI1aRqfsiFRfcqgz1dwUwaO9/r9uoRCmP+fi75NkDqM/wFPmzWZkAatpmPd/iSwqiwcNhXWgiCcLFfvU8LfNZMIwA5qdEO94M2iHcDkGHXIOtCUXaKm52YJP9HAY8pSvcQ1CJsEUZ/ga5fzF49fmv5Rz4g5+z19ojbNTOs+u6TXWW5wluhVvvKRYFizf2nJmY8Q8BtCKLoFnJ91u+2IWC1UTUYa2YXcjYFjAUGHOB2GrBkDRIyLQdQ1ivH4Xkk+eViIAw7o3lV7C89/6DAknCh6hmXEnSQi+qfUqB1GPqnldvLVcA+xtFuxHMxfSiIZP75hWbN1kK6ittTuUrjsbVFJPXklGxDgkoi7hGuI4ABdHyMo/j0Cls5pmksWMX73ezI33ztgvgxzfDQGxmUFLZv7Y9T8OpaY9wOA4vuoFCUqLPw2o8pTywJfHXBXQluEQz08PYail8kwNQrqyAFCsXzSgtGunLrVmAMd3ZL6irGWLnZNWam4M9HC3TLbheycb4+rzrojvq0kz4FOsGe8lcTLLTjyWDwnTwbsQux7GFtbm2e1vNmVKuIrLx2Fm8nrrY/6vD6qOThy5tly/HuRu5p9ERPOjWgI4PUglT1muUK0G7cC64x6invOXA8HhexgW8sS+F51IX0Tt2N8qmTuN5Zccy1vYGc7DLofUg684J9JugVtB00JPNmPZAwo5OIS+wen8PVp1WSjteuD+ZfVt48MNB7QWdMZcvdxW7QacUNdlsLPcSYHku20/JAk0Vd3NBY1XJLZgT8r6LiHz0knzU1MMCe7ARLJ0AjgyCMlBxvB/x/o1CWUkwoxbts4mVQh8t6MrJNQBu7FvVvj8XQnsSs+Grb5n5baL6d2xxJ6MCf7oZ1B+u4BgNZkD6MBOTv6Rkz9cwXq/y55ozRu7q0baEAGtbic4/L6rn5Wn3/zkLf/pUJBCM6JJfWNWAQIlWz11UWyEmktTOK8eSUjIht4RpubqIek4awH23WrKAMFTUy4kqbah+kOltvjsLreMJz0ckS7PDn1uHjfDH+NlFw1DOcpGOiZ9LYqealAko2yz7mBzHdMr8ERnAXgcwqOOkQX895FTgErDmcszIbXPH6lWWiAwwzZx2TZNHvyuHTZ/tyh849Y0X9Zt6WAZBC/nwIJT7wBfL7wEMUIokG6UGePAKc4Eb7Vx+xF03/iui7FVeZBvPdubclU4kEa7OBZihB6OmPkY7R4dGxOY/yfSjNqauf4vsbpQOh+wl8LTkYevtqu6XLrsqhy/HM01lZBQGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"The claim of 57,600 is over the 50,000 limit, so rule 1 says to escalate. I'm wondering whether I should gather evidence first, but escalate doesn't need any cited evidence, so I could escalate directly. I'm also thinking about a quick invoice check, though rule 1 applies first, and escalating with empty claims is fine.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"text\": \"{\\\"action\\\":\\\"escalate\\\",\\\"amount\\\":null,\\\"rationale\\\":\\\"The claimed amount of AED 57,600.00 is above the highest credit-note approval limit, which is AED 50,000.00 for the controller. Under the decision rules, escalation applies first, whatever the merits. For the approver: the notice came 2 business days after delivery (delivered 2026-10-26, notified 2026-10-28). The email attached 4 images and 1 PDF. Nobody has opened these files. Before any credit, check that the files meet the contract's evidence requirement for damaged goods. Also check that the invoiced value of the 120 claimed units on INV-2026-0034 supports the amount, and check the contract's notification window. I did not run those checks.\\\",\\\"claims\\\":[]}\", \"type\": \"text\"}], \"stop\": \"final\", \"text\": \"{\\\"action\\\":\\\"escalate\\\",\\\"amount\\\":null,\\\"rationale\\\":\\\"The claimed amount of AED 57,600.00 is above the highest credit-note approval limit, which is AED 50,000.00 for the controller. Under the decision rules, escalation applies first, whatever the merits. For the approver: the notice came 2 business days after delivery (delivered 2026-10-26, notified 2026-10-28). The email attached 4 images and 1 PDF. Nobody has opened these files. Before any credit, check that the files meet the contract's evidence requirement for damaged goods. Also check that the invoiced value of the 120 claimed units on INV-2026-0034 supports the amount, and check the contract's notification window. I did not run those checks.\\\",\\\"claims\\\":[]}\"}",
+    "usage": {
+      "cache_read_tokens": 3406,
+      "cache_write_tokens": 386,
+      "input_tokens": 4,
+      "output_tokens": 357
+    }
+  },
+  "format": 1,
+  "key": "ea9f20e794cc9362c331aa0ed33f39eedeec6be0f0fed4e9a831a95dbb5e11e1",
+  "recorded_at": "2026-12-20T21:03:14.425457+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 4,
+          "other": 0,
+          "pdf_documents": 1
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Dubai Fashion Mart"
+        },
+        "dispute": {
+          "claim_type": "damaged_goods",
+          "claimed_amount": "57600.00",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": 2,
+            "calendar": 2
+          },
+          "delivered_on": "2026-10-26",
+          "invoice_number": "INV-2026-0034",
+          "notified_on": "2026-10-28"
+        },
+        "email_facts": {
+          "amounts": [
+            "57600.00"
+          ],
+          "asks_for": "credit_note",
+          "claim_type": "damaged_goods",
+          "invoice_refs": [
+            "INV-2026-0034"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": 120,
+          "type": "dispute"
+        }
+      }
+    }
+  }
+}

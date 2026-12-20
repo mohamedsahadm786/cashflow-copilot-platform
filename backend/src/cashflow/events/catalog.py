@@ -67,6 +67,13 @@ EVENT_AGGREGATES: dict[str, frozenset[str]] = {
     # 6.6c: a company created in the platform console (no consumer yet: the event is the
     # record a later provisioning step, e.g. billing or a CRM of ours, subscribes to).
     "tenant.created": frozenset({"tenant"}),
+    # P2-11 (ADR-044): contracts and policies uploaded from the web app. No consumer yet: the
+    # record a later step (e.g. re-running disputes that found no clause) subscribes to.
+    "document.uploaded": frozenset({"document"}),
+    "document.indexed": frozenset({"document"}),
+    "document.index_failed": frozenset({"document"}),
+    "document.replaced": frozenset({"document"}),
+    "document.deleted": frozenset({"document"}),
 }
 
 

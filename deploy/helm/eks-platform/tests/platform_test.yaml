@@ -88,6 +88,21 @@ tests:
       - matchRegex: {path: 'data["roles.sql"]', pattern: "CREATE DATABASE rimalcrest OWNER odoo"}
       - matchRegex: {path: 'data["odoo-db.sql"]', pattern: 'SET ROLE odoo;\s+CREATE EXTENSION IF NOT EXISTS pg_trgm'}
       - matchRegex: {path: 'data["bootstrap.sh"]', pattern: "-d rimalcrest -f /scripts/odoo-db.sql"}
+  - it: "P2-15: each spare Odoo database is created by the master, owned by odoo, pg_trgm in it"
+    template: templates/db-bootstrap.yaml
+    documentSelector: {path: kind, value: ConfigMap}
+    set:
+      odooExtraDatabases: [company2]
+    asserts:
+      - matchRegex: {path: 'data["roles.sql"]', pattern: "CREATE DATABASE company2 OWNER odoo"}
+      - matchRegex: {path: 'data["roles.sql"]', pattern: "ALTER ROLE odoo LOGIN NOCREATEDB"}
+      - matchRegex: {path: 'data["bootstrap.sh"]', pattern: "-d company2 -f /scripts/odoo-db.sql"}
+  - it: "P2-15: a spare database name that isn't plain is refused (it goes into SQL)"
+    template: templates/db-bootstrap.yaml
+    set:
+      odooExtraDatabases: ["x; DROP DATABASE cashflow"]
+    asserts:
+      - failedTemplate: {errorPattern: "is not a plain database name"}
   - it: Odoo's database login is templated with the session's RDS host, never stored in Git
     template: templates/external-secrets.yaml
     documentSelector: {path: metadata.name, value: odoo-db}

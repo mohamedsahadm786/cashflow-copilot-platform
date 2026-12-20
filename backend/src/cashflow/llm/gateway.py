@@ -409,6 +409,13 @@ class LlmGateway:
         raise AssertionError("unreachable: the loop returns or raises")  # pragma: no cover
 
     @property
+    def can_embed(self) -> bool:
+        """Whether `embed` can answer here: replay (recorded vectors) or a local model in this
+        process. False in a process without one (`LOCAL_EMBEDDINGS=false`, the default image
+        on EKS): callers skip the vector instead of failing (P2-12)."""
+        return self._mode is LlmMode.REPLAY or self._embedder is not None
+
+    @property
     def embedding_model(self) -> str:
         """The model whose vectors `embed()` returns (stored as `embeddings.model`)."""
         return self._catalog.embedding.model

@@ -73,6 +73,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
   analyst: ["approve", "read_data", "upload_and_match"],
   controller: [
     "approve",
+    "manage_documents",
     "read_audit",
     "read_data",
     "read_limits",
@@ -81,6 +82,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   tenant_admin: [
     "approve",
+    "manage_documents",
     "manage_tenant",
     "read_audit",
     "read_data",

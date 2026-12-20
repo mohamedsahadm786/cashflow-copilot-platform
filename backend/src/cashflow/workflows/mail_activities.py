@@ -938,6 +938,8 @@ class MailAiActivities:
             sources,
             workflow_id=activity.info().workflow_id,
         )
+        if summary.text_only:  # P2-12: no embedding model in this process (the tsv is generated)
+            return EmbeddedEmail(ref.email_id, "text_only")
         if summary.embedded:
             return EmbeddedEmail(ref.email_id, "embedded")
         return EmbeddedEmail(ref.email_id, "reused" if summary.reused else "unchanged")
