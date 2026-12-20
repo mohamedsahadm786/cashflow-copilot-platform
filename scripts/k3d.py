@@ -162,6 +162,13 @@ def tool(name: str) -> str:
     return str(path)
 
 
+# P3-19: Helm 4.3's default `--wait` (the kstatus "watcher") sometimes ends after ~3 s with
+# "resource Deployment/... not ready. status: InProgress" although the timeout is minutes
+# (CI, 17 Dec: Temporal at pod age 3 s; the same symptom is reported upstream on 4.3.1,
+# helm/helm#31526, team-loco/loco#2996). `legacy` is Helm 3's polling check, a documented
+# Helm 4 strategy: it waits for the Deployments/StatefulSets/Jobs to be ready until --timeout.
+WAIT = "--wait=legacy"
+
 def env() -> dict[str, str]:
     e = os.environ | k8s_tools.helm_env(OS)
     e["PATH"] = str(k8s_tools.tools_dir(OS)) + os.pathsep + e.get("PATH", "")
@@ -1016,7 +1023,7 @@ def kyverno_install(policy: str) -> None:
         trust = ["--set-file", f"admissionController.caCertificates.data={supply_chain.REGISTRY_CA}"]
     helm(
         "upgrade", "--install", "kyverno", str(upstream_chart("kyverno")),
-        "--namespace", KYVERNO_NS, "-f", str(KYVERNO_VALUES), *trust, "--wait", "--timeout", "5m",
+        "--namespace", KYVERNO_NS, "-f", str(KYVERNO_VALUES), *trust, WAIT, "--timeout", "5m",
         timeout=420,
     )  # fmt: skip
     for crd in ("imagevalidatingpolicies", "validatingpolicies"):
@@ -1059,7 +1066,7 @@ def cmd_deps(args: argparse.Namespace) -> None:
         CNPG_NS,
         "-f",
         str(CNPG_VALUES),
-        "--wait",
+        WAIT,
         "--timeout",
         "5m",
         timeout=420,
@@ -1089,7 +1096,7 @@ def cmd_deps(args: argparse.Namespace) -> None:
         "--namespace",
         DATA_NS,
         *(["--set", "cdc.enabled=true"] if args.events else []),
-        "--wait",
+        WAIT,
         "--timeout",
         "10m",
         timeout=720,
@@ -1127,7 +1134,7 @@ def cmd_deps(args: argparse.Namespace) -> None:
         TEMPORAL_NS,
         "-f",
         str(TEMPORAL_VALUES),
-        "--wait",
+        WAIT,
         "--timeout",
         "12m",
         timeout=780,
@@ -1196,7 +1203,7 @@ def cmd_kafka(_: argparse.Namespace) -> None:
     app's namespace."""
     helm(
         "upgrade", "--install", "strimzi", str(upstream_chart("strimzi")),
-        "--namespace", KAFKA_NS, "-f", str(STRIMZI_VALUES), "--wait", "--timeout", "5m",
+        "--namespace", KAFKA_NS, "-f", str(STRIMZI_VALUES), WAIT, "--timeout", "5m",
         timeout=420,
     )  # fmt: skip
     for crd in ("kafkas", "kafkanodepools", "kafkatopics", "kafkausers", "kafkaconnects", "kafkaconnectors"):
@@ -1294,7 +1301,7 @@ def cmd_install(args: argparse.Namespace) -> None:
         "--namespace",
         APP_NS,
         *values,
-        "--wait",
+        WAIT,
         "--timeout",
         "10m",
         timeout=720,
