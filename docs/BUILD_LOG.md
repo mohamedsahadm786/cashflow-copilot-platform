@@ -2442,6 +2442,6 @@ One item per PR, built while the previous CI ran; live recordings through OpenRo
 10. tenant_admin can't approve money ("no approval limit for credit_note", correct) → invited a **controller** → Modify → partial credit AED 264.00 → **credit note RINV/2026/00001 (D-2026-0001) in `company2`** → reply approved → **received from the AR Gmail** ✅.
 11. **Claude.ai connector** → "Al Noor Medical Supplies LLC owes Gulf Horizon Trading AED 396.00…" ✅ (P1-09 live) — but it called the AED 264 credit "partially paid / settled" → **P1-11**. ChatGPT skipped (no paid plan).
 
-**Not done live:** AI payment reminder by Gmail (needs an overdue invoice + the daily run), the video. **Cost:** env ≈ 11–12 h ≈ $5 (estimate; destroyed at the end); OpenRouter $93.34 before the session.
+**Destroyed** (`down` run 50894428307, success) → cost-check 50897653029: nothing of ours billable; ~15 just-deleted items still answered EC2 describe-tags (fix P3-17b). **Not done live:** AI payment reminder by Gmail (needs an overdue invoice + the daily run), the video. **Cost:** env ≈ 11–12 h ≈ $5 (estimate; destroyed at the end); OpenRouter $93.34 before the session.
 
 **Lesson.** Testing as a brand-new customer on default settings (Odoo's own numbering, the company e-mail as the contact, a fresh Gmail) found four real gaps that the seeded demo data had hidden for weeks: demo data must also be tried in its *un*-curated form.
