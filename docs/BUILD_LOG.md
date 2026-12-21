@@ -2422,3 +2422,26 @@ One item per PR, built while the previous CI ran; live recordings through OpenRo
 **Cost.** OpenRouter $95.57 → $93.61: **$1.96** for all re-recordings (disputes ×3, calibration lines, page index, red team, the mailbox test). Cloud: $0 (no session).
 
 **Lesson.** A fix that changes what an agent sees is not done until every suite that replays the agent is re-recorded and still passes (the disputes eval, the red team and the 110-e-mail chain test all replay the same agent); and a metric that drops after a design change means the design is wrong before it means the metric is.
+
+## #076 · Phase 6.6e · The live session of 21–22 Dec 2026: a second company end to end on EKS, with every new piece
+
+**Before the session (21 Dec):** P2-12b semantic search ON (#153: bge-m3 + pgvector + full text, RRF; the worker loads bge-m3 at start; disputes eval 27/28, red team 0/162), staff MFA merged (#150), the k3d stack budget 5 → 6 GB (#155: the laptop no longer runs it), release run 50744562720 → digests #156.
+
+**`up` (run 50750696566, the user's Approve):** Terraform + secrets OK; Argo CD's wait **failed** only because the cashflow app stayed "Progressing": the api/web **HPAs had no metrics** ("unable to fetch metrics from resource metrics API": no metrics-server on the cluster). Every pod 1/1 Running, 0 restarts; the seed Job completed; app 200, Odoo 303. → fix listed (install the EKS metrics-server add-on, or HPAs off in eks-demo).
+
+**Live, in the user's browser (synthetic data, Stockholm):**
+1. Google per session: two redirect URIs + Pub/Sub push endpoint (Cloud Shell).
+2. `/platform` set-up with the bootstrap token → **staff MFA enrolment** (Google Authenticator, 10 recovery codes) ✅ (P3-22a live).
+3. E-mail sender connected (one platform sender; "Connect another account" replaces it).
+4. Create **Gulf Horizon Trading LLC** → invitation e-mail → admin → empty dashboard + checklist ✅.
+5. Odoo **`company2`** ("Demo Company 2 LLC", empty) → API key → Settings → Connections: "Connected as admin" ✅ (P2-15 live).
+6. In Odoo: customer Al Noor + invoice → Odoo numbered it **`INV/2026/00001`**; our extractor and matcher accept only `INV-\d{4}-\d{4}` (hard-coded) → renamed to `INV-2026-0001` in Odoo for the demo → **P2-17**.
+7. Sync now → 1 invoice ✅. **Settings → Documents:** Al Noor's MSA (37 sections) + 3 policies (19/15/17) → all Ready ✅ (P2-11 live).
+8. AR mailbox (Gmail #2) → Google "Access blocked" (Testing mode: not a test user) → added as test user → connected. **Finding:** a real customer can't edit our Google project → Google verification + yearly CASA (restricted Gmail scopes, needs the domain), Workspace "Trusted app" path for B2B meanwhile, Outlook connector → **P3-23, P3-24**.
+9. Dispute e-mail from the customer address → **held: unknown sender** (the sender gate) because Odoo contacts are read from child contacts only, not the company's own e-mail; and the held e-mail did not restart after the contact was added → **P2-18**. Contact added in Odoo → sync → e-mail resent → **D-2026-0001**: Sonnet 5.5, 3 tool calls, **cited the uploaded MSA §7.3** + looked at the Dispute Handling SOP §6.1 (P2-11b live) → "Ask for evidence" (right: no photos).
+10. tenant_admin can't approve money ("no approval limit for credit_note", correct) → invited a **controller** → Modify → partial credit AED 264.00 → **credit note RINV/2026/00001 (D-2026-0001) in `company2`** → reply approved → **received from the AR Gmail** ✅.
+11. **Claude.ai connector** → "Al Noor Medical Supplies LLC owes Gulf Horizon Trading AED 396.00…" ✅ (P1-09 live) — but it called the AED 264 credit "partially paid / settled" → **P1-11**. ChatGPT skipped (no paid plan).
+
+**Destroyed** (`down` run 50894428307, success) → cost-check 50897653029: nothing of ours billable; ~15 just-deleted items still answered EC2 describe-tags (fix P3-17b). **Not done live:** AI payment reminder by Gmail (needs an overdue invoice + the daily run), the video. **Cost:** env ≈ 11–12 h ≈ $5 (estimate; destroyed at the end); OpenRouter $93.34 before the session.
+
+**Lesson.** Testing as a brand-new customer on default settings (Odoo's own numbering, the company e-mail as the contact, a fresh Gmail) found four real gaps that the seeded demo data had hidden for weeks: demo data must also be tried in its *un*-curated form.
