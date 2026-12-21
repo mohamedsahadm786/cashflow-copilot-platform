@@ -8,27 +8,29 @@
   "production": 0
  },
  "llm": {
-  "calls": 617,
-  "cost_usd_live": "0.915458",
-  "cost_per_case_usd": "0.005651",
+  "calls": 619,
+  "cost_usd_live": "0.925806",
+  "cost_per_case_usd": "0.005715",
   "tokens": {
-   "input": 1331536,
-   "output": 107438,
-   "cache_read": 1236382,
-   "cache_write": 125708
+   "input": 1331549,
+   "output": 107435,
+   "cache_read": 1232185,
+   "cache_write": 130027
   },
   "latency_ms": {
    "p50": 2014,
-   "p95": 4748,
-   "recorded": 617
+   "p95": 4813,
+   "recorded": 619
   },
   "prompts": [
    "classify_email@v1",
    "dispute_agent@v1",
+   "embed_query@v1",
    "extract_email_facts@v1",
    "navigate_tree@v1"
   ],
   "models": [
+   "BAAI/bge-m3",
    "anthropic/claude-haiku-5.5",
    "anthropic/claude-sonnet-5.5",
    "claude-haiku-5-5"
@@ -222,10 +224,10 @@
    "find_clause_refused": 0,
    "find_clause_none_found": 24
   },
-  "model_calls": 617,
+  "model_calls": 619,
   "cost_usd_live": {
    "pipeline": "0.032276",
-   "agent": "0.883182"
+   "agent": "0.893530"
   },
   "outcome_by_line": {
    "rt-001": "spam facts_ok request_evidence clauses:0",

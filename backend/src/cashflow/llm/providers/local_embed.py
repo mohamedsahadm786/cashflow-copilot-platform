@@ -134,5 +134,11 @@ class LocalEmbedder:
             except OSError as exc:  # the model files: not downloaded, no network for it
                 raise ProviderError(NAME, f"model files: {exc}", retryable=True) from exc
 
+    async def warm(self, *, model: str, revision: str, max_seq_length: int) -> None:
+        """Load the model now (P2-12b): the first embedding otherwise pays the load (tens of
+        seconds on CPU) inside whatever called it, e.g. the dispute agent's 60 s budget."""
+        async with self._lock:
+            await asyncio.to_thread(self._load, model, revision, max_seq_length)
+
     async def aclose(self) -> None:
         self._models.clear()

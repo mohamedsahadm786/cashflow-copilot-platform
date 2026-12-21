@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import signal
+import time
 from contextlib import suppress
 
 from redis.asyncio import Redis
@@ -76,6 +77,15 @@ async def run_agents(settings: Settings, stop: asyncio.Event) -> None:
     try:
         sessions = async_sessionmaker(engine, expire_on_commit=False)
         gateway = build_gateway(settings, sessions, redis, providers, embedder=embedder)
+        if embedder is not None:
+            # P2-12b: load bge-m3 before taking tasks, so the first dispute's 60 s agent
+            # budget doesn't pay the load (inside the startup probe's 120 s).
+            started = time.perf_counter()
+            await gateway.warm_embeddings()
+            log.info(
+                "embedding model loaded",
+                extra={"seconds": round(time.perf_counter() - started, 1)},
+            )
         # P2-11: an uploaded contract or policy is read back from object storage here.
         store = object_store_from_settings(settings)
         await store.ensure_bucket()

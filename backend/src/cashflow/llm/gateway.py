@@ -415,6 +415,14 @@ class LlmGateway:
         on EKS): callers skip the vector instead of failing (P2-12)."""
         return self._mode is LlmMode.REPLAY or self._embedder is not None
 
+    async def warm_embeddings(self) -> None:
+        """Load the local embedding model before work arrives (P2-12b; no-op without one)."""
+        warm = getattr(self._embedder, "warm", None)
+        if warm is None:
+            return
+        spec = self._catalog.embedding
+        await warm(model=spec.model, revision=spec.revision, max_seq_length=spec.max_seq_length)
+
     @property
     def embedding_model(self) -> str:
         """The model whose vectors `embed()` returns (stored as `embeddings.model`)."""

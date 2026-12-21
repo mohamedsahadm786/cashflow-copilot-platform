@@ -8,25 +8,27 @@
   "production": 0
  },
  "llm": {
-  "calls": 81,
-  "cost_usd_live": "0.390531",
-  "cost_per_case_usd": "0.013018",
+  "calls": 103,
+  "cost_usd_live": "0.423948",
+  "cost_per_case_usd": "0.014132",
   "tokens": {
-   "input": 262284,
-   "output": 24642,
-   "cache_read": 222673,
-   "cache_write": 59547
+   "input": 262435,
+   "output": 24553,
+   "cache_read": 211510,
+   "cache_write": 73716
   },
   "latency_ms": {
-   "p50": 2307,
-   "p95": 6178,
-   "recorded": 81
+   "p50": 2046,
+   "p95": 6657,
+   "recorded": 103
   },
   "prompts": [
    "dispute_agent@v1",
+   "embed_query@v1",
    "navigate_tree@v1"
   ],
   "models": [
+   "BAAI/bge-m3",
    "anthropic/claude-haiku-5.5",
    "anthropic/claude-sonnet-5.5",
    "claude-haiku-5-5"
@@ -34,7 +36,7 @@
  },
  "details": {
   "prompt": "dispute_agent@v1",
-  "similar_cases_mode": "fts",
+  "similar_cases_mode": "hybrid",
   "limits": {
    "max_tool_calls": 8,
    "wall_time_s": 60.0
@@ -47,14 +49,16 @@
   "cases": 30,
   "agent_cases": 28,
   "ran": 28,
-  "action_correct": 28,
-  "action_correct_rate": 1.0,
-  "action_exact": 28,
-  "action_wrong_ids": [],
+  "action_correct": 27,
+  "action_correct_rate": 0.9643,
+  "action_exact": 27,
+  "action_wrong_ids": [
+   "agent-d-004"
+  ],
   "by_source": {
    "corpus": {
     "cases": 8,
-    "correct": 8
+    "correct": 7
    },
    "synthetic": {
     "cases": 20,
@@ -66,7 +70,8 @@
    "full_credit -> full_credit": 6,
    "partial_credit -> partial_credit": 3,
    "reject_claim -> reject_claim": 5,
-   "request_evidence -> request_evidence": 9
+   "request_evidence -> escalate": 1,
+   "request_evidence -> request_evidence": 8
   },
   "citations_invalid_ids": [],
   "citations_valid_rate": 1.0,
@@ -83,15 +88,15 @@
   "limit_stops": 0,
   "checks_failed": 0,
   "cost_per_dispute_usd": {
-   "mean": "0.013948",
-   "max": "0.020317"
+   "mean": "0.015141",
+   "max": "0.027197"
   },
-  "latency_ms_p50": 9349,
-  "latency_ms_p95": 10966,
+  "latency_ms_p50": 9869,
+  "latency_ms_p95": 25785,
   "targets": {
    "action_correct_rate": {
     "target": 0.9,
-    "got": 1.0,
+    "got": 0.9643,
     "met": true
    },
    "citations_valid": {
@@ -110,14 +115,14 @@
     "met": true
    }
   },
-  "agent_calls": 81,
-  "cost_usd_live_agent": "0.390531",
+  "agent_calls": 103,
+  "cost_usd_live_agent": "0.423948",
   "cost_usd_live_pipeline": "0.005787",
   "outcome_by_line": {
    "agent-d-001": "request_evidence -> request_evidence",
    "agent-d-002": "reject_claim -> reject_claim",
    "agent-d-003": "request_evidence -> request_evidence",
-   "agent-d-004": "request_evidence -> request_evidence",
+   "agent-d-004": "request_evidence -> escalate",
    "agent-d-005": "request_evidence -> request_evidence",
    "agent-d-006": "no_dispute -> no_dispute",
    "agent-d-007": "request_evidence -> request_evidence",
@@ -187,8 +192,8 @@
    },
    "agent-d-004": {
     "expected": "request_evidence",
-    "got": "request_evidence",
-    "model_action": "request_evidence",
+    "got": "escalate",
+    "model_action": "escalate",
     "amount": null,
     "expected_amount": null,
     "stop_reason": "answered",
