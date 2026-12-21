@@ -55,7 +55,7 @@ ENV_HEADER = (
     "# scripts/argocd_proof.py in CI's in-cluster repository; JSON is YAML.\n"
 )
 PODS_BUDGET_MIB = 4.5 * 1024  # k3d core + Argo CD, Kafka off (6.3 plan)
-STACK_BUDGET_MIB = 5 * 1024  # the whole k3d stack, under WSL's memory=5GB
+STACK_BUDGET_MIB = 6 * 1024  # the whole k3d stack (21 Dec: 5 -> 6 GB; CI and the cloud run it now, not the laptop; the pods keep their 4.5 GB budget)
 CONFIGMAP = "cashflow-config"
 SYNC_BOUND_S = 300  # a Git change seen and synced (60 s polling + 10 s jitter + the sync)
 
@@ -722,7 +722,7 @@ def proof_f() -> None:
     )
     check(
         0 < total <= STACK_BUDGET_MIB,
-        "(f) the whole k3d stack fits under WSL's 5 GB",
+        "(f) the whole k3d stack fits 6 GB",
         f"{total:.0f} Mi",
     )
 
