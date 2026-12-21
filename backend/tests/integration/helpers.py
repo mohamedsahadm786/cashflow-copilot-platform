@@ -8,6 +8,7 @@ import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
+from typing import Any
 
 import httpx2
 from alembic import command
@@ -17,6 +18,7 @@ from pydantic import SecretStr
 from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.engine import make_url
 
+from cashflow.auth import totp
 from cashflow.bankfiles.accounts import register_bank_account
 from cashflow.config import REPO_ROOT, MigratorSettings, Settings, load_settings
 from cashflow.db.enums import Role
@@ -133,3 +135,51 @@ async def drop_tenant(app: FastAPI, tenant_id: uuid.UUID, tables: tuple[str, ...
             await s.execute(text("UPDATE customers SET parent_customer_id = NULL"))
         for table in (*tables, "tenant_bank_accounts", "tenants"):
             await s.execute(text(f"DELETE FROM {table}"))  # noqa: S608  (fixed table names)
+
+
+# ---------------------------------------------------------------- staff sign-in (P3-22a)
+def next_mfa_step(app: FastAPI) -> dt.datetime:
+    """Moves the staff MFA clock one 30-second step on and returns it: a step is accepted
+    once per person (RFC 6238 section 5.2), so each sign-in in a test needs a new one."""
+    previous: dt.datetime = getattr(app.state, "test_mfa_time", dt.datetime.now(dt.UTC))
+    now = previous + dt.timedelta(seconds=30)
+    app.state.test_mfa_time = now
+    app.state.platform_mfa.clock = lambda: now
+    return now
+
+
+def staff_secrets(app: FastAPI) -> dict[str, bytes]:
+    """The authenticator app of each staff member the test enrolled (e-mail -> secret)."""
+    found: dict[str, bytes] | None = getattr(app.state, "test_staff_secrets", None)
+    if found is None:
+        found = {}
+        app.state.test_staff_secrets = found
+    return found
+
+
+async def staff_sign_in(
+    app: FastAPI,
+    c: httpx2.AsyncClient,
+    email: str,
+    password: str | None = None,
+    *,
+    challenge: dict[str, Any] | None = None,
+) -> dict[str, str]:
+    """Password (or the setup's challenge) -> enrol the first time, else a TOTP code ->
+    the staff Authorization header. The client keeps the platform refresh cookie."""
+    if challenge is None:
+        r = await c.post("/api/v1/platform/auth/login", json={"email": email, "password": password})
+        assert r.status_code == 200, r.text
+        challenge = r.json()
+    token = str(challenge["mfa_token"])
+    if challenge["next_step"] == "enrol":
+        r = await c.post("/api/v1/platform/auth/mfa/enrol/start", json={"mfa_token": token})
+        assert r.status_code == 200, r.text
+        staff_secrets(app)[email] = totp.from_base32(r.json()["secret"])
+        path = "enrol/confirm"
+    else:
+        path = "verify"
+    code = totp.totp(staff_secrets(app)[email], next_mfa_step(app).timestamp())
+    r = await c.post(f"/api/v1/platform/auth/mfa/{path}", json={"mfa_token": token, "code": code})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}

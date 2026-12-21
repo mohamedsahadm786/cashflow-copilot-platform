@@ -436,8 +436,18 @@ Bootstrap IAM (6.6d): the apply role's `EnvSesIdentity` statement now only reads
    only while no platform admin exists):
    `aws secretsmanager get-secret-value --secret-id cashflow/demo/app-env --query SecretString --output text | python3 -c "import json,sys; print(json.load(sys.stdin)['PLATFORM_BOOTSTRAP_TOKEN'])"`
 2. Open `<app URL>/platform` → "Set up the first platform admin": the token, your name, your
-   staff e-mail, a password (15+ characters) → the console's sign-in → sign in.
+   staff e-mail, a password (15+ characters).
    Afterwards the setup is closed for good (a second try answers "setup refused").
+3. **Have an authenticator app on your phone** (Google Authenticator, Microsoft Authenticator
+   or similar; P3-22a, ADR-045). Right after the setup: "Set up your authenticator app" →
+   Show my set-up key → add an account in the app with that key (time-based), or tap the
+   link on the phone → **save the 10 recovery codes** (password manager) → tick "I saved the
+   recovery codes" → type the app's 6-digit code → Finish. Every later staff sign-in is
+   e-mail + password, then the app's code. Within 5 minutes of the password, or sign in again.
+   - 5 wrong codes lock the staff MFA for 15 minutes ("Too many wrong codes"): wait.
+   - Lost phone: "Lost your phone? Use a recovery code" (each works once). Lost both: another
+     platform admin uses Staff → Reset MFA. With only one admin, the database is new each
+     session anyway (`up`): run the setup again with the new token.
 
 ### Live test for the next session: Company #2, end to end
 

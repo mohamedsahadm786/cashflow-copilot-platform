@@ -16,11 +16,16 @@ import { ForgotPasswordForm } from "./PasswordReset";
  *
  * 1. Setup (only while no platform user exists and a setup token is configured): the setup
  *    token from Secrets Manager + the first platform admin's name, e-mail and password.
- * 2. Sign in (staff e-mail + password).
+ * 2. Sign in (staff e-mail + password), then the code from an authenticator app (P3-22a,
+ *    ADR-045). The first time (and after the setup) the person sets the app up first: the
+ *    secret key and otpauth:// link, 10 recovery codes shown once, and one code to confirm.
  * 3. Companies: the list (name, code, status, residency tier, currency: never their data)
  *    and "Create company": name, code, currency, residency tier, first admin. The answer says
  *    whether the invitation was e-mailed; if not, it shows the one-time link to hand over.
+ * 4. Staff (platform admins): who has MFA set up, and "Reset MFA" for someone who lost their
+ *    phone (they set up a new app at their next sign-in).
  */
+type Challenge = Schemas["StaffMfaChallenge"];
 const TIERS = [
   { id: "global", label: "Global (any region's AI models)" },
   { id: "uae_managed", label: "UAE managed (UAE-hosted managed models)" },
@@ -37,6 +42,7 @@ function problemText(error: unknown): string {
 export function PlatformPage() {
   const [signedIn, setSignedIn] = useState(isStaffSignedIn());
   const [checked, setChecked] = useState(isStaffSignedIn());
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
   const status = useQuery({
     queryKey: ["platform-status"],
     queryFn: async () => unwrap(await platformApi.GET("/api/v1/platform/status")),
@@ -73,30 +79,40 @@ export function PlatformPage() {
       <main className="mx-auto max-w-5xl px-4 py-6">
         {signedIn ? (
           <Companies />
+        ) : challenge ? (
+          <MfaStep
+            challenge={challenge}
+            onSignedIn={() => {
+              setChallenge(null);
+              setSignedIn(true);
+            }}
+            onRestart={() => {
+              setChallenge(null);
+            }}
+          />
         ) : status.data?.needs_setup ? (
           <Setup
-            onDone={() => {
+            onDone={(c) => {
+              setChallenge(c);
               void status.refetch();
             }}
           />
         ) : (
-          <StaffLogin
-            onSignedIn={() => {
-              setSignedIn(true);
-            }}
-          />
+          <StaffLogin onChallenge={setChallenge} />
         )}
       </main>
     </div>
   );
 }
 
-function Setup({ onDone }: { onDone: () => void }) {
+function Setup({ onDone }: { onDone: (challenge: Challenge) => void }) {
   const [form, setForm] = useState({ token: "", email: "", display_name: "", password: "" });
   const save = useMutation({
     mutationFn: async () =>
       unwrap(await platformApi.POST("/api/v1/platform/setup", { body: form })),
-    onSuccess: onDone,
+    onSuccess: (done) => {
+      onDone(done.challenge);
+    },
   });
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
@@ -152,17 +168,14 @@ function Setup({ onDone }: { onDone: () => void }) {
   );
 }
 
-function StaffLogin({ onSignedIn }: { onSignedIn: () => void }) {
+function StaffLogin({ onChallenge }: { onChallenge: (challenge: Challenge) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [forgot, setForgot] = useState(false);
   const login = useMutation({
     mutationFn: async () =>
       unwrap(await platformApi.POST("/api/v1/platform/auth/login", { body: { email, password } })),
-    onSuccess: (t) => {
-      setStaffToken(t.access_token);
-      onSignedIn();
-    },
+    onSuccess: onChallenge,
   });
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
@@ -228,6 +241,243 @@ function StaffLogin({ onSignedIn }: { onSignedIn: () => void }) {
       >
         Forgot password?
       </button>
+    </form>
+  );
+}
+
+/** What follows a correct password (P3-22a): set up the app, or type its code. */
+export function MfaStep({
+  challenge,
+  onSignedIn,
+  onRestart,
+}: {
+  challenge: Challenge;
+  onSignedIn: () => void;
+  onRestart: () => void;
+}) {
+  const signedIn = (t: Schemas["TokenResponse"]) => {
+    setStaffToken(t.access_token);
+    onSignedIn();
+  };
+  return (
+    <div className="max-w-md space-y-3">
+      {challenge.next_step === "enrol" ? (
+        <EnrolStep mfaToken={challenge.mfa_token} onSignedIn={signedIn} />
+      ) : (
+        <CodeStep mfaToken={challenge.mfa_token} onSignedIn={signedIn} />
+      )}
+      <button type="button" onClick={onRestart} className="text-sm text-slate-600 underline">
+        Back to sign in
+      </button>
+    </div>
+  );
+}
+
+function expiredHint(error: unknown): string | null {
+  return error instanceof ApiError && error.slug === "mfa-expired"
+    ? "This sign-in took more than 5 minutes. Go back and sign in again."
+    : null;
+}
+
+function CodeStep({
+  mfaToken,
+  onSignedIn,
+}: {
+  mfaToken: string;
+  onSignedIn: (t: Schemas["TokenResponse"]) => void;
+}) {
+  const [recovery, setRecovery] = useState(false);
+  const [code, setCode] = useState("");
+  const check = useMutation({
+    mutationFn: async () => {
+      const body = { mfa_token: mfaToken, code };
+      return unwrap(
+        recovery
+          ? await platformApi.POST("/api/v1/platform/auth/mfa/recover", { body })
+          : await platformApi.POST("/api/v1/platform/auth/mfa/verify", { body }),
+      );
+    },
+    onSuccess: onSignedIn,
+  });
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    check.mutate();
+  };
+  const label = recovery ? "Recovery code" : "Code from your authenticator app";
+  return (
+    <form onSubmit={submit} aria-label="Sign-in code" className="space-y-3">
+      <h1 className="text-lg font-semibold text-slate-900">
+        {recovery ? "Use a recovery code" : "Enter your code"}
+      </h1>
+      <p className="text-sm text-slate-600">
+        {recovery
+          ? "Type one of the recovery codes you saved. Each code works once."
+          : "Open your authenticator app and type the 6-digit code for Cashflow Copilot."}
+      </p>
+      <label className="flex flex-col text-sm text-slate-700">
+        {label}
+        <input
+          aria-label={label}
+          value={code}
+          autoComplete="one-time-code"
+          inputMode={recovery ? "text" : "numeric"}
+          spellCheck={false}
+          onChange={(e) => {
+            check.reset();
+            setCode(e.target.value);
+          }}
+          className={`${field} font-mono`}
+        />
+      </label>
+      {check.error && (
+        <p role="alert" className="text-sm text-red-700">
+          {expiredHint(check.error) ?? problemText(check.error)}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={check.isPending || code.trim().length === 0}
+        className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+      >
+        Sign in
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          check.reset();
+          setCode("");
+          setRecovery(!recovery);
+        }}
+        className="block text-sm text-slate-600 underline"
+      >
+        {recovery ? "Use the authenticator app instead" : "Lost your phone? Use a recovery code"}
+      </button>
+    </form>
+  );
+}
+
+function EnrolStep({
+  mfaToken,
+  onSignedIn,
+}: {
+  mfaToken: string;
+  onSignedIn: (t: Schemas["TokenResponse"]) => void;
+}) {
+  const [saved, setSaved] = useState(false);
+  const [code, setCode] = useState("");
+  const start = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await platformApi.POST("/api/v1/platform/auth/mfa/enrol/start", {
+          body: { mfa_token: mfaToken },
+        }),
+      ),
+  });
+  const confirm = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await platformApi.POST("/api/v1/platform/auth/mfa/enrol/confirm", {
+          body: { mfa_token: mfaToken, code },
+        }),
+      ),
+    onSuccess: onSignedIn,
+  });
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    confirm.mutate();
+  };
+  const setup = start.data;
+  return (
+    <form onSubmit={submit} aria-label="Set up the authenticator app" className="space-y-3">
+      <h1 className="text-lg font-semibold text-slate-900">Set up your authenticator app</h1>
+      <p className="text-sm text-slate-600">
+        Staff accounts need a second step: a code from an app such as Google Authenticator or
+        Microsoft Authenticator. You do this once.
+      </p>
+      {!setup ? (
+        <button
+          type="button"
+          disabled={start.isPending}
+          onClick={() => {
+            start.mutate();
+          }}
+          className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+        >
+          Show my set-up key
+        </button>
+      ) : (
+        <>
+          <ol className="list-decimal space-y-3 pl-5 text-sm text-slate-700">
+            <li>
+              In the app, add an account and type this key (time-based):
+              <input
+                readOnly
+                aria-label="Set-up key"
+                value={setup.secret}
+                onFocus={(e) => {
+                  e.target.select();
+                }}
+                className={`${field} mt-1 font-mono`}
+              />
+              <span className="mt-1 block text-xs text-slate-500">
+                On a phone you can tap{" "}
+                <a href={setup.otpauth_uri} className="underline">
+                  open in the authenticator app
+                </a>{" "}
+                instead.
+              </span>
+            </li>
+            <li>
+              Save these recovery codes somewhere safe (a password manager). Each works once if you
+              lose your phone. They are shown only now.
+              <ul aria-label="Recovery codes" className="mt-1 grid grid-cols-2 gap-1 font-mono">
+                {setup.recovery_codes.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+              <label className="mt-2 flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={saved}
+                  onChange={(e) => {
+                    setSaved(e.target.checked);
+                  }}
+                />
+                I saved the recovery codes
+              </label>
+            </li>
+            <li>
+              <label className="flex flex-col">
+                Code from the app
+                <input
+                  aria-label="Code from the app"
+                  value={code}
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  spellCheck={false}
+                  onChange={(e) => {
+                    confirm.reset();
+                    setCode(e.target.value);
+                  }}
+                  className={`${field} font-mono`}
+                />
+              </label>
+            </li>
+          </ol>
+          <button
+            type="submit"
+            disabled={!saved || code.trim().length === 0 || confirm.isPending}
+            className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          >
+            Finish set-up and sign in
+          </button>
+        </>
+      )}
+      {(start.error ?? confirm.error) && (
+        <p role="alert" className="text-sm text-red-700">
+          {expiredHint(start.error ?? confirm.error) ?? problemText(start.error ?? confirm.error)}
+        </p>
+      )}
     </form>
   );
 }
@@ -303,7 +553,124 @@ function Companies() {
         }}
       />
       <EmailSender />
+      <StaffList />
     </div>
+  );
+}
+
+const MFA_LABELS: Record<Schemas["StaffMember"]["mfa"], string> = {
+  enrolled: "Set up",
+  not_enrolled: "Not set up yet",
+  locked: "Locked (too many wrong codes)",
+};
+
+/** Our staff and their MFA (P3-22a), for platform admins only (support gets 403: hidden). */
+export function StaffList() {
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const list = useQuery({
+    queryKey: ["platform-staff"],
+    queryFn: async () => unwrap(await platformApi.GET("/api/v1/platform/staff")),
+  });
+  const reset = useMutation({
+    mutationFn: async (userId: string) =>
+      unwrap(
+        await platformApi.POST("/api/v1/platform/staff/{user_id}/mfa-reset", {
+          params: { path: { user_id: userId } },
+        }),
+      ),
+    onSuccess: () => {
+      setConfirming(null);
+      void queryClient.invalidateQueries({ queryKey: ["platform-staff"] });
+    },
+  });
+  if (list.error instanceof ApiError && list.error.problem.status === 403) return null;
+  if (list.error) {
+    return (
+      <p role="alert" className="text-sm text-red-700">
+        {problemText(list.error)}
+      </p>
+    );
+  }
+  if (!list.data) return null;
+  return (
+    <section aria-label="Staff" className="max-w-2xl space-y-2">
+      <h2 className="text-base font-semibold text-slate-900">Staff</h2>
+      <p className="text-xs text-slate-500">
+        Everyone signs in with a password and an authenticator app. If someone loses their phone and
+        their recovery codes, reset their MFA: they set up a new app at their next sign-in.
+      </p>
+      <table className="text-sm">
+        <thead>
+          <tr className="text-left text-slate-500">
+            <th className="pr-4">Name</th>
+            <th className="pr-4">E-mail</th>
+            <th className="pr-4">Role</th>
+            <th className="pr-4">MFA</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {list.data.staff.map((s) => (
+            <tr key={s.user_id}>
+              <td className="pr-4">{s.display_name}</td>
+              <td className="pr-4">{s.email}</td>
+              <td className="pr-4">{s.role === "platform_admin" ? "Admin" : "Support"}</td>
+              <td className="pr-4">{MFA_LABELS[s.mfa]}</td>
+              <td>
+                {confirming === s.user_id ? (
+                  <span className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={reset.isPending}
+                      onClick={() => {
+                        reset.mutate(s.user_id);
+                      }}
+                      className="rounded bg-red-700 px-2 py-0.5 text-white disabled:opacity-50"
+                    >
+                      Yes, reset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        reset.reset();
+                        setConfirming(null);
+                      }}
+                      className="rounded border border-slate-300 px-2 py-0.5"
+                    >
+                      Cancel
+                    </button>
+                  </span>
+                ) : (
+                  s.mfa !== "not_enrolled" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        reset.reset();
+                        setConfirming(s.user_id);
+                      }}
+                      className="rounded border border-slate-300 px-2 py-0.5"
+                    >
+                      Reset MFA
+                    </button>
+                  )
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {reset.error && (
+        <p role="alert" className="text-sm text-red-700">
+          {problemText(reset.error)}
+        </p>
+      )}
+      {reset.data && (
+        <p role="status" className="text-sm text-green-800">
+          MFA reset. They set up a new authenticator app at their next sign-in.
+        </p>
+      )}
+    </section>
   );
 }
 

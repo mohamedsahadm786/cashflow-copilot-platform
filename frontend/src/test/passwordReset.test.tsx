@@ -219,6 +219,7 @@ describe("platform console: e-mail sender", () => {
     fakeApi({
       "GET /api/v1/platform/status": { body: { needs_setup: false } },
       "GET /api/v1/platform/tenants": { body: { companies: [], currencies: ["AED"] } },
+      "GET /api/v1/platform/staff": { status: 403, body: {} },
       "GET /api/v1/platform/mailbox": { body: MAILBOX },
     });
     wrap(<PlatformPage />);
@@ -235,6 +236,7 @@ describe("platform console: e-mail sender", () => {
     fakeApi({
       "GET /api/v1/platform/status": { body: { needs_setup: false } },
       "GET /api/v1/platform/tenants": { body: { companies: [], currencies: ["AED"] } },
+      "GET /api/v1/platform/staff": { status: 403, body: {} },
       "GET /api/v1/platform/mailbox": {
         body: { ...MAILBOX, connected: false, address: null, mailer: "none" },
       },

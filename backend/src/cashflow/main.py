@@ -68,8 +68,10 @@ from cashflow.oauth.tokens import McpTokenIssuer
 from cashflow.observability import tracing
 from cashflow.observability.logs import configure_logging
 from cashflow.onboarding.mailer import mailer_from_settings
+from cashflow.platform.mfa import PlatformMfaService
 from cashflow.platform.service import PlatformAuthService
 from cashflow.ratelimit import RateLimiter, Rules
+from cashflow.security.envelope import Kms, kms_from_settings
 
 log = logging.getLogger(__name__)
 
@@ -142,6 +144,15 @@ def create_app(
             token_issuer,
             LoginLimiter(redis),
             bootstrap.get_secret_value() if bootstrap is not None else None,
+        )
+
+        # P3-22a: staff MFA. The KMS is read at each use (tests put a LocalKms on app.state).
+        def staff_kms() -> Kms:
+            found: Kms | None = getattr(app.state, "kms", None)
+            return found or kms_from_settings(settings)
+
+        app.state.platform_mfa = PlatformMfaService(
+            app.state.sessionmaker, app.state.platform_auth, staff_kms
         )
         # 6.6d: the gmail mailer reads the platform mailbox from the database.
         bind = getattr(app.state.platform_mailer, "bind", None)

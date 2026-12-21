@@ -12,6 +12,11 @@ one answer for every failure. The access token has the `cashflow-platform` audie
 tenant (`auth/tokens.py`); the refresh token rotates with reuse detection exactly as the
 tenant users' (no grace period: staff sessions are rare and short). Every login, refusal of
 a known account and logout is audited in `platform_audit_log`.
+
+**P3-22a (ADR-045): a password alone never opens a session.** A correct password (and the
+bootstrap) yields only an `MfaChallenge`: a 5-minute "MFA pending" token (audience
+`cashflow-platform-mfa`) and the next step, `enrol` (no authenticator app yet) or `verify`.
+`platform/mfa.py` checks the code, then calls `session_in` in the same transaction.
 """
 
 from __future__ import annotations
@@ -30,13 +35,14 @@ from cashflow.auth.login_limits import ACCOUNT_FAILURES, LoginLimiter, account_k
 from cashflow.auth.passwords import hash_password, needs_rehash, verify_password
 from cashflow.auth.tokens import (
     ACCESS_TOKEN_TTL,
+    MFA_TOKEN_TTL,
     REFRESH_TOKEN_TTL,
     TokenIssuer,
     hash_refresh_token,
     new_refresh_token,
 )
 from cashflow.db.enums import PlatformRole
-from cashflow.db.models.platform import PlatformRefreshToken, PlatformUser
+from cashflow.db.models.platform import PlatformRefreshToken, PlatformUser, PlatformUserMfa
 from cashflow.platform.audit import platform_audit
 
 log = logging.getLogger(__name__)
@@ -57,6 +63,15 @@ class SetupRefusedError(Exception):
 class PlatformTokens:
     access_token: str
     refresh_token: str
+    expires_in: int
+
+
+@dataclass(frozen=True, slots=True)
+class MfaChallenge:
+    """What a correct password gives (P3-22a): never a session, only the way to one."""
+
+    mfa_token: str
+    next_step: str  # "enrol" | "verify"
     expires_in: int
 
 
@@ -137,7 +152,7 @@ class PlatformAuthService:
         return user_id
 
     # ------------------------------------------------------------------ login
-    async def login(self, email: str, password: str, ip: str | None) -> PlatformTokens:
+    async def login(self, email: str, password: str, ip: str | None) -> MfaChallenge:
         email = email.strip().lower()
         ip_key, account = client_key(ip), account_key(PLATFORM_SLUG, email)
         await self._limiter.check(ip_key, account)  # LoginLimitedError / LimiterUnavailable
@@ -169,29 +184,58 @@ class PlatformAuthService:
         if not user.is_active or user.locked_at is not None:
             raise PlatformAuthError
         await self._limiter.record_success(ip_key, account)
-        now = self._clock()
-        token, digest = new_refresh_token()
+        if needs_rehash(user.password_hash):
+            async with self._sm() as s, s.begin():
+                await s.execute(
+                    update(PlatformUser)
+                    .where(PlatformUser.id == user.id)
+                    .values(password_hash=hash_password(password))
+                )
+        return await self.challenge(user.id)
+
+    async def challenge(self, user_id: uuid.UUID) -> MfaChallenge:
+        """The MFA pending token after a correct password or the bootstrap (P3-22a)."""
         async with self._sm() as s, s.begin():
-            values: dict[str, object] = {"last_login_at": now}
-            if needs_rehash(user.password_hash):
-                values["password_hash"] = hash_password(password)
-            await s.execute(update(PlatformUser).where(PlatformUser.id == user.id).values(**values))
-            s.add(
-                PlatformRefreshToken(
-                    platform_user_id=user.id,
-                    token_hash=digest,
-                    family_id=uuid.uuid4(),
-                    expires_at=now + REFRESH_TOKEN_TTL,
+            enrolled = await s.scalar(
+                select(PlatformUserMfa.enrolled_at).where(
+                    PlatformUserMfa.platform_user_id == user_id
                 )
             )
-            await platform_audit(
-                s,
-                actor_id=user.id,
-                action="platform.login",
-                subject_type="platform_user",
-                subject_id=user.id,
-                details={"ip": ip_key},
+        token = self._issuer.issue_mfa_token(platform_user_id=user_id, now=self._clock())
+        step = "verify" if enrolled is not None else "enrol"
+        return MfaChallenge(token, step, int(MFA_TOKEN_TTL.total_seconds()))
+
+    async def session_in(
+        self, s: AsyncSession, user: PlatformUser, ip_key: str, mfa: str
+    ) -> PlatformTokens:
+        """A new session inside the caller's transaction (the MFA step that just passed):
+        the refresh token row, `last_login_at` and the `platform.login` audit row.
+
+        The session's times come from THIS service's clock, never the MFA service's: the
+        MFA clock only places a code in its 30-second step. A token signed with another
+        clock's `iat` would be refused by every verifier (PyJWT: iat in the future beyond
+        the 30 s leeway is ImmatureSignatureError)."""
+        now = self._clock()
+        token, digest = new_refresh_token()
+        await s.execute(
+            update(PlatformUser).where(PlatformUser.id == user.id).values(last_login_at=now)
+        )
+        s.add(
+            PlatformRefreshToken(
+                platform_user_id=user.id,
+                token_hash=digest,
+                family_id=uuid.uuid4(),
+                expires_at=now + REFRESH_TOKEN_TTL,
             )
+        )
+        await platform_audit(
+            s,
+            actor_id=user.id,
+            action="platform.login",
+            subject_type="platform_user",
+            subject_id=user.id,
+            details={"ip": ip_key, "mfa": mfa},
+        )
         return self._issue(user.id, user.role, token, now)
 
     # ---------------------------------------------------------------- refresh

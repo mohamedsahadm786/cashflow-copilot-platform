@@ -1094,6 +1094,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/platform/auth/mfa/enrol/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mfa Enrol Confirm */
+    post: operations["mfa_enrol_confirm_api_v1_platform_auth_mfa_enrol_confirm_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/auth/mfa/enrol/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mfa Enrol Start */
+    post: operations["mfa_enrol_start_api_v1_platform_auth_mfa_enrol_start_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/auth/mfa/recover": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mfa Recover */
+    post: operations["mfa_recover_api_v1_platform_auth_mfa_recover_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/auth/mfa/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mfa Verify */
+    post: operations["mfa_verify_api_v1_platform_auth_mfa_verify_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/platform/auth/refresh": {
     parameters: {
       query?: never;
@@ -1242,6 +1310,40 @@ export interface paths {
     put?: never;
     /** Setup */
     post: operations["setup_api_v1_platform_setup_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/staff": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Staff */
+    get: operations["list_staff_api_v1_platform_staff_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/platform/staff/{user_id}/mfa-reset": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reset Staff Mfa */
+    post: operations["reset_staff_mfa_api_v1_platform_staff__user_id__mfa_reset_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3949,6 +4051,7 @@ export interface components {
     };
     /** SetupDone */
     SetupDone: {
+      challenge: components["schemas"]["StaffMfaChallenge"];
       /**
        * Created
        * @default true
@@ -4003,6 +4106,11 @@ export interface components {
       /** Test Url */
       test_url: string;
     };
+    /** StaffList */
+    StaffList: {
+      /** Staff */
+      staff: components["schemas"]["StaffMember"][];
+    };
     /** StaffMe */
     StaffMe: {
       /** Display Name */
@@ -4013,6 +4121,77 @@ export interface components {
       role: string;
       /** User Id */
       user_id: string;
+    };
+    /** StaffMember */
+    StaffMember: {
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email: string;
+      /** Is Active */
+      is_active: boolean;
+      /**
+       * Mfa
+       * @enum {string}
+       */
+      mfa: "enrolled" | "not_enrolled" | "locked";
+      /** Mfa Enrolled At */
+      mfa_enrolled_at: string | null;
+      /** Role */
+      role: string;
+      /** User Id */
+      user_id: string;
+    };
+    /**
+     * StaffMfaChallenge
+     * @description P3-22a: what a correct password (or the setup) gives: a 5-minute token that only the
+     *     MFA steps accept, and which step comes next.
+     */
+    StaffMfaChallenge: {
+      /** Expires In */
+      expires_in: number;
+      /** Mfa Token */
+      mfa_token: string;
+      /**
+       * Next Step
+       * @enum {string}
+       */
+      next_step: "enrol" | "verify";
+    };
+    /** StaffMfaCode */
+    StaffMfaCode: {
+      /** Code */
+      code: string;
+      /**
+       * Mfa Token
+       * Format: password
+       */
+      mfa_token: string;
+    };
+    /**
+     * StaffMfaEnrolment
+     * @description Shown once: the app's secret (base32), the otpauth:// link and 10 recovery codes.
+     */
+    StaffMfaEnrolment: {
+      /** Otpauth Uri */
+      otpauth_uri: string;
+      /** Recovery Codes */
+      recovery_codes: string[];
+      /** Secret */
+      secret: string;
+    };
+    /** StaffMfaPending */
+    StaffMfaPending: {
+      /**
+       * Mfa Token
+       * Format: password
+       */
+      mfa_token: string;
+    };
+    /** StaffMfaResetDone */
+    StaffMfaResetDone: {
+      /** Was Enrolled */
+      was_enrolled: boolean;
     };
     /** StartBody */
     StartBody: {
@@ -6241,7 +6420,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["TokenResponse"];
+          "application/json": components["schemas"]["StaffMfaChallenge"];
         };
       };
       /** @description Validation Error */
@@ -6272,6 +6451,138 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mfa_enrol_confirm_api_v1_platform_auth_mfa_enrol_confirm_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffMfaCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mfa_enrol_start_api_v1_platform_auth_mfa_enrol_start_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffMfaPending"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffMfaEnrolment"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mfa_recover_api_v1_platform_auth_mfa_recover_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffMfaCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mfa_verify_api_v1_platform_auth_mfa_verify_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffMfaCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenResponse"];
+        };
       };
       /** @description Validation Error */
       422: {
@@ -6547,6 +6858,57 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SetupDone"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_staff_api_v1_platform_staff_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffList"];
+        };
+      };
+    };
+  };
+  reset_staff_mfa_api_v1_platform_staff__user_id__mfa_reset_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffMfaResetDone"];
         };
       };
       /** @description Validation Error */

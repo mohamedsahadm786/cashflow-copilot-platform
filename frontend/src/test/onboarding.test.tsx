@@ -95,7 +95,13 @@ describe("platform console", () => {
     const { calls } = fakeApi({
       "POST /api/v1/platform/auth/refresh": { status: 401, body: {} },
       "GET /api/v1/platform/status": { body: { needs_setup: true } },
-      "POST /api/v1/platform/setup": { status: 201, body: { created: true } },
+      "POST /api/v1/platform/setup": {
+        status: 201,
+        body: {
+          created: true,
+          challenge: { mfa_token: "pending", next_step: "enrol", expires_in: 300 },
+        },
+      },
     });
     wrap(<PlatformPage />);
     const user = userEvent.setup();
@@ -114,6 +120,10 @@ describe("platform console", () => {
     await waitFor(() => {
       expect(calls.some((c) => c.path === "/api/v1/platform/setup")).toBe(true);
     });
+    // P3-22a: no session yet: the first admin sets up the authenticator app next.
+    expect(
+      await screen.findByRole("heading", { name: "Set up your authenticator app" }),
+    ).toBeInTheDocument();
   });
 
   it("creates a company and shows the one-time link when no e-mail was sent", async () => {
@@ -121,6 +131,7 @@ describe("platform console", () => {
     const { calls } = fakeApi({
       "GET /api/v1/platform/status": { body: { needs_setup: false } },
       "GET /api/v1/platform/tenants": { body: { companies: [], currencies: ["AED", "USD"] } },
+      "GET /api/v1/platform/staff": { status: 403, body: {} },
       "POST /api/v1/platform/tenants": {
         status: 201,
         body: {

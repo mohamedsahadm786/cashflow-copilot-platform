@@ -6520,12 +6520,18 @@
       },
       "SetupDone": {
         "properties": {
+          "challenge": {
+            "$ref": "#/components/schemas/StaffMfaChallenge"
+          },
           "created": {
             "default": true,
             "title": "Created",
             "type": "boolean"
           }
         },
+        "required": [
+          "challenge"
+        ],
         "title": "SetupDone",
         "type": "object"
       },
@@ -6675,6 +6681,22 @@
         "title": "SsoRow",
         "type": "object"
       },
+      "StaffList": {
+        "properties": {
+          "staff": {
+            "items": {
+              "$ref": "#/components/schemas/StaffMember"
+            },
+            "title": "Staff",
+            "type": "array"
+          }
+        },
+        "required": [
+          "staff"
+        ],
+        "title": "StaffList",
+        "type": "object"
+      },
       "StaffMe": {
         "properties": {
           "display_name": {
@@ -6701,6 +6723,171 @@
           "role"
         ],
         "title": "StaffMe",
+        "type": "object"
+      },
+      "StaffMember": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "mfa": {
+            "enum": [
+              "enrolled",
+              "not_enrolled",
+              "locked"
+            ],
+            "title": "Mfa",
+            "type": "string"
+          },
+          "mfa_enrolled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Enrolled At"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "display_name",
+          "role",
+          "is_active",
+          "mfa",
+          "mfa_enrolled_at"
+        ],
+        "title": "StaffMember",
+        "type": "object"
+      },
+      "StaffMfaChallenge": {
+        "description": "P3-22a: what a correct password (or the setup) gives: a 5-minute token that only the\nMFA steps accept, and which step comes next.",
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "mfa_token": {
+            "title": "Mfa Token",
+            "type": "string"
+          },
+          "next_step": {
+            "enum": [
+              "enrol",
+              "verify"
+            ],
+            "title": "Next Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mfa_token",
+          "next_step",
+          "expires_in"
+        ],
+        "title": "StaffMfaChallenge",
+        "type": "object"
+      },
+      "StaffMfaCode": {
+        "properties": {
+          "code": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "mfa_token": {
+            "format": "password",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Mfa Token",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "mfa_token",
+          "code"
+        ],
+        "title": "StaffMfaCode",
+        "type": "object"
+      },
+      "StaffMfaEnrolment": {
+        "description": "Shown once: the app's secret (base32), the otpauth:// link and 10 recovery codes.",
+        "properties": {
+          "otpauth_uri": {
+            "title": "Otpauth Uri",
+            "type": "string"
+          },
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recovery Codes",
+            "type": "array"
+          },
+          "secret": {
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "otpauth_uri",
+          "recovery_codes"
+        ],
+        "title": "StaffMfaEnrolment",
+        "type": "object"
+      },
+      "StaffMfaPending": {
+        "properties": {
+          "mfa_token": {
+            "format": "password",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Mfa Token",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "mfa_token"
+        ],
+        "title": "StaffMfaPending",
+        "type": "object"
+      },
+      "StaffMfaResetDone": {
+        "properties": {
+          "was_enrolled": {
+            "title": "Was Enrolled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "was_enrolled"
+        ],
+        "title": "StaffMfaResetDone",
         "type": "object"
       },
       "StartBody": {
@@ -10596,7 +10783,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenResponse"
+                  "$ref": "#/components/schemas/StaffMfaChallenge"
                 }
               }
             },
@@ -10656,6 +10843,170 @@
           }
         },
         "summary": "Logout",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/auth/mfa/enrol/confirm": {
+      "post": {
+        "operationId": "mfa_enrol_confirm_api_v1_platform_auth_mfa_enrol_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMfaCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mfa Enrol Confirm",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/auth/mfa/enrol/start": {
+      "post": {
+        "operationId": "mfa_enrol_start_api_v1_platform_auth_mfa_enrol_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMfaPending"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMfaEnrolment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mfa Enrol Start",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/auth/mfa/recover": {
+      "post": {
+        "operationId": "mfa_recover_api_v1_platform_auth_mfa_recover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMfaCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mfa Recover",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/auth/mfa/verify": {
+      "post": {
+        "operationId": "mfa_verify_api_v1_platform_auth_mfa_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMfaCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mfa Verify",
         "tags": [
           "platform"
         ]
@@ -11064,6 +11415,80 @@
           }
         },
         "summary": "Setup",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/staff": {
+      "get": {
+        "operationId": "list_staff_api_v1_platform_staff_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Staff",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/staff/{user_id}/mfa-reset": {
+      "post": {
+        "operationId": "reset_staff_mfa_api_v1_platform_staff__user_id__mfa_reset_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMfaResetDone"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reset Staff Mfa",
         "tags": [
           "platform"
         ]

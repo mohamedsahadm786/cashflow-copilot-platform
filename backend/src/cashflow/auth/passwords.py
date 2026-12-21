@@ -68,5 +68,18 @@ def verify_password(stored_hash: str | None, password: str) -> bool:
         return False
 
 
+def hash_secret(value: str) -> str:
+    """Argon2id for a generated secret that isn't a password (P3-22a: staff MFA recovery
+    codes, 11 characters): the same hasher, without the password length rules."""
+    return _hasher.hash(value)
+
+
+def verify_secret(stored_hash: str, value: str) -> bool:
+    try:
+        return _hasher.verify(stored_hash, value)
+    except (VerifyMismatchError, InvalidHashError, VerificationError):
+        return False
+
+
 def needs_rehash(stored_hash: str) -> bool:
     return _hasher.check_needs_rehash(stored_hash)

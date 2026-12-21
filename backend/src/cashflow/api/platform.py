@@ -2,7 +2,14 @@
 
     GET  /api/v1/platform/status                 {needs_setup}: is the one-time setup open?
     POST /api/v1/platform/setup                  the setup token -> the first platform admin
-    POST /api/v1/platform/auth/login             staff e-mail + password -> platform token
+                                                 (P3-22a: + an MFA pending token to enrol)
+    POST /api/v1/platform/auth/login             staff e-mail + password -> an MFA pending
+                                                 token only (P3-22a), never a session
+    POST /api/v1/platform/auth/mfa/enrol/start   pending token -> a new TOTP secret + 10
+                                                 recovery codes (shown once)
+    POST /api/v1/platform/auth/mfa/enrol/confirm pending token + first code -> saved + tokens
+    POST /api/v1/platform/auth/mfa/verify        pending token + code -> platform token
+    POST /api/v1/platform/auth/mfa/recover       pending token + recovery code -> platform token
     POST /api/v1/platform/auth/refresh           the platform refresh cookie -> new tokens
     POST /api/v1/platform/auth/logout
     GET  /api/v1/platform/me
@@ -13,6 +20,9 @@
     POST /api/v1/platform/tenants/{id}/first-admin-invite
                                                  platform_admin: a new link for the first admin,
                                                  only while they have never signed in
+    GET  /api/v1/platform/staff                  platform_admin: our staff and their MFA state
+    POST /api/v1/platform/staff/{id}/mfa-reset   platform_admin: another staff member enrols
+                                                 again (P3-22a; their sessions end)
 
 The platform token has the `cashflow-platform` audience (`auth/tokens.py`): every tenant
 endpoint refuses it, and these refuse a tenant user's token. Its refresh cookie is
@@ -27,7 +37,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -46,7 +56,15 @@ from cashflow.auth.tokens import REFRESH_TOKEN_TTL, InvalidTokenError, TokenIssu
 from cashflow.config import Settings, WorkflowsBackend
 from cashflow.db.enums import PlatformRole, ResidencyTier
 from cashflow.db.models.platform import PlatformUser
+from cashflow.platform.mfa import (
+    MfaLockedError,
+    MfaStateError,
+    PlatformMfaService,
+    StaffNotFoundError,
+    WrongCodeError,
+)
 from cashflow.platform.service import (
+    MfaChallenge,
     PlatformAuthError,
     PlatformAuthService,
     PlatformTokens,
@@ -164,17 +182,32 @@ class SetupBody(BaseModel):
     password: SecretStr = Field(min_length=1, max_length=1024)
 
 
+class StaffMfaChallenge(BaseModel):
+    """P3-22a: what a correct password (or the setup) gives: a 5-minute token that only the
+    MFA steps accept, and which step comes next."""
+
+    mfa_token: str
+    next_step: Literal["enrol", "verify"]
+    expires_in: int
+
+
+def _challenge(c: MfaChallenge) -> StaffMfaChallenge:
+    step: Literal["enrol", "verify"] = "verify" if c.next_step == "verify" else "enrol"
+    return StaffMfaChallenge(mfa_token=c.mfa_token, next_step=step, expires_in=c.expires_in)
+
+
 class SetupDone(BaseModel):
     created: bool = True
+    challenge: StaffMfaChallenge  # P3-22a: the first admin enrols before any session
 
 
 @public.post("/setup", status_code=201)
-async def setup(body: SetupBody, request: Request) -> SetupDone:
+async def setup(body: SetupBody, request: Request, response: Response) -> SetupDone:
     if "@" not in body.email:
         raise ProblemError("invalid-email", "Not a valid e-mail address", 422)
     ip = request.client.host if request.client else None
     try:
-        await _service(request).bootstrap(
+        user_id = await _service(request).bootstrap(
             body.token.get_secret_value(),
             body.email,
             body.display_name,
@@ -192,7 +225,8 @@ async def setup(body: SetupBody, request: Request) -> SetupDone:
             403,
             detail="The setup is closed or the setup token is wrong.",
         ) from None
-    return SetupDone()
+    response.headers.update(NO_STORE)
+    return SetupDone(challenge=_challenge(await _service(request).challenge(user_id)))
 
 
 class PlatformLogin(BaseModel):
@@ -201,10 +235,10 @@ class PlatformLogin(BaseModel):
 
 
 @public.post("/auth/login")
-async def login(body: PlatformLogin, request: Request, response: Response) -> TokenResponse:
+async def login(body: PlatformLogin, request: Request, response: Response) -> StaffMfaChallenge:
     ip = request.client.host if request.client else None
     try:
-        tokens = await _service(request).login(body.email, body.password.get_secret_value(), ip)
+        challenge = await _service(request).login(body.email, body.password.get_secret_value(), ip)
     except PlatformAuthError:
         raise ProblemError("invalid-credentials", "Invalid email or password", 401) from None
     except LoginLimitedError as exc:
@@ -221,6 +255,116 @@ async def login(body: PlatformLogin, request: Request, response: Response) -> To
             503,
             headers={"Retry-After": "30"},
         ) from None
+    response.headers.update(NO_STORE)
+    return _challenge(challenge)
+
+
+# ------------------------------------------------------------------ staff MFA (P3-22a)
+def _mfa(request: Request) -> PlatformMfaService:
+    service: PlatformMfaService = request.app.state.platform_mfa
+    return service
+
+
+def _pending_user(request: Request, token: SecretStr) -> uuid.UUID:
+    issuer: TokenIssuer = request.app.state.token_issuer
+    try:
+        return issuer.verify_mfa_token(token.get_secret_value())
+    except InvalidTokenError:
+        raise ProblemError(
+            "mfa-expired", "Sign in again", 401, detail="The sign-in took too long."
+        ) from None
+
+
+def _mfa_problem(exc: Exception) -> ProblemError:
+    if isinstance(exc, MfaLockedError):
+        return ProblemError(
+            "mfa-locked",
+            "Too many wrong codes",
+            429,
+            detail="Wait 15 minutes, then try again.",
+            headers={"Retry-After": str(exc.retry_after)},
+        )
+    if isinstance(exc, MfaStateError):
+        return ProblemError(exc.code, exc.message, 409)
+    if isinstance(exc, WrongCodeError):
+        return ProblemError(
+            "invalid-code",
+            "Wrong code",
+            401,
+            detail="The code is wrong or was already used. Wait for the next code.",
+        )
+    return ProblemError("mfa-expired", "Sign in again", 401)  # PlatformAuthError
+
+
+_MFA_ERRORS = (MfaLockedError, MfaStateError, WrongCodeError, PlatformAuthError)
+
+
+class StaffMfaPending(BaseModel):
+    mfa_token: TrimmedSecret = Field(min_length=1, max_length=2000)
+
+
+class StaffMfaCode(BaseModel):
+    mfa_token: TrimmedSecret = Field(min_length=1, max_length=2000)
+    code: str = Field(min_length=1, max_length=32)
+
+
+class StaffMfaEnrolment(BaseModel):
+    """Shown once: the app's secret (base32), the otpauth:// link and 10 recovery codes."""
+
+    secret: str
+    otpauth_uri: str
+    recovery_codes: list[str]
+
+
+@public.post("/auth/mfa/enrol/start")
+async def mfa_enrol_start(
+    body: StaffMfaPending, request: Request, response: Response
+) -> StaffMfaEnrolment:
+    user_id = _pending_user(request, body.mfa_token)
+    try:
+        enrolment = await _mfa(request).start_enrolment(user_id)
+    except _MFA_ERRORS as exc:
+        raise _mfa_problem(exc) from None
+    response.headers.update(NO_STORE)
+    return StaffMfaEnrolment(
+        secret=enrolment.secret,
+        otpauth_uri=enrolment.otpauth_uri,
+        recovery_codes=enrolment.recovery_codes,
+    )
+
+
+@public.post("/auth/mfa/enrol/confirm")
+async def mfa_enrol_confirm(
+    body: StaffMfaCode, request: Request, response: Response
+) -> TokenResponse:
+    user_id = _pending_user(request, body.mfa_token)
+    ip = request.client.host if request.client else None
+    try:
+        tokens = await _mfa(request).confirm_enrolment(user_id, body.code, ip)
+    except _MFA_ERRORS as exc:
+        raise _mfa_problem(exc) from None
+    return _tokens(tokens, response)
+
+
+@public.post("/auth/mfa/verify")
+async def mfa_verify(body: StaffMfaCode, request: Request, response: Response) -> TokenResponse:
+    user_id = _pending_user(request, body.mfa_token)
+    ip = request.client.host if request.client else None
+    try:
+        tokens = await _mfa(request).verify(user_id, body.code, ip)
+    except _MFA_ERRORS as exc:
+        raise _mfa_problem(exc) from None
+    return _tokens(tokens, response)
+
+
+@public.post("/auth/mfa/recover")
+async def mfa_recover(body: StaffMfaCode, request: Request, response: Response) -> TokenResponse:
+    user_id = _pending_user(request, body.mfa_token)
+    ip = request.client.host if request.client else None
+    try:
+        tokens = await _mfa(request).recover(user_id, body.code, ip)
+    except _MFA_ERRORS as exc:
+        raise _mfa_problem(exc) from None
     return _tokens(tokens, response)
 
 
@@ -405,3 +549,63 @@ async def resend_first_admin(
         inviter=await _staff_name(request, staff),
         issued=issued,
     )
+
+
+# ------------------------------------------------------------------ staff (P3-22a)
+class StaffMember(BaseModel):
+    user_id: str
+    email: str
+    display_name: str
+    role: str
+    is_active: bool
+    mfa: Literal["enrolled", "not_enrolled", "locked"]
+    mfa_enrolled_at: dt.datetime | None
+
+
+class StaffList(BaseModel):
+    staff: list[StaffMember]
+
+
+_MFA_STATES: dict[str, Literal["enrolled", "not_enrolled", "locked"]] = {
+    "enrolled": "enrolled",
+    "not_enrolled": "not_enrolled",
+    "locked": "locked",
+}
+
+
+@router.get("/staff")
+async def list_staff(staff: PlatformAdmin, request: Request) -> StaffList:
+    rows = await _mfa(request).staff()
+    return StaffList(
+        staff=[
+            StaffMember(
+                user_id=str(r.user_id),
+                email=r.email,
+                display_name=r.display_name,
+                role=r.role,
+                is_active=r.is_active,
+                mfa=_MFA_STATES[r.mfa],
+                mfa_enrolled_at=r.enrolled_at,
+            )
+            for r in rows
+        ]
+    )
+
+
+class StaffMfaResetDone(BaseModel):
+    was_enrolled: bool
+
+
+@router.post("/staff/{user_id}/mfa-reset")
+async def reset_staff_mfa(
+    user_id: uuid.UUID, staff: PlatformAdmin, request: Request
+) -> StaffMfaResetDone:
+    try:
+        was = await _mfa(request).reset(staff.user_id, user_id)
+    except StaffNotFoundError:
+        raise ProblemError("not-found", "No such staff member", 404) from None
+    except MfaStateError as exc:
+        raise ProblemError(
+            exc.code, exc.message, 409, detail="Another platform admin must reset it."
+        ) from None
+    return StaffMfaResetDone(was_enrolled=was)
