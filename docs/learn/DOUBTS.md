@@ -2937,3 +2937,24 @@ Yes, with four details: chunks are usually fixed-size **with overlap**; the **sa
 ## Doubt 98 (20 Dec 2026): "Claude.ai said 'B owes AED 50,000'. For which company?" (P1-09)
 
 Before P1-09 an MCP answer didn't name the company: with two companies that both have a customer "B", the answer was ambiguous. Now every tool answer carries `company` (the **token's** tenant name, never a tool argument) and the summary starts with it: "X Trading LLC: B owes AED 50,000.00; 2 invoices overdue."
+
+## Doubt 99 (21 Dec 2026): "What did we authenticate with MFA, and whose e-mail is the platform sender?" (P3-22a, 6.6d)
+
+`/platform` is **the vendor's** console (us): it creates customer companies and sees all of them, so a stolen password alone must not be enough → **password + a 6-digit code** from the phone (TOTP: the phone and our server share a secret; each 30 s both compute the same code). The **e-mail sender** on that page is the vendor's own Gmail, **send-only**: it sends invitations and password resets. It is **not** a customer's AR inbox: each company connects its own AR mailbox (read + send) in its Settings.
+
+| Mailbox | Whose | Used for |
+|---|---|---|
+| Sender (`/platform`) | the vendor | invitations, password resets |
+| AR mailbox (company Settings) | each customer | reading customer e-mails, sending replies |
+
+## Doubt 100 (21 Dec 2026): "Reset MFA = use another phone? Can I have two phones?" (P3-22a)
+
+**Reset MFA** = forget a person's authenticator; at their next sign-in they set up an app again (any phone). Only for **other** staff (nobody resets their own: else a stolen password could move MFA to the thief's phone). One key per person: to have **two phones**, add the **same set-up key** to both during set-up; the 10 recovery codes are the backup. "Connect another account" on the e-mail sender **replaces** the one sender (there is only one).
+
+## Doubt 101 (22 Dec 2026): "A customer can't add their Gmail to OUR Google project. Then how does a real customer connect?" (P3-23)
+
+Right: the test-user list is a demo-only shortcut (Google's **Testing** mode, ≤ 100 test users). Real paths: (1) **publish** the app and pass **Google's verification**: reading Gmail is a *restricted* scope and our servers store mail, so Google also requires a **yearly third-party security assessment (CASA)**; it needs our own domain, a privacy policy and a homepage (weeks). (2) Meanwhile, business customers on **Google Workspace**: their own admin marks our app (by client ID) as **Trusted** in their Admin console → their staff connect normally. (3) **Microsoft 365** customers need an Outlook connector (not built). Competition: say "Gmail in pilot mode".
+
+## Doubt 102 (22 Dec 2026): "Why did the dispute go to 'Needs a person' though I put the e-mail on the customer?" (P2-18)
+
+The **sender gate** (ADR-008 layer 1b) only lets a known **contact** start work. Our Odoo sync reads contacts from the customer's **child contacts** (`child_ids`, type contact), not the company record's own e-mail field, so the address was "unknown" and the e-mail was held (correctly, by the rule). After adding a child contact + sync, the **held e-mail did not restart** (we resent it). Both are fix P2-18.

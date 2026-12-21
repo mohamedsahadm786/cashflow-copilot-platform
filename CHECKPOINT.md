@@ -30,11 +30,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | **M6 🔄**. 6.1–6.5 ✅ · **6.6 + 6.6c + 6.6d ✅ live on EKS (19 Dec: the full A-to-Z with a new company, real Odoo, real Salesforce, real Gmail, Claude.ai)**. M1–M5 ✅. Deadline 4 Jan 2027 23:59 GST; Mentor Circle closes 29 Dec |
-| **Current phase** | **6.6e: the fix list** (P1 UI → P2 product → P3 infra; hand-off 19 Dec below), then one final live session + the demo video |
-| **Last finished step** | 20–21 Dec overnight (autonomous): fix list part 2, one PR each (BUILD_LOG #075): P1-09 #139, P2-14 #140, P2-13 #141, P3-17 #142, P3-19 #143, P3-20 #144, P2-16 #145, **P2-11 #147 (document upload)**, P2-12 #146, P2-15 #149, P2-11b #148 merged; and **P3-22a staff MFA #150 (waits for the user's review: it changes staff sign-in)**. AI $1.96 (OpenRouter $93.61 left). AWS: nothing running |
-| **Next step** | **0.** RAM line; `gh pr list`: **P2-12b semantic search ON (#153, 27/28).** **Decide the k3d memory check** (5,137 vs 5,120 Mi again on #153; pods ~3,045 Mi, k3s ~2,090): trim Kafka JVM heaps (recommended) or raise the limit. **review #150 (staff MFA)**: green (its integration tests needed one fix: the session token was signed with the MFA test clock); merge only with an authenticator app ready for the next live session. **New (21 Dec):** the k3d Kafka-profile memory check sits on its line again (5,136 Mi vs 5,120 on #150; pods only 3,101 Mi, the rest is k3s's own overhead): passed on rerun; decide: trim the Kafka JVM heaps, or relax the laptop budget now that the laptop no longer runs k3d; then remove the P2-11b waivers from `evals/waivers.toml` (their baseline is rewritten). **1.** Fix list left: P3-21 domain (the user's decision + ~$10–15/yr), P3-22b SSO live test (needs the Azure account). **2.** New release + digests PR → one live session (`up` → Google steps → `/platform` setup → the A-to-Z incl. ChatGPT + AI reminder by Gmail) → the 2-min video → `down` → cost-check. **3.** Mentor (Full Stack + Business path), deck + 6-min pitch, submit before 4 Jan 2027 23:59 GST |
-| **Waiting on** | The user: **mentor booking** (portal → Book a Session → FULL STACK DEVELOPMENT + BUSINESS, IDEATION → 7-min assessment → book; questions in Doubt 86); rename the Salesforce org user (real name on sales-hold tasks); pinned 1–15; the user's interview prep this week; **decide P1-03** (SSO buttons: Claude chose no change for security, BUILD_LOG #074) |
-| **Last updated** | 20 Dec 2026 (night). **Environment:** laptop: nothing running; AWS: demo env destroyed (175; run 50527319760), cost-check: nothing billable (stale tag records only); repo PUBLIC |
+| **Current phase** | **6.6e: fix list part 3** (P1-11, P2-17, P2-18, P3-25; hand-off 21–22 Dec below), then the AI-reminder live test + the demo video |
+| **Last finished step** | 21–22 Dec: **the live session on EKS** (BUILD_LOG #076): a second company (Gulf Horizon) end to end with staff MFA, its own Odoo books (`company2`), uploaded contract cited by the agent, credit note RINV/2026/00001 + Gmail reply, Claude.ai naming the company. Before it: fix list part 2 (#139–#156, BUILD_LOG #075), semantic search ON (#153), MFA (#150). AWS: destroyed at the end (see Environment) |
+| **Next step** | **0.** RAM line; `gh pr list` (merge any green). **1.** Fix list part 3 (hand-off 21–22 Dec): P1-11 credit ≠ payment, P2-17 per-company invoice numbering, P2-18 contacts + held e-mails, P3-25 EKS metrics add-on. **2.** New release + digests → one session: the AI payment reminder by Gmail + **record the 2-min video** → `down` → cost-check. **3.** Mentor (book: Full Stack + Business; closes 29 Dec), deck + 6-min pitch, submit before 4 Jan 2027 23:59 GST |
+| **Waiting on** | The user: **mentor booking** (closes 29 Dec); pinned 1–15; ChatGPT test skipped (no paid plan: say so). Decisions taken 21 Dec: semantic search ON, MFA merged, k3d budget 6 GB, P1-10 no change |
+| **Last updated** | 22 Dec 2026. **Environment:** laptop: Docker stopped (bge-m3 + CPU torch installed in `backend/.venv` by `make embed-install`); AWS: the 21 Dec demo env destroyed after the session (check the `down` run + cost-check); repo PUBLIC |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -69,6 +69,20 @@
 | **M7** | 7.1 ⬜ · 7.2 ⬜ · 7.3 ⬜ · 7.4 ⬜ · 7.5 ⬜ · 7.6 ⬜ |
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
+
+## Session hand-off (21–22 Dec 2026): the live session with a second company — READ THIS FIRST
+
+**In one line:** everything built on 20–21 Dec works live on EKS (MFA, a new company with its own Odoo books, document upload cited by the agent, credit note + Gmail reply, Claude.ai naming the company); the session found the next fix list below. BUILD_LOG #076.
+
+**Next fix list (build in this order, one PR each):**
+- **P1-11** MCP + UI: a credit note is not a payment. `find_invoice` / `customer_overview` show `credited` (with the credit-note number) apart from `paid`; Claude said "partially paid, AED 264 settled".
+- **P2-17** Each company's own invoice numbering: the pattern is per tenant (default from the ERP's real numbers, e.g. Odoo `INV/2026/00001`); `INVOICE_REF_PATTERN` in `llm/schemas.py` and the matcher stop hard-coding `INV-\d{4}-\d{4}`; re-record the affected evals.
+- **P2-18** (a) the customer's own e-mail on the Odoo company record counts as a contact (with the sender gate unchanged otherwise); (b) an e-mail held as "unknown sender" is re-checked when a contact sync adds that address (or a "Release" button on the task).
+- **P3-25** EKS metrics: install the metrics-server add-on (Terraform `aws_eks_addon`) so the HPAs report and Argo CD's wait passes (the 21 Dec `up` "failed" only on this).
+- **Live still to do:** AI payment reminder sent by Gmail (create an overdue invoice in `company2`, run the reminder), then **the 2-min video**.
+- **Before selling (not for the competition):** P3-21 domain → **P3-23** Google OAuth verification + yearly CASA (restricted Gmail scopes) and, meanwhile, the Workspace "Trusted app" path for B2B customers; **P3-24** Microsoft 365 / Outlook mailbox; P3-22b SSO live test.
+
+**How this session ran (copy):** release (`ci.yml only=release`) → `scripts/supply_chain.py eks-values` after `gh run download` into an EMPTY `var/supply-chain` (the `.sh` needs `python3`, absent on Windows) → digests PR → `up` (6 h, `api_cidr` = the user's IP) → Google: 2 redirect URIs + Pub/Sub push → `/platform` set-up + MFA → sender → create company → invite → Odoo `company2` (`/web/login?db=company2`, admin, Secrets Manager `cashflow/demo/odoo-admin`) → API key → Settings → Connections → Odoo database `company2` → customer **+ a child contact** + invoice numbered `INV-2026-0001` → Sync → Documents (corpus MSA + 3 policies) → Mailbox (the Gmail must be a **test user** of the GCP app) → dispute e-mail → **controller** approves money → reply → Claude.ai connector. E-mail roles: #1 vendor sender, #2 staff + company admin + AR inbox, #3 the customer.
 
 ## Session hand-off (19 Dec 2026): the full live A-to-Z — READ THIS FIRST
 

@@ -288,6 +288,11 @@ Last updated: 10 Nov 2026
 ### Session 20 Dec 2026 (night, autonomous): the fix list, item by item
 - P1-01…P1-08 + P3-18 built and tested, one PR each (#130–#136): no endless Loading (30 s deadline + Try again), empty company code, Mailbox plumbing hidden, in-app connection help, no browser auto-fill in secrets, role-aware actions (/me permissions), pasted values trimmed, k3d memory headroom. P1-03 decided no change (enumeration). AWS destroyed + cost-check clean. BUILD_LOG #074.
 
+
+### Session 21–22 Dec 2026: semantic search on + the live session with a second company
+- P2-12b semantic search ON (#153; bge-m3 warm-up at worker start; 27/28), staff MFA merged (#150), k3d budget 6 GB (#155), release + digests (#156).
+- Live on EKS: MFA enrolment → Gulf Horizon created → invitation → own Odoo books (`company2`) → documents uploaded → a real dispute citing the uploaded MSA §7.3 → controller credit → RINV/2026/00001 → Gmail reply received → Claude.ai answer naming the company. Findings → fix list part 3 (P1-11, P2-17, P2-18, P3-25; before selling: P3-23 Google verification + CASA, P3-24 Outlook). ChatGPT skipped (no paid plan). Env ≈ $5, destroyed. BUILD_LOG #076; Doubts 99–102.
+
 ## After the course
 - **Phase 0.1:** repo init (git, uv backend skeleton, ruff/mypy/pytest, pre-commit, Makefile).
 - **Track B1:** draft the controller interview script.

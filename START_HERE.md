@@ -14,47 +14,34 @@ Repo: GitHub mohamedsahadm786/cashflow-copilot-platform (PUBLIC for CI minutes; 
 again after the competition). Everything is saved in the repo.
 0. First: a read-only RAM check in ONE line (assume >= 3 GB usable even if it shows ~1 GB; never
    stop or shrink scope because it looks low).
-1. Read, in order: START_HERE.md; CHECKPOINT.md (the "Now" table, 📌 PINNED, the phase tracker and
-   the hand-off "19 Dec 2026: the full live A-to-Z — READ THIS FIRST", incl. the 22-item FIX LIST
-   and how a live session runs); CLAUDE.md; docs/learn/HOW_TO_TEACH_ME.md; docs/BUILD_LOG.md
-   #070–#074 (6.6 live, 6.6c onboarding, 6.6d reset + Gmail sender, the 19 Dec A-to-Z, the fix
-   log); the end of progress.md; docs/competition/06_PROOF_TRACKER.md (only ✅ rows may be
-   claimed); docs/runbooks/aws.md §10–12 + §11b; ADR-042, ADR-043.
+1. Read, in order: START_HERE.md; CHECKPOINT.md (the "Now" table, PINNED, the phase tracker and
+   the hand-off "21–22 Dec 2026: the live session with a second company — READ THIS FIRST" with
+   the next fix list and how the session ran); CLAUDE.md; docs/learn/HOW_TO_TEACH_ME.md;
+   docs/BUILD_LOG.md #074–#076; the end of progress.md; docs/competition/06_PROOF_TRACKER.md
+   (only ✅ rows may be claimed); docs/runbooks/aws.md §10–12 + §11b; ADR-042..045.
 2. Check against the repo: git log --oneline -10, git status, branch, open PRs (merge any green
-   one: squash, delete branch; a helm-events memory failure on an old branch → update it from
-   main). The repo wins if anything disagrees: tell me.
+   one: squash, delete branch). The repo wins if anything disagrees: tell me.
 3. Report in at most 8 lines: milestone/phase, last finished step, exact next fix-list item,
    what's waiting on me, any mismatch.
 
-WHERE WE ARE: M1–M5 done; M6 6.1–6.6d done and proven LIVE on AWS EKS (19 Dec): a new company
-onboarded from the UI, invites + password reset by e-mail, Odoo/Salesforce/Gmail connected in
-Settings, live AI match, a dispute → credit note in the real Odoo → reply sent by real Gmail,
-Claude.ai connector. 20 Dec night: fix list P1-01..P1-08 + P3-18 done (#130–#136, BUILD_LOG
-#074). AWS: demo env destroyed, bootstrap only. NEXT: the fix list from P1-09 (MCP names the
-company), P1-10 (rename the Salesforce org user: my real name shows), then P2-11 contract/policy
-upload (plan + values first), P2-12..16, P3; then one live session + the 2-min video, the mentor
-(Full Stack + Business path), deck + 6-min pitch, submit before 4 Jan 2027 23:59 GST.
-Waiting on me: decide P1-03 (I chose "no change" for security unless I say otherwise).
+WHERE WE ARE: M1–M5 done; M6 6.1–6.6d + fix lists 1–2 done; semantic search ON; staff MFA on.
+22 Dec: live on EKS with a second company end to end (BUILD_LOG #076). NEXT: fix list part 3
+(P1-11 credit ≠ payment in MCP/UI, P2-17 per-company invoice numbering, P2-18 contacts + held
+e-mails, P3-25 EKS metrics add-on), then one session for the AI payment reminder by Gmail + the
+2-min video, the mentor (book by 29 Dec), deck + 6-min pitch, submit before 4 Jan 2027 23:59 GST.
 
-AI CREDIT: OpenRouter key in .env (LLM_GLOBAL_PRIMARY=openrouter), $95.57 left on 19 Dec; AI spend
-for evals/demos is pre-approved — tell me the real cost after.
+AI CREDIT: OpenRouter key in .env; put LLM_GLOBAL_PRIMARY=openrouter on every record command
+(.env has it EMPTY); AI spend for evals/demos is pre-approved — tell me the real cost after.
 
-HOW WE WORK (keep exactly):
-- Plan + values WITH real references → my OK → build (a helper agent for big items, directly
-  for small fixes) → PR via gh REST (JSON body from a FILE, never inline shell strings) → green
-  CI (check runs by head_sha; never cancel; rerun a flaky job only after the run ends) → merge
-  (squash, delete branch) → docs (BUILD_LOG, proof tracker with honest caveats, INTERVIEW_PREP,
-  CHECKPOINT, progress; every question I ask → docs/learn/DOUBTS.md).
-- Fix list: one item per PR; build the next while CI runs; a rolling docs branch for the log.
-- AWS only via `gh workflow run aws-apply.yml` (plan|up|down|cost-check|secrets|diagnose|resync);
-  up/down/secrets/diagnose/resync wait for MY Approve — send the run link; state the money and
-  the remaining credit; destroy after every session; cost-check after.
-- Demos/proofs use the REAL system; after UI/cloud work guide me click by click, one step per
-  reply, thinking like a NEW CUSTOMER (never assume AWS/GCP knowledge); I send screenshot paths.
-- Privacy: the repo is public — no real e-mails, account IDs, keys, local paths in commits.
-  Everything stays as .md in the repo (no claude.ai artifacts). Never state a value (limits,
-  file paths, prices) without reading it first.
-- Short, simple English; few tool calls; warn me when about 50k context is left.
+HOW WE WORK (keep exactly): plan + values WITH real references → my OK → build (helper agent for
+big items) → PR via gh REST (JSON body from a FILE) → green CI (by head_sha; never cancel; rerun a
+flaky job only after the run ends) → merge (squash, delete branch) → docs (BUILD_LOG, proof
+tracker with honest caveats, INTERVIEW_PREP, CHECKPOINT, progress, DOUBTS). Use common sense for
+limits whose reason is gone; ask only for money, security or product decisions. AWS only via
+`gh workflow run aws-apply.yml`; up/down need MY Approve (send the link, state the money);
+destroy after every session; cost-check after. Guide me click by click, one step per reply, as a
+NEW CUSTOMER. Repo is public: no real e-mails, account IDs, keys or local paths in commits. Short,
+simple English; warn me when about 50k context is left.
 ```
 
 ---
