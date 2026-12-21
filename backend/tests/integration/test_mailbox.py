@@ -128,6 +128,13 @@ def _migrated() -> None:
     migrate_test_db()
 
 
+def _record_embedder() -> Any:
+    """bge-m3 on CPU, only when recording (the optional `embed` group)."""
+    from cashflow.llm.providers.local_embed import LocalEmbedder
+
+    return LocalEmbedder()
+
+
 class Setup:
     def __init__(
         self, app: FastAPI, tenant_id: uuid.UUID, connection_id: uuid.UUID, mailbox: str
@@ -181,6 +188,7 @@ class Setup:
             self.app.state.redis,
             providers=providers_from_settings(settings),
             keep_recorded=True,
+            embedder=_record_embedder(),  # P2-12b: the agent's query vectors (hybrid search)
         )
 
     async def seed_erp(self) -> None:
@@ -252,6 +260,7 @@ class HeldAgent(DisputeAiActivities):
             activity.heartbeat()
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self.release.wait(), timeout=1)
+        await self._gateway.warm_embeddings()  # P2-12b: a model load is not the agent's time
         return await super().recommend_dispute(ref)
 
     @activity.defn(name="embed_dispute")

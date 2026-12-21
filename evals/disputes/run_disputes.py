@@ -27,8 +27,9 @@ in every run. Cost and latency per dispute are reported (the recordings' real nu
 
 **Record mode** makes the real calls (classifier, extractor, navigate_tree on Haiku; the
 agent on Sonnet), keeping everything already recorded (`keep_recorded`), capped at
-`BUDGET_USD`. `find_similar_cases` runs on full text only (`SIMILAR_CASES_MODE`): no query
-vector is needed, so no embedding model is loaded.
+`BUDGET_USD`. `find_similar_cases` runs the hybrid search (`SIMILAR_CASES_MODE`, P2-12b): a
+record run loads bge-m3 locally (the `embed` group, CPU torch; ~2.7 GB of RAM) to embed the
+agent's queries, and those vectors are recorded too; replay needs no model.
 """
 
 from __future__ import annotations
@@ -429,6 +430,13 @@ def _score(cases: list[Case], got: dict[str, dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _embedder() -> Any:
+    """bge-m3 on CPU for the agent's query vectors (record only; the optional `embed` group)."""
+    from cashflow.llm.providers.local_embed import LocalEmbedder
+
+    return LocalEmbedder()
+
+
 async def evaluate(
     mode: LlmMode, calls: list[UsageRecord], only: list[str] | None = None
 ) -> dict[str, Any]:
@@ -449,9 +457,11 @@ async def evaluate(
     pipeline_gw, pipeline_usage = offline_gateway(
         mode, providers, PIPELINE_BUDGET_USD, keep_recorded=True, global_primary=primary
     )
+    embedder = _embedder() if mode is LlmMode.RECORD else None
     agent_gw, agent_usage = offline_gateway(
-        mode, providers, BUDGET_USD, keep_recorded=True, global_primary=primary
+        mode, providers, BUDGET_USD, keep_recorded=True, global_primary=primary, embedder=embedder
     )
+    await agent_gw.warm_embeddings()  # the model's load must not count in a case's 60 s
     engine = create_async_engine(settings.database_url.get_secret_value())
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     got: dict[str, dict[str, Any]] = {}

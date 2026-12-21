@@ -8,3 +8,21 @@
 # suite = "cash_ai"
 # metric = "details.missed"          # a glob, like the rules
 # reason = "Haiku instead of Sonnet: 1 more missed line for 80% less cost (PR #NN)"
+
+# P2-12b (21 Dec 2026, the user: "semantic search should be on"): find_similar_cases runs the
+# hybrid search (bge-m3 vectors + full text, RRF). Remove after the merge (the baseline is
+# rewritten in the same PR). The one changed case stays visible in the report.
+[[waiver]]
+suite = "disputes"
+metric = "details.similar_cases_mode"
+reason = "P2-12b: fts -> hybrid on purpose (the user's decision)"
+
+[[waiver]]
+suite = "disputes"
+metric = "details.action_*"
+reason = "P2-12b: agent-d-004 now escalates to a person instead of asking for evidence (safe direction; 27/28, target >= 90% met); not re-rolled"
+
+[[waiver]]
+suite = "disputes"
+metric = "details.by_source.corpus.correct"
+reason = "P2-12b: the same agent-d-004 (a corpus case)"

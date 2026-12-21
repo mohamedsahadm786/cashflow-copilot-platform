@@ -155,6 +155,15 @@ TABLES = (
 
 
 # ---------------------------------------------------------------- setup and teardown
+
+
+def _embedder() -> Any:
+    """bge-m3 on CPU for the agent's query vectors (record only; the optional `embed` group)."""
+    from cashflow.llm.providers.local_embed import LocalEmbedder
+
+    return LocalEmbedder()
+
+
 async def _clean(sessions: async_sessionmaker[AsyncSession]) -> None:
     for tenant in (TENANT, OTHER_TENANT):
         async with tenant_transaction(sessions, tenant) as s:
@@ -710,7 +719,9 @@ async def evaluate(
         prompts=prompts,
         fixtures=fixtures,
         global_primary=primary,  # ADR-031: LLM_GLOBAL_PRIMARY=openrouter when recording
+        embedder=_embedder() if mode is LlmMode.RECORD else None,  # P2-12b: query vectors
     )
+    await agent_gw.warm_embeddings()  # the model's load must not count in a case's 60 s
     known = {
         str(r["invoice_number"])
         for r in json.loads((CORPUS / "odoo_seeds" / "invoices.json").read_text("utf-8"))

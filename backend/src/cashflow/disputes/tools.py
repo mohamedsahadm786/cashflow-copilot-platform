@@ -29,6 +29,7 @@ fields, never an email. Each tool call, refused or not, is one `audit_log` row (
 from __future__ import annotations
 
 import json
+import logging
 import re
 import uuid
 from collections.abc import Awaitable, Callable
@@ -55,18 +56,19 @@ from cashflow.tenancy.context import tenant_transaction
 
 QUESTION_MAX_CHARS = lookup.QUESTION_MAX_CHARS  # 500, as 3.5's lookup caps it
 QUERY_MAX_CHARS = 200
+log = logging.getLogger(__name__)
 SIMILAR_K = 5
 EXCERPT_MAX = 2000  # the column's cap
 CLAUSE_TEXT_TO_MODEL = 1500  # characters of a clause's text the model reads (cost cap)
 SimilarMode = Literal["hybrid", "fts"]
 KIND_SHOWN = {DocumentKind.MSA: "customer contract", DocumentKind.POLICY: "company policy"}
-# 3.6 ships `find_similar_cases` on 3.4's search with the **full-text half only**. Why: the
-# model writes a new query every run, and a replayed run needs that query's vector recorded;
-# the laptop that recorded 3.6 could not load bge-m3 (~2.7 GB) beside Postgres (1.5 GB free).
-# Scoped to one customer's past disputes (2-4 each in the corpus) the ranking barely matters.
-# To turn the vector half on: set "hybrid" and re-record the dispute eval with the `embed`
-# group (`run_disputes.py --mode record`, >= 4 GB free). BLUEPRINT "as built (3.6)".
-SIMILAR_CASES_MODE: SimilarMode = "fts"
+# `find_similar_cases` runs 3.4's **hybrid** search (P2-12b, 21 Dec 2026): bge-m3 vectors
+# (pgvector, cosine) + Postgres full text, fused by RRF. 3.6 shipped full text only because
+# the laptop that recorded it couldn't load bge-m3 next to Postgres; the EKS worker-agents run
+# the embed image (LOCAL_EMBEDDINGS=true), so every dispute has its vector there. A process
+# with no embedding model (`gateway.can_embed` false: the laptop's LOCAL_EMBEDDINGS=false)
+# falls back to full text instead of failing (logged).
+SIMILAR_CASES_MODE: SimilarMode = "hybrid"
 # Statuses of a dispute that is still open (counted in a group's exposure).
 OPEN_STATUSES = ("open", "investigating", "recommended", "awaiting_controller", "approved")
 
@@ -356,6 +358,13 @@ class DisputeTools:
             )
         return found
 
+    def _similar_mode(self) -> SimilarMode:
+        """Hybrid where a query vector can be made; full text in a process without a model."""
+        if self.similar_mode == "hybrid" and not self.gateway.can_embed:
+            log.info("find_similar_cases: no embedding model here, full-text search only")
+            return "fts"
+        return self.similar_mode
+
     async def _find_similar_cases(self, args: QueryArgs) -> list[_Found] | ToolOutcome:
         hits = await hybrid.search(
             self.sessions,
@@ -364,7 +373,7 @@ class DisputeTools:
             args.query,
             (EmbeddingSource.DISPUTE,),
             k=SIMILAR_K,
-            mode=self.similar_mode,
+            mode=self._similar_mode(),
             # P2-13: only this customer's disputes, inside both searches (not after a top 20
             # of the whole tenant, where other customers' cases could crowd them out)
             of=hybrid.OfCustomer(self.case.customer_id, (self.case.dispute_id,)),
