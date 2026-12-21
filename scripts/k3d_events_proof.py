@@ -48,7 +48,7 @@ PROOF_POD = "events-proof"
 BROKER_POD = f"{k3d.KAFKA_CLUSTER}-dual-0"
 CONSUMERS = ("collections", "erp-writer", "signaller")
 PODS_BUDGET_MIB = 4.5 * 1024  # k3d core + events, worker-agents 0 (6.2b plan)
-STACK_BUDGET_MIB = 5 * 1024  # the whole k3d stack: under WSL's memory=5GB
+STACK_BUDGET_MIB = 6 * 1024  # the whole k3d stack (21 Dec: 5 -> 6 GB; CI and the cloud run it now, not the laptop; the pods keep their 4.5 GB budget)
 BROKER_BACK_S = 600  # the broker pod Ready + the Kafka resource Ready again
 CONNECTOR_BACK_S = 420  # after that: watchdog grace 90 s + a Connect restart, with margin
 DELIVERED_S = 300  # after that: the outage's event through every consumer
@@ -295,7 +295,7 @@ def proof_memory() -> None:
     check(bool(rows), "(g) kubectl top reports every pod")
     check(0 < pods_total <= PODS_BUDGET_MIB, "(g) k3d core + events pods fit 4.5 GiB", f"{pods_total:.0f} Mi")
     total = sum(stack.values())
-    check(0 < total <= STACK_BUDGET_MIB, "(g) the whole k3d stack fits under WSL's 5 GB", f"{total:.0f} Mi")
+    check(0 < total <= STACK_BUDGET_MIB, "(g) the whole k3d stack fits 6 GB", f"{total:.0f} Mi")
 
 
 # ------------------------------------------------------------------ (d)
