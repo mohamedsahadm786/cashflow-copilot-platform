@@ -108,6 +108,20 @@ def _total(items: list[q.McpMoney]) -> str:
     return ", ".join(aed(m) for m in items) or "nothing"
 
 
+def _note_name(n: q.McpCreditNoteRef) -> str:
+    """One credit note in words: its ERP number and the dispute it resolved, when known."""
+    parts = [f"credit note {n.number}" if n.number else "credit note"]
+    if n.dispute:
+        parts.append(f"dispute {n.dispute}")
+    return ", ".join(parts)
+
+
+def credited_text(i: q.McpInvoiceLine) -> str:
+    """'AED 264.00 credited (credit note RINV/2026/00001, dispute D-2026-0001)' (P1-11)."""
+    notes = "; ".join(_note_name(n) for n in i.credit_notes)
+    return f"{aed(i.credited)} credited" + (f" ({notes})" if notes else "")
+
+
 async def run_tool(
     deps: ToolDeps, tool: str, needs: str, args: dict[str, Any], work: Work
 ) -> CallToolResult:
@@ -243,9 +257,10 @@ def build_server(deps: ToolDeps) -> MCPServer:
         title="Customer overview",
         description=(
             "One customer, found by code, name or alias: open invoices (most overdue first,"
-            " paginated) with e-invoice and collection-case status, open and overdue totals,"
-            " open disputes and any active sales hold. Several matches return match=ambiguous"
-            " with the candidates."
+            " paginated) with total, paid, credited and open amounts, credit notes, e-invoice"
+            " and collection-case status, open and overdue totals, open disputes and any"
+            " active sales hold (credited is not paid). Several matches return"
+            " match=ambiguous with the candidates."
         ),
         annotations=READ_ONLY,
     )
@@ -271,12 +286,19 @@ def build_server(deps: ToolDeps) -> MCPServer:
                 for i in out.invoices
                 if i.collection_case is not None
             )
+            credits = "".join(
+                f"\n- {i.number}: {credited_text(i)}, not paid."
+                for i in out.invoices
+                if Decimal(i.credited.amount) > 0
+            )
             summary = (
                 f"{out.customer.name} ({out.customer.code}) as of {out.as_of}:"
                 f" {out.open_invoice_count} open invoices, {_total(out.open_total)} open,"
                 f" {_total(out.overdue_total)} overdue; {len(out.open_disputes)} open"
                 f" disputes.{hold}"
             )
+            if credits:
+                summary += "\nCredit notes (this page; credited is not paid):" + credits
             if cases:
                 summary += "\nCollection cases (this page):" + cases
             return out, summary
@@ -287,9 +309,11 @@ def build_server(deps: ToolDeps) -> MCPServer:
     @server.tool(
         title="Find invoice",
         description=(
-            "One invoice by its number (e.g. INV-2026-0076): customer, amounts open and total,"
-            " due date, days overdue, status, e-invoice status (accepted is not paid),"
-            " collection case and open disputes."
+            "One invoice by its number (e.g. INV-2026-0076): customer; total, paid, credited"
+            " and open amounts with the credit notes (credited is not paid: a credit note"
+            " lowers what is owed, no money came in); due date, days overdue, settlement"
+            " status, e-invoice status (accepted is not paid), collection case and open"
+            " disputes."
         ),
         annotations=READ_ONLY,
     )
@@ -308,10 +332,12 @@ def build_server(deps: ToolDeps) -> MCPServer:
             else:
                 late = f"due in {-i.days_overdue} days"
             case = "none" if i.collection_case is None else q.case_summary(i.collection_case)
+            credited = f" {credited_text(i)};" if Decimal(i.credited.amount) > 0 else ""
             summary = (
-                f"{i.number} ({i.customer.name}): {aed(i.open)} open of {aed(i.total)},"
-                f" due {i.due_date}, {late}, status {i.status}; e-invoice:"
-                f" {i.einvoice_status or 'not submitted'}; collection case: {case}."
+                f"{i.number} ({i.customer.name}): {aed(i.total)} total;{credited}"
+                f" {aed(i.paid)} paid; {aed(i.open)} open; due {i.due_date}, {late}, status"
+                f" {i.status}; e-invoice: {i.einvoice_status or 'not submitted'}; collection"
+                f" case: {case}."
             )
             return out, summary
 
