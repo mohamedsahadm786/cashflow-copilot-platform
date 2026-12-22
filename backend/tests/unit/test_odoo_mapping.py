@@ -197,3 +197,134 @@ async def test_the_company_email_is_read() -> None:
     _ = [c async for c in erp.fetch_customers(None)]
     await erp.aclose()
     assert asked and "email" in asked[0]
+
+
+# ------------------------------------------------------------------ P2-18: contacts changed alone
+class Partners:
+    """A small `res.partner` table behind the JSON-2 calls the customer read makes, with the
+    domain operators it uses (`=`, `!=`, `>`, `>=`, `in`) and its `write_date, id` order."""
+
+    def __init__(self) -> None:
+        self.rows: dict[int, dict[str, Any]] = {}
+
+    def company(self, i: int, name: str, written: str) -> None:
+        self.rows[i] = {
+            **PARTNER,
+            "id": i,
+            "name": name,
+            "vat": False,
+            "property_payment_term_id": False,
+            "is_company": True,
+            "customer_rank": 1,
+            "type": "contact",
+            "commercial_partner_id": [i, name],
+            "write_date": written,
+            "child_ids": [],
+        }
+
+    def contact(self, i: int, company: int, email: str, written: str) -> None:
+        self.rows[i] = {
+            "id": i,
+            "name": f"Contact {i}",
+            "email": email,
+            "function": False,
+            "phone": False,
+            "is_company": False,
+            "customer_rank": 0,
+            "type": "contact",
+            "parent_id": [company, "x"],
+            "commercial_partner_id": [company, "x"],
+            "write_date": written,
+        }
+        self.rows[company]["child_ids"] = sorted({*self.rows[company]["child_ids"], i})
+
+    @staticmethod
+    def _match(row: dict[str, Any], domain: list[Any]) -> bool:
+        for field, op, value in domain:
+            have = row.get(field, False)
+            if isinstance(have, list):  # a many2one: [id, name]
+                have = have[0]
+            if op == "=":
+                ok = have == value
+            elif op == "!=":
+                ok = have != value
+            elif op == ">":
+                ok = have > value
+            elif op == ">=":
+                ok = have >= value
+            else:
+                assert op == "in"
+                ok = have in value
+            if not ok:
+                return False
+        return True
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        body = json.loads(request.content)
+        found = [r for r in self.rows.values() if self._match(r, body["domain"])]
+        if body.get("order"):
+            found.sort(key=lambda r: (r["write_date"], r["id"]))
+        path = request.url.path.removeprefix("/json/2/")
+        if path == "res.partner/search":
+            return httpx2.Response(200, json=[r["id"] for r in found])
+        if path == "res.partner/search_read":
+            fields = body["fields"]
+            return httpx2.Response(
+                200, json=[{"id": r["id"]} | {f: r.get(f, False) for f in fields} for r in found]
+            )
+        return httpx2.Response(404, json={"name": "werkzeug.NotFound"})
+
+    async def read(self, since: dt.datetime | None) -> list[Any]:
+        transport = httpx2.MockTransport(self.handle)
+        erp = OdooConnector(OdooClient("http://odoo.test", "db", "k", transport=transport))
+        out = [c async for c in erp.fetch_customers(since)]
+        await erp.aclose()
+        return out
+
+
+SYNCED = dt.datetime(2026, 12, 22, 9, 0, tzinfo=dt.UTC)  # the last sync's cursor
+
+
+def _two_companies() -> Partners:
+    odoo = Partners()
+    odoo.company(7, "Al Noor Medical", "2026-12-01 08:00:00")
+    odoo.company(8, "Gulf Retail", "2026-12-01 08:00:00")
+    return odoo
+
+
+async def test_a_contact_created_alone_brings_its_company_into_the_next_read() -> None:
+    """The live case: a contact created in Odoo after the last sync on its own (the company
+    record is not written). The incremental read still returns the company, with the new
+    contact, dated by the contact's change (so the cursor moves on, never back)."""
+    odoo = _two_companies()
+    assert await odoo.read(SYNCED) == []  # nothing changed since
+    odoo.contact(70, 7, "Accounts@AlNoor-Medical.example.com", "2026-12-22 10:15:00")
+    (customer,) = await odoo.read(SYNCED)
+    assert customer.erp_id == "7"
+    assert [c.email for c in customer.contacts] == ["accounts@alnoor-medical.example.com"]
+    assert customer.updated_at == dt.datetime(2026, 12, 22, 10, 15, tzinfo=dt.UTC)
+
+
+async def test_a_company_and_its_contact_both_changed_come_once_in_change_order() -> None:
+    odoo = _two_companies()
+    odoo.contact(70, 7, "hana@example.com", "2026-12-22 09:30:00")
+    odoo.rows[7]["write_date"] = "2026-12-22 09:10:00"  # the company edited too
+    odoo.rows[8]["write_date"] = "2026-12-22 09:20:00"
+    rows = await odoo.read(SYNCED)
+    assert [(c.erp_id, c.updated_at.minute) for c in rows] == [("8", 20), ("7", 30)]
+
+
+async def test_a_contact_of_a_company_that_is_not_a_customer_brings_nothing() -> None:
+    odoo = _two_companies()
+    odoo.company(9, "A supplier", "2026-12-01 08:00:00")
+    odoo.rows[9]["customer_rank"] = 0
+    odoo.contact(90, 9, "sales@supplier.example.com", "2026-12-22 10:00:00")
+    assert await odoo.read(SYNCED) == []
+
+
+async def test_the_first_sync_reads_every_customer_as_before() -> None:
+    odoo = _two_companies()
+    odoo.contact(70, 7, "hana@example.com", "2026-12-22 10:15:00")
+    rows = await odoo.read(None)
+    assert [c.erp_id for c in rows] == ["7", "8"]
+    assert rows[0].updated_at == dt.datetime(2026, 12, 1, 8, tzinfo=dt.UTC)  # its own date
