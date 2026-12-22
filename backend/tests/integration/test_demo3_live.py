@@ -587,7 +587,7 @@ async def test_a_gmail_push_becomes_a_credit_note_and_a_sent_reply(
     assert report.dispute_ref == dispute.ref
     ok = [x for x in report.lines if x.status == "ok"]
     assert sorted(x.prompt for x in ok) == sorted(
-        ["classify_email@v1", "extract_email_facts@v1", "dispute_agent@v1", "dispute_agent@v1"]
+        ["classify_email@v1", "extract_email_facts@v2", "dispute_agent@v1", "dispute_agent@v1"]
     )
     assert all(x.mode == "live" for x in report.lines) and report.total > 0
     assert {x.workflow for x in ok} == {"email", "dispute"}
