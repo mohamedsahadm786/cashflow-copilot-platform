@@ -24,6 +24,9 @@ reported back):
 - `email_needs_review` moves only a still-unclassified `fetched` email, once;
 - `email_sender_gate` (3.8) moves only a `classified` email of an action class whose sender
   is not a known contact (`classified` → `needs_review`, one audit row, one task), once;
+- `recheck_held_senders` (P2-18, after each ERP sync) moves such an email back
+  (`needs_review` → `classified`, its task `done`) only while its task is open, under a row
+  lock: a repeat or a concurrent sync releases it once;
 - `extract_email_facts` (3.3, `llm`) reads only a `classified` email of the four classes
   that lead to work and without a facts row; its answer goes in with a conditional UPDATE
   (`WHERE status = 'classified'`, which also locks the row) before the facts row
@@ -675,6 +678,17 @@ class MailActivities:
         )
         return SenderGate(ref.email_id, result.outcome, result.passed)
 
+    @activity.defn(name="recheck_held_senders")
+    async def recheck_held_senders(self, ref: TenantRef) -> list[EmailRef]:
+        """P2-18, after each ERP sync: the emails held by the sender gate whose sender the
+        ERP has added since, released (`cashflow.mail.sender.release_known_senders`: task
+        closed, audit, outbox, one transaction) for `ErpSync` to run through `EmailIngest`
+        again. Safe twice: a released email is not released again; one released but not
+        re-run yet comes back, and its run's workflow id refuses a second start."""
+        tenant_id = uuid.UUID(ref.tenant_id)
+        found = await sender.release_known_senders(self._sessions, tenant_id)
+        return [EmailRef(ref.tenant_id, str(r.connection_id), r.message_id) for r in found]
+
     def all(self) -> list[Callable[..., Any]]:
         return [
             self.mail_list_new,
@@ -685,6 +699,7 @@ class MailActivities:
             self.email_needs_review,
             self.email_facts_needs_review,
             self.email_sender_gate,
+            self.recheck_held_senders,
         ]
 
 

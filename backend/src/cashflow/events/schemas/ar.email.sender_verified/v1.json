@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cashflow:event:ar.email.sender_verified:v1",
+  "title": "ar.email.sender_verified v1",
+  "description": "An email held by the sender gate released because the ERP sync added its sender as a contact (P2-18); its task closed, the email back to classified for its re-run. Ids and codes only, never the sender or the text.",
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "enum": [
+        "sender_added_by_erp_sync"
+      ]
+    },
+    "email_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "task_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "classification": {
+      "type": "string",
+      "enum": [
+        "dispute",
+        "remittance",
+        "promise_to_pay"
+      ]
+    }
+  },
+  "required": [
+    "reason",
+    "email_id",
+    "task_id",
+    "classification"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "reason": "sender_added_by_erp_sync",
+      "email_id": "01a23795-07bb-7f22-8a76-decda078491a",
+      "task_id": "01a23795-1c2d-7e4f-9a0b-3c4d5e6f7a8b",
+      "classification": "dispute"
+    }
+  ]
+}

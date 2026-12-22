@@ -6,6 +6,9 @@
                                                        → extract_email_facts (3.3)
                                                        → embed_email (3.4)
                                                        → DisputeTriage child (3.6)
+    EmailIngest again      `{t}:email:{c}:{message}:recheck`  started by `ErpSync` (P2-18)
+                                                       for an email the sender gate held
+                                                       whose sender the ERP has added since
     MailSubscriptionRenew  schedule, daily             renew the mailbox's watch
 
 **Why a sync workflow at all** (BLUEPRINT had the webhook start `EmailIngest` directly): a
@@ -90,6 +93,12 @@ def mailsync_workflow_id(tenant_id: str, connection_id: str) -> str:
 
 def email_workflow_id(tenant_id: str, connection_id: str, message_id: str) -> str:
     return f"{tenant_id}:email:{connection_id}:{message_id}"
+
+
+def email_recheck_workflow_id(tenant_id: str, connection_id: str, message_id: str) -> str:
+    """P2-18: the second `EmailIngest` of an email the sender gate held, started by `ErpSync`
+    once the ERP added its sender (the first run's id is finished: Temporal refuses it)."""
+    return f"{email_workflow_id(tenant_id, connection_id, message_id)}:recheck"
 
 
 @workflow.defn(name="EmailIngest")
