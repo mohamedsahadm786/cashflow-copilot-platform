@@ -12,7 +12,9 @@ Official dates from the Submission Guide (17 Nov 2026).
 | Before 4 Dec 2026 | Read the IP terms + check the employment contract | ⬜ the user |
 | **4 Dec 2026** | Submission portal opens (Canvas answers ready). **Our target:** be ready by 4 Dec and submit that day if the portal allows edits afterwards; otherwise submit when everything meets the bar, before the deadline (08 §6) | ⬜ |
 | 21 Dec 2026 | Feature freeze; hosted judge demo live | ⬜ |
+| 22 Dec 2026 | Mentor booked: mentor exam passed (10/10); **Moeen Ahmad (Pay10 UAE), 28 Dec 2026 9:00 am (check GST in the calendar), Google Meet, 30 min** (link kept privately, not in this public repo). Agenda + questions: [08_SUBMISSION_PLAN.md](08_SUBMISSION_PLAN.md) §7 | ✅ booked |
 | 22–28 Dec 2026 | Deck, demo video (≤ 2 min), pitch video (≤ 6 min) | ⬜ |
+| **28 Dec 2026** | Mentor session (30 min): go-to-market + first pilot; apply the feedback to the deck before submitting | ⬜ |
 | **29 Dec 2026** | **Latest planned submission date** if the portal doesn't allow edits after submitting (6 days of buffer) | ⬜ |
 | **4 Jan 2027** | **Official deadline** | ⬜ |
 | End of Jan 2027 | Semi-finalists announced | ⬜ |

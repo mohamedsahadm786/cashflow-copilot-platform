@@ -27,7 +27,7 @@ It's built on Peppol, the international e-invoicing network the UAE adopted. Bui
 (Fill in when the plan is final: e.g. design-partner pilots, security certification, the first hire.)
 
 **9. "Is this live with customers?"**
-"It's a working prototype in active development; we're onboarding design partners." Never claim more than is true.
+"Not yet. It's a working prototype running live on AWS with a real ERP, CRM and Gmail, on synthetic data; the next step is the first design-partner pilot." (Updated 22 Dec 2026: there is no design partner yet, so never say "we're onboarding design partners" until one has agreed.) Never claim more than is true.
 
 **10. "Why you?"**
 (The user's own story: statistics background, AI engineering in Dubai, built the full system end to end; point to the build quality: CI, tests, evals, the build log.)

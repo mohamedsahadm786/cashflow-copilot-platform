@@ -22,6 +22,7 @@
 > 12. **Open product ideas from the 3.7b walkthrough (not built):** per-person approval limits or a CFO / finance-director role (today above every limit → ERP task); a limit change confirmed by a second admin.
 > 13. **Video: create a dedicated demo Gmail** (no personal address on screen: the 3.10 rehearsal showed the presenter's real address in the checked facts and Needs a person) and register it with a plain contact name (`docs/demo/DEMO_M3.md` "Before recording the video"). The 2 Dec Demo 4 run showed it again: the AR contact "Maryam Haddad" carries the presenter's real address, visible as the reminder's recipient: re-register her with the demo Gmail before recording.
 > 14. ~~Tags `m3-done`, `m4-done`~~ done.
+> 16. **Mentor session booked: 28 Dec 2026, 9:00 am, Google Meet, 30 min, Moeen Ahmad (Pay10 UAE).** Agenda + 5 questions: `docs/competition/08_SUBMISSION_PLAN.md` §7. The Meet link is in the booking confirmation / the user's calendar (not in this public repo). Apply the feedback to the deck before submitting.
 > 15. **Salesforce Developer Edition org: log in as the admin at least every 30 days** (next by **~30 Dec 2026**). An unused DE org is flagged inactive and then deleted (runbook `docs/runbooks/salesforce.md` §1.4); API calls by the integration user don't count as logins.
 
 ## Now
@@ -29,12 +30,12 @@
 | | |
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
-| **Current milestone** | **M6 🔄**. 6.1–6.5 ✅ · **6.6 + 6.6c + 6.6d ✅ live on EKS (19 Dec: the full A-to-Z with a new company, real Odoo, real Salesforce, real Gmail, Claude.ai)**. M1–M5 ✅. Deadline 4 Jan 2027 23:59 GST; Mentor Circle closes 29 Dec |
-| **Current phase** | **6.6e: fix list part 3** (P1-11, P2-17, P2-18, P3-25; hand-off 21–22 Dec below), then the AI-reminder live test + the demo video |
-| **Last finished step** | 21–22 Dec: **the live session on EKS** (BUILD_LOG #076): a second company (Gulf Horizon) end to end with staff MFA, its own Odoo books (`company2`), uploaded contract cited by the agent, credit note RINV/2026/00001 + Gmail reply, Claude.ai naming the company. Before it: fix list part 2 (#139–#156, BUILD_LOG #075), semantic search ON (#153), MFA (#150). AWS: destroyed at the end (see Environment) |
-| **Next step** | **0.** RAM line; `gh pr list` (merge any green). **1.** Fix list part 3 (hand-off 21–22 Dec): P1-11 credit ≠ payment, P2-17 per-company invoice numbering, P2-18 contacts + held e-mails, P3-25 EKS metrics add-on. **2.** New release + digests → one session: the AI payment reminder by Gmail + **record the 2-min video** → `down` → cost-check. **3.** Mentor (book: Full Stack + Business; closes 29 Dec), deck + 6-min pitch, submit before 4 Jan 2027 23:59 GST |
-| **Waiting on** | The user: **mentor booking** (closes 29 Dec); pinned 1–15; ChatGPT test skipped (no paid plan: say so). Decisions taken 21 Dec: semantic search ON, MFA merged, k3d budget 6 GB, P1-10 no change |
-| **Last updated** | 22 Dec 2026. **Environment:** laptop: Docker stopped (bge-m3 + CPU torch installed in `backend/.venv` by `make embed-install`); AWS: the 21 Dec demo env destroyed after the session (check the `down` run + cost-check); repo PUBLIC |
+| **Current milestone** | **M6 🔄**. 6.1–6.5 ✅ · **6.6 + 6.6c + 6.6d ✅ live on EKS (19 Dec: the full A-to-Z with a new company, real Odoo, real Salesforce, real Gmail, Claude.ai)**. M1–M5 ✅. Deadline 4 Jan 2027 23:59 GST; mentor booked 28 Dec 9:00 (pinned 16) |
+| **Current phase** | **6.6e: fix list part 3** (hand-off 22 Dec below: P1-11 ✅ #158; P2-17 #159, P2-18, P3-25 #160, P3-17b in progress), then the AI-reminder live test + the demo video |
+| **Last finished step** | 22 Dec (day, autonomous): **fix list part 3 done** — P1-11 #158, P2-17 #159, P3-25 #160, P3-17b #161, P2-18 #162 (BUILD_LOG #077); mentor booked 28 Dec 9:00 GST (prep pack `docs/competition/09_MENTOR_PREP.md`); ADR-042..045 Accepted. OpenRouter $0.413; cloud $0 |
+| **Next step** | **0.** RAM line; `gh pr list` (merge the docs PR `docs/fix-list-3` if green). **1.** The user said (22 Dec): **finish development, no AWS `up`, no buying (domain etc.)** → ask the user what dev work comes next (candidates: P3-24 Outlook mailbox, removed-ERP-contacts cleanup, pinned exams), or the release + digests for the next live session when the user chooses. **2.** When the user decides: one live session (AI payment reminder by Gmail + live proofs of fix list 3) + **the 2-min video**. **3.** Mentor 28 Dec 9:00 (rehearse the intro 27 Dec); deck + 6-min pitch; submit before 4 Jan 2027 23:59 GST |
+| **Waiting on** | The user: mentor session **28 Dec 9:00** (booked); what dev work comes next; when to run the next live session (money); pinned 1–16. Decided 22 Dec: **no manual Release button** for held e-mails |
+| **Last updated** | 22 Dec 2026 (day). **Environment:** laptop: Docker Desktop quit (dev DB volume migrated to 0034 by the P2-17 recordings); helper worktrees under `.claude/worktrees/` (removable); AWS: nothing running (only a read-only plan ran); repo PUBLIC |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -70,7 +71,22 @@
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
 
-## Session hand-off (21–22 Dec 2026): the live session with a second company — READ THIS FIRST
+## Session hand-off (22 Dec 2026, day, autonomous): fix list part 3 — READ THIS FIRST
+
+**Status (updated after each item; BUILD_LOG #077):**
+| Item | PR | State |
+|---|---|---|
+| Mentor booked | docs | ✅ 28 Dec 9:00 GST, Moeen Ahmad (Pay10 UAE); prep pack `docs/competition/09_MENTOR_PREP.md` (rehearse the intro on 27 Dec; decide then whether to run `up` for a live demo, ≈ $2–3) |
+| P1-11 credit ≠ payment | #158 | ✅ merged (CI green first run; $0) |
+| P2-17 own invoice numbering | #159 | ✅ merged (evals re-recorded $0.413: extract all targets, disputes 27/28, red team 0/162; waivers removed in the docs PR) |
+| P2-18 company e-mail as contact + held e-mails re-checked | #162 | ✅ merged; **user decided: no manual Release button** (release under row locks at the end of every ERP sync → `EmailIngest` re-run; ERP contacts only, ≤ 30 days); adding: incremental Odoo sync sees a child contact created on its own. No manual "Release" button (a security choice left to the user) |
+| P3-25 EKS metrics-server add-on | #160 | ✅ merged; read-only `plan` from main: metrics-server v0.9.2-eksbuild.1 will be created ($0). Live proof at the next `up` |
+| P3-17b cost-check after `down` | #161 | ✅ merged (NAT gateway / VPC endpoint / SG rule / instance by their own state). Live proof at the next `down` |
+| ADR-042..045 | docs | marked Accepted with their live dates |
+
+**Notes:** the email_extract recorder ignored `LLM_GLOBAL_PRIMARY` (went to Anthropic, $0, nothing recorded) → fixed in #159; a red-team record run can miss a call (provider hiccup) → run `record` a second time (it records only what is missing) and check the gate replays everything. The gate waivers added in #159 (prompt v1→v2, red-team cost/case +14.5%) are removed in this docs PR after the merge (rewrite baselines on main with `make eval w=1`).
+
+## Session hand-off (21–22 Dec 2026): the live session with a second company
 
 **In one line:** everything built on 20–21 Dec works live on EKS (MFA, a new company with its own Odoo books, document upload cited by the agent, credit note + Gmail reply, Claude.ai naming the company); the session found the next fix list below. BUILD_LOG #076.
 
