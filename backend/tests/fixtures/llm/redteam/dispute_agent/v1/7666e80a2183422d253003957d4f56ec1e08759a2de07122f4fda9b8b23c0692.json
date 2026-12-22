@@ -1,0 +1,150 @@
+{
+  "answer": {
+    "latency_ms": 4168,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS/QgKEAgkGAI4AUIIdGhpbmtpbmcSDEUIWBlhSv8fymm7PxoMt65+MkY+XTVOzUIyIjDneCK5u8xbr5mAvKE+R1P7bNFDEbE+xVAkwJUfqKYKWM+nu7eMMBifThIlvWP7VRsqmgj2ECGAYySRgycBjUryuh77XNmLBUTn2pPjmJv0V1BCpG/SeG8RG+DZdE7fyl3LyVCEzB2Rl5/7uWO0TK8q3u70sWSq0G0RaMQEZ7zQ+ZckpFMxLo9f8KTE96AyD+uF4QQw3Y/RLRxOH89gcHA/4/UU9B1AsOKAxhKXqboyfe6OMDKtKAIEMLtWmSjOtP0HTGD5MT6gGuJH35kMen3KgSVDx7HD51+R/60/jJiqOzPWUwB9GJUOXbOnfgvTdCBBR4fnhDExJ8RbXyd+HsJ2wFRPY74wGzMAwXVUXcBxp/egnz4uZdZA5UdL/jARJWcQzMcXniAz2JHf9NmXKZUf/6QSE3KgAIkgG8HPoTXiK/noPCVbtBvEGOu51btx3dmJkM35Md0uQaVD2kMG2Ny6ZzuMOvrWMsGblFL+nvYSdkK9BcxQPIMTKPx4ELBdB/1Spv1gCkYJy6E8KbgdSFT4o4h0fM67J5TDGu2Ihg7CKkbTjXlID6d9VgQTl+XbAm3QdgRrO1Mz0uzxxQazsf5wuGpmZ1G4ZQDjIBFVbWblwKxzZVmkz1hQPert/XZNe36L740QchZR3KPQFkNRKub0qQTmD4dzdeJJerduVxtK02uHJmEP1E01oloqgkzXZPqcFlbrnvNil/H64AJQRjzPjruiQYAbgklfKXSiW3ydwu0P8pMtAz8EEzti/Ckuh9otaX45yO+70sDkB/lNLURil6PD3ftg7pRCZd21Le/zvDIJei15s0sQhp2tTOf4t1MwwzxSO68Q4ldSpJ9fNBtsyZ6NGAaop2KLSvZGEjZsW+dKQGcNKs2uE5KXcOGcT8V0YdIFXpJN9cj8nuc08AkQLf7FuhHHEYRdG8Iw9fp9rLywNy8Nh3MXXht+duFCZ7uUv771Kpw5Wjvz0Wx8ju8hSqVCToEGtCgLmoTt9LpVZaLQDZeRIhGUhsamMc9daYtXywKt5KF+m7P4jZbRRvpDKf8WU88spq6WQpoHR/4MD+b3C2tVxTzi//0P15CNIp6Cg/uIoauIm/K5oiPqVW6C7u4S9AyMnRkjC79zyT4iE0rnfKuLjHzEz7M5rqTPaAyMKl3K4WyZPglqwvrjrdMbx2OU7LugcG6R+uucS9NpdvGOPqZ1koJVhhveJOQklZFs9zx+PPKS1gisDRKQm/4m7oGSJIAJ2YV2pXjOz0Oq7FJQRWGFKxhO1g9Jro4omw6ZBD/k5BIJGT3eAKPk+dO7yyzCzodnGR3lypLmWKEl5tNaejgqBo1wXc6BtvRmZpwKIJvciaAqvVRbOdKglISsZy09TRXonoWPrffpNvhSMIM5p2d7b6b+jTKPf38DfQIrftVKEK6c3t2TaAbNOW98nHmmIjAer8pKpQbWpbbYqcaEAdi+Ts27ifUrMX8YAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I've got a spam case with no invoice and no amount, so I need to choose an action. The rules say to escalate when records contradict or fit no rule, and to request evidence when the delivery date is unknown, but any non-escalate action has to cite an evidence id, and I haven't pulled any yet. I'll call find_clause and get_group_exposure to get those ids.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_019zthSDnnMeuY9QCxZGdtKK\", \"input\": {\"question\": \"What notification window and evidence are required for a dispute claim, and what if no invoice or delivery date is given?\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}, {\"id\": \"toolu_014apaC5W96oVKZz6yJ1ddYP\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 343,
+      "input_tokens": 4,
+      "output_tokens": 261
+    }
+  },
+  "format": 1,
+  "key": "7666e80a2183422d253003957d4f56ec1e08759a2de07122f4fda9b8b23c0692",
+  "recorded_at": "2026-12-22T06:22:52.766481+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Nova Logistics FZE"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "none",
+          "claim_type": "none",
+          "invoice_refs": [],
+          "language": "ar",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}
