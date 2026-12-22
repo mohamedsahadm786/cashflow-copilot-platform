@@ -302,3 +302,7 @@ Last updated: 10 Nov 2026
 
 ### Session 20–21 Dec 2026 (overnight, autonomous): the fix list, part 2
 - P1-09 MCP names the company (#139), P2-14 Gmail Not-spam (#140), P2-13 customer pre-filter (#141), P3-17 cost-check stale tags (#142), P3-19 Helm wait (#143), P3-20 worker rollout (#144), P2-16 reference typos (#145), **P2-11 document upload (#147)** merged; P2-12 (root cause: disputes never searchable on EKS), P2-11b, P2-15, P3-22a staff MFA in CI/review at hand-off. P1-10 skipped (user). Evals re-recorded live, $1.96 on OpenRouter ($93.61 left). Doubts 87–98 (search, RAG, sales holds, uploads). BUILD_LOG #075.
+
+### Session 22 Dec 2026 (day, autonomous): mentor booked + fix list part 3
+- Mentor exam 10/10; booked Moeen Ahmad (Pay10 UAE), 28 Dec 9:00 GST; prep pack `docs/competition/09_MENTOR_PREP.md`; judge Q&A no longer claims design partners.
+- Fix list part 3, one PR each, all green and merged: P1-11 credit ≠ payment (#158), P2-17 own invoice numbering (#159, evals re-recorded $0.413, red team 0/162), P3-25 EKS metrics-server (#160), P3-17b cost-check (#161), P2-18 company e-mail as contact + held e-mails re-checked (#162). User: no manual Release button; finish dev, no AWS up, no buying. BUILD_LOG #077; Doubts 103–104.

@@ -2958,3 +2958,17 @@ Right: the test-user list is a demo-only shortcut (Google's **Testing** mode, �
 ## Doubt 102 (22 Dec 2026): "Why did the dispute go to 'Needs a person' though I put the e-mail on the customer?" (P2-18)
 
 The **sender gate** (ADR-008 layer 1b) only lets a known **contact** start work. Our Odoo sync reads contacts from the customer's **child contacts** (`child_ids`, type contact), not the company record's own e-mail field, so the address was "unknown" and the e-mail was held (correctly, by the rule). After adding a child contact + sync, the **held e-mail did not restart** (we resent it). Both are fix P2-18.
+
+## Doubt 103 (22 Dec 2026): "What is the purpose of the mentor I need? Just select one person?" (competition)
+
+Pick **one** mentor for the gap we have, not the one we're strong in. The product is built and proven live; what we lack is the **business side**: who buys, through which channel, how to get a first pilot, how to pitch "no pilot yet". So the right mentor has go-to-market, legal/compliance and pitching expertise, ideally in UAE payments or finance. Chosen: Moeen Ahmad (Pay10 UAE), 28 Dec 9:00 GST. Their rule: stick to the 5 questions sent on the form. Prep: `docs/competition/09_MENTOR_PREP.md`.
+
+## Doubt 104 (22 Dec 2026): "What does the 'Release' button question mean, in short?" (P2-18)
+
+| Step | Example |
+|---|---|
+| An e-mail arrives from `ap@newcustomer.example.com`, not a contact in Odoo | held: "unknown sender", the AI does nothing with it |
+| Today (P2-18): someone adds that address as a contact in Odoo → the next ERP sync | the e-mail is released automatically and checked again by the **same** gate, then the AI processes it |
+| The question: a "Release" button that processes it without adding the contact | convenient, but a staff member could be tricked into releasing a phishing e-mail |
+
+**Decision (the user, 22 Dec): no button.** Only a known ERP contact can trigger actions; adding the contact is the real fix (it also lets replies reach that person). Mind map: `unknown sender → held → contact added in ERP → sync → released → same gate → AI`.
