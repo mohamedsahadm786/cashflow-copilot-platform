@@ -73,6 +73,7 @@ from cashflow.db.enums import (
     EmailStatus,
     Role,
 )
+from cashflow.db.models.access import Tenant
 from cashflow.db.models.customers import ArTask, Invoice
 from cashflow.db.models.integrations import Connection, WebhookSubscription
 from cashflow.db.models.mail import EmailMessage, ExtractedEmailFacts
@@ -836,9 +837,17 @@ class MailAiActivities:
             return ExtractedEmail(ref.email_id, "unchanged", done)
         if row.classification is None or row.classification.value not in extractor.EXTRACT_CLASSES:
             return ExtractedEmail(ref.email_id, "skipped")
+        async with tenant_transaction(self._sessions, tenant_id) as s:
+            # P2-17: the tenant's own invoice number format (RLS: its own row only).
+            pattern: str = (await s.execute(select(Tenant.invoice_number_pattern))).scalar_one()
         try:
             result = await extractor.extract(
-                self._gateway, tenant_id, row.subject, row.body_text, activity.info().workflow_id
+                self._gateway,
+                tenant_id,
+                row.subject,
+                row.body_text,
+                activity.info().workflow_id,
+                pattern=pattern,
             )
         except LlmError as exc:
             if isinstance(exc, ProviderUnavailable) or (
@@ -850,7 +859,8 @@ class MailAiActivities:
             if await mark_facts_rejected(self._sessions, tenant_id, email_id, why):
                 return ExtractedEmail(ref.email_id, "needs_review")
             return ExtractedEmail(ref.email_id, "unchanged")
-        facts = result.value
+        fitted = extractor.fit(result.value, pattern)
+        facts = fitted.facts
         by = f"{extractor.PROMPT} {result.model}"
         async with tenant_transaction(self._sessions, tenant_id) as s:
             known = set(
@@ -860,7 +870,9 @@ class MailAiActivities:
                     )
                 ).all()
             )
-            checked = extractor.check(facts, row.subject, row.body_text, known)
+            checked = extractor.check(
+                facts, row.subject, row.body_text, known, pattern, fitted.dropped
+            )
             status = EmailStatus.EXTRACTED if checked.is_valid else EmailStatus.NEEDS_REVIEW
             # The UPDATE first: it locks the email, so a concurrent run waits here and then
             # finds it no longer `classified` (one row, one event).

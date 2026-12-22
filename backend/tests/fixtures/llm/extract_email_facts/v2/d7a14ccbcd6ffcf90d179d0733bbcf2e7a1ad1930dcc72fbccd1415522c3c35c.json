@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3650,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0062\"],\"amounts\":[93270.00,93270.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":\"2026-11-19\",\"language\":\"ar\",\"quoted_text\":\"نلتزم بهذين الموعدين، ونرجو تأكيد موافقتكم.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 338,
+      "output_tokens": 426
+    }
+  },
+  "format": 1,
+  "key": "d7a14ccbcd6ffcf90d179d0733bbcf2e7a1ad1930dcc72fbccd1415522c3c35c",
+  "recorded_at": "2026-12-22T06:08:37.247927+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "السلام عليكم ورحمة الله،\n\nنظراً لظروف السيولة الحالية لدينا، نقترح سداد الفاتورة INV-2026-0062 على دفعتين:\n- الدفعة الأولى بمبلغ 93,270.00 درهم بتاريخ 19/11/2026\n- الدفعة الثانية بمبلغ 93,270.00 درهم بتاريخ 03/12/2026\n\nنلتزم بهذين الموعدين، ونرجو تأكيد موافقتكم.\n\nوتفضلوا بقبول الاحترام،\n\nYusuf Sheikh\nAccounts Manager\nSharjah Industrial Supplies",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "طلب تقسيط الفاتورة INV-2026-0062"
+    }
+  }
+}

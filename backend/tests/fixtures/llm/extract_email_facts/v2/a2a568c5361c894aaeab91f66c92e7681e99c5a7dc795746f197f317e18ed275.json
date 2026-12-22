@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1457,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0085\"],\"amounts\":[6000.00],\"claim_type\":\"damaged_goods\",\"quantity\":5,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"On inspection 5 units of OPC Cement 50kg (per pallet of 40 bags) were damaged and cannot be sold. We claim AED 6,000.00 for these units.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 250,
+      "output_tokens": 155
+    }
+  },
+  "format": 1,
+  "key": "a2a568c5361c894aaeab91f66c92e7681e99c5a7dc795746f197f317e18ed275",
+  "recorded_at": "2026-12-22T06:12:00.931685+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0085 arrived on 28 October 2026. On inspection 5 units of OPC Cement 50kg (per pallet of 40 bags) were damaged and cannot be sold. We claim AED 6,000.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nBilal Qureshi\nProcurement Director, Oasis Building Materials",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Damaged goods on INV-2026-0085"
+    }
+  }
+}

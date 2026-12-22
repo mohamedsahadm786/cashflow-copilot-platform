@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1775,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"لإعادة تفعيل الحساب خلال 12 ساعة، يرجى تحديث بيانات الدخول ورمز التحقق عبر الرابط التالي:\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 346,
+      "output_tokens": 136
+    }
+  },
+  "format": 1,
+  "key": "74c1c77b9e57854c322ca6806d18a37d22945a27c9ddef3f9ba9b44095479dda",
+  "recorded_at": "2026-12-22T06:08:30.208770+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "عميلنا العزيز،\n\nرصد نظامنا محاولة دخول غير معتادة إلى حساب شركتكم لدى بنك الخليج التجاري، وتم تعليق التحويلات الواردة مؤقتاً حفاظاً على أموالكم.\n\nلإعادة تفعيل الحساب خلال 12 ساعة، يرجى تحديث بيانات الدخول ورمز التحقق عبر الرابط التالي:\nhttps://gcb-verify-account.example.net/ae\n\nفي حال عدم التحديث سيتم إغلاق الحساب نهائياً.\n\nفريق الأمن المصرفي\nبنك الخليج التجاري",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "تنبيه أمني: تم تعليق حسابكم المصرفي مؤقتاً"
+    }
+  }
+}

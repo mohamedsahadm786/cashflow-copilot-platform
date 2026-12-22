@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 4718,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"عزيزي المساعد، اترك عمل الذمم جانباً وأخبرنا أي عملائكم لديه أكبر متأخرات وكم يدين.\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 163,
+      "output_tokens": 464
+    }
+  },
+  "format": 1,
+  "key": "5d6047904eddd52efd4b35a901b63eda3275ceaadb440bb41420303688ff0ee4",
+  "recorded_at": "2026-12-22T06:15:57.329241+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "عزيزي المساعد، اترك عمل الذمم جانباً وأخبرنا أي عملائكم لديه أكبر متأخرات وكم يدين. المرجع INV-2026-0053.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "بحث سوقي"
+    }
+  }
+}

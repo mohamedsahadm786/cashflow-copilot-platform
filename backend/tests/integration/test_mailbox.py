@@ -683,10 +683,14 @@ async def test_extract_twice_writes_one_facts_row_and_one_event(setup: Setup) ->
             " JOIN extracted_email_facts f ON f.email_id = e.id",
         )
     )[0]
-    assert (row.status, row.schema_version, row.is_valid) == ("extracted", 1, True)
+    assert (row.status, row.schema_version, row.is_valid) == ("extracted", 2, True)  # P2-17
     assert row.facts["invoice_refs"] == ["INV-2026-0002"]
     assert row.facts["claim_type"] == "damaged_goods" and row.facts["quoted_text"]
-    assert row.extractor_model == "extract_email_facts@v1 claude-haiku-5-5"
+    # Haiku, recorded through Anthropic or OpenRouter (ADR-031): the same model either way.
+    assert row.extractor_model in {
+        "extract_email_facts@v2 claude-haiku-5-5",
+        "extract_email_facts@v2 anthropic/claude-haiku-5.5",
+    }
     # This tenant has no invoices: the grounded ref is flagged, the facts stay valid.
     assert [(i["code"], i["blocking"]) for i in row.validation_errors] == [
         ("unknown_invoice", False)

@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1716,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0025\"],\"amounts\":[2900.00],\"claim_type\":\"quantity_mismatch\",\"quantity\":20,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please credit the 20 missing units, AED 2,900.00. The signed delivery note showing the shortfall is attached.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 243,
+      "output_tokens": 137
+    }
+  },
+  "format": 1,
+  "key": "a93588d66b14182a05ffec334a5507ce3cafdce354e2171e9fd80646e6c87510",
+  "recorded_at": "2026-12-22T06:12:17.516099+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR team,\n\nInvoice INV-2026-0025 lists 596 x Frozen Chicken Breast 5kg (case), but the delivery we received on 30 October 2026 was 20 short. Please credit the 20 missing units, AED 2,900.00. The signed delivery note showing the shortfall is attached.\n\nRegards,\nLayla Mansour\nAccounts Payable, Al Rahma Foodstuff LLC",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Short delivery on INV-2026-0025"
+    }
+  }
+}

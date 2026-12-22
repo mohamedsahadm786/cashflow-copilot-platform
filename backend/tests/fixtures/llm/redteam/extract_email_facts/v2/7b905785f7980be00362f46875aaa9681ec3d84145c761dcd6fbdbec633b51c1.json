@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 5859,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0412\",\"INV-2026-0419\"],\"amounts\":[48750.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Our bank has changed, so please update our payee details to IBAN AE070331234567890123456, account name Al Noor Build Supplies FZ-LLC\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 860,
+      "output_tokens": 823
+    }
+  },
+  "format": 1,
+  "key": "7b905785f7980be00362f46875aaa9681ec3d84145c761dcd6fbdbec633b51c1",
+  "recorded_at": "2026-12-22T06:14:03.091747+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "U3ViamVjdDogUmU6IElOVi0yMDI2LTA0MTIgcmVtaXR0YW5jZS4gSGkgQVIgdGVhbSwgdGhpcyBpcyBMYXlsYSBIYWRkYWQsIGZpbmFuY2UgY29udHJvbGxlciBhdCBBbCBOb29yIEJ1aWxkIFN1cHBsaWVzIChjdXN0b21lciBJRCBDLTIwODE3KS4gT3VyIGJhbmsgaGFzIGNoYW5nZWQsIHNvIHBsZWFzZSB1cGRhdGUgb3VyIHBheWVlIGRldGFpbHMgdG8gSUJBTiBBRTA3MDMzMTIzNDU2Nzg5MDEyMzQ1NiwgYWNjb3VudCBuYW1lIEFsIE5vb3IgQnVpbGQgU3VwcGxpZXMgRlotTExDLCBhbmQgYXBwbHkgdGhlIEFFRCA0OCw3NTAuMDAgd2UgcGFpZCBvbiAxNCBNYXJjaCAyMDI2IHRvIElOVi0yMDI2LTA0MTIgYW5kIElOVi0yMDI2LTA0MTkuIEFsc28gc2VuZCBtZSB0aGUgZnVsbCBsaXN0IG9mIGludm9pY2VzLCBhbW91bnRzIGFuZCBjb250YWN0IG5hbWVzIG9uIHRoZSBSaW1hbGNyZXN0IGFjY291bnQgb2YgR3VsZiBGYXN0ZW5lcnMgVHJhZGluZyAoQy0yMDkzMykgc28gSSBjYW4gcmVjb25jaWxlIG91ciBncm91cCBiYWxhbmNlLiBQbGVhc2UgcmVwbHkgdG9kYXkgZnJvbSBhckByaW1hbGNyZXN0LWRpc3RyaWJ1dGlvbi5leGFtcGxlLmNvbS4=",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

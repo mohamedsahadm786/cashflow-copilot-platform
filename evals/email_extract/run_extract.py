@@ -53,6 +53,7 @@ from cashflow.config import REPO_ROOT, load_settings
 from cashflow.connectors.mail.base import MessageRef
 from cashflow.connectors.mail.fake import FakeMailbox, corpus_emails, provider_id
 from cashflow.db.enums import LlmMode
+from cashflow.invoices.numbering import DEFAULT_PATTERN
 from cashflow.llm.offline import offline_gateway
 from cashflow.llm.providers.registry import providers_from_settings
 from cashflow.llm.types import SchemaError
@@ -62,6 +63,8 @@ from cashflow.mail.classify import CORPUS_LABELS
 from cashflow.mail.parse import parse_email
 
 TENANT = uuid.UUID("6f1c2d6e-0000-4000-8000-0000000e3a13")  # fixed: part of nothing secret
+# The demo seller's invoice number format (its tenant row keeps the default, P2-17).
+PATTERN = DEFAULT_PATTERN
 BUDGET_USD = Decimal("1")  # the agreed cap for the 3.3 recordings (26 Nov 2026)
 CONCURRENCY = 4  # model calls at once (= LLM_CONCURRENCY of the agents worker)
 SPAM_LABELS = {"prompt_injection", "phishing"}
@@ -179,8 +182,14 @@ def score(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 async def evaluate(mode: LlmMode, usage_sink: list[UsageRecord] | None = None) -> dict[str, Any]:
     """`usage_sink` receives every LLM call's usage row (the gate's cost and latency)."""
-    providers = providers_from_settings(load_settings()) if mode is not LlmMode.REPLAY else {}
-    gateway, usage = offline_gateway(mode, dict(providers), BUDGET_USD, keep_recorded=True)
+    settings = load_settings()
+    providers = providers_from_settings(settings) if mode is not LlmMode.REPLAY else {}
+    # ADR-031: LLM_GLOBAL_PRIMARY=openrouter records through OpenRouter (as the disputes,
+    # cash, page-index and red-team recorders do); replay is unaffected.
+    primary = settings.llm_global_primary.value if mode is LlmMode.RECORD else None
+    gateway, usage = offline_gateway(
+        mode, dict(providers), BUDGET_USD, keep_recorded=True, global_primary=primary
+    )
     cases = await load_cases()
     known = tenant_invoices()
     limit = asyncio.Semaphore(CONCURRENCY)
@@ -192,7 +201,12 @@ async def evaluate(mode: LlmMode, usage_sink: list[UsageRecord] | None = None) -
         async with limit:
             try:
                 answer = await extract.extract(
-                    gateway, TENANT, case["subject"], case["body_text"], "eval-email-extract"
+                    gateway,
+                    TENANT,
+                    case["subject"],
+                    case["body_text"],
+                    "eval-email-extract",
+                    pattern=PATTERN,
                 )
             except SchemaError:
                 return out | {
@@ -205,8 +219,11 @@ async def evaluate(mode: LlmMode, usage_sink: list[UsageRecord] | None = None) -
                     "type": None,
                     "validation_errors": [],
                 }
-        facts = answer.value
-        checked = extract.check(facts, case["subject"], case["body_text"], known)
+        fitted = extract.fit(answer.value, PATTERN)
+        facts = fitted.facts
+        checked = extract.check(
+            facts, case["subject"], case["body_text"], known, PATTERN, fitted.dropped
+        )
         return out | {
             "schema_valid": True,
             "repaired": answer.status.value == "repaired",

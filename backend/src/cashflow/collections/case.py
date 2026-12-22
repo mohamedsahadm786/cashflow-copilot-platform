@@ -608,7 +608,8 @@ async def prepare(
     ).scalar_one_or_none()
     if invoice is None or customer is None or contact is None or account is None:
         return None
-    seller = await s.scalar(select(Tenant.name))
+    tenant = (await s.execute(select(Tenant.name, Tenant.invoice_number_pattern))).one()
+    seller = tenant.name
     tier = await s.scalar(
         select(CustomerRelationship.rating).where(
             CustomerRelationship.customer_id == case.customer_id
@@ -633,7 +634,10 @@ async def prepare(
         bank_label=account.label,
     )
     ibans = list(await s.scalars(select(TenantBankAccount.iban)))
-    return Prepared(facts, Rules(facts, ibans, await tenant_domains(s)), contact.id, contact.email)
+    rules = Rules(
+        facts, ibans, await tenant_domains(s), invoice_pattern=tenant.invoice_number_pattern
+    )
+    return Prepared(facts, rules, contact.id, contact.email)
 
 
 @dataclass(frozen=True, slots=True)

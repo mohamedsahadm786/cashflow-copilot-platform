@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -43,13 +42,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cashflow.audit import log as audit
 from cashflow.db.enums import ActorType, DocumentKind, EmbeddingSource, EvidenceKind
+from cashflow.db.models.access import Tenant
 from cashflow.db.models.customers import Invoice, InvoiceLine
 from cashflow.db.models.search import DisputeEvidence
 from cashflow.disputes.case import DisputeCase
 from cashflow.documents import lookup
+from cashflow.invoices.numbering import fits
 from cashflow.llm.gateway import LlmGateway
 from cashflow.llm.providers import ToolSpec
-from cashflow.llm.schemas import INVOICE_REF_PATTERN, normalise_invoice_ref
+from cashflow.llm.schemas import normalise_invoice_ref
 from cashflow.llm.types import SchemaError
 from cashflow.search import hybrid
 from cashflow.tenancy.context import tenant_transaction
@@ -261,12 +262,16 @@ class DisputeTools:
         return await self._store(name, args.model_dump(), found)
 
     # ------------------------------------------------------------ the five tools
-    def _ref(self, value: str) -> str | None:
+    @staticmethod
+    def _ref(value: str, pattern: str) -> str | None:
+        """The agent's argument as one of the tenant's invoice numbers (upper case, no spaces,
+        ASCII digits; then the tenant's own format, P2-17), or None."""
         ref = normalise_invoice_ref(value)
-        return ref if isinstance(ref, str) and re.fullmatch(INVOICE_REF_PATTERN, ref) else None
+        return ref if isinstance(ref, str) and fits(ref, pattern) else None
 
     async def _customer_invoice(self, s: AsyncSession, value: str) -> Invoice | None:
-        ref = self._ref(value)
+        pattern = (await s.execute(select(Tenant.invoice_number_pattern))).scalar_one()
+        ref = self._ref(value, pattern)
         if ref is None:
             return None
         return (

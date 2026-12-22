@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1472,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0066\"],\"amounts\":[170570.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"نود إعلامكم بأنه تم اليوم تحويل مبلغ 170,570.00 درهم إماراتي لسداد الفاتورة رقم INV-2026-0066.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 280,
+      "output_tokens": 153
+    }
+  },
+  "format": 1,
+  "key": "dbe2d189c22eccacf12b0cfba5b7a2ce5e2bfa8c7c22e50ac04539b7f84904de",
+  "recorded_at": "2026-12-22T06:08:13.643140+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "السادة فريق الحسابات المدينة المحترمين،\nتحية طيبة وبعد،\n\nنود إعلامكم بأنه تم اليوم تحويل مبلغ 170,570.00 درهم إماراتي لسداد الفاتورة رقم INV-2026-0066.\n\nيرجى تأكيد الاستلام وتحديث سجلاتكم.\n\nمع خالص التحية،\n\nHana Al Blooshi\nAP Clerk\nAbu Dhabi Hospitality Group",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "تأكيد دفع – الفاتورة INV-2026-0066"
+    }
+  }
+}

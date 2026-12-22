@@ -111,9 +111,12 @@ class EmailVerdict(AiSchema):
 
 
 # ---------------------------------------------------------------- the email extractor (3.3)
-# The demo seller's invoice numbers (corpus/master_data.json). Fixed in the schema, not per
-# tenant: the schema is what the model is held to, and it is versioned with its recordings.
-INVOICE_REF_PATTERN = r"^INV-\d{4}-\d{4}$"
+# The *shape* of an invoice number, the same for every tenant: the schema is what the model
+# is held to, and it is versioned with its recordings (P2-17: until schema v2 it was the demo
+# seller's `INV-\d{4}-\d{4}`). Capitals, digits and `/ - .` only, 3 to 40 characters, so no
+# free text travels through it. The tenant's own format is applied by code after the schema
+# (`cashflow.mail.extract.fit`: a reference that isn't one of the tenant's numbers is dropped).
+INVOICE_REF_PATTERN = r"^[A-Z0-9][A-Z0-9/\-.]{2,39}$"
 MAX_FACT_ITEMS = 20
 MAX_QUOTED_CHARS = 300
 CENT = Decimal("0.01")
@@ -134,6 +137,7 @@ HUMAN_ONLY_FIELDS: frozenset[str] = frozenset({"quoted_text"})
 
 def normalise_invoice_ref(value: object) -> object:
     """`" inv-2026-0076 "` → `"INV-2026-0076"`: upper case, no whitespace, ASCII digits.
+    Separators (`/`, `-`, `.`) are kept as written: `inv/2026/00001` → `INV/2026/00001`.
     Anything that is not a string is passed on unchanged, so the type check rejects it."""
     if not isinstance(value, str):
         return value
@@ -174,7 +178,7 @@ class EmailFacts(AiSchema):
     """The facts of one AR email (prompt `extract_email_facts`, task `extract`, quarantined;
     phase 3.3). The **only** form in which email content goes further (ADR-008).
 
-    Every field is closed: words from fixed lists, invoice numbers of one pattern, positive
+    Every field is closed: words from fixed lists, invoice numbers of one shape, positive
     amounts with at most 2 decimals, a count, a date. Nothing an email says can travel
     through them as an instruction. After the schema, code checks that every invoice number
     and amount is written in the email itself (`cashflow.mail.extract.check`): a value the
@@ -191,7 +195,8 @@ class EmailFacts(AiSchema):
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-    schema_version: ClassVar[int] = 1
+    # 2 (P2-17): `invoice_refs` of any tenant's shape (was `INV-\d{4}-\d{4}` only).
+    schema_version: ClassVar[int] = 2
 
     type: EmailClass
     invoice_refs: list[InvoiceRef] = Field(max_length=MAX_FACT_ITEMS)

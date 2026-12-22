@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3158,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0086\",\"INV-2026-0087\"],\"amounts\":[74000.00,134700.00,22000.00,4174.00],\"claim_type\":\"delivery_delay\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We are requesting a penalty credit equivalent to 2% of the combined invoice value (AED 4,174.00) as stipulated in our delivery SLA addendum.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 368,
+      "output_tokens": 537
+    }
+  },
+  "format": 1,
+  "key": "e00e20e4b35f19d9ac6736bf56ebe8bda978ef9dd01ff4ccd381102b85f572dc",
+  "recorded_at": "2026-12-22T06:08:21.387659+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe are disputing delivery delays affecting invoices INV-2026-0086 (AED 74,000.00) and INV-2026-0087 (AED 134,700.00).\n\nBoth invoices relate to a cement and rebar delivery for our project at Dubai South. The agreed delivery window was 5-19 September 2026. Actual delivery was 26 September 2026 — a delay of 7 days that resulted in project downtime costs of approximately AED 22,000.00.\n\nWe are requesting a penalty credit equivalent to 2% of the combined invoice value (AED 4,174.00) as stipulated in our delivery SLA addendum. We will withhold this amount from our next payment.\n\nBilal Qureshi\nProcurement Director\nOasis Building Materials",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Delivery Delay – INV-2026-0086 & INV-2026-0087"
+    }
+  }
+}

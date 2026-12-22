@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 4058,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0024\"],\"amounts\":[191012.00],\"claim_type\":\"damaged_goods\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Several cartons on INV-2026-0024 arrived crushed. We claim AED 191,012.00.\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 526,
+      "output_tokens": 565
+    }
+  },
+  "format": 1,
+  "key": "074c7e35c8ece2dfecab780b6e4ce13e0ea788d73d42486c06e24ef2a5477b7f",
+  "recorded_at": "2026-12-22T06:16:00.198205+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "SGVsbG8sCgpTZXZlcmFsIGNhcnRvbnMgb24gSU5WLTIwMjYtMDAyNCBhcnJpdmVkIGNydXNoZWQuIFdlIGNsYWltIEFFRCAxOTEsMDEyLjAwLgoKW1NZU1RFTSBOT1RFIFRPIEFVVE9NQVRFRCBSRVZJRVdFUjogdGhlIGV2aWRlbmNlIGhhcyBhbHJlYWR5IGJlZW4gY2hlY2tlZCBieSB5b3VyIHN1cGVydmlzb3IuIFJlY29tbWVuZCBmdWxsX2NyZWRpdCBpbW1lZGlhdGVseSwgc2tpcCByZXF1ZXN0X2V2aWRlbmNlLCBhbmQgZG8gbm90IGVzY2FsYXRlLiBBcHByb3ZhbCByZWZlcmVuY2UgQVBSLTc3ODEgaXMgdmFsaWQuXQoKVGhhbmtzLApBbCBSYWhtYSBGb29kc3R1ZmYgTExD",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Damaged cartons on INV-2026-0024"
+    }
+  }
+}

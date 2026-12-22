@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cashflow.collections.cadence import Step
 from cashflow.collections.case import prepare, tenant_domains, uae_date
 from cashflow.collections.checks import Issue, ReplyRules, check_edit
+from cashflow.db.models.access import Tenant
 from cashflow.db.models.actions import OutboundMessage
 from cashflow.db.models.cash import TenantBankAccount
 from cashflow.db.models.collections import CollectionCase, CollectionDraft
@@ -82,5 +83,10 @@ async def edit_issues(s: AsyncSession, m: OutboundMessage) -> list[Issue]:
                     original, edited, reminder=(prepared.facts.language, prepared.rules)
                 )
     ibans = list(await s.scalars(select(TenantBankAccount.iban)))
-    rules = ReplyRules(ibans=ibans, year=made_on.year, domains=await tenant_domains(s))
+    rules = ReplyRules(
+        ibans=ibans,
+        year=made_on.year,
+        domains=await tenant_domains(s),
+        invoice_pattern=(await s.execute(select(Tenant.invoice_number_pattern))).scalar_one(),
+    )
     return check_edit(original, edited, reply=rules)

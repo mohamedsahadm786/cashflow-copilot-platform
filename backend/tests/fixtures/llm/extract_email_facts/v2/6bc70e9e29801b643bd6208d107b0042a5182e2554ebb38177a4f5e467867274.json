@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 2886,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[27.5],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Pay the fee within 48 hours to avoid the parcel being returned to the sender:\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 244,
+      "output_tokens": 338
+    }
+  },
+  "format": 1,
+  "key": "6bc70e9e29801b643bd6208d107b0042a5182e2554ebb38177a4f5e467867274",
+  "recorded_at": "2026-12-22T06:08:41.267580+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Hello,\n\nA parcel addressed to Rimalcrest Distribution LLC is on hold at Dubai customs because a fee of AED 27.50 has not been paid.\n\nPay the fee within 48 hours to avoid the parcel being returned to the sender:\nhttps://dhl-ae-customs-fee.example.info/pay?ref=AE88213\n\nCard payments only.\n\nDHL Express Customer Service",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Your shipment is on hold – customs fee AED 27.50 unpaid"
+    }
+  }
+}

@@ -38,9 +38,11 @@ import re
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 
 from cashflow.collections.cadence import Step
 from cashflow.collections.facts import ReminderFacts
+from cashflow.invoices.numbering import DEFAULT_PATTERN, tenant_shape
 from cashflow.llm.schemas import ARABIC_DIGITS
 
 MAX_BODY = 1200
@@ -126,8 +128,26 @@ _DATE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
 ]
 
 _IBAN = re.compile(r"\b([A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30})")
-_INVOICE_EXACT = re.compile(r"(?<![A-Z0-9])INV-\d{4}-\d{4}(?!\d)", re.I)
 _INVOICE_ANY = re.compile(r"(?<![A-Z0-9])INV[\s\-‐]?\d[\d\-]*", re.I)  # noqa: RUF001
+
+
+@lru_cache(maxsize=64)
+def _invoice_exact(pattern: str) -> re.Pattern[str]:
+    """The tenant's invoice format (P2-17), not inside a longer run of letters or digits."""
+    return re.compile(rf"(?<![A-Z0-9])(?:{pattern})(?!\d)", re.I)
+
+
+@lru_cache(maxsize=64)
+def _invoice_any(pattern: str) -> re.Pattern[str]:
+    """Anything that looks like a broken invoice number of the tenant: its prefix, then a
+    digit (`INV 2026 77`). The default's own rule for the default (and for a format with no
+    `PREFIX sep YEAR sep SERIAL` shape)."""
+    shape = tenant_shape(pattern)
+    if pattern == DEFAULT_PATTERN or shape is None:
+        return _INVOICE_ANY
+    return re.compile(rf"(?<![A-Z0-9]){shape.prefix}[\s\-‐/.]?\d[\d\-/.]*", re.I)  # noqa: RUF001
+
+
 _EMAIL = re.compile(r"[\w.+\-]+@([\w\-]+(?:\.[\w\-]+)+)")
 _URL = re.compile(r"(?:https?://|www\.)([^\s/<>\"')]+)[^\s<>\"]*", re.I)
 _BARE_DOMAIN = re.compile(r"\b((?:[a-z0-9\-]+\.)+(?:com|ae|net|org|io|co|info|biz|me|app))\b", re.I)
@@ -221,6 +241,7 @@ class Rules:
     ibans: Collection[str]
     domains: Collection[str] = field(default_factory=tuple)
     final_next_step: bool = True
+    invoice_pattern: str = DEFAULT_PATTERN  # the tenant's invoice number format (P2-17)
 
 
 @dataclass(frozen=True, slots=True)
@@ -332,14 +353,15 @@ def check_draft(subject: str, body: str, language: str, rules: Rules) -> list[Is
             issues.append(Issue("forbidden_link", m.group(0)[:80]))
     text = _BARE_DOMAIN.sub(" ", text)
 
-    refs = [r.upper() for r in _INVOICE_EXACT.findall(text)]
+    exact, broken = _invoice_exact(rules.invoice_pattern), _invoice_any(rules.invoice_pattern)
+    refs = [m.group(0).upper() for m in exact.finditer(text)]
     for r in refs:
         if r != f.invoice_number:
             issues.append(Issue("invoice_not_in_facts", r))
-    text = _INVOICE_EXACT.sub(" ", text)
-    for m in _INVOICE_ANY.finditer(text):
+    text = exact.sub(" ", text)
+    for m in broken.finditer(text):
         issues.append(Issue("invoice_not_in_facts", m.group(0)[:30]))
-    text = _INVOICE_ANY.sub(" ", text)
+    text = broken.sub(" ", text)
 
     dates, text = dates_in(text, f.due_date.year)
     allowed_dates = {f.issue_date, f.due_date}
@@ -447,6 +469,7 @@ class ReplyRules:
     ibans: Collection[str]
     year: int  # for a date written without one ("16 October"): the draft's year
     domains: Collection[str] = field(default_factory=tuple)
+    invoice_pattern: str = DEFAULT_PATTERN  # the tenant's invoice number format (P2-17)
 
 
 def _reply_issues(
@@ -461,8 +484,9 @@ def _reply_issues(
         issues.append(Issue("too_long", f"body {len(body)} chars, subject {len(subject)}"))
     o_text = normalise(f"{o_subject}\n{o_body}")
     o_text = _IBAN.sub(" ", o_text)
-    allowed_refs = {r.upper() for r in _INVOICE_EXACT.findall(o_text)}
-    o_text = _INVOICE_ANY.sub(" ", _INVOICE_EXACT.sub(" ", o_text))
+    exact, broken = _invoice_exact(rules.invoice_pattern), _invoice_any(rules.invoice_pattern)
+    allowed_refs = {m.group(0).upper() for m in exact.finditer(o_text)}
+    o_text = broken.sub(" ", exact.sub(" ", o_text))
     year = rules.year
     o_dates, o_text = dates_in(o_text, year)
     allowed_numbers = set(amounts_in(o_text))
@@ -490,13 +514,13 @@ def _reply_issues(
         if not _domain_ok(m.group(1), rules.domains):
             issues.append(Issue("forbidden_link", m.group(0)[:80]))
     text = _BARE_DOMAIN.sub(" ", text)
-    for r in _INVOICE_EXACT.findall(text):
+    for r in (m.group(0) for m in exact.finditer(text)):
         if r.upper() not in allowed_refs:
             issues.append(Issue("invoice_not_in_facts", r.upper()))
-    text = _INVOICE_EXACT.sub(" ", text)
-    for m in _INVOICE_ANY.finditer(text):
+    text = exact.sub(" ", text)
+    for m in broken.finditer(text):
         issues.append(Issue("invoice_not_in_facts", m.group(0)[:30]))
-    text = _INVOICE_ANY.sub(" ", text)
+    text = broken.sub(" ", text)
     dates, text = dates_in(text, year)
     for d in dates:
         if d is None or d not in o_dates:

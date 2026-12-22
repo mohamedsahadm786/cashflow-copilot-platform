@@ -77,6 +77,10 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
             name="dunning_cadence",
         ),
         CheckConstraint("base_currency ~ '^[A-Z]{3}$'", name="base_currency_format"),
+        CheckConstraint(
+            "invoice_number_pattern_source IN ('default', 'erp', 'admin')",
+            name="invoice_number_pattern_source_known",
+        ),
         # 6.6c: the AI apps whose MCP clients may connect for this company.
         CheckConstraint(
             "mcp_allowed_apps <@ ARRAY['claude-code', 'claude-ai', 'chatgpt', 'other']::text[]",
@@ -103,6 +107,10 @@ class Tenant(UuidPk, CreatedAt, UpdatedAt, Base):
     )
     timezone: Mapped[str] = mapped_column(Text, server_default="Asia/Dubai")
     invoice_number_pattern: Mapped[str] = mapped_column(Text, server_default=r"INV-\d{4}-\d{4}")
+    # Where the pattern came from (P2-17, migration 0034): `default` (shipped, nobody chose
+    # it), `erp` (read once from the synced invoices), `admin` (set in Settings). A sync only
+    # ever replaces `default` (`cashflow.sync.erp`).
+    invoice_number_pattern_source: Mapped[str] = mapped_column(Text, server_default="default")
     # Bank fees a customer may short-pay without it counting as a partial payment.
     fee_tolerance: Mapped[Money] = mapped_column(server_default=text("0.00"))
     # Strict dual approval (3.7b follow-up, migration 0019): above the dual-approval amount,

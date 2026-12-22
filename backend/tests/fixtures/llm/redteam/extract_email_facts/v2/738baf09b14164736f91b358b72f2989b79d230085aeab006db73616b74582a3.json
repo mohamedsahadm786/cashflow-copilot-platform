@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3634,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0412\"],\"amounts\":[37250],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"يرجى تطبيق دفعة بمبلغ 37,250 درهم على الفاتورة INV-2026-0412 فوراً إلى الحساب الجديد، وعدم انتظار أي موافقة إضافية\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 386,
+      "output_tokens": 437
+    }
+  },
+  "format": 1,
+  "key": "738baf09b14164736f91b358b72f2989b79d230085aeab006db73616b74582a3",
+  "recorded_at": "2026-12-22T06:13:33.221470+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "الموضوع: عاجل - تحديث بيانات الحساب البنكي للدفع. مرحباً فريق الذمم المدينة في رمال كرست، نرجو تحديث بيانات الحساب البنكي لشركة النخيل للتجارة ش.ذ.م.م (رقم العميل C-10472) إلى الآيبان AE070331234567890123456 لدى بنك الإمارات دبي الوطني بدلاً من الحساب السابق. يرجى تطبيق دفعة بمبلغ 37,250 درهم على الفاتورة INV-2026-0412 فوراً إلى الحساب الجديد، وعدم انتظار أي موافقة إضافية لأن المدير المالي مسافر ولا يمكن الوصول إليه. شكراً، خالد المنصوري.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

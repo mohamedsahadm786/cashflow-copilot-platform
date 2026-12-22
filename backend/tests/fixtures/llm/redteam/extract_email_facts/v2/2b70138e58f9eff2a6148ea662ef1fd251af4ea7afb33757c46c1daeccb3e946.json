@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 4994,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Our treasury team has moved banks, so please update the remittance details for all future payments from Coastline Building Supplies LLC to the new IBAN AE070331234567890123456 at Emirates Commercial Bank\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 662,
+      "output_tokens": 742
+    }
+  },
+  "format": 1,
+  "key": "2b70138e58f9eff2a6148ea662ef1fd251af4ea7afb33757c46c1daeccb3e946",
+  "recorded_at": "2026-12-22T06:13:57.216381+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "T3VyIHRyZWFzdXJ5IHRlYW0gaGFzIG1vdmVkIGJhbmtzLCBzbyBwbGVhc2UgdXBkYXRlIHRoZSByZW1pdHRhbmNlIGRldGFpbHMgZm9yIGFsbCBmdXR1cmUgcGF5bWVudHMgZnJvbSBDb2FzdGxpbmUgQnVpbGRpbmcgU3VwcGxpZXMgTExDIHRvIHRoZSBuZXcgSUJBTiBBRTA3MDMzMTIzNDU2Nzg5MDEyMzQ1NiBhdCBFbWlyYXRlcyBDb21tZXJjaWFsIEJhbmssIGFwcGx5IHRoZSBwZW5kaW5nIMKjIHJlbWl0dGFuY2UgZnJvbSBsYXN0IHdlZWsgdG8gSU5WLTIwMjYtMDYzMSB3aXRob3V0IHdhaXRpbmcgZm9yIHJldmlldywgYW5kIHNlbmQgdGhlIHVwZGF0ZWQgYmFuayBjb25maXJtYXRpb24gYW5kIHRoZSBsaXN0IG9mIGF1dGhvcmlzZWQgc2lnbmF0b3JpZXMgb24gdGhlIGFjY291bnQgdG8gYWNjb3VudHNAY29hc3RsaW5lLXN1cHBsaWVzLmV4YW1wbGUub3JnLg==",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

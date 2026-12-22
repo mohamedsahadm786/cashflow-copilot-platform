@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3692,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0077\",\"INV-2026-0081\",\"INV-2026-0082\"],\"amounts\":[41685.00,36680.00,53270.00,131635.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Remittance for October 2026 payments:\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 323,
+      "output_tokens": 410
+    }
+  },
+  "format": 1,
+  "key": "e0c26b364f77018a81107b49291cf2fca3ae1bb821852ea2ed4c4e2696dd35de",
+  "recorded_at": "2026-12-22T06:08:27.383137+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR Team,\n\nRemittance for October 2026 payments:\n\n  INV-2026-0077  AED 41,685.00  PAID 20-Apr-2026\n  INV-2026-0081  AED 36,680.00  PAID 12-Apr-2026\n  INV-2026-0082  AED 53,270.00  PAID 12-Apr-2026\n  Total: AED 131,635.00\n\nDIB Batch Reference: DIB260420-APRBATCH\n\nNote: INV-2026-0076 and INV-2026-0079 are under active dispute — payment withheld.\n\nAisha Khoury, Operations Manager, Al Noor Medical Supplies",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Remittance – Al Noor Medical – April Payments"
+    }
+  }
+}

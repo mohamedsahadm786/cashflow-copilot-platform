@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1510,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0053\",\"INV-2026-0054\"],\"amounts\":[303000.00,169000.00,134000.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"تم اليوم تحويل مبلغ إجمالي قدره 303,000.00 درهم عن الفاتورتين التاليتين\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 267,
+      "output_tokens": 156
+    }
+  },
+  "format": 1,
+  "key": "73426ac9782e97a12a428313b9ae72ccd245b445c56ee31f96817272815825b9",
+  "recorded_at": "2026-12-22T06:08:28.896526+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "السادة شركة ريمالكرست للتوزيع،\n\nتم اليوم تحويل مبلغ إجمالي قدره 303,000.00 درهم عن الفاتورتين التاليتين:\n- INV-2026-0053: 169,000.00 درهم\n- INV-2026-0054: 134,000.00 درهم (سداد مبكر)\n\nشاكرين حسن تعاونكم،\n\nKhalid Al Mansoori\nGroup CFO\nEmirates Retail Holdings",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "إشعار تحويل – فاتورتان"
+    }
+  }
+}

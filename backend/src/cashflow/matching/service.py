@@ -57,6 +57,7 @@ from cashflow.db.models.access import Tenant
 from cashflow.db.models.cash import BankLine, BankStatement, PaymentAllocation
 from cashflow.db.models.customers import ArTask, Customer, Invoice
 from cashflow.events.outbox import add_event
+from cashflow.invoices.numbering import tenant_shape
 from cashflow.llm.gateway import LlmGateway
 from cashflow.matching import ai, calibration
 from cashflow.matching.clean import CustomerNames, find_invoice_refs, find_payer
@@ -296,8 +297,10 @@ async def _facts(s: AsyncSession, tenant: Tenant, line: BankLine) -> MatchFacts:
     }
     referenced = [by_number[n] for n in refs.numbers if n in by_number]
     unresolved = [n for n in refs.numbers if n not in by_number]
+    shape = tenant_shape(tenant.invoice_number_pattern)  # short serials need one (P2-17)
+    sep = shape.sep if shape is not None else "-"
     for serial in refs.short_serials:  # "INV0094": counts only if exactly one invoice fits
-        hits = await _invoices(s, select(Invoice).where(Invoice.number.like(f"%-{serial}")))
+        hits = await _invoices(s, select(Invoice).where(Invoice.number.like(f"%{sep}{serial}")))
         if len(hits) == 1 and hits[0] not in referenced:
             referenced.append(hits[0])
         elif len(hits) != 1:

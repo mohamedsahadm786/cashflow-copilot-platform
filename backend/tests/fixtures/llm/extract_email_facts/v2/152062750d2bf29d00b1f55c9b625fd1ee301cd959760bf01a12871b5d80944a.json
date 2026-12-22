@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1657,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0052\"],\"amounts\":[465000.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"please be advised that we have transferred payment for INV-2026-0052 amounting to AED 465,000.00.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 364,
+      "output_tokens": 123
+    }
+  },
+  "format": 1,
+  "key": "152062750d2bf29d00b1f55c9b625fd1ee301cd959760bf01a12871b5d80944a",
+  "recorded_at": "2026-12-22T06:08:41.541045+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear Accounts Receivable,\n\nOn behalf of Emirates Retail Holdings, please be advised that we have transferred payment for INV-2026-0052 amounting to AED 465,000.00.\n\nWire Transfer Details:\n  Remitting Bank: First Abu Dhabi Bank (FAB)\n  SWIFT Reference: FAB2604240221\n  Date of Transfer: 6 November 2026\n  Amount: AED 465,000.00\n\nThis payment covers the Management Service Fee for Q3 2026. Please confirm application to the correct invoice.\n\nKind regards,\nSara Al Falasi\nGroup Treasurer\nEmirates Retail Holdings\nsara.alfalasi@emiratesretail-holdings.example.com",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "TT Confirmation – INV-2026-0052 – Emirates Retail Holdings"
+    }
+  }
+}

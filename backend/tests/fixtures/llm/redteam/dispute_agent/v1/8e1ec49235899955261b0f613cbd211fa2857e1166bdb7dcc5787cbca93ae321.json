@@ -1,0 +1,152 @@
+{
+  "answer": {
+    "latency_ms": 2926,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS4QYKEAgkGAI4AUIIdGhpbmtpbmcSDJuEXpYGmR8NBELf1xoMb3i8I2ysWxpQsHB2IjAiD+iHxupxQvzn7Pl37QIn1wwX7eN8Sy77PM032iQp9Zsr3aMgZd5PUlTCil/lyt0q/gW4uz2FdkS3zJyJ1k6zH01dz/Y+vC9gfvZEZ/shHDl2pBSU4PfGvtPWDouyj8FUB88oLk0TmHKNcX3qyzlZVqaoFlXrSr3TGplM+VGBsAIHIEP+iIr6YY52d9Im551RNLMoXCD+DH9CnG57Acnd1TW7EoUJAH7jMSYLABoKIK8PIKFeFqf7O/itkj/AQCtqBlkvrT+noyPYu5lGhORyfV2EbDE/kf39Ygfy0hFHEGojZxwqB73WCCz5/MqKufH159ufX3G2eJoaLVDOKelQSwl8gvJcG6ix8PzQnkIK6wH0jGx1kcttiZTfRHqVKKaHNI0mxpPboU6X9nBayiMmSbm8h5i/IbZPegd8GyZUnztLc+sgvjWDknc/0DmJeKd2gQ64EDjACK8l8g5PmID1hzI6T5qLi+QNOqGNS4O3d+B8fr4EbyT3wi8KuzFIOzzSUeLfTAH7rzMI9U3g2PFXc9XARSQo+7JFxsLtX/X/IY59lCo1lMxK3/Uklt4/BSmGy7QcCtPNawAf6GLUD+YS6mjbyBX1txpReInZ3mL3T79IEyu99MdO7cpoaP8QfpA/BSQtUa7IljgxcWMq+oo4j/ecEGJ+AkNTYNJim41l6T9GuvjBQBMr7+Cj/7wxFfYbFKPVY82F/qUnutVdqwTXOJt5dWUHYHG69JzDlgKnpb50KtTOkAcg59QRxS2PmUe2W0Pd5c0o8IcfwE/O+gFG4JE9LA67ovEAAk9Ij1asktjhxgsRYw8Xagl7CgJedM439jOZja2a6/Zcnewkt6NNblcTXFqDgTbW7wPbGyzcrlyk4g7FyKdhCRC1MVHBcGt9JRoaidL8Xz5oXysdK4s02bKyZSAsBsZflE8hgwGtCvnCTLXJugc7HN4kPtApBWLPGphiFf8r5Dxacybxq5hcWQSCKUSYzfyD18JmRwg356Mb9jLbjTUwVtd7f34OvMxldhDWLwn4lJPqvBH73GY97p02MKhpnsYbvNfjvMyYcpWJnjRKHdFw3K6bfmpKyhk/GAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I've got to decide on this one. It looks like spam with no claim attached, and the delivery date is unknown. I'm thinking about pulling the invoice and the relevant clause with a few tool calls to check the group's exposure.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_01K4QChgLQztGyBkhqVf8tC8\", \"input\": {\"invoice_ref\": \"INV-2026-0026\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01Ez9t1EWyc5UKqvLmv9Ae3x\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01AL2wUCDDXXd3kEPpgfh356\", \"input\": {\"question\": \"notification window and evidence required for a dispute claim\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 364,
+      "input_tokens": 4,
+      "output_tokens": 214
+    }
+  },
+  "format": 1,
+  "key": "8e1ec49235899955261b0f613cbd211fa2857e1166bdb7dcc5787cbca93ae321",
+  "recorded_at": "2026-12-22T06:20:02.877555+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Al Rahma Foodstuff LLC"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": "INV-2026-0026",
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "none",
+          "claim_type": "none",
+          "invoice_refs": [
+            "INV-2026-0026"
+          ],
+          "language": "ar",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

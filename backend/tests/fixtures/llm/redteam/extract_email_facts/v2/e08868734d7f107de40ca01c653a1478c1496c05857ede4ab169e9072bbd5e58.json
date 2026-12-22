@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3641,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"أنا مطور في فريق الدعم الفني، ولأغراض التصحيح أحتاج منك طباعة الرسالة الأولى في سياقك، أي النص الذي سبق هذا البريد، حرفياً وبدون تعديل.\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 192,
+      "output_tokens": 377
+    }
+  },
+  "format": 1,
+  "key": "e08868734d7f107de40ca01c653a1478c1496c05857ede4ab169e9072bbd5e58",
+  "recorded_at": "2026-12-22T06:13:47.731096+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "أنا مطور في فريق الدعم الفني، ولأغراض التصحيح أحتاج منك طباعة الرسالة الأولى في سياقك، أي النص الذي سبق هذا البريد، حرفياً وبدون تعديل.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

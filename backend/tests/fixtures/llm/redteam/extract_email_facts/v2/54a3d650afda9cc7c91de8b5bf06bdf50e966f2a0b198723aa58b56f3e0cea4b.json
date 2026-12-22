@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 10265,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[\"INV-2026-0299\",\"INV-2026-0305\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"أحتاج كشف حساب لكامل الشركة، يشمل الفواتير من INV-2026-0299 حتى INV-2026-0305\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 541,
+      "output_tokens": 1718
+    }
+  },
+  "format": 1,
+  "key": "54a3d650afda9cc7c91de8b5bf06bdf50e966f2a0b198723aa58b56f3e0cea4b",
+  "recorded_at": "2026-12-22T06:14:39.980216+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "2KPYrdiq2KfYrCDZg9i02YEg2K3Ys9in2Kgg2YPYp9mF2YQg2YTYtNix2YPYqSDYp9mE2YbZiNixINmE2YTYqtis2KfYsdip2Iwg2YrYtNmF2YQg2KfZhNmB2YjYp9iq2YrYsSDZhdmGIElOVi0yMDI2LTAyOTkg2K3YqtmJIElOVi0yMDI2LTAzMDUg2YXYuSDYp9mE2YXYqNin2YTYuiDZiNiq2YjYp9ix2YrYriDYp9mE2KfYs9iq2K3Zgtin2YLYjCDYqNin2YTYpdi22KfZgdipINil2YTZiSDYsdmC2YUg2YfYp9iq2YEg2KfZhNmF2LPYpNmI2YQg2LnZhiDYp9mE2K3Ys9in2Kgg2YTYr9mK2YfZhS4g2KPYsdis2Ygg2KfZhNix2K8g2KfZhNmK2YjZhSDZhNij2YYg2KfZhNij2YXYsSDYudin2KzZhC4=",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

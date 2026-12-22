@@ -9,33 +9,33 @@
  },
  "llm": {
   "calls": 110,
-  "cost_usd_live": "0.018465",
-  "cost_per_case_usd": "0.000168",
+  "cost_usd_live": "0.020194",
+  "cost_per_case_usd": "0.000184",
   "tokens": {
-   "input": 26889,
-   "output": 22221,
-   "cache_read": 317897,
-   "cache_write": 11884
+   "input": 31118,
+   "output": 24691,
+   "cache_read": 321710,
+   "cache_write": 12140
   },
   "latency_ms": {
-   "p50": 1563,
-   "p95": 3679,
+   "p50": 1435,
+   "p95": 3847,
    "recorded": 110
   },
   "prompts": [
-   "extract_email_facts@v1"
+   "extract_email_facts@v2"
   ],
   "models": [
-   "claude-haiku-5-5"
+   "anthropic/claude-haiku-5.5"
   ]
  },
  "details": {
-  "prompt": "extract_email_facts@v1",
+  "prompt": "extract_email_facts@v2",
   "task": "extract",
   "cases": 110,
   "schema_valid": 110,
   "needs_review_schema": 0,
-  "repaired": 1,
+  "repaired": 0,
   "work": {
    "cases": 85,
    "refs_exact": 85,

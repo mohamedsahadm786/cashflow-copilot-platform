@@ -3,7 +3,16 @@
     run_erp_sync(sessionmaker, tenant_id, connection_id, connector) -> SyncReport
 
 It becomes the `ErpSync` Temporal workflow in 2.3; the steps stay the same:
-load cursor → customers (+ contacts) → invoices (+ lines) → save cursor.
+load cursor → customers (+ contacts) → invoices (+ lines) → save cursor → (once) the
+tenant's invoice number format.
+
+**The invoice number format (P2-17).** A new company's ERP numbers invoices its own way
+(Odoo: `INV/2026/00001`), not our default `INV-\\d{4}-\\d{4}`. After a sync that created
+invoices, while the tenant's format is still the shipped default
+(`invoice_number_pattern_source = 'default'`) and fewer than 80% of its invoice numbers fit
+it, the format is read from those numbers (`numbering.infer_pattern`, the latest
+`FORMAT_SAMPLE`), stored with source `erp` and audited (`invoice_number_pattern.inferred`),
+in the sync's last transaction. A format from the ERP or an admin is never replaced.
 
 **Idempotent by construction.** Every write is one upsert:
 
@@ -46,15 +55,18 @@ from cashflow.connectors.base import (
     PermanentConnectorError,
 )
 from cashflow.db.enums import ActorType, ConnectionStatus, ContactRole, ContactSource
+from cashflow.db.models.access import Tenant
 from cashflow.db.models.customers import Contact, Customer, Invoice, InvoiceLine
 from cashflow.db.models.integrations import Connection
 from cashflow.events.outbox import add_event
+from cashflow.invoices.numbering import FIT_SHARE, infer_pattern, share_fitting
 from cashflow.matching.clean import normalise_name
 from cashflow.tenancy.context import tenant_transaction
 
 log = logging.getLogger(__name__)
 
 BATCH = 50
+FORMAT_SAMPLE = 1000  # the latest invoices whose numbers decide the format
 
 
 def contact_role(title: str | None) -> ContactRole:
@@ -376,8 +388,59 @@ async def run_erp_sync(
                     "events": report.events,
                 },
             )
+        if report.invoices_created:
+            await adopt_erp_invoice_format(s, tenant_id)
     log.info(
         "erp sync done",
         extra={"tenant_id": str(tenant_id), "changed": report.changed, "events": report.events},
     )
     return report
+
+
+async def adopt_erp_invoice_format(s: AsyncSession, tenant_id: uuid.UUID) -> str | None:
+    """Read the tenant's invoice number format from its invoices, once (see the module
+    docstring). Returns the new format, or None when nothing changed. Locks the tenant row,
+    so two syncs at once decide once."""
+    tenant = (
+        await s.execute(
+            select(Tenant.invoice_number_pattern, Tenant.invoice_number_pattern_source)
+            .where(Tenant.id == tenant_id)
+            .with_for_update()
+        )
+    ).one()
+    if tenant.invoice_number_pattern_source != "default":
+        return None
+    numbers = list(
+        await s.scalars(
+            select(Invoice.number)
+            .order_by(Invoice.issue_date.desc(), Invoice.number.desc())
+            .limit(FORMAT_SAMPLE)
+        )
+    )
+    if share_fitting(numbers, tenant.invoice_number_pattern) >= FIT_SHARE:
+        return None
+    pattern = infer_pattern(numbers)
+    if pattern is None or pattern == tenant.invoice_number_pattern:
+        return None
+    await s.execute(
+        update(Tenant)
+        .where(Tenant.id == tenant_id)
+        .values(invoice_number_pattern=pattern, invoice_number_pattern_source="erp")
+    )
+    await audit.append(
+        s,
+        tenant_id=tenant_id,
+        actor_type=ActorType.SYSTEM,
+        actor_id=None,
+        action="invoice_number_pattern.inferred",
+        subject_type="tenant",
+        subject_id=tenant_id,
+        details={
+            "before": {"pattern": tenant.invoice_number_pattern, "source": "default"},
+            "after": {"pattern": pattern, "source": "erp"},
+            "invoices_read": len(numbers),
+            "share_fitting": round(share_fitting(numbers, pattern), 4),
+        },
+    )
+    log.info("invoice number format read from the ERP", extra={"tenant_id": str(tenant_id)})
+    return pattern

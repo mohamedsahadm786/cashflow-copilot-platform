@@ -321,6 +321,56 @@ def test_expired_tag_records_are_checked_one_by_one() -> None:
     assert sum(c[:2] == ("kms", "describe-key") for c in calls) == 1
 
 
+def test_just_deleted_ec2_items_are_checked_by_their_own_state() -> None:
+    """P3-17b (cost-check 22 Dec, right after `down`): EC2 `describe-tags` still answered for
+    a deleted NAT gateway, VPC endpoint and security-group rules, so they were listed as
+    "past its expires tag". Those types are now looked up by their own state."""
+    m = load_script()
+    acct = "arn:aws:ec2:eu-north-1:111122223333:{}"
+    arns = {
+        "nat_deleted": acct.format("natgateway/nat-0gone"),
+        "nat_live": acct.format("natgateway/nat-0live"),
+        "vpce_deleted": acct.format("vpc-endpoint/vpce-0gone"),
+        "sgr_gone": acct.format("security-group-rule/sgr-0gone"),
+        "sgr_live": acct.format("security-group-rule/sgr-0live"),
+        "i_terminated": acct.format("instance/i-0gone"),
+        "i_running": acct.format("instance/i-0live"),
+        "vol_live": acct.format("volume/vol-0live"),
+    }
+    calls: list[tuple[str, ...]] = []
+
+    def fake(*args: str, **_: object) -> Any:
+        calls.append(args)
+        rid = args[-1].split("Values=")[-1]
+        live = "live" in rid
+        if args[1] == "describe-tags":  # answers even for deleted items: must not be used
+            return {"Tags": [{"Key": "project"}]}
+        if args[1] == "describe-nat-gateways":
+            return {"NatGateways": [{"State": "available" if live else "deleted"}]}
+        if args[1] == "describe-vpc-endpoints":
+            return {"VpcEndpoints": [{"State": "deleted"}]}
+        if args[1] == "describe-security-group-rules":
+            return {"SecurityGroupRules": [{"SecurityGroupRuleId": rid}] if live else []}
+        if args[1] == "describe-instances":
+            state = "running" if live else "terminated"
+            return {"Reservations": [{"Instances": [{"State": {"Name": state}}]}]}
+        raise AssertionError(args)
+
+    found = m.still_exists(list(arns.values()), fake)
+    assert {name: found[arn] for name, arn in arns.items()} == {
+        "nat_deleted": False,
+        "nat_live": True,
+        "vpce_deleted": False,
+        "sgr_gone": False,
+        "sgr_live": True,
+        "i_terminated": False,
+        "i_running": True,
+        "vol_live": True,  # other EC2 types: describe-tags as before
+    }
+    tags_calls = [c for c in calls if c[1] == "describe-tags"]
+    assert len(tags_calls) == 1 and "vol-0live" in tags_calls[0][-1]
+
+
 def test_nothing_is_created_without_the_confirm_phrase(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
