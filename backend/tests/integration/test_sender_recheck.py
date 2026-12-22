@@ -263,7 +263,7 @@ async def test_the_erp_sync_releases_the_held_email_and_its_dispute_opens_once(
         await _erp_sync_workflow(h, env, "second")
     assert len(await h.rows("SELECT id FROM disputes")) == 1
     assert (
-        len(await h.rows("SELECT id FROM audit_log WHERE action = 'email.sender_rechecked'")) == 1
+        len(await h.rows("SELECT seq FROM audit_log WHERE action = 'email.sender_rechecked'")) == 1
     )
     events = await h.rows("SELECT id FROM outbox WHERE event_type = 'ar.email.sender_verified'")
     assert len(events) == 1
@@ -281,7 +281,7 @@ async def test_released_once_and_returned_until_re_run(held: Held) -> None:
     assert await h.state() == ("classified", "done")
     assert await h.release() == [MESSAGE]  # released before, not re-run yet
     assert (
-        len(await h.rows("SELECT id FROM audit_log WHERE action = 'email.sender_rechecked'")) == 1
+        len(await h.rows("SELECT seq FROM audit_log WHERE action = 'email.sender_rechecked'")) == 1
     )
     assert (
         len(await h.rows("SELECT id FROM outbox WHERE event_type = 'ar.email.sender_verified'"))
@@ -301,7 +301,7 @@ async def test_two_syncs_at_once_release_it_once(held: Held) -> None:
     # list it as pending: its run's workflow id refuses a second start).
     assert [str(r.email_id) for r in first + second].count(h.email.email_id) in (1, 2)
     assert (
-        len(await h.rows("SELECT id FROM audit_log WHERE action = 'email.sender_rechecked'")) == 1
+        len(await h.rows("SELECT seq FROM audit_log WHERE action = 'email.sender_rechecked'")) == 1
     )
     assert (
         len(await h.rows("SELECT id FROM outbox WHERE event_type = 'ar.email.sender_verified'"))
@@ -327,7 +327,7 @@ async def test_an_email_a_person_handled_is_left_alone(held: Held) -> None:
     await h.sync_erp()
     assert await h.release() == []
     assert await h.state() == ("needs_review", "done")
-    assert await h.rows("SELECT id FROM audit_log WHERE action = 'email.sender_rechecked'") == []
+    assert await h.rows("SELECT seq FROM audit_log WHERE action = 'email.sender_rechecked'") == []
 
 
 async def test_a_contact_typed_in_by_hand_is_no_erp_fact(held: Held) -> None:
