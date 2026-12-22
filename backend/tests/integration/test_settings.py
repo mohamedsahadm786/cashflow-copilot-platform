@@ -550,3 +550,101 @@ async def test_a_normal_approval_has_nothing_to_say(shop: Shop) -> None:
     assert seen["approve_blocked_reason"] is None
     assert seen["approved_step1_by_me"] is False
     assert (seen["above_every_limit"], seen["highest_approval_limit"]) == (False, None)
+
+
+# ================================================================== invoice numbers (P2-17)
+NUMBERS = "/api/v1/settings/invoice-numbers"
+ODOO = r"INV/\d{4}/\d{5}"
+
+
+async def _invoices(shop: Shop, *numbers: str) -> None:
+    async with tenant_transaction(shop.app.state.sessionmaker, shop.tenant_id) as s:
+        for n, number in enumerate(numbers, start=1):
+            await s.execute(
+                text(
+                    "INSERT INTO invoices (tenant_id, customer_id, erp_id, number,"
+                    " issue_date, due_date, total_amount, open_amount)"
+                    " VALUES (:t, :c, :e, :n, :d, '2026-12-01', 100, 100)"
+                ),
+                {
+                    "t": shop.tenant_id,
+                    "c": shop.customer_id,
+                    "e": f"nf-{n}",
+                    "n": number,
+                    "d": f"2026-11-{n:02d}",
+                },
+            )
+
+
+async def test_the_invoice_number_format_is_read_set_and_audited(shop: Shop) -> None:
+    await _invoices(shop, *(f"INV/2026/{n:05d}" for n in range(1, 6)), "INV-2026-0001")
+    async with client(shop.app) as c:
+        now = await c.get(NUMBERS, headers=shop.auth("admin"))
+    assert now.json() == {
+        "pattern": r"INV-\d{4}-\d{4}",
+        "source": "default",
+        "examples": ["INV-2026-0001"],
+    }
+    r = await _put(shop, "admin", NUMBERS, {"pattern": f" ^{ODOO}$ "})
+    assert r.status_code == 200, r.text
+    # The newest invoices first, at most 3, only those that fit.
+    assert r.json() == {
+        "pattern": ODOO,
+        "source": "admin",
+        "examples": ["INV/2026/00005", "INV/2026/00004", "INV/2026/00003"],
+    }
+    (row,) = await shop.rows(
+        "SELECT invoice_number_pattern AS p, invoice_number_pattern_source AS s FROM tenants"
+    )
+    assert row == {"p": ODOO, "s": "admin"}
+    (trail,) = await shop.rows(
+        "SELECT actor_id, details FROM audit_log WHERE action = 'invoice_number_pattern.changed'"
+    )
+    assert trail["actor_id"] == shop.users["admin"]
+    assert trail["details"] == {
+        "before": {"pattern": r"INV-\d{4}-\d{4}", "source": "default"},
+        "after": {"pattern": ODOO, "source": "admin"},
+    }
+
+
+@pytest.mark.parametrize(
+    ("pattern", "why"),
+    [
+        (r"(?=INV)INV\d{4}", "lookarounds"),
+        (r"INV(\d)\1", "backreferences"),
+        (r"\d*", "empty number"),
+        ("INV[", "not a valid regular expression"),
+        ("INV" + r"\d" * 50, "longer than 100"),
+        (r"inv\d{4}", "capitals"),
+    ],
+)
+async def test_a_bad_invoice_number_format_is_refused_with_the_reason(
+    shop: Shop, pattern: str, why: str
+) -> None:
+    r = await _put(shop, "admin", NUMBERS, {"pattern": pattern})
+    _problem(r, 422, "invalid-invoice-format")
+    assert why in r.json()["detail"]
+    (row,) = await shop.rows("SELECT invoice_number_pattern_source AS s FROM tenants")
+    assert row == {"s": "default"}  # nothing changed
+
+
+@pytest.mark.parametrize("who", ["omar", "priya", "rashid"])
+async def test_only_a_tenant_admin_sees_or_sets_the_invoice_number_format(
+    shop: Shop, who: str
+) -> None:
+    async with client(shop.app) as c:
+        h = shop.auth(who)
+        calls = [
+            await c.get(NUMBERS, headers=h),
+            await c.put(NUMBERS, headers=h, json={"pattern": ODOO}),
+        ]
+    for r in calls:
+        _problem(r, 403, "forbidden")
+    (row,) = await shop.rows("SELECT invoice_number_pattern_source AS s FROM tenants")
+    assert row == {"s": "default"}
+
+
+async def test_the_database_knows_only_three_sources(shop: Shop) -> None:
+    with pytest.raises(IntegrityError):
+        async with tenant_transaction(shop.app.state.sessionmaker, shop.tenant_id) as s:
+            await s.execute(text("UPDATE tenants SET invoice_number_pattern_source = 'guess'"))
