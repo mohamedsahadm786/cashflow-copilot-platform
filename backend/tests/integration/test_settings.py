@@ -14,6 +14,7 @@ tenant, two people per role, the default limits).
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from collections.abc import AsyncIterator
 from typing import Any
@@ -571,7 +572,7 @@ async def _invoices(shop: Shop, *numbers: str) -> None:
                     "c": shop.customer_id,
                     "e": f"nf-{n}",
                     "n": number,
-                    "d": f"2026-11-{n:02d}",
+                    "d": dt.date(2026, 11, n),  # asyncpg binds a date, never text
                 },
             )
 
