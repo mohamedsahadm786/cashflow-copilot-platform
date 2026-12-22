@@ -7,6 +7,7 @@ open a line, approve (which applies the money), match by hand (a second person a
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from collections.abc import AsyncIterator
 from decimal import Decimal
@@ -17,7 +18,16 @@ import pytest
 from redis.asyncio import Redis
 from sqlalchemy import text
 
-from cashflow.db.enums import Role
+from cashflow.db.enums import (
+    CreditNoteStatus,
+    DecidedAction,
+    DisputeClaimType,
+    DisputeOutcome,
+    DisputeStatus,
+    Role,
+)
+from cashflow.db.models.actions import CreditNote
+from cashflow.db.models.search import Dispute
 from cashflow.matching.service import match_new_lines
 from cashflow.storage.objects import MemoryObjectStore
 from tests.integration.helpers import (
@@ -52,7 +62,9 @@ async def world() -> AsyncIterator[World]:
         w = await _build(app)
         await match_new_lines(app.state.sessionmaker, w.tenant_id)
         yield w
-        await drop_tenant(app, w.tenant_id, ("idempotency_keys", *TABLES))
+        await drop_tenant(
+            app, w.tenant_id, ("idempotency_keys", "credit_notes", "disputes", *TABLES)
+        )
     await r.flushdb()
     await r.aclose()
 
@@ -101,6 +113,79 @@ async def test_invoice_list_pages_through_all_100(world: World) -> None:
     first = paid["items"][0]
     assert set(first) >= {"customer_name", "open_amount", "total_amount", "due_date"}
     assert first["open_amount"] == "0.00"
+
+
+async def test_a_partial_credit_note_shows_as_credited_not_paid(world: World) -> None:
+    """P1-11 (22 Dec live run): a dispute resolved with a partial credit note left the invoice
+    `partially_paid` with nothing paid. The list keeps that stored status (its filter uses
+    it) and adds the breakdown: paid 0.00, credited, the credit note, `partially_credited`."""
+    async with world.tx() as s:
+        row = (
+            await s.execute(
+                text(
+                    "SELECT id, number, customer_id, total_amount FROM invoices"
+                    " WHERE status = 'open' AND open_amount = total_amount AND total_amount > 0"
+                    " ORDER BY number LIMIT 1"
+                )
+            )
+        ).one()
+        total = Decimal(row.total_amount)
+        credited = (total * Decimal("0.4")).quantize(Decimal("0.01"))
+        dispute = Dispute(
+            tenant_id=world.tenant_id, ref="D-2026-9001", customer_id=row.customer_id,
+            invoice_id=row.id, claim_type=DisputeClaimType.DAMAGED_GOODS,
+            claimed_amount=credited, status=DisputeStatus.RESOLVED,
+            outcome=DisputeOutcome.PARTIAL_CREDIT, resolved_amount=credited,
+            opened_on=dt.date(2026, 11, 10), resolved_on=dt.date(2026, 11, 10),
+            decided_action=DecidedAction.PARTIAL_CREDIT, decided_amount=credited,
+        )  # fmt: skip
+        s.add(dispute)
+        await s.flush()
+        for status, number in (
+            (CreditNoteStatus.CREATED_IN_ERP, "RINV/2026/00001"),
+            # Cancelled (the ERP refused): nothing was created there, so nothing credited.
+            (CreditNoteStatus.CANCELLED, None),
+        ):
+            s.add(
+                CreditNote(
+                    tenant_id=world.tenant_id,
+                    invoice_id=row.id,
+                    dispute_id=dispute.id,
+                    amount=credited,
+                    reason="Damaged on delivery",
+                    status=status,
+                    erp_id=None if status is CreditNoteStatus.CANCELLED else "9001",
+                    erp_ref="D-2026-9001",
+                    number=number,
+                )
+            )
+        # As cashflow.disputes.credit.resolve leaves it: open lowered, status partially_paid.
+        await s.execute(
+            text(
+                "UPDATE invoices SET open_amount = :left, status = 'partially_paid' WHERE id = :i"
+            ),
+            {"left": total - credited, "i": row.id},
+        )
+    everything = await _get(world, "/api/v1/invoices?limit=200")
+    (item,) = [i for i in everything["items"] if i["number"] == row.number]
+    assert item["status"] == "partially_paid"  # stored, unchanged
+    assert item["settlement_status"] == "partially_credited"
+    assert item["paid_amount"] == "0.00"
+    assert item["credited_amount"] == f"{credited:.2f}"
+    assert item["open_amount"] == f"{total - credited:.2f}"
+    assert item["credit_notes"] == [
+        {"number": "RINV/2026/00001", "amount": f"{credited:.2f}", "dispute": "D-2026-9001"}
+    ]
+    # The status filter still filters the stored status.
+    filtered = await _get(world, "/api/v1/invoices?status=partially_paid&limit=200")
+    assert row.number in [i["number"] for i in filtered["items"]]
+    # An invoice without a credit note: its stored status, nothing credited.
+    for i in everything["items"]:
+        if i["number"] != row.number:
+            assert i["settlement_status"] == i["status"], i
+            assert i["credited_amount"] == "0.00" and i["credit_notes"] == [], i
+            expected = Decimal(i["total_amount"]) - Decimal(i["open_amount"])
+            assert Decimal(i["paid_amount"]) == max(expected, Decimal("0.00")), i
 
 
 async def test_the_review_queue(world: World) -> None:
