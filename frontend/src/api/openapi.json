@@ -4842,6 +4842,48 @@
         "title": "InvoiceCreditNoteOut",
         "type": "object"
       },
+      "InvoiceNumberFormat": {
+        "description": "A tenant admin's invoice number format (checked by `pattern_problem`, 422 with why).",
+        "properties": {
+          "pattern": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Pattern",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pattern"
+        ],
+        "title": "InvoiceNumberFormat",
+        "type": "object"
+      },
+      "InvoiceNumberFormatOut": {
+        "properties": {
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "pattern": {
+            "title": "Pattern",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pattern",
+          "source",
+          "examples"
+        ],
+        "title": "InvoiceNumberFormatOut",
+        "type": "object"
+      },
       "InvoiceOut": {
         "properties": {
           "credit_notes": {
@@ -12269,6 +12311,77 @@
           }
         ],
         "summary": "Put Email Caps",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/invoice-numbers": {
+      "get": {
+        "operationId": "get_invoice_numbers_api_v1_settings_invoice_numbers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceNumberFormatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Invoice Numbers",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "description": "Bank lines and emails read after this use the new format; what was matched or\nextracted before stays as it is.",
+        "operationId": "put_invoice_numbers_api_v1_settings_invoice_numbers_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceNumberFormat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceNumberFormatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Invoice Numbers",
         "tags": [
           "settings"
         ]

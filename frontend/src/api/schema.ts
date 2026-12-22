@@ -1555,6 +1555,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/settings/invoice-numbers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Invoice Numbers */
+    get: operations["get_invoice_numbers_api_v1_settings_invoice_numbers_get"];
+    /**
+     * Put Invoice Numbers
+     * @description Bank lines and emails read after this use the new format; what was matched or
+     *     extracted before stays as it is.
+     */
+    put: operations["put_invoice_numbers_api_v1_settings_invoice_numbers_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/settings/sales-hold": {
     parameters: {
       query?: never;
@@ -3449,6 +3471,23 @@ export interface components {
       dispute: string | null;
       /** Number */
       number: string | null;
+    };
+    /**
+     * InvoiceNumberFormat
+     * @description A tenant admin's invoice number format (checked by `pattern_problem`, 422 with why).
+     */
+    InvoiceNumberFormat: {
+      /** Pattern */
+      pattern: string;
+    };
+    /** InvoiceNumberFormatOut */
+    InvoiceNumberFormatOut: {
+      /** Examples */
+      examples: string[];
+      /** Pattern */
+      pattern: string;
+      /** Source */
+      source: string;
     };
     /** InvoiceOut */
     InvoiceOut: {
@@ -7384,6 +7423,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["EmailCaps"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_invoice_numbers_api_v1_settings_invoice_numbers_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvoiceNumberFormatOut"];
+        };
+      };
+    };
+  };
+  put_invoice_numbers_api_v1_settings_invoice_numbers_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InvoiceNumberFormat"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvoiceNumberFormatOut"];
         };
       };
       /** @description Validation Error */
