@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1238,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0018\"],\"amounts\":[4350.00],\"claim_type\":\"quantity_mismatch\",\"quantity\":30,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please credit the 30 missing units, AED 4,350.00. The signed delivery note showing the shortfall is attached.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 243,
+      "output_tokens": 137
+    }
+  },
+  "format": 1,
+  "key": "d95483f2ceffd368115446e0b44914d8df098943fb2201f36a7781807a98ca12",
+  "recorded_at": "2026-12-22T06:12:21.323039+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR team,\n\nInvoice INV-2026-0018 lists 260 x Cardboard Box 60x40x40cm (50-pack), but the delivery we received on 9 September 2026 was 30 short. Please credit the 30 missing units, AED 4,350.00. The signed delivery note showing the shortfall is attached.\n\nRegards,\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Short delivery on INV-2026-0018"
+    }
+  }
+}

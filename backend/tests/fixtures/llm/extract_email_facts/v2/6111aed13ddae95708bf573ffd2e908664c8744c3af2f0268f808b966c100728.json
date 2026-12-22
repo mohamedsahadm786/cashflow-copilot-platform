@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1329,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0007\"],\"amounts\":[10998.00],\"claim_type\":\"damaged_goods\",\"quantity\":2,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"On inspection 2 units of Lenovo ThinkPad T14 Gen3 were damaged and cannot be sold. We claim AED 10,998.00 for these units.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 249,
+      "output_tokens": 152
+    }
+  },
+  "format": 1,
+  "key": "6111aed13ddae95708bf573ffd2e908664c8744c3af2f0268f808b966c100728",
+  "recorded_at": "2026-12-22T06:12:26.253677+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0007 arrived on 2 October 2026. On inspection 2 units of Lenovo ThinkPad T14 Gen3 were damaged and cannot be sold. We claim AED 10,998.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nAhmed Khan\nProcurement Manager, TechMart Electronics LLC",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Damaged goods on INV-2026-0007"
+    }
+  }
+}

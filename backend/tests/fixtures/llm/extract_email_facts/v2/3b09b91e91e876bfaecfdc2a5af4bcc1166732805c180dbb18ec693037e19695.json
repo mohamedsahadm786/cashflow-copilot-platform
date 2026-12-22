@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1305,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0083\"],\"amounts\":[2400.00,2100.00,300.00],\"claim_type\":\"damaged_goods\",\"quantity\":10,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"On inspection 10 units of 3-Ply Surgical Masks (50-box carton) were damaged and cannot be sold. We claim AED 2,400.00\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 274,
+      "output_tokens": 158
+    }
+  },
+  "format": 1,
+  "key": "3b09b91e91e876bfaecfdc2a5af4bcc1166732805c180dbb18ec693037e19695",
+  "recorded_at": "2026-12-22T06:12:05.749428+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0083 arrived on 22 October 2026. On inspection 10 units of 3-Ply Surgical Masks (50-box carton) were damaged and cannot be sold. We claim AED 2,400.00: AED 2,100.00 for the units and AED 300.00 for handling and disposal. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nAisha Khoury\nOperations Manager, Al Noor Medical Supplies",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Damaged goods on INV-2026-0083"
+    }
+  }
+}
