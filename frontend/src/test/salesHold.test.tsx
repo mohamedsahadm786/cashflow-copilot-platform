@@ -144,6 +144,10 @@ describe("sales holds", () => {
       total_amount: "1000.00",
       open_amount: "1000.00",
       status: "open" as const,
+      paid_amount: "0.00",
+      credited_amount: "0.00",
+      settlement_status: "open",
+      credit_notes: [],
       sales_hold: true,
     };
     fakeApi({

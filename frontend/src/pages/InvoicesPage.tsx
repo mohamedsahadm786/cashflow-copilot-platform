@@ -140,7 +140,17 @@ export function InvoicesPage({
                 <td className="px-3 py-2">{date(i.due_date)}</td>
                 <td className="px-3 py-2 text-right">{money(i.total_amount, i.currency)}</td>
                 <td className="px-3 py-2 text-right">{money(i.open_amount, i.currency)}</td>
-                <td className="px-3 py-2">{statusLabel(i.status)}</td>
+                <td className="px-3 py-2">
+                  {/* P1-11: the settlement status, so a credit note never reads as paid. */}
+                  {statusLabel(i.settlement_status)}
+                  {i.credit_notes.map((n, k) => (
+                    <div key={k} className="text-xs text-slate-500">
+                      {n.number
+                        ? `Credit note ${n.number} · ${money(n.amount, i.currency)}`
+                        : `Credit note for ${n.dispute ?? "a dispute"}`}
+                    </div>
+                  ))}
+                </td>
                 <td className="px-3 py-2">
                   <EInvoiceBadge invoice={i} />
                 </td>
