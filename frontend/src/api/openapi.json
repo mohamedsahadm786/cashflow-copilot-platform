@@ -4805,8 +4805,56 @@
         "title": "InviteOut",
         "type": "object"
       },
+      "InvoiceCreditNoteOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "dispute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispute"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          }
+        },
+        "required": [
+          "number",
+          "amount",
+          "dispute"
+        ],
+        "title": "InvoiceCreditNoteOut",
+        "type": "object"
+      },
       "InvoiceOut": {
         "properties": {
+          "credit_notes": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceCreditNoteOut"
+            },
+            "title": "Credit Notes",
+            "type": "array"
+          },
+          "credited_amount": {
+            "title": "Credited Amount",
+            "type": "string"
+          },
           "currency": {
             "title": "Currency",
             "type": "string"
@@ -4864,10 +4912,18 @@
             "title": "Open Amount",
             "type": "string"
           },
+          "paid_amount": {
+            "title": "Paid Amount",
+            "type": "string"
+          },
           "sales_hold": {
             "default": false,
             "title": "Sales Hold",
             "type": "boolean"
+          },
+          "settlement_status": {
+            "title": "Settlement Status",
+            "type": "string"
           },
           "status": {
             "$ref": "#/components/schemas/InvoiceStatus"
@@ -4887,7 +4943,11 @@
           "currency",
           "total_amount",
           "open_amount",
-          "status"
+          "status",
+          "paid_amount",
+          "credited_amount",
+          "settlement_status",
+          "credit_notes"
         ],
         "title": "InvoiceOut",
         "type": "object"

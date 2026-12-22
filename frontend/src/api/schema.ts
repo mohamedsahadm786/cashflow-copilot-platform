@@ -3441,8 +3441,21 @@ export interface components {
       /** User Id */
       user_id: string;
     };
+    /** InvoiceCreditNoteOut */
+    InvoiceCreditNoteOut: {
+      /** Amount */
+      amount: string;
+      /** Dispute */
+      dispute: string | null;
+      /** Number */
+      number: string | null;
+    };
     /** InvoiceOut */
     InvoiceOut: {
+      /** Credit Notes */
+      credit_notes: components["schemas"]["InvoiceCreditNoteOut"][];
+      /** Credited Amount */
+      credited_amount: string;
       /** Currency */
       currency: string;
       /**
@@ -3474,11 +3487,15 @@ export interface components {
       number: string;
       /** Open Amount */
       open_amount: string;
+      /** Paid Amount */
+      paid_amount: string;
       /**
        * Sales Hold
        * @default false
        */
       sales_hold: boolean;
+      /** Settlement Status */
+      settlement_status: string;
       status: components["schemas"]["InvoiceStatus"];
       /** Total Amount */
       total_amount: string;

@@ -13,6 +13,7 @@ import json
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
+from decimal import Decimal as D
 from typing import Any
 
 import httpx2
@@ -446,3 +447,30 @@ def test_readyz_checks_postgres_and_redis_through_its_own_clients(
     body = r.json()
     assert set(body["checks"]) == {"postgres", "redis"}
     assert "5433" not in r.text  # names and verdicts only, never a host or an error
+
+
+def test_credited_text_names_the_credit_note_and_never_says_paid() -> None:
+    """P1-11: the summary line for a credit note says credited, with its number and dispute."""
+    from cashflow.mcp import queries as q
+
+    def line(notes: list[q.McpCreditNoteRef]) -> q.McpInvoiceLine:
+        aed = q.money
+        return q.McpInvoiceLine(
+            number="INV-2026-0001", customer=q.McpCustomerRef(code="x", name="X"),
+            issue_date=dt.date(2026, 10, 1), due_date=dt.date(2026, 10, 31), days_overdue=10,
+            open=aed(D("396.00"), "AED"), total=aed(D("660.00"), "AED"),
+            paid=aed(D("0.00"), "AED"), credited=aed(D("264.00"), "AED"), credit_notes=notes,
+            status="partially_credited", einvoice_status=None, einvoice_reason_code=None,
+            collection_case=None, open_disputes=[],
+        )  # fmt: skip
+
+    note = q.McpCreditNoteRef(
+        number="RINV/2026/00001", amount=q.money(D("264"), "AED"), dispute="D-2026-0001"
+    )
+    assert mcp_tools.credited_text(line([note])) == (
+        "AED 264.00 credited (credit note RINV/2026/00001, dispute D-2026-0001)"
+    )
+    unnumbered = note.model_copy(update={"number": None})
+    assert mcp_tools.credited_text(line([unnumbered])) == (
+        "AED 264.00 credited (credit note, dispute D-2026-0001)"
+    )

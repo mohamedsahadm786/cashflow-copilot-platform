@@ -34,8 +34,18 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 from starlette.applications import Starlette
 
-from cashflow.db.enums import AiApp, Role
+from cashflow.db.enums import (
+    AiApp,
+    CreditNoteStatus,
+    DecidedAction,
+    DisputeClaimType,
+    DisputeOutcome,
+    DisputeStatus,
+    Role,
+)
+from cashflow.db.models.actions import CreditNote
 from cashflow.db.models.mcp import McpGrant
+from cashflow.db.models.search import Dispute
 from cashflow.mcp.app import create_mcp_app
 from cashflow.oauth import pkce
 from cashflow.oauth.service import grant_is_live
@@ -58,7 +68,7 @@ ISSUER = "http://localhost:8000"
 REDIRECT = "http://localhost:8721/callback"
 CLIENT_ID = "cashflow-claude-code"
 VERIFIER = "k" * 20 + "-._~" + "Z9" * 10  # 44 characters of the RFC 7636 alphabet
-MCP_TABLES = ("mcp_refresh_tokens", "mcp_auth_codes", "mcp_grants")
+MCP_TABLES = ("mcp_refresh_tokens", "mcp_auth_codes", "mcp_grants", "credit_notes", "disputes")
 PEOPLE = {"omar": Role.CONTROLLER, "priya": Role.ANALYST, "vera": Role.VIEWER}
 OVERRIDES: dict[str, object] = {
     "sso_flow_key": SecretStr(base64.b64encode(bytes(range(32))).decode()),
@@ -670,3 +680,108 @@ async def test_a_registered_client_is_stored_hashed_and_can_ask_for_consent(worl
         await s.execute(
             text("DELETE FROM mcp_clients WHERE client_id = :c"), {"c": body["client_id"]}
         )
+
+
+# ================================================================== P1-11: credited is not paid
+
+
+async def _partial_credit(w: World) -> tuple[str, str, str, Decimal, Decimal, str]:
+    """A dispute resolved with a partial credit note on an unpaid invoice, stored the way
+    `cashflow.disputes.credit.resolve` leaves it (open lowered, status partially_paid). The
+    invoice is picked from the database: an unpaid one of the customer with the fewest open
+    invoices (so it is on the overview's first page). Returns (number, customer code,
+    currency, total, credited, the dispute's ref)."""
+    async with tenant_transaction(w.api.state.sessionmaker, w.tenant_a) as s:
+        row = (
+            await s.execute(
+                text(
+                    "SELECT i.id, i.number, i.customer_id, i.total_amount, i.currency, c.code"
+                    " FROM invoices i JOIN customers c ON c.id = i.customer_id"
+                    " WHERE i.status = 'open' AND i.open_amount = i.total_amount"
+                    " AND i.total_amount > 0 AND c.code IS NOT NULL"
+                    " ORDER BY (SELECT count(*) FROM invoices o WHERE o.customer_id = c.id"
+                    " AND o.status IN ('open', 'partially_paid') AND o.open_amount > 0),"
+                    " i.number LIMIT 1"
+                )
+            )
+        ).one()
+        total = Decimal(row.total_amount)
+        credited = (total * Decimal("0.4")).quantize(Decimal("0.01"))
+        ref = "D-2026-9001"
+        dispute = Dispute(
+            tenant_id=w.tenant_a, ref=ref, customer_id=row.customer_id, invoice_id=row.id,
+            claim_type=DisputeClaimType.DAMAGED_GOODS, claimed_amount=credited,
+            status=DisputeStatus.RESOLVED, outcome=DisputeOutcome.PARTIAL_CREDIT,
+            resolved_amount=credited, opened_on=AS_OF, resolved_on=AS_OF,
+            decided_action=DecidedAction.PARTIAL_CREDIT, decided_amount=credited,
+        )  # fmt: skip
+        s.add(dispute)
+        await s.flush()
+        s.add(
+            CreditNote(
+                tenant_id=w.tenant_a,
+                invoice_id=row.id,
+                dispute_id=dispute.id,
+                amount=credited,
+                reason="Damaged on delivery",
+                status=CreditNoteStatus.CREATED_IN_ERP,
+                erp_id="9001",
+                erp_ref=ref,
+                number="RINV/2026/00001",
+            )
+        )
+        await s.execute(
+            text(
+                "UPDATE invoices SET open_amount = :left, status = 'partially_paid' WHERE id = :i"
+            ),
+            {"left": total - credited, "i": row.id},
+        )
+    return row.number, row.code, row.currency, total, credited, ref
+
+
+async def test_a_partial_credit_note_is_credited_not_paid(world: World) -> None:
+    """P1-11 (22 Dec live run): INV-2026-0001 had a AED 264.00 credit note and nothing paid;
+    Claude.ai said "partially paid, AED 264 settled". The answer now says credited."""
+    number, code, cur, total, credited, ref = await _partial_credit(world)
+
+    def amt(x: Decimal) -> str:
+        return f"{cur} {x:,.2f}"
+
+    token = await _grant(world, world.tenant_a, world.users["omar"], Role.CONTROLLER, "mcp:read")
+    async with mcp_server() as app, sdk(app, token) as c:
+        result = await c.call_tool("find_invoice", {"number": number})
+        assert not result.is_error, result.content
+        line = (result.structured_content or {})["invoice"]
+        assert line["status"] == "partially_credited"
+        assert line["credited"] == {"amount": f"{credited:.2f}", "currency": cur}
+        assert line["paid"] == {"amount": "0.00", "currency": cur}
+        assert line["open"] == {"amount": f"{total - credited:.2f}", "currency": cur}
+        assert line["credit_notes"] == [
+            {
+                "number": "RINV/2026/00001",
+                "amount": {"amount": f"{credited:.2f}", "currency": cur},
+                "dispute": ref,
+            }
+        ]
+        summary = result.content[0]
+        assert isinstance(summary, TextContent)
+        text_ = summary.text
+        assert f"{amt(credited)} credited (credit note RINV/2026/00001, dispute {ref})" in text_
+        assert f"{amt(Decimal('0'))} paid" in text_
+        assert f"{amt(credited)} paid" not in text_
+        assert "status partially_credited" in text_
+
+        result = await c.call_tool("customer_overview", {"customer": code, "limit": 50})
+        assert not result.is_error, result.content
+        out = result.structured_content or {}
+        (listed,) = [i for i in out["invoices"] if i["number"] == number]
+        assert listed["status"] == "partially_credited"
+        assert listed["credited"]["amount"] == f"{credited:.2f}"
+        assert listed["paid"]["amount"] == "0.00"
+        summary = result.content[0]
+        assert isinstance(summary, TextContent)
+        assert (
+            f"- {number}: {amt(credited)} credited (credit note RINV/2026/00001, dispute {ref}),"
+            " not paid." in summary.text
+        )
+        assert f"{amt(credited)} paid" not in summary.text

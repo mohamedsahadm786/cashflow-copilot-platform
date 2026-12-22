@@ -49,6 +49,7 @@ from cashflow.db.models.customers import Customer, Invoice
 from cashflow.db.models.einvoice import EInvoiceSubmission
 from cashflow.db.models.search import Dispute
 from cashflow.einvoice.service import latest_by_invoice
+from cashflow.invoices.settlement import credited_total, credits_by_invoice, settlement
 from cashflow.metrics.aging import Buckets, load_aging
 from cashflow.security.untrusted import data_text
 
@@ -111,6 +112,12 @@ class McpCaseLine(BaseModel):
     stop_reason: str | None  # closed or stopped: paid, credited, cancelled, call_customer, …
 
 
+class McpCreditNoteRef(BaseModel):
+    number: str | None  # the ERP's credit note number (RINV/2026/00001); None until known
+    amount: McpMoney
+    dispute: str | None  # the dispute it resolved (D-2026-0001)
+
+
 class McpInvoiceLine(BaseModel):
     number: str
     customer: McpCustomerRef
@@ -121,6 +128,12 @@ class McpInvoiceLine(BaseModel):
     days_overdue: int | None
     open: McpMoney
     total: McpMoney
+    # P1-11 (22 Dec live run): a credit note is not a payment. paid = total - open - credited.
+    paid: McpMoney
+    credited: McpMoney  # our credit notes in the ERP (cashflow.invoices.settlement)
+    credit_notes: list[McpCreditNoteRef]
+    # The settlement status: open, partially_paid, paid, credited, cancelled, or with a
+    # credit note partially_credited, partially_paid_and_credited, paid_and_credited.
     status: str
     einvoice_status: str | None  # accepted ≠ paid (4.3)
     einvoice_reason_code: str | None
@@ -521,9 +534,13 @@ async def invoice_lines(
     einv = await latest_by_invoice(s, ids)
     cases = await _cases(s, [inv for inv, _ in pairs], today)
     disputes = await _open_disputes(s, ids)
+    credits = await credits_by_invoice(s, ids)
     out: list[McpInvoiceLine] = []
     for inv, cust in pairs:
         e = einv.get(inv.id)
+        notes = credits.get(inv.id, [])
+        credited = credited_total(notes)
+        paid, status = settlement(inv.total_amount, inv.open_amount, credited, inv.status)
         out.append(
             McpInvoiceLine(
                 number=inv.number,
@@ -533,7 +550,17 @@ async def invoice_lines(
                 days_overdue=owed_days_overdue(inv, today),
                 open=money(inv.open_amount, inv.currency),
                 total=money(inv.total_amount, inv.currency),
-                status=inv.status.value,
+                paid=money(paid, inv.currency),
+                credited=money(credited, inv.currency),
+                credit_notes=[
+                    McpCreditNoteRef(
+                        number=data_text(c.number, 50),
+                        amount=money(c.amount, inv.currency),
+                        dispute=data_text(c.dispute, 50),
+                    )
+                    for c in notes
+                ],
+                status=status,
                 einvoice_status=None if e is None else e.status.value,
                 einvoice_reason_code=None if e is None else e.reason_code,
                 collection_case=cases.get(inv.id),

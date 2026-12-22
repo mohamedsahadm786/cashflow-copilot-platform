@@ -50,7 +50,13 @@ from cashflow.db.models.cash import BankLine, BankStatement, PaymentAllocation
 from cashflow.db.models.crm import SalesHold
 from cashflow.db.models.customers import ArTask, Customer, Invoice
 from cashflow.db.models.ledger import Approval
-from cashflow.einvoice.service import latest_by_invoice
+from cashflow.einvoice.service import InvoiceEInvoice, latest_by_invoice
+from cashflow.invoices.settlement import (
+    CreditRef,
+    credited_total,
+    credits_by_invoice,
+    settlement,
+)
 from cashflow.matching.service import ApplyError, manual_match
 from cashflow.observability import tracing
 from cashflow.storage.objects import ObjectStore, S3ObjectStore, object_store_from_settings
@@ -71,6 +77,12 @@ def _money(x: Decimal) -> str:
 # ------------------------------------------------------------------ invoices
 
 
+class InvoiceCreditNoteOut(BaseModel):
+    number: str | None  # the ERP's credit note number; None until the ERP gave one
+    amount: str
+    dispute: str | None  # the dispute it resolved (D-2026-0001)
+
+
 class InvoiceOut(BaseModel):
     id: uuid.UUID
     number: str
@@ -81,7 +93,13 @@ class InvoiceOut(BaseModel):
     currency: str
     total_amount: str
     open_amount: str
-    status: InvoiceStatus
+    status: InvoiceStatus  # the stored lifecycle status (the `status` filter uses it)
+    # P1-11: a credit note is not a payment. paid = total - open - credited; the settlement
+    # status tells them apart (partially_credited, partially_paid_and_credited, ...).
+    paid_amount: str
+    credited_amount: str
+    settlement_status: str
+    credit_notes: list[InvoiceCreditNoteOut]
     # 4.0: the customer has an active sales hold (a large open CRM deal): reminders pause.
     sales_hold: bool = False
     # 4.3: the latest e-invoice submission's status (None = never submitted) and, when
@@ -123,25 +141,45 @@ async def list_invoices(
         query = query.where(Invoice.number > after)
     rows = (await session.execute(query.order_by(Invoice.number).limit(limit))).all()
     einvoices = await latest_by_invoice(session, [i.id for i, _, _ in rows])
+    credits = await credits_by_invoice(session, [i.id for i, _, _ in rows])
     items = [
-        InvoiceOut(
-            id=i.id,
-            number=i.number,
-            customer_id=i.customer_id,
-            customer_name=name,
-            issue_date=i.issue_date,
-            due_date=i.due_date,
-            currency=i.currency,
-            total_amount=_money(i.total_amount),
-            open_amount=_money(i.open_amount),
-            status=i.status,
-            sales_hold=bool(on_hold),
-            einvoice_status=e.status if (e := einvoices.get(i.id)) else None,
-            einvoice_reason=e.reason if e else None,
-        )
+        _invoice_out(i, name, bool(on_hold), einvoices.get(i.id), credits.get(i.id, []))
         for i, name, on_hold in rows
     ]
     return InvoicePage(items=items, next_after=items[-1].number if len(items) == limit else None)
+
+
+def _invoice_out(
+    i: Invoice,
+    name: str,
+    on_hold: bool,
+    e: InvoiceEInvoice | None,
+    notes: list[CreditRef],
+) -> InvoiceOut:
+    credited = credited_total(notes)
+    paid, settled = settlement(i.total_amount, i.open_amount, credited, i.status)
+    return InvoiceOut(
+        id=i.id,
+        number=i.number,
+        customer_id=i.customer_id,
+        customer_name=name,
+        issue_date=i.issue_date,
+        due_date=i.due_date,
+        currency=i.currency,
+        total_amount=_money(i.total_amount),
+        open_amount=_money(i.open_amount),
+        status=i.status,
+        paid_amount=_money(paid),
+        credited_amount=_money(credited),
+        settlement_status=settled,
+        credit_notes=[
+            InvoiceCreditNoteOut(number=c.number, amount=_money(c.amount), dispute=c.dispute)
+            for c in notes
+        ],
+        sales_hold=on_hold,
+        einvoice_status=e.status if e else None,
+        einvoice_reason=e.reason if e else None,
+    )
 
 
 # ------------------------------------------------------------------ bank lines
