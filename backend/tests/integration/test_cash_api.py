@@ -120,15 +120,16 @@ async def test_a_partial_credit_note_shows_as_credited_not_paid(world: World) ->
     `partially_paid` with nothing paid. The list keeps that stored status (its filter uses
     it) and adds the breakdown: paid 0.00, credited, the credit note, `partially_credited`."""
     async with world.tx() as s:
-        row = (
+        rows = (
             await s.execute(
                 text(
                     "SELECT id, number, customer_id, total_amount FROM invoices"
                     " WHERE status = 'open' AND open_amount = total_amount AND total_amount > 0"
-                    " ORDER BY number LIMIT 1"
+                    " ORDER BY number LIMIT 2"
                 )
             )
-        ).one()
+        ).all()
+        row, pending = rows
         total = Decimal(row.total_amount)
         credited = (total * Decimal("0.4")).quantize(Decimal("0.01"))
         dispute = Dispute(
@@ -159,6 +160,25 @@ async def test_a_partial_credit_note_shows_as_credited_not_paid(world: World) ->
                     number=number,
                 )
             )
+        # Created in the ERP but its dispute isn't resolved yet (open not lowered): not
+        # credited yet, or credited + open would exceed the total.
+        waiting = Dispute(
+            tenant_id=world.tenant_id, ref="D-2026-9002", customer_id=pending.customer_id,
+            invoice_id=pending.id, claim_type=DisputeClaimType.DAMAGED_GOODS,
+            claimed_amount=Decimal("10.00"), status=DisputeStatus.APPROVED,
+            opened_on=dt.date(2026, 11, 10),
+            decided_action=DecidedAction.PARTIAL_CREDIT, decided_amount=Decimal("10.00"),
+        )  # fmt: skip
+        s.add(waiting)
+        await s.flush()
+        s.add(
+            CreditNote(
+                tenant_id=world.tenant_id, invoice_id=pending.id, dispute_id=waiting.id,
+                amount=Decimal("10.00"), reason="Damaged on delivery",
+                status=CreditNoteStatus.CREATED_IN_ERP, erp_id="9002", erp_ref="D-2026-9002",
+                number="RINV/2026/00002",
+            )
+        )  # fmt: skip
         # As cashflow.disputes.credit.resolve leaves it: open lowered, status partially_paid.
         await s.execute(
             text(

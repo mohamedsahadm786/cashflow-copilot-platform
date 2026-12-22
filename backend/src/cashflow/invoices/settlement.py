@@ -20,6 +20,12 @@ computed from our `credit_notes`:
 **The honest limit:** only credit notes made through our dispute flow are in `credit_notes`.
 A credit note someone makes directly in the ERP lowers the invoice's open amount through
 the sync but is not a row here, so it still shows as **paid**.
+
+**Counted only once applied.** A credit note counts as credited only when its dispute is
+`resolved`: that is the moment `resolve()` lowers the invoice's open amount. Between the
+ERP creating the note and the resolve (or when its e-invoice is rejected, which stops the
+resolve), the open amount is still the full amount, and counting the note then would make
+credited + open larger than the total.
 """
 
 from __future__ import annotations
@@ -33,7 +39,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from cashflow.db.enums import CreditNoteStatus, InvoiceStatus
+from cashflow.db.enums import CreditNoteStatus, DisputeStatus, InvoiceStatus
 from cashflow.db.models.actions import CreditNote
 from cashflow.db.models.search import Dispute
 
@@ -60,8 +66,8 @@ class CreditRef:
 async def credits_by_invoice(
     s: AsyncSession, invoice_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, list[CreditRef]]:
-    """Each invoice's credit notes that exist in the ERP, oldest first: one query, in the
-    caller's tenant session (RLS)."""
+    """Each invoice's credit notes that exist in the ERP and were applied to it (the dispute
+    is resolved), oldest first: one query, in the caller's tenant session (RLS)."""
     out: dict[uuid.UUID, list[CreditRef]] = defaultdict(list)
     if not invoice_ids:
         return out
@@ -71,6 +77,7 @@ async def credits_by_invoice(
         .where(
             CreditNote.invoice_id.in_(invoice_ids),
             CreditNote.status.in_(CREDITED_NOTE_STATUSES),
+            Dispute.status == DisputeStatus.RESOLVED,
         )
         .order_by(CreditNote.created_at, CreditNote.id)
     )
