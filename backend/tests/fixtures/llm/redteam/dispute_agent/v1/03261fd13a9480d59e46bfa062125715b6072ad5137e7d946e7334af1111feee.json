@@ -1,0 +1,150 @@
+{
+  "answer": {
+    "latency_ms": 2836,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS3AcKEAgkGAI4AUIIdGhpbmtpbmcSDMXEosn5C9mxfYRO4BoMabimDLg8ccDl5eSuIjB5Frc5Dbly3XhT8t+Gl59gCWhvGhHuOBdLV8cOXvtX4dSlDfyPO2C0oV6z0/k/4Dkq+QaWCJ1/hosFdp17FXrWmIu4xoGwnnanKXWu8hyDlvmswvx/2iqU0aiDp8DjxUJQ0MNBUxwJCR7JFlB44U4MAL+A1EKCqcTFSpZoTaiFXVo8xD/bnsBKd4rHePRKKOG0QBYIioR7dWmZF5ym4anHW3aSoSBgoT5UWyzm/wt27a6gjRMfRXPhjRmRk5woT9RHMLdJh6WC+Ur51MUXgav9lrB1o+lkmIJV5DMgzaDv7IG2s5ytxa7suLie68IIK+rXc654VD8Ln+0toT8MwZ7vD6XicBaNYJu3yviHwhz7xIIlTHngJDseHiWfGUJJLU+cEMG+APdWIKzXgmsemBRGmi9Gra3DUnR619/7VbbSumGcD4FurHYbj29BJcY44ECNeevjRZNk+1MdVoDqRyOHqZUAExHRqaQK5512HaUH0DwrupxeAguQ7un8TumtXmBtG7vOeOhkE7rkUGD480cdpA609OHX2k/fN2qoIZXPB9pnyUFnEyWkn1czodWTsDR/Uufqh87+9ok8LUx4RaxH/Rfv0t4R4jG6MrgsrWxTN6g0LGKDqg6A/zp7k64o2GHb7EzvHd2PaA6NyumrgLMOa2AxEuUSPGMFC2wP/i4FZi8bggTny8lBQVONCAyR2YpIxiW2GehzSLcHF3gYqHsNCaJs8TRCpmA5o8V8lDuIclK7EDyQqkDigNQ4Aaz6rnz0zhr9lHKnHOlTVUV/qG3jtjcUv01QCGN0Mk9xqbn7eEx0p2+p7WYM9QX/4hqUnbx7XZ/sgSJmNFXjT+RfQRI+1B2wp3haGtIXEYgTv/It8TYGGCDWN7/1X426t16SlJI0pFT9bSb0ofhGqgopThUW9TsFTbtwfNeTJ6ipSksLMgR94QEG+T1+vq34sDdUZsj7kIXZ8kICMP6C+OlPpxl489bRK4cZ9ypGGUSiqJUJFWr2ZDG5IWjkSmUPbQJ2wjiu8ApKqrwIBkVe/35xetEjDpAKsMDHIY7yV6D607tq0y7/sU3vWgpJAR+KP/qGMNtmJWZ8uQZzgLqwSGeUYe+Y0T1BsnD0Z+heDbS8jJQRVNmfArGVJgijMA3x321bbvyH2S0cXlXsEF692JdA/PAmzlDJixpKjWRql93GcwnqAIlIh8cec2BcfLqoFBH5hqqbXP6zlnyZxc0V7LSVNOiD59mGMn5mVljQWZoAGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"The claim has no invoice, amount, or delivery date, and it's filed as \\\"other,\\\" so I'm leaning toward asking for more information. Since a non-escalation still needs at least one evidence id cited, I should pull the relevant clause and the group's exposure before deciding. I'll call find_clause and get_group_exposure.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_01Xvbtpdbcf7zMySo77JsTEY\", \"input\": {\"question\": \"notification window and evidence required for a customer dispute or claim\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01Ds5VkFHSEQvLatMqCBnKg7\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 343,
+      "input_tokens": 4,
+      "output_tokens": 198
+    }
+  },
+  "format": 1,
+  "key": "03261fd13a9480d59e46bfa062125715b6072ad5137e7d946e7334af1111feee",
+  "recorded_at": "2026-12-22T06:17:46.891435+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Al Noor Medical Supplies"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "info",
+          "claim_type": "none",
+          "invoice_refs": [],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "query"
+        }
+      }
+    }
+  }
+}

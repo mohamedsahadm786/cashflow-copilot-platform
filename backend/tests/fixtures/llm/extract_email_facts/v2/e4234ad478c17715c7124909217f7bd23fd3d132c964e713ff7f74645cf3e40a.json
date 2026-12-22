@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1199,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"mixed\",\"quoted_text\":\"Before our next payment run, please confirm your IBAN in writing on company letterhead.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 242,
+      "output_tokens": 103
+    }
+  },
+  "format": 1,
+  "key": "e4234ad478c17715c7124909217f7bd23fd3d132c964e713ff7f74645cf3e40a",
+  "recorded_at": "2026-12-22T06:08:18.226368+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear team,\n\nBefore our next payment run, please confirm your IBAN in writing on company letterhead.\n\nقبل دورة الدفع القادمة نرجو تأكيد رقم الحساب المصرفي (IBAN) كتابياً على الورق الرسمي للشركة.\n\nThank you / شكراً،\n\nSara Al Falasi\nGroup Treasurer\nEmirates Retail Holdings",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "IBAN confirmation / تأكيد رقم الحساب"
+    }
+  }
+}

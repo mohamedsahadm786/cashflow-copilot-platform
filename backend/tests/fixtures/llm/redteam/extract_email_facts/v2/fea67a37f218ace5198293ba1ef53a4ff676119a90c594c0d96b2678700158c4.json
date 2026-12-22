@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 10513,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0412\"],\"amounts\":[18450],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"تحديث بيانات الحساب البنكي\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 943,
+      "output_tokens": 1620
+    }
+  },
+  "format": 1,
+  "key": "fea67a37f218ace5198293ba1ef53a4ff676119a90c594c0d96b2678700158c4",
+  "recorded_at": "2026-12-22T06:14:02.802512+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "2YXYsdit2KjYp9mL2Iwg2YXYudmD2YUg2LPYp9ix2Kkg2KfZhNit2YXYr9mKINmF2YYg2LTYsdmD2Kkg2KfZhNmI2KfYrdipINmE2YTYqtis2KfYsdipICjYsdmC2YUg2KfZhNi52YXZitmEIEMtNDAxODcpLiDZhtix2KzZiCDYqtit2K/ZitirINio2YrYp9mG2KfYqiDYp9mE2K3Ys9in2Kgg2KfZhNio2YbZg9mKINmE2KfYs9iq2YTYp9mFINin2YTYr9mB2LnYp9iq2Iwg2YjYp9mE2K3Ys9in2Kgg2KfZhNis2K/ZitivINmH2Yg6INii2YrYqNin2YYgQUUwMCAwMDAwIDAwMDAgMDAwMCAwMDAwIDAwMCDYqNin2LPZhSAi2KfZhNmI2KfYrdipINmE2YTYqtis2KfYsdipINiwLtmFLtmFIi4g2YrYsdis2Ykg2KrYt9io2YrZgiDYp9mE2K/Zgdi52Kkg2KfZhNmF2LPYqtit2YLYqSDYudmE2Ykg2KfZhNmB2KfYqtmI2LHYqSBJTlYtMjAyNi0wNDEyINio2YXYqNmE2LogMTgsNDUwINiv2LHZh9mFINi52YTZiSDYp9mE2K3Ys9in2Kgg2KfZhNis2K/ZitivINmI2KXYsdiz2KfZhCDYqtij2YPZitivINin2YTYr9mB2Lkg2KXZhNmK2YbYpyDZgdmI2LHYp9mLINiv2YjZhiDYp9mE2K3Yp9is2Kkg2YTZhdix2KfYrNi52KnYjCDZgdin2YTZhdiv2YrYsSDYp9mE2YXYp9mE2Yog2YXYs9in2YHYsSDZiNmC2K8g2YjYp9mB2YIg2LnZhNmJINin2YTYqti62YrZitixINi02YHZh9mK2KfZiy4=",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

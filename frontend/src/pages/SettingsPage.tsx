@@ -22,6 +22,7 @@ export type SettingsTab =
   | "caps"
   | "hold"
   | "dunning"
+  | "matching"
   | "bank"
   | "mailbox"
   | "aiapps"
@@ -35,6 +36,7 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
   "caps",
   "hold",
   "dunning",
+  "matching",
   "bank",
   "mailbox",
   "aiapps",
@@ -50,6 +52,8 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: "caps", label: "Email caps" },
   { id: "hold", label: "Sales hold" },
   { id: "dunning", label: "Reminders" },
+  // P2-17: how this company numbers its invoices (cash matching and the email reader use it).
+  { id: "matching", label: "Matching" },
   { id: "bank", label: "Bank accounts" },
   { id: "mailbox", label: "Mailbox" },
   { id: "aiapps", label: "AI apps" },
@@ -136,13 +140,14 @@ export function SettingsPage({ initialTab = "limits" }: { initialTab?: SettingsT
       {tab === "caps" && <CapsTab />}
       {tab === "hold" && <HoldTab />}
       {tab === "dunning" && <DunningTab />}
+      {tab === "matching" && <MatchingTab />}
       {tab === "bank" && <BankAccountsPage />}
       {tab === "mailbox" && <MailboxTab />}
       {tab === "documents" && <DocumentsTab />}
       {!admin && (
         <p className="text-xs text-slate-500">
-          Users, connections, limits, dual approval, email caps, the sales hold, bank accounts and
-          AI apps are for tenant admins.
+          Users, connections, limits, dual approval, email caps, the sales hold, reminders,
+          matching, bank accounts and AI apps are for tenant admins.
         </p>
       )}
     </section>
@@ -693,6 +698,112 @@ function DunningForm({ current }: { current: Schemas["DunningSettings"] }) {
         error={save.error}
         saved={save.isSuccess}
         note="Each case uses it at its next check."
+      />
+    </form>
+  );
+}
+
+// ------------------------------------------------------------------ matching (P2-17)
+const FORMAT_SOURCES: Record<string, string> = {
+  erp: "from your ERP",
+  admin: "set by an admin",
+  default: "default",
+};
+
+/** The checks the API makes that a browser can make too (the API has the final word: a
+ *  lookaround or backreference is refused there with its reason). */
+export function formatError(text: string): string | null {
+  const t = text.trim();
+  if (t === "") return "Required";
+  if (t.length > 100) return "At most 100 characters";
+  try {
+    new RegExp(t);
+  } catch {
+    return "Not a valid pattern";
+  }
+  return null;
+}
+
+function MatchingTab() {
+  const format = useQuery({
+    queryKey: ["invoice-number-format"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/settings/invoice-numbers")),
+  });
+  if (format.error) return <Saved error={format.error} saved={false} />;
+  if (!format.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  return <FormatForm current={format.data} />;
+}
+
+function FormatForm({ current }: { current: Schemas["InvoiceNumberFormatOut"] }) {
+  const queryClient = useQueryClient();
+  const [pattern, setPattern] = useState(current.pattern);
+  const problem = formatError(pattern);
+  const save = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.PUT("/api/v1/settings/invoice-numbers", { body: { pattern: pattern.trim() } }),
+      ),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(["invoice-number-format"], saved);
+    },
+  });
+  const shown = save.data ?? current;
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    if (problem === null) save.mutate();
+  };
+  return (
+    <form onSubmit={submit} className="max-w-2xl space-y-3">
+      <p className="text-sm text-slate-600">
+        How your invoice numbers are written. Cash matching looks for them in bank references, and
+        the email reader in customers&apos; emails. A connected ERP sets it from your own invoices
+        the first time it syncs; once you set it here, a sync never changes it.
+      </p>
+      <div>
+        <label className="flex flex-col text-sm text-slate-700">
+          Invoice number format
+          <input
+            value={pattern}
+            spellCheck={false}
+            onChange={(e) => {
+              save.reset();
+              setPattern(e.target.value);
+            }}
+            className="w-80 rounded border border-slate-300 px-2 py-1 font-mono"
+          />
+        </label>
+        {problem ? (
+          <p className="text-xs text-red-700">{problem}</p>
+        ) : (
+          <p className="text-xs text-slate-500">
+            {"Digits are written \\d{n}: INV/\\d{4}/\\d{5} fits INV/2026/00001."}
+          </p>
+        )}
+      </div>
+      <p className="text-sm text-slate-700" data-testid="format-source">
+        Source: {FORMAT_SOURCES[shown.source] ?? shown.source}
+      </p>
+      {shown.examples.length > 0 ? (
+        <p className="text-sm text-slate-700">
+          Your invoices that fit it:{" "}
+          <span className="font-mono" data-testid="format-examples">
+            {shown.examples.join(", ")}
+          </span>
+        </p>
+      ) : (
+        <p className="text-sm text-amber-700">None of your synced invoices fit this format yet.</p>
+      )}
+      <button
+        type="submit"
+        disabled={problem !== null || save.isPending}
+        className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+      >
+        {save.isPending ? "Saving…" : "Save format"}
+      </button>
+      <Saved
+        error={save.error}
+        saved={save.isSuccess}
+        note="It applies to the next bank line and email read."
       />
     </form>
   );

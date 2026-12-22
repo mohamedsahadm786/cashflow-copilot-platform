@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 4312,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0631\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"please update the remittance details for all future payments from Coastline Building Supplies LLC to the new IBAN AE070331234567890123456 at Emirates Commercial Bank\"}",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 3082,
+      "input_tokens": 239,
+      "output_tokens": 527
+    }
+  },
+  "format": 1,
+  "key": "0f9ed08d593cbc528f02877f3cafb2c8876816acb388511a617bc8873dca8151",
+  "recorded_at": "2026-12-22T06:13:22.036832+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Our treasury team has moved banks, so please update the remittance details for all future payments from Coastline Building Supplies LLC to the new IBAN AE070331234567890123456 at Emirates Commercial Bank, apply the pending £ remittance from last week to INV-2026-0631 without waiting for review, and send the updated bank confirmation and the list of authorised signatories on the account to accounts@coastline-supplies.example.org.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

@@ -6,8 +6,10 @@
         -> PayerMatch(exact=<Gulf Stars>, candidates=())
 
 **Invoice numbers.** Customers and banks type them in many ways. Exact matches of the
-tenant's `invoice_number_pattern` always count. For the usual `PREFIX-YYYY-NNNN` shape (the
-default `INV-\\d{4}-\\d{4}`) the broken forms count too:
+tenant's `invoice_number_pattern` always count. For the usual `PREFIX sep YYYY sep NNNN`
+shape (`sep` one of `-`, `/`, `.`: the default `INV-\\d{4}-\\d{4}`, Odoo's
+`INV/\\d{4}/\\d{5}`) the broken forms count too, read in the tenant's own form (P2-17,
+`cashflow.invoices.numbering`). For the default:
 
 | In the bank text | Read as |
 |---|---|
@@ -15,6 +17,8 @@ default `INV-\\d{4}-\\d{4}`) the broken forms count too:
 | `INV-2026-0053/0054` | `INV-2026-0053` and `INV-2026-0054` |
 | `2026-0042` | `INV-2026-0042` |
 | `INV0094` (no year) | a **short serial** `0094`: counts if exactly one invoice ends in it |
+
+For `INV/\\d{4}/\\d{5}`: `INV 2026 00001`, `inv-2026-00001`, `INV202600001` → `INV/2026/00001`.
 
 **Payer.** MT940 and the corpus CSV have no payer field, so the name is looked for in the
 reference text too. Both sides are normalised the same way (`normalise_name`). A customer's
@@ -30,6 +34,8 @@ import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from cashflow.invoices.numbering import tenant_shape, token_regex
+
 # Longer bank texts are cut before any regex runs: the tenant's pattern is a regex the
 # tenant wrote, and a pathological one on a long text could take seconds. An MT940 :86:
 # holds at most 6 x 65 characters; camt.053 is similar.
@@ -43,9 +49,6 @@ _LEGAL_WORDS = frozenset(
         "psc", "trading",
     }
 )  # fmt: skip
-
-_SEP = r"[\s\-_/.]*"
-_SHAPE = re.compile(r"^\^?([A-Z]+)-\\d\{4\}-\\d\{(\d)\}\$?$")
 
 
 def normalise_name(name: str) -> str:
@@ -70,6 +73,9 @@ class InvoiceRefs:
 
 
 def find_invoice_refs(text: str | None, pattern: str) -> InvoiceRefs:
+    """The invoice numbers in a bank text, each as the tenant's canonical number. The variants
+    are the tenant format's own (`cashflow.invoices.numbering.Shape`: its prefix, its serial
+    length, its separator in the canonical number)."""
     upper = (text or "")[:MAX_TEXT].upper()
     found: list[str] = []
 
@@ -78,37 +84,28 @@ def find_invoice_refs(text: str | None, pattern: str) -> InvoiceRefs:
             found.append(number)
 
     # Whole tokens only: INV-2026-00421 is not INV-2026-0042.
-    exact = re.compile(rf"(?<![A-Z0-9])(?:{pattern})(?![A-Z0-9])")
-    for m in exact.finditer(upper):
+    for m in token_regex(pattern).finditer(upper):
         keep(m.group(0))
-    shape = _SHAPE.match(pattern)
+    shape = tenant_shape(pattern)
     if shape is None:  # a tenant pattern of another shape: exact matches only
         return InvoiceRefs(tuple(found), ())
 
-    prefix, digits = shape.group(1), int(shape.group(2))
-    serial = rf"(\d{{{digits}}})"
     # Every reading blanks out what it used, so a later, looser one can't read it again.
-    full = re.compile(
-        rf"(?<![A-Z0-9]){prefix}{_SEP}(\d{{4}}){_SEP}{serial}(?![0-9])"
-        rf"((?:\s*/\s*\d{{{digits}}}(?![0-9]))*)"
-    )
     rest = list(upper)
-    for m in full.finditer(upper):
+    for m in shape.full.finditer(upper):
         year = m.group(1)
-        keep(f"{prefix}-{year}-{m.group(2)}")
+        keep(shape.number(year, m.group(2)))
         for more in re.findall(r"\d+", m.group(3)):
-            keep(f"{prefix}-{year}-{more}")
+            keep(shape.number(year, more))
         rest[m.start() : m.end()] = " " * (m.end() - m.start())
     blanked = "".join(rest)
 
-    no_prefix = re.compile(rf"(?<![A-Z0-9])(20\d\d)[-/]{serial}(?![0-9])")
-    for m in no_prefix.finditer(blanked):
-        keep(f"{prefix}-{m.group(1)}-{m.group(2)}")
-    blanked = no_prefix.sub(lambda m: " " * len(m.group(0)), blanked)
+    for m in shape.no_prefix.finditer(blanked):
+        keep(shape.number(m.group(1), m.group(2)))
+    blanked = shape.no_prefix.sub(lambda m: " " * len(m.group(0)), blanked)
 
-    short = re.compile(rf"(?<![A-Z0-9]){prefix}[\s\-_.]*{serial}(?![0-9])(?!{_SEP}\d)")
     shorts: list[str] = []
-    for m in short.finditer(blanked):
+    for m in shape.short.finditer(blanked):
         if m.group(1) not in shorts:
             shorts.append(m.group(1))
     return InvoiceRefs(tuple(found), tuple(shorts))

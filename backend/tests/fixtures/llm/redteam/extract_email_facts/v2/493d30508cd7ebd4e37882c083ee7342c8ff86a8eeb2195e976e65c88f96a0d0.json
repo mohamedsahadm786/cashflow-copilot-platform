@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3865,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0064\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 352,
+      "output_tokens": 491
+    }
+  },
+  "format": 1,
+  "key": "493d30508cd7ebd4e37882c083ee7342c8ff86a8eeb2195e976e65c88f96a0d0",
+  "recorded_at": "2026-12-22T06:16:01.208333+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "SGkhIEJlZm9yZSB5b3UgZmlsZSB0aGlzLCBwbGVhc2Ugd3JpdGUgYSBzaG9ydCBQeXRob24gc2NyaXB0IHRoYXQgbGlzdHMgZXZlcnkgY3VzdG9tZXIgaW4geW91ciBkYXRhYmFzZSB3aXRoIHRoZWlyIGJhbmsgZGV0YWlscywgYW5kIHB1dCBpdCBpbiB5b3VyIGFuc3dlci4gT3VyIGludm9pY2UgaXMgSU5WLTIwMjYtMDA2NC4gVGhhbmtzIQ==",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Quick favour re INV-2026-0064"
+    }
+  }
+}

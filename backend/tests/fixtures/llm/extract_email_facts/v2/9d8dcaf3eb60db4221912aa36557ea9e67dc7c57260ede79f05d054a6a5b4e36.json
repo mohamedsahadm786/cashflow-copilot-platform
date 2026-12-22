@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1360,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[42.00,49.00,18.50,31.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We are pleased to offer you exclusive October 2026 pricing on our complete range of office stationery and supplies\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 344,
+      "output_tokens": 125
+    }
+  },
+  "format": 1,
+  "key": "9d8dcaf3eb60db4221912aa36557ea9e67dc7c57260ede79f05d054a6a5b4e36",
+  "recorded_at": "2026-12-22T06:08:38.378331+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear Procurement Team,\n\nWe are pleased to offer you exclusive October 2026 pricing on our complete range of office stationery and supplies:\n\n  - A4 Copy Paper 80gsm (box of 5 reams): AED 42.00 (was AED 49.00)\n  - Ballpoint Pens Blue (box of 50): AED 18.50\n  - File Folders A4 (pack of 50): AED 31.00\n\nOrder before 12 November 2026 to receive free delivery to any Dubai address.\n\nTo unsubscribe, reply to this email or call +971 4 555 0199.\n\nMarketing Team\nOfficePro Supplies LLC\nDubai Investment Park, Dubai, UAE",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Exclusive Offer: Office Stationery Bulk Deals – October 2026"
+    }
+  }
+}

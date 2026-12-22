@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1325,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0089\",\"INV-2026-0093\"],\"amounts\":[239950.00,147600.00,92350.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"يرجى العلم بأنه تم تحويل دفعة مجمّعة بقيمة 239,950.00 درهم اليوم، وتغطي:\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 290,
+      "output_tokens": 162
+    }
+  },
+  "format": 1,
+  "key": "78a8ce600cfcce22ed71569041cec0468ed524ec8bcf109a534aa94da8e4889a",
+  "recorded_at": "2026-12-22T06:08:11.496320+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "تحية طيبة،\n\nيرجى العلم بأنه تم تحويل دفعة مجمّعة بقيمة 239,950.00 درهم اليوم، وتغطي:\nINV-2026-0089 بمبلغ 147,600.00 درهم\nINV-2026-0093 بمبلغ 92,350.00 درهم\n\nسيظهر التحويل في كشف حسابكم بوصف \"OASIS BUILDING REMITTANCE\".\n\nمع الشكر،\n\nFaisal Al Rashidi\nAP Clerk\nOasis Building Materials",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "إشعار دفع مجمّع"
+    }
+  }
+}

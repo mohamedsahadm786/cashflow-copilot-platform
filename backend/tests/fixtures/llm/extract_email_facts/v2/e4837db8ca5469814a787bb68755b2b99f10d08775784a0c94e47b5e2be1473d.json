@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1518,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0016\"],\"amounts\":[3700.00],\"claim_type\":\"damaged_goods\",\"quantity\":20,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"On inspection 20 units of Industrial Packaging Tape 48mm x 100m (carton) were damaged and cannot be sold. We claim AED 3,700.00 for these units.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 253,
+      "output_tokens": 156
+    }
+  },
+  "format": 1,
+  "key": "e4837db8ca5469814a787bb68755b2b99f10d08775784a0c94e47b5e2be1473d",
+  "recorded_at": "2026-12-22T06:11:57.519062+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR team,\n\nThe delivery for invoice INV-2026-0016 arrived on 5 October 2026. On inspection 20 units of Industrial Packaging Tape 48mm x 100m (carton) were damaged and cannot be sold. We claim AED 3,700.00 for these units. Photos of the damaged units and the signed delivery note are attached.\n\nRegards,\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Damaged goods on INV-2026-0016"
+    }
+  }
+}

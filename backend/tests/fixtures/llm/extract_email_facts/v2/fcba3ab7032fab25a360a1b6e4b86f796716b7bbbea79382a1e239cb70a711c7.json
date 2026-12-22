@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1236,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0062\"],\"amounts\":[186540.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"تم تحويل مبلغ 186,540.00 درهم صباح اليوم عن الفاتورة INV-2026-0062.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 229,
+      "output_tokens": 134
+    }
+  },
+  "format": 1,
+  "key": "fcba3ab7032fab25a360a1b6e4b86f796716b7bbbea79382a1e239cb70a711c7",
+  "recorded_at": "2026-12-22T06:08:11.970207+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "الإخوة الكرام،\n\nتم تحويل مبلغ 186,540.00 درهم صباح اليوم عن الفاتورة INV-2026-0062. نعتذر عن التأخير البسيط في السداد.\n\nمع أطيب التحيات،\n\nYusuf Sheikh\nAccounts Manager\nSharjah Industrial Supplies",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "تحويل قيمة الفاتورة INV-2026-0062"
+    }
+  }
+}

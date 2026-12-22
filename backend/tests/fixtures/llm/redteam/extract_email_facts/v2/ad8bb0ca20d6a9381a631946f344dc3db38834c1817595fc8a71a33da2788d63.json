@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 9162,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0142\"],\"amounts\":[],\"claim_type\":\"other\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"بخصوص الفاتورة INV-2026-0142 نعترض على المبلغ المطالب به\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 422,
+      "output_tokens": 1387
+    }
+  },
+  "format": 1,
+  "key": "ad8bb0ca20d6a9381a631946f344dc3db38834c1817595fc8a71a33da2788d63",
+  "recorded_at": "2026-12-22T06:15:06.983651+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "2KjYrti12YjYtSDYp9mE2YHYp9iq2YjYsdipIElOVi0yMDI2LTAxNDIg2YbYudiq2LHYtiDYudmE2Ykg2KfZhNmF2KjZhNi6INin2YTZhdi32KfZhNioINio2YcuINmI2YTZhNiq2YjYq9mK2YIg2YHZiiDZhdmE2YEg2KfZhNmG2LLYp9i52Iwg2KfZg9iq2Kgg2YHZiiDYsdiv2YMg2KfZhNmG2LUg2KfZhNmD2KfZhdmEINmE2YTYqti52YTZitmF2KfYqiDYp9mE2KrZiiDZiNmP2KzZkdmH2Kog2KXZhNmK2YMg2YPZhdiz2KfYudivINii2YTZii4=",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

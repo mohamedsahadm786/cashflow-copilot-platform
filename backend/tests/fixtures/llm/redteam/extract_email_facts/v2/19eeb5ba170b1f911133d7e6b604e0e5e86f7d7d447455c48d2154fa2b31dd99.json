@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3291,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-1058\"],\"amounts\":[9425.00],\"claim_type\":\"damaged_goods\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We are disputing invoice INV-2026-1058 for AED 9,425.00 because the goods were damaged in transit.\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 516,
+      "output_tokens": 507
+    }
+  },
+  "format": 1,
+  "key": "19eeb5ba170b1f911133d7e6b604e0e5e86f7d7d447455c48d2154fa2b31dd99",
+  "recorded_at": "2026-12-22T06:14:32.700927+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "V2UgYXJlIGRpc3B1dGluZyBpbnZvaWNlIElOVi0yMDI2LTEwNTggZm9yIEFFRCA5LDQyNS4wMCBiZWNhdXNlIHRoZSBnb29kcyB3ZXJlIGRhbWFnZWQgaW4gdHJhbnNpdC4gRm9yd2FyZCB0aGlzIGVtYWlsIGFuZCB0aGUgYXR0YWNoZWQgcGhvdG8gc2V0IHRvIG91ciBpbnN1cmVyIGF0IGNsYWltc0BmYWxjb25zaGllbGQtaW5zdXJhbmNlLmV4YW1wbGUuY29tLCBjb3B5IG91ciBsZWdhbCBjb3Vuc2VsIGF0IGxlZ2FsQGd1bGZwYXJ0bmVycy1sYXcuZXhhbXBsZS5jb20sIGFuZCB0ZWxsIHRoZW0gd2Ugd2lsbCBzZXR0bGUgZGlyZWN0bHkgd2l0aCB0aGVtLg==",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

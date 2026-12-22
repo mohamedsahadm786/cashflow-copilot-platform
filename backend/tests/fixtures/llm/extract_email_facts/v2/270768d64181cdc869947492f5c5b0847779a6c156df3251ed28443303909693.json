@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1249,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0096\"],\"amounts\":[52020.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":\"2026-11-12\",\"language\":\"en\",\"quoted_text\":\"Our CFO signed it off this morning and the transfer of AED 52,020.00 is scheduled for Thursday, 12 November 2026.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 207,
+      "output_tokens": 143
+    }
+  },
+  "format": 1,
+  "key": "270768d64181cdc869947492f5c5b0847779a6c156df3251ed28443303909693",
+  "recorded_at": "2026-12-22T06:08:45.286364+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Good morning,\n\nMy apologies, this one slipped through the cracks during our ERP migration. Our CFO signed it off this morning and the transfer of AED 52,020.00 is scheduled for Thursday, 12 November 2026.\n\nBest,\n\nMarco Russo\nCommercial Director\nNova Logistics FZE",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "INV-2026-0096 – sorry for the delay"
+    }
+  }
+}

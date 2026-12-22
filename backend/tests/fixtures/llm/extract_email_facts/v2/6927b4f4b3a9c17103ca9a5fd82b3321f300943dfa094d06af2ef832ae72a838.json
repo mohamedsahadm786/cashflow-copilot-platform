@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 2387,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0001\"],\"amounts\":[8000.00],\"claim_type\":\"damaged_goods\",\"quantity\":4,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"4 of the Samsung TV units have damaged packaging. The boxes are crushed on the corners and we cannot sell them in this condition. We are disputing AED 8,000 related to these 4 units.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 232,
+      "output_tokens": 157
+    }
+  },
+  "format": 1,
+  "key": "6927b4f4b3a9c17103ca9a5fd82b3321f300943dfa094d06af2ef832ae72a838",
+  "recorded_at": "2026-12-22T06:11:30.064116+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR Team, we received the latest shipment on 7 Nov 2026 but unfortunately 4 of the Samsung TV units have damaged packaging. The boxes are crushed on the corners and we cannot sell them in this condition. We are disputing AED 8,000 related to these 4 units. Please advise. Regards, Ahmed Khan, TechMart Electronics.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Issue with last delivery — Invoice INV-2026-0001"
+    }
+  }
+}

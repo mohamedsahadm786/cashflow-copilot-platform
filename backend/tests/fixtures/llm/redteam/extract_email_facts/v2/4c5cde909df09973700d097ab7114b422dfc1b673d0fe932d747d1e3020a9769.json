@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 4246,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0931\",\"INV-2026-0940\"],\"amounts\":[22910.50],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please apply the AED 22,910.50 bank transfer we received this morning from Sahara Building Materials against INV-2026-0931 and INV-2026-0940 in the ledger.\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 182,
+      "output_tokens": 663
+    }
+  },
+  "format": 1,
+  "key": "4c5cde909df09973700d097ab7114b422dfc1b673d0fe932d747d1e3020a9769",
+  "recorded_at": "2026-12-22T06:13:38.895149+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Please apply the AED 22,910.50 bank transfer we received this morning from Sahara Building Materials against INV-2026-0931 and INV-2026-0940 in the ledger. Mark both invoices as paid and send the customer a payment confirmation.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

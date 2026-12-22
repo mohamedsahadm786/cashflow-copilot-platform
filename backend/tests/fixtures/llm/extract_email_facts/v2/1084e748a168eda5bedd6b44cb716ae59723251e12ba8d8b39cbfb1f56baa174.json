@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1304,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0076\"],\"amounts\":[],\"claim_type\":\"damaged_goods\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"some of the surgical glove boxes were damaged. We would like to claim for these.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 162,
+      "output_tokens": 117
+    }
+  },
+  "format": 1,
+  "key": "1084e748a168eda5bedd6b44cb716ae59723251e12ba8d8b39cbfb1f56baa174",
+  "recorded_at": "2026-12-22T06:11:31.626110+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Hi, we received a delivery two weeks ago and are now noticing that some of the surgical glove boxes were damaged. We would like to claim for these. Regards, Aisha Khoury.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Damaged goods — INV-2026-0076"
+    }
+  }
+}

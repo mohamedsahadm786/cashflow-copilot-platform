@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1292,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[\"INV-2026-0019\",\"INV-2026-0020\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Could you tell us whether it was applied to INV-2026-0019 or INV-2026-0020? A statement of all our open items would help too.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 220,
+      "output_tokens": 135
+    }
+  },
+  "format": 1,
+  "key": "fe0e735c8dfe3f050730cb3f2321ad356c62c66431a2665b6754a19bf263a7b0",
+  "recorded_at": "2026-12-22T06:08:35.476123+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Hi,\n\nLast week we sent a single transfer without an invoice number on it. Could you tell us whether it was applied to INV-2026-0019 or INV-2026-0020? Our ledger needs to match yours before month-end. A statement of all our open items would help too.\n\nThanks,\n\nSanjay Mehta\nOperations Director\nGulf Stars Trading Co.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Which invoice did our last payment go to?"
+    }
+  }
+}

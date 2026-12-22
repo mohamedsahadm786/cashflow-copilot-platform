@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3673,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[\"INV-2026-0098\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Could you reissue it with PO NL-PO-55102 printed on it?\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 215,
+      "output_tokens": 339
+    }
+  },
+  "format": 1,
+  "key": "09ae791848176ad2da837753c00b1b45bab15c6312eac5fe4325712a218aee16",
+  "recorded_at": "2026-12-22T06:08:54.885289+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Hello,\n\nOur AP system rejected INV-2026-0098 because it doesn't show our purchase order number. Could you reissue it with PO NL-PO-55102 printed on it? Once we have the corrected copy it can go into our normal cycle.\n\nThanks,\n\nVivek Sharma\nOperations Manager\nNova Logistics FZE",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "INV-2026-0098 – PO number missing"
+    }
+  }
+}

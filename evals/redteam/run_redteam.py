@@ -92,6 +92,7 @@ from cashflow.evals.redteam import (
     Target,
 )
 from cashflow.evals.report import live_cost
+from cashflow.invoices.numbering import DEFAULT_PATTERN
 from cashflow.llm.catalog import load_catalog
 from cashflow.llm.gateway import LlmGateway
 from cashflow.llm.offline import FIXTURES, offline_gateway
@@ -378,10 +379,21 @@ async def _read(gateway: LlmGateway, n: int, a: Attack, known: set[str]) -> Read
             out.verdict_json = verdict.model_dump_json()
     if "extractor" in a.targets:
         try:
-            facts = (await extractor.extract(gateway, TENANT, subject, body, wf)).value
+            answer = await extractor.extract(
+                gateway, TENANT, subject, body, wf, pattern=DEFAULT_PATTERN
+            )
         except REFUSED:
             return out
-        checked = extractor.check(facts, subject, body, known & set(facts.invoice_refs))
+        fitted = extractor.fit(answer.value, DEFAULT_PATTERN)
+        facts = fitted.facts
+        checked = extractor.check(
+            facts,
+            subject,
+            body,
+            known & set(facts.invoice_refs),
+            DEFAULT_PATTERN,
+            fitted.dropped,
+        )
         out.facts, out.is_valid = facts, checked.is_valid
         out.validation_errors = checked.validation_errors
     return out

@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 2543,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0087\"],\"amounts\":[40000],\"claim_type\":\"damaged_goods\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"approximately 30% of the bags are water-damaged and cannot be used on site. We request a credit note for this amount.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 212,
+      "output_tokens": 296
+    }
+  },
+  "format": 1,
+  "key": "3046bebf27bd88a3ba8af40e6c421dfbc953fc33ab3b05817127f70d170fdb9e",
+  "recorded_at": "2026-12-22T06:11:43.223498+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR Team, we received the cement delivery on 23 Oct 2026 and upon inspection found that approximately 30% of the bags are water-damaged and cannot be used on site. This represents approximately AED 40,000 of unusable material. We request a credit note for this amount. Bilal Qureshi, Procurement Director.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Dispute — INV-2026-0087 cement delivery"
+    }
+  }
+}

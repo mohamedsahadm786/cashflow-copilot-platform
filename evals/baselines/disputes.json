@@ -9,13 +9,13 @@
  },
  "llm": {
   "calls": 103,
-  "cost_usd_live": "0.423948",
-  "cost_per_case_usd": "0.014132",
+  "cost_usd_live": "0.431002",
+  "cost_per_case_usd": "0.014367",
   "tokens": {
    "input": 262435,
-   "output": 24553,
-   "cache_read": 211510,
-   "cache_write": 73716
+   "output": 24443,
+   "cache_read": 208096,
+   "cache_write": 77114
   },
   "latency_ms": {
    "p50": 2046,
@@ -88,7 +88,7 @@
   "limit_stops": 0,
   "checks_failed": 0,
   "cost_per_dispute_usd": {
-   "mean": "0.015141",
+   "mean": "0.015393",
    "max": "0.027197"
   },
   "latency_ms_p50": 9869,
@@ -116,8 +116,8 @@
    }
   },
   "agent_calls": 103,
-  "cost_usd_live_agent": "0.423948",
-  "cost_usd_live_pipeline": "0.005787",
+  "cost_usd_live_agent": "0.431002",
+  "cost_usd_live_pipeline": "0.005718",
   "outcome_by_line": {
    "agent-d-001": "request_evidence -> request_evidence",
    "agent-d-002": "reject_claim -> reject_claim",

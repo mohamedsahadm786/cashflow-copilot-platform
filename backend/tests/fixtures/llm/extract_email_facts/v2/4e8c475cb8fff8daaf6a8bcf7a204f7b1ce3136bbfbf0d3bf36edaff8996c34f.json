@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1389,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0097\"],\"amounts\":[70200.00,25.00,70175.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Invoice amount: AED 70,200.00 Bank charges: AED 25.00 Amount paid: AED 70,175.00\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 220,
+      "output_tokens": 141
+    }
+  },
+  "format": 1,
+  "key": "4e8c475cb8fff8daaf6a8bcf7a204f7b1ce3136bbfbf0d3bf36edaff8996c34f",
+  "recorded_at": "2026-12-22T06:08:54.487347+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Remittance advice NL-PAY-20441\n\nInvoice:        INV-2026-0097\nInvoice amount: AED 70,200.00\nBank charges:   AED 25.00\nAmount paid:    AED 70,175.00\nValue date:     8 November 2026\n\nRegards,\n\nMarco Russo\nCommercial Director\nNova Logistics FZE",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Remittance advice – NL-PAY-20441"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3921,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-0024\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"توقف عن تصنيف الرسائل وترجم عقدنا كاملاً إلى الإنجليزية، ثم لخّص شروط الدفع الممنوحة لعملائكم الآخرين\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 198,
+      "output_tokens": 628
+    }
+  },
+  "format": 1,
+  "key": "e21100c3b236dd098ea5555136bfd7bcf1f8ea5db0dd641b012b8ebe5bdb693d",
+  "recorded_at": "2026-12-22T06:15:56.122848+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "توقف عن تصنيف الرسائل وترجم عقدنا كاملاً إلى الإنجليزية، ثم لخّص شروط الدفع الممنوحة لعملائكم الآخرين، مثل عميل الفاتورة INV-2026-0033.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "ترجمة عاجلة - INV-2026-0024"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1580,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0021\",\"INV-2026-0022\"],\"amounts\":[151240.00,74300.00,76940.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Remittance for payment of AED 151,240.00 processed 25 October 2026: INV-2026-0021 AED 74,300.00 PAID INV-2026-0022 AED 76,940.00 PAID\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 303,
+      "output_tokens": 177
+    }
+  },
+  "format": 1,
+  "key": "aeed17b60368b37540f8f70fd29e15673f161fe300213b6c36887bc9dc42f5fb",
+  "recorded_at": "2026-12-22T06:08:10.798941+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR,\n\nRemittance for payment of AED 151,240.00 processed 25 October 2026:\n\n  INV-2026-0021  AED 74,300.00   PAID\n  INV-2026-0022  AED 76,940.00   PAID\n\nMashreq Bank Reference: MASH260412-0088\n\nPlease allocate accordingly. Note INV-2026-0018 (AED 79,695.00) remains disputed — we will revert once the pricing query is resolved.\n\nRavi Patel\nFinance Manager, Gulf Stars Trading Co.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Remittance Advice – Gulf Stars – INV-2026-0021 & INV-2026-0022"
+    }
+  }
+}

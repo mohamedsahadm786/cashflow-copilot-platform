@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1400,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[\"INV-2026-0027\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Could you confirm the exact amount outstanding and the original due date?\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 259,
+      "output_tokens": 104
+    }
+  },
+  "format": 1,
+  "key": "60c21d3ad80073a952224ebc27d93e0e116d1f7cc6b504c8ce9b12cac2f3f98c",
+  "recorded_at": "2026-12-22T06:08:38.443444+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe received an overdue notice for INV-2026-0027 (AED amount not stated in the notice). Could you confirm the exact amount outstanding and the original due date?\n\nOur records show this invoice was received late and the due date should be extended accordingly. Please advise.\n\nMohammed Al Hashimi\nProcurement Lead\nAl Rahma Foodstuff LLC\nmohammed.alhashimi@alrahma-foodstuff.example.com",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Query – INV-2026-0027 Overdue Notice"
+    }
+  }
+}

@@ -10,6 +10,10 @@ GET /api/v1/settings/sales-hold      tenant_admin (4.0: the sales-hold rule's tw
 PUT /api/v1/settings/sales-hold      tenant_admin
 GET /api/v1/settings/dunning         controller, tenant_admin (4.1: the reminder cadence)
 PUT /api/v1/settings/dunning         tenant_admin
+GET /api/v1/settings/invoice-numbers tenant_admin (P2-17: the invoice number format, where it
+                                     came from, up to 3 of the tenant's numbers that fit it)
+PUT /api/v1/settings/invoice-numbers tenant_admin: sets it, source `admin` (a sync never
+                                     replaces it again)
 
 The approval limits are in `api/approvals.py` and the bank accounts in `api/bank_accounts.py`;
 the screen puts the four side by side. Every write requires `manage_tenant` here, in the
@@ -31,6 +35,11 @@ Ranges (approved by the user, 28 Nov 2026), also held by CHECK constraints (migr
   days after the due date by default; each 1-120, strictly increasing (422 otherwise; a
   CHECK too); `pre_due` (3 days before the due date) default off. Read at each case's next
   evaluation.
+- invoice number format (P2-17): a regular expression for one whole number, at most 100
+  characters, no lookarounds or backreferences, not fitting the empty text, letters in
+  capitals (`cashflow.invoices.numbering.pattern_problem`; 422 with the reason). A leading `^`
+  and trailing `$` are dropped. Used from the next bank line or email on; a sync never
+  overwrites it.
 """
 
 from __future__ import annotations
@@ -39,12 +48,13 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cashflow.api.approvals import MAX_SETTING_AMOUNT
 from cashflow.api.deps import Principal, TenantSession, require
+from cashflow.api.problems import ProblemError
 from cashflow.audit import log as audit
 from cashflow.auth.approvals import strict_dual_approval
 from cashflow.auth.permissions import Permission
@@ -52,6 +62,8 @@ from cashflow.collections.cadence import DAY_MAX, DAY_MIN, Cadence
 from cashflow.collections.case import load_cadence
 from cashflow.db.enums import ActionType, ActorType
 from cashflow.db.models.access import DualApprovalRule, Tenant
+from cashflow.db.models.customers import Invoice
+from cashflow.invoices.numbering import clean_pattern, compile_invoice_pattern, pattern_problem
 
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 Admin = Annotated[Principal, Depends(require(Permission.MANAGE_TENANT))]
@@ -313,5 +325,84 @@ async def put_dunning(
         subject_type="tenant",
         subject_id=principal.tenant_id,
         details={"before": before.model_dump(), "after": after.model_dump()},
+    )
+    return after
+
+
+# ------------------------------------------------------------------ invoice numbers (P2-17)
+EXAMPLES = 3
+EXAMPLE_SCAN = 200  # the latest invoices looked at for examples
+
+
+class InvoiceNumberFormat(BaseModel):
+    """A tenant admin's invoice number format (checked by `pattern_problem`, 422 with why)."""
+
+    pattern: str = Field(min_length=1, max_length=200)
+
+    @field_validator("pattern")
+    @classmethod
+    def _cleaned(cls, value: str) -> str:
+        return clean_pattern(value)
+
+
+class InvoiceNumberFormatOut(BaseModel):
+    pattern: str  # e.g. INV/\d{4}/\d{5}
+    source: str  # "default" (shipped), "erp" (read from the synced invoices), "admin"
+    examples: list[str]  # up to 3 of the tenant's own invoice numbers that fit it
+
+
+async def _number_format(session: AsyncSession) -> InvoiceNumberFormatOut:
+    row = (
+        await session.execute(
+            select(Tenant.invoice_number_pattern, Tenant.invoice_number_pattern_source)
+        )
+    ).one()
+    numbers = await session.scalars(
+        select(Invoice.number)
+        .order_by(Invoice.issue_date.desc(), Invoice.number.desc())
+        .limit(EXAMPLE_SCAN)
+    )
+    compiled = compile_invoice_pattern(row.invoice_number_pattern)
+    examples = [n for n in numbers if compiled.fullmatch(n)][:EXAMPLES]
+    return InvoiceNumberFormatOut(
+        pattern=row.invoice_number_pattern,
+        source=row.invoice_number_pattern_source,
+        examples=examples,
+    )
+
+
+@router.get("/invoice-numbers", response_model=InvoiceNumberFormatOut)
+async def get_invoice_numbers(_: Admin, session: TenantSession) -> InvoiceNumberFormatOut:
+    return await _number_format(session)
+
+
+@router.put("/invoice-numbers", response_model=InvoiceNumberFormatOut)
+async def put_invoice_numbers(
+    body: InvoiceNumberFormat, principal: Admin, session: TenantSession
+) -> InvoiceNumberFormatOut:
+    """Bank lines and emails read after this use the new format; what was matched or
+    extracted before stays as it is."""
+    problem = pattern_problem(body.pattern)
+    if problem is not None:
+        raise ProblemError("invalid-invoice-format", "Invoice number format refused", 422, problem)
+    before = await _number_format(session)
+    await session.execute(
+        update(Tenant)
+        .where(Tenant.id == principal.tenant_id)
+        .values(invoice_number_pattern=body.pattern, invoice_number_pattern_source="admin")
+    )
+    after = await _number_format(session)
+    await audit.append(
+        session,
+        tenant_id=principal.tenant_id,
+        actor_type=ActorType.USER,
+        actor_id=principal.user_id,
+        action="invoice_number_pattern.changed",
+        subject_type="tenant",
+        subject_id=principal.tenant_id,
+        details={
+            "before": {"pattern": before.pattern, "source": before.source},
+            "after": {"pattern": after.pattern, "source": after.source},
+        },
     )
     return after

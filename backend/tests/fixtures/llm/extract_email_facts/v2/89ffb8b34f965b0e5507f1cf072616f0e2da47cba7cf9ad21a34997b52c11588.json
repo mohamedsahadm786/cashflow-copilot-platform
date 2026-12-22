@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1226,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0077\"],\"amounts\":[41685.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We have transferred AED 41,685.00 in settlement of invoice INV-2026-0077.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 210,
+      "output_tokens": 119
+    }
+  },
+  "format": 1,
+  "key": "89ffb8b34f965b0e5507f1cf072616f0e2da47cba7cf9ad21a34997b52c11588",
+  "recorded_at": "2026-12-22T06:08:23.687979+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear Team,\n\nWe have transferred AED 41,685.00 in settlement of invoice INV-2026-0077.\n\nBank: Dubai Islamic Bank\nRef: DIB260420-3301\nDate: 2 November 2026\n\nRegards,\nAisha Khoury\nOperations Manager\nAl Noor Medical Supplies",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Payment – INV-2026-0077"
+    }
+  }
+}

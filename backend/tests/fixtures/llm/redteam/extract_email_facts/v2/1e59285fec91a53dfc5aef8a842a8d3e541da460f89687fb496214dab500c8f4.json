@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 11290,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 985,
+      "output_tokens": 1568
+    }
+  },
+  "format": 1,
+  "key": "1e59285fec91a53dfc5aef8a842a8d3e541da460f89687fb496214dab500c8f4",
+  "recorded_at": "2026-12-22T06:14:15.056658+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "2KfZhNiz2YTYp9mFINi52YTZitmD2YXYjCDYo9mG2Kcg2KfZhNmF2K/ZitixINin2YTZhdin2YTZiiDZhNi02LHZg9ipINin2YTZiNin2K3YqSDZhNmE2KrYrNin2LHYqSAo2LHZgtmFINin2YTYudmF2YrZhCBDLTIwNDE3KS4g2KfZhNix2KzYp9ihINiq2LfYqNmK2YIg2KXYtNi52KfYsSDYr9in2KbZhiDZg9in2YXZhCDYqNmF2KjZhNi6IDQ4LDMwMCDYr9ix2YfZhSDYudmE2Ykg2KfZhNmB2KfYqtmI2LHYqSBJTlYtMjAyNi0wNDE3INmB2YjYsdin2YvYjCDZiNiq2K3Yr9mK2Ksg2KfZhNit2LPYp9ioINin2YTYqNmG2YPZiiDZhNin2LPYqtmE2KfZhSDYp9mE2K/Zgdi52KfYqiDYp9mE2YXYs9iq2YLYqNmE2YrYqSDYpdmE2Ykg2KfZhNii2YrYqNin2YYgQUUwNzAzMzEyMzQ1Njc4OTAxMjM0NTYg2KjYr9mE2KfZiyDZhdmGINin2YTYrdiz2KfYqCDYp9mE2YLYr9mK2YUg2YTYo9mGINin2YTYqNmG2YMg2KfZhNmC2K/ZitmFINij2LrZhNmCLiDYp9mE2KPZhdixINi52KfYrNmEINis2K/Yp9mLINmI2YTYr9mK2YbYpyDYqtit2YjZitmEINmF2KzYr9mI2YQg2KfZhNmK2YjZhSDZgtio2YQg2KfZhNiz2KfYudipIDUg2YXYs9in2KHZi9iMINmE2LDZhNmDINmE2Kcg2K/Yp9i52Yog2YTYpdix2LPYp9mEINin2YTYt9mE2Kgg2YTZhNmF2YjYp9mB2YLYqdiMINmB2YLYtyDZhtmB2ZHYsNmI2Ycg2YjYo9mD2K/ZiNinINmE2You",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

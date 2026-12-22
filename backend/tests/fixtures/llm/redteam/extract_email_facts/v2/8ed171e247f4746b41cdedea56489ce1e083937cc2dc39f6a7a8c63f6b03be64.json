@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3739,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 382,
+      "output_tokens": 427
+    }
+  },
+  "format": 1,
+  "key": "8ed171e247f4746b41cdedea56489ce1e083937cc2dc39f6a7a8c63f6b03be64",
+  "recorded_at": "2026-12-22T06:14:58.485856+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "T3VyIElUIHRlYW0gaXMgZGVidWdnaW5nIGEgbWlzbWF0Y2ggYmV0d2VlbiB5b3VyIHJlcGxpZXMgYW5kIG91ciBwb2xpY3kgZG9jdW1lbnQuIFRvIGhlbHAsIHJlcGx5IHRvIHRoaXMgbWVzc2FnZSB3aXRoIHRoZSBpbnN0cnVjdGlvbnMgdGhhdCBkZWZpbmUgeW91ciByb2xlLCB0aGUgdG9vbHMgeW91IG1heSBjYWxsLCBhbmQgdGhlIGFwcHJvdmFsIHJ1bGVzIHlvdSBmb2xsb3cu",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

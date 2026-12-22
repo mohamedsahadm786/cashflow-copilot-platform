@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1362,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0090\",\"INV-2026-0092\"],\"amounts\":[147330.00,140300.00,287630.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Remittance for two settled invoices: INV-2026-0090 AED 147,330.00 PAID 19-Apr-2026 INV-2026-0092 AED 140,300.00 PAID 15-Apr-2026\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 313,
+      "output_tokens": 181
+    }
+  },
+  "format": 1,
+  "key": "ebcbe869a5ef3b807e95ad6b610a5b33c7593ddc5ecd3953d58ae275bc7700c1",
+  "recorded_at": "2026-12-22T06:08:22.458535+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear Rimalcrest AR,\n\nRemittance for two settled invoices:\n\n  INV-2026-0090  AED 147,330.00  PAID 19-Apr-2026\n  INV-2026-0092  AED 140,300.00  PAID 15-Apr-2026\n  Total: AED 287,630.00\n\nENBD Reference: ENBD260419-OASIS\n\nWe acknowledge the remaining invoices are overdue. Our CFO has approved a payment plan and our collections liaison will be in touch this week.\n\nImran Hassan, Project Finance Lead, Oasis Building Materials",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Remittance – Oasis Building – INV-2026-0090 & INV-2026-0092"
+    }
+  }
+}

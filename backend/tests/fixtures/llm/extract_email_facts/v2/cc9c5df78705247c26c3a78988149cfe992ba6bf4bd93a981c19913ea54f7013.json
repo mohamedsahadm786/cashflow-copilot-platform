@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1250,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Just a quick note to say thanks to your logistics crew for getting the linen and amenities delivery to our Corniche property on Saturday morning, ahead of the conference weekend.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 215,
+      "output_tokens": 130
+    }
+  },
+  "format": 1,
+  "key": "cc9c5df78705247c26c3a78988149cfe992ba6bf4bd93a981c19913ea54f7013",
+  "recorded_at": "2026-12-22T06:09:00.031822+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Hi team,\n\nJust a quick note to say thanks to your logistics crew for getting the linen and amenities delivery to our Corniche property on Saturday morning, ahead of the conference weekend. The driver was very helpful with the unloading.\n\nMuch appreciated,\n\nJames Walsh\nHotel Operations Director\nAbu Dhabi Hospitality Group",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Thank you – Saturday delivery"
+    }
+  }
+}

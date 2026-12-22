@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1220,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0049\"],\"amounts\":[428220.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"mixed\",\"quoted_text\":\"We have transferred AED 428,220.00 today against invoice INV-2026-0049.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 244,
+      "output_tokens": 118
+    }
+  },
+  "format": 1,
+  "key": "26f8d8d85353c26462b8077428ffa96866376eefd3381d1f8fe07e1a30d85910",
+  "recorded_at": "2026-12-22T06:08:16.997158+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe have transferred AED 428,220.00 today against invoice INV-2026-0049.\n\nنؤكد لكم تحويل كامل مبلغ الفاتورة INV-2026-0049 اليوم، ونرجو إرسال إيصال الاستلام.\n\nBest regards / مع التحية،\n\nHassan Mubarak\nFinance Director\nDubai Fashion Mart",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Payment sent / تم التحويل – INV-2026-0049"
+    }
+  }
+}

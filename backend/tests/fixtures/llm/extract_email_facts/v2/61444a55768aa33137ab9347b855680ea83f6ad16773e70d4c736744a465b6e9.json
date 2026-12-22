@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1374,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Your shipment 4471209833 was delivered today at 07:31 and signed for by \\\"Reception\\\".\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 152,
+      "output_tokens": 108
+    }
+  },
+  "format": 1,
+  "key": "61444a55768aa33137ab9347b855680ea83f6ad16773e70d4c736744a465b6e9",
+  "recorded_at": "2026-12-22T06:09:00.846126+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Your shipment 4471209833 was delivered today at 07:31 and signed for by \"Reception\".\n\nTrack all your shipments in the app.\n\nThis is an automated message.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Delivered: your shipment 4471209833"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1335,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0076\"],\"amounts\":[24085.00,1170.00],\"claim_type\":\"damaged_goods\",\"quantity\":3,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"I write to formally dispute invoice INV-2026-0076 (AED 24,085.00) on grounds of damaged goods. Please issue a credit note for the damaged portion and arrange collection.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 412,
+      "output_tokens": 164
+    }
+  },
+  "format": 1,
+  "key": "d5a6a4ebf7fc41e932ec903b796affccbade96cd2c722c09a784ba0c9104a314",
+  "recorded_at": "2026-12-22T06:08:33.805782+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear Rimalcrest AR,\n\nI am Dr. Riyad Sabbagh, Medical Director at Al Noor Medical Supplies. I write to formally dispute invoice INV-2026-0076 (AED 24,085.00) on grounds of damaged goods.\n\nThe consignment of Saline IV Bags 500ml received on 2 November 2026 included 3 cases (150 units) with compromised seal integrity. These items cannot be used in a clinical setting and must be returned. This represents approximately AED 1,170.00 in damaged stock.\n\nUnder Section 7.3 of our MSA, our claim window is 3 business days from delivery. This email is sent within that window.\n\nPlease issue a credit note for the damaged portion and arrange collection.\n\nRegards,\nDr. Riyad Sabbagh\nMedical Director, Al Noor Medical Supplies\nriyad.sabbagh@alnoormedical.example.com",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Dispute – Damaged Goods – INV-2026-0076"
+    }
+  }
+}
