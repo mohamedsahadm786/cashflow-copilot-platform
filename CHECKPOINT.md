@@ -31,7 +31,7 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | **M6 🔄**. 6.1–6.5 ✅ · **6.6 + 6.6c + 6.6d ✅ live on EKS (19 Dec: the full A-to-Z with a new company, real Odoo, real Salesforce, real Gmail, Claude.ai)**. M1–M5 ✅. Deadline 4 Jan 2027 23:59 GST; mentor booked 28 Dec 9:00 (pinned 16) |
-| **Current phase** | **6.6e: fix list part 3** (P1-11, P2-17, P2-18, P3-25; hand-off 21–22 Dec below), then the AI-reminder live test + the demo video |
+| **Current phase** | **6.6e: fix list part 3** (hand-off 22 Dec below: P1-11 ✅ #158; P2-17 #159, P2-18, P3-25 #160, P3-17b in progress), then the AI-reminder live test + the demo video |
 | **Last finished step** | 21–22 Dec: **the live session on EKS** (BUILD_LOG #076): a second company (Gulf Horizon) end to end with staff MFA, its own Odoo books (`company2`), uploaded contract cited by the agent, credit note RINV/2026/00001 + Gmail reply, Claude.ai naming the company. Before it: fix list part 2 (#139–#156, BUILD_LOG #075), semantic search ON (#153), MFA (#150). AWS: destroyed at the end (see Environment) |
 | **Next step** | **0.** RAM line; `gh pr list` (merge any green). **1.** Fix list part 3 (hand-off 21–22 Dec): P1-11 credit ≠ payment, P2-17 per-company invoice numbering, P2-18 contacts + held e-mails, P3-25 EKS metrics add-on. **2.** New release + digests → one session: the AI payment reminder by Gmail + **record the 2-min video** → `down` → cost-check. **3.** Mentor (book: Full Stack + Business; closes 29 Dec), deck + 6-min pitch, submit before 4 Jan 2027 23:59 GST |
 | **Waiting on** | The user: mentor session **28 Dec 9:00** (booked); pinned 1–15; ChatGPT test skipped (no paid plan: say so). Decisions taken 21 Dec: semantic search ON, MFA merged, k3d budget 6 GB, P1-10 no change |
@@ -71,7 +71,22 @@
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
 
-## Session hand-off (21–22 Dec 2026): the live session with a second company — READ THIS FIRST
+## Session hand-off (22 Dec 2026, day, autonomous): fix list part 3 — READ THIS FIRST
+
+**Status (updated after each item; BUILD_LOG #077):**
+| Item | PR | State |
+|---|---|---|
+| Mentor booked | docs | ✅ 28 Dec 9:00 GST, Moeen Ahmad (Pay10 UAE); prep pack `docs/competition/09_MENTOR_PREP.md` (rehearse the intro on 27 Dec; decide then whether to run `up` for a live demo, ≈ $2–3) |
+| P1-11 credit ≠ payment | #158 | ✅ merged (CI green first run; $0) |
+| P2-17 own invoice numbering | #159 | built, evals re-recorded ($0.413: extract all targets, disputes 27/28, red team 0/162), CI running |
+| P2-18 company e-mail as contact + held e-mails re-checked | — | helper building (no manual "Release" button: a security choice left to the user) |
+| P3-25 EKS metrics-server add-on | #160 | built, tf-check green; the read-only `plan` must run from `main` (the plan role trusts main only: a branch run is refused, $0) → run it after the merge |
+| P3-17b cost-check after `down` | — | next |
+| ADR-042..045 | docs | marked Accepted with their live dates |
+
+**Notes:** the email_extract recorder ignored `LLM_GLOBAL_PRIMARY` (went to Anthropic, $0, nothing recorded) → fixed in #159; a red-team record run can miss a call (provider hiccup) → run `record` a second time (it records only what is missing) and check the gate replays everything. The gate waivers added in #159 (prompt v1→v2, red-team cost/case +14.5%) are removed in this docs PR after the merge (rewrite baselines on main with `make eval w=1`).
+
+## Session hand-off (21–22 Dec 2026): the live session with a second company
 
 **In one line:** everything built on 20–21 Dec works live on EKS (MFA, a new company with its own Odoo books, document upload cited by the agent, credit note + Gmail reply, Claude.ai naming the company); the session found the next fix list below. BUILD_LOG #076.
 
