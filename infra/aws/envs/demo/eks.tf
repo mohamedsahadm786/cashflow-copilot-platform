@@ -106,6 +106,12 @@ module "eks" {
       addon_version = local.addon_versions["coredns"]
       most_recent   = false
     }
+    # P3-25: the Metrics API for the app's HorizontalPodAutoscalers (no AWS calls: no Pod
+    # Identity). After the nodes, like coredns.
+    metrics-server = {
+      addon_version = local.addon_versions["metrics-server"]
+      most_recent   = false
+    }
     aws-ebs-csi-driver = {
       addon_version = local.addon_versions["aws-ebs-csi-driver"]
       most_recent   = false
