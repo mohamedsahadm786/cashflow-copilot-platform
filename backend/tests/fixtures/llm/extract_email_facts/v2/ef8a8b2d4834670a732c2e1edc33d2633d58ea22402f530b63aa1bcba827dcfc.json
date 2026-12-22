@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1261,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0009\"],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":\"2026-11-12\",\"language\":\"en\",\"quoted_text\":\"0009 goes out on Thursday, 12 November 2026. Sorry for the delay.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 140,
+      "output_tokens": 122
+    }
+  },
+  "format": 1,
+  "key": "ef8a8b2d4834670a732c2e1edc33d2633d58ea22402f530b63aa1bcba827dcfc",
+  "recorded_at": "2026-12-22T06:09:00.747905+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Noted, thanks. 0009 goes out on Thursday, 12 November 2026. Sorry for the delay.\n\nSameer",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "RE: INV-2026-0009"
+    }
+  }
+}

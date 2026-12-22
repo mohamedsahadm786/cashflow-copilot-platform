@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1473,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Your Zoom meeting recording from 7 November 2026 is now available in your Zoom account.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 209,
+      "output_tokens": 105
+    }
+  },
+  "format": 1,
+  "key": "f44dc69dd380cb227887b0ab552dee72e8c3feae1e5c6aae97be695465af03a9",
+  "recorded_at": "2026-12-22T06:08:42.669288+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Hi there,\n\nYour Zoom meeting recording from 7 November 2026 is now available in your Zoom account.\n\nMeeting: Q1 AR Review\nDuration: 47 minutes\nParticipants: 6\n\nClick here to view your recording. Recordings are stored for 30 days.\n\nZoom Video Communications | zoom.example.com",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Your Zoom meeting recording is available"
+    }
+  }
+}

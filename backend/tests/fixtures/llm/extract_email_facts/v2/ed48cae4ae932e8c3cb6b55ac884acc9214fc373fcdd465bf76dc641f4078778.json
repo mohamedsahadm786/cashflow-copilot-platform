@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1251,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"A short reminder that the building fire drill is on Thursday, 12 November 2026 at 10:30. Please leave by the nearest stairs and gather at the main gate; it should take about 20 minutes.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 214,
+      "output_tokens": 138
+    }
+  },
+  "format": 1,
+  "key": "ed48cae4ae932e8c3cb6b55ac884acc9214fc373fcdd465bf76dc641f4078778",
+  "recorded_at": "2026-12-22T06:08:34.180796+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Hi all,\n\nA short reminder that the building fire drill is on Thursday, 12 November 2026 at 10:30. Please leave by the nearest stairs and gather at the main gate; it should take about 20 minutes.\n\nAlso, visitor parking bays B1–B6 are closed from Sunday for repainting.\n\nThanks,\nOffice Management",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Fire drill on Thursday + parking reminder"
+    }
+  }
+}

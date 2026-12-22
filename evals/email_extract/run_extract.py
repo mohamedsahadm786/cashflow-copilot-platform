@@ -182,8 +182,14 @@ def score(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 async def evaluate(mode: LlmMode, usage_sink: list[UsageRecord] | None = None) -> dict[str, Any]:
     """`usage_sink` receives every LLM call's usage row (the gate's cost and latency)."""
-    providers = providers_from_settings(load_settings()) if mode is not LlmMode.REPLAY else {}
-    gateway, usage = offline_gateway(mode, dict(providers), BUDGET_USD, keep_recorded=True)
+    settings = load_settings()
+    providers = providers_from_settings(settings) if mode is not LlmMode.REPLAY else {}
+    # ADR-031: LLM_GLOBAL_PRIMARY=openrouter records through OpenRouter (as the disputes,
+    # cash, page-index and red-team recorders do); replay is unaffected.
+    primary = settings.llm_global_primary.value if mode is LlmMode.RECORD else None
+    gateway, usage = offline_gateway(
+        mode, dict(providers), BUDGET_USD, keep_recorded=True, global_primary=primary
+    )
     cases = await load_cases()
     known = tenant_invoices()
     limit = asyncio.Semaphore(CONCURRENCY)

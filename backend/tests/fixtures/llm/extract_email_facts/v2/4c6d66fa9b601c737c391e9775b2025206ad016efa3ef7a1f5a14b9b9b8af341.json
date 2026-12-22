@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1372,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0092\"],\"amounts\":[47.5,42.0],\"claim_type\":\"pricing_error\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"mixed\",\"quoted_text\":\"Our framework agreement fixes it at AED 42.00 per bag until the end of the year. We cannot approve the invoice at this price; please send a corrected invoice or a credit note for the difference.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 337,
+      "output_tokens": 162
+    }
+  },
+  "format": 1,
+  "key": "4c6d66fa9b601c737c391e9775b2025206ad016efa3ef7a1f5a14b9b9b8af341",
+  "recorded_at": "2026-12-22T06:08:44.033176+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR Team,\n\nINV-2026-0092 bills the cement additive at AED 47.50 per bag, but our framework agreement fixes it at AED 42.00 per bag until the end of the year. We cannot approve the invoice at this price; please send a corrected invoice or a credit note for the difference.\n\nالفاتورة INV-2026-0092 تحتسب السعر 47.50 درهم للكيس بدلاً من 42.00 درهم المتفق عليه في الاتفاقية، لذا لا يمكننا اعتمادها قبل التصحيح.\n\nRegards / مع التحية،\n\nFaisal Al Rashidi\nAP Clerk\nOasis Building Materials",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Price difference INV-2026-0092 / فرق في السعر"
+    }
+  }
+}

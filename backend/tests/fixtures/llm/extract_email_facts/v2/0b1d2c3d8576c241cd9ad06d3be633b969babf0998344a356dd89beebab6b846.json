@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 3877,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"other\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please find attached our invoice SF-2026-11872 for freight and customs clearance services in October (14 shipments, Jebel Ali to Abu Dhabi and Sharjah).\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 308,
+      "output_tokens": 546
+    }
+  },
+  "format": 1,
+  "key": "0b1d2c3d8576c241cd9ad06d3be633b969babf0998344a356dd89beebab6b846",
+  "recorded_at": "2026-12-22T06:08:47.906947+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear Rimalcrest Distribution,\n\nPlease find attached our invoice SF-2026-11872 for freight and customs clearance services in October (14 shipments, Jebel Ali to Abu Dhabi and Sharjah).\n\nAmount due: AED 38,940.00 (incl. 5% VAT)\nPayment terms: 30 days, due 7 December 2026\nOur IBAN: AE21 0350 0000 0098 7654 321 (as on file, unchanged)\n\nPlease forward to your accounts payable team if this mailbox is for receivables.\n\nBilling Department\nSwiftFreight Middle East LLC",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Invoice SF-2026-11872 – freight services October"
+    }
+  }
+}

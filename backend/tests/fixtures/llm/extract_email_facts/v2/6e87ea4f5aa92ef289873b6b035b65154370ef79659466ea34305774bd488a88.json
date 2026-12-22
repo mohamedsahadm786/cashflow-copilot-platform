@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1632,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[],\"amounts\":[],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"نرجو تزويدنا بكشف حساب يوضح جميع الفواتير المفتوحة والمدفوعات خلال الأشهر الستة الماضية، وذلك لأغراض التدقيق السنوي.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 225,
+      "output_tokens": 151
+    }
+  },
+  "format": 1,
+  "key": "6e87ea4f5aa92ef289873b6b035b65154370ef79659466ea34305774bd488a88",
+  "recorded_at": "2026-12-22T06:08:21.548553+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "السلام عليكم،\n\nنرجو تزويدنا بكشف حساب يوضح جميع الفواتير المفتوحة والمدفوعات خلال الأشهر الستة الماضية، وذلك لأغراض التدقيق السنوي.\n\nمع الشكر الجزيل،\n\nReem Al Mazroui\nJunior Buyer\nDubai Fashion Mart",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "طلب كشف حساب"
+    }
+  }
+}

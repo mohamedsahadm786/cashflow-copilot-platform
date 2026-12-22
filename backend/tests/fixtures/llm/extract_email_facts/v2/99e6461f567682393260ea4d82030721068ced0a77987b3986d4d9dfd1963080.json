@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 2730,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"promise_to_pay\",\"invoice_refs\":[\"INV-2026-0017\",\"INV-2026-0018\"],\"amounts\":[71030.00,79695.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"none\",\"promised_pay_date\":\"2026-11-23\",\"language\":\"en\",\"quoted_text\":\"INV-2026-0017, AED 71,030.00: paid in full by 23 November 2026\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 303,
+      "output_tokens": 142
+    }
+  },
+  "format": 1,
+  "key": "99e6461f567682393260ea4d82030721068ced0a77987b3986d4d9dfd1963080",
+  "recorded_at": "2026-12-22T06:08:56.114230+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Hi,\n\nBeing upfront with you: our collections from two large retail customers slipped this month, so cash is tight on our side. We are not disputing anything.\n\nHere is what we can commit to:\n- INV-2026-0017, AED 71,030.00: paid in full by 23 November 2026\n- INV-2026-0018, AED 79,695.00: paid in full by 3 December 2026\n\nIf that works for you, please hold off on further reminders until then. I'll send the remittance advice for each one as it goes out.\n\nThanks for bearing with us,\n\nRavi Patel\nFinance Manager\nGulf Stars Trading Co.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Payment schedule for 0017 / 0018"
+    }
+  }
+}

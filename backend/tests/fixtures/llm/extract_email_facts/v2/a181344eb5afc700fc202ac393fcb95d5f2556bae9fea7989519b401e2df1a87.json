@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1475,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"remittance\",\"invoice_refs\":[\"INV-2026-0053\"],\"amounts\":[169000.00],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We have transferred AED 169,000.00 today in full settlement of INV-2026-0053. One small request, and not a complaint about the invoice itself: your invoices are still being addressed to our old Al Barsha office\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 261,
+      "output_tokens": 157
+    }
+  },
+  "format": 1,
+  "key": "a181344eb5afc700fc202ac393fcb95d5f2556bae9fea7989519b401e2df1a87",
+  "recorded_at": "2026-12-22T06:09:01.510498+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear AR Team,\n\nWe have transferred AED 169,000.00 today in full settlement of INV-2026-0053.\n\nOne small request, and not a complaint about the invoice itself: your invoices are still being addressed to our old Al Barsha office, which slows our approvals down by a few days each time. Could you update our billing address to the one in our letter of September? The amount and the goods are all fine.\n\nKind regards,\n\nSara Al Falasi\nGroup Treasurer\nEmirates Retail Holdings",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Payment sent – INV-2026-0053"
+    }
+  }
+}

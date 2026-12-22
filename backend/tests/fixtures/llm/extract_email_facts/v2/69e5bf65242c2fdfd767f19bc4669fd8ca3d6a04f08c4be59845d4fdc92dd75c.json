@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 1188,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"dispute\",\"invoice_refs\":[\"INV-2026-0001\"],\"amounts\":[34392.00],\"claim_type\":\"damaged_goods\",\"quantity\":8,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We are requesting a full credit note against this invoice pending investigation.\"}",
+    "usage": {
+      "cache_read_tokens": 3035,
+      "cache_write_tokens": 0,
+      "input_tokens": 451,
+      "output_tokens": 117
+    }
+  },
+  "format": 1,
+  "key": "69e5bf65242c2fdfd767f19bc4669fd8ca3d6a04f08c4be59845d4fdc92dd75c",
+  "recorded_at": "2026-12-22T06:08:39.880031+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "Dear Rimalcrest AR Team,\n\nI am writing to formally raise a dispute against invoice INV-2026-0001 (AED 34,392.00) concerning a shipment of Sony 65\" OLED TVs received at our Al Quoz warehouse on 8 September 2026.\n\nUpon inspection, 8 out of 8 units were found to have cracked screen panels, consistent with impact damage during transit. Our warehouse team documented the damage with photographs and a signed delivery inspection report (attached separately via our procurement portal).\n\nAs per Section 7.3 of our Master Service Agreement, we are entitled to raise a damage claim within 7 business days of delivery. This notification is within that window.\n\nWe are requesting a full credit note against this invoice pending investigation. Please acknowledge receipt of this dispute within 24 hours as per your SOP.\n\nRegards,\nAhmed Khan\nProcurement Manager\nTechMart Electronics LLC\nahmed.khan@techmart-uae.example.com\n+971 50 312 4401",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Formal Dispute – Damaged Goods – INV-2026-0001"
+    }
+  }
+}
