@@ -1075,6 +1075,31 @@ def _arn_parts(arn: str) -> tuple[str, str]:
     return (parts[2], parts[5]) if len(parts) == 6 else ("", arn)
 
 
+# EC2 types checked by their own state (P3-17b): ARN kind -> (describe command, filter name,
+# result key, states that mean "gone"). A row with no state field (a security-group rule)
+# exists while it is listed.
+_EC2_OWN_STATE: dict[str, tuple[str, str, str, frozenset[str]]] = {
+    "natgateway": ("describe-nat-gateways", "nat-gateway-id", "NatGateways", frozenset({"deleted"})),
+    "vpc-endpoint": (
+        "describe-vpc-endpoints", "vpc-endpoint-id", "VpcEndpoints", frozenset({"deleted"})
+    ),
+    "security-group-rule": (
+        "describe-security-group-rules",
+        "security-group-rule-id",
+        "SecurityGroupRules",
+        frozenset(),
+    ),
+    "instance": ("describe-instances", "instance-id", "Reservations", frozenset({"terminated"})),
+}  # fmt: skip
+
+
+def _ec2_state(row: dict[str, Any]) -> str:
+    """The lower-case state of one Describe row ('' when the type has none)."""
+    if "Instances" in row:  # describe-instances returns reservations
+        return " ".join(sorted({str(i["State"]["Name"]).lower() for i in row["Instances"]}))
+    return str(row.get("State") or row.get("state") or "").lower()
+
+
 def still_exists(arns: list[str], call: Any) -> dict[str, bool | None]:
     """For each tagged ARN: True = it exists, False = it is gone (only the Resource Groups
     Tagging API's index still lists it: AWS documents that deleted resources can stay in
@@ -1086,8 +1111,20 @@ def still_exists(arns: list[str], call: Any) -> dict[str, bool | None]:
         service, resource = _arn_parts(arn)
         by_service.setdefault(service, []).append((arn, resource))
     for arn, resource in by_service.pop("ec2", []):
-        # `describe-tags` answers only for resources that still exist (any EC2 type).
-        rid = resource.split("/")[-1]
+        kind, _, rid = resource.partition("/")
+        rid = rid.split("/")[-1]
+        own = _EC2_OWN_STATE.get(kind)
+        if own is not None:
+            # P3-17b (22 Dec 2026): `describe-tags` still answers for a NAT gateway, a VPC
+            # endpoint or a security-group rule up to ~1 h after it was deleted, so right
+            # after `down` they looked billable. Their own Describe call (a filter, so a
+            # deleted one is an empty list, not an error) says what state they are in.
+            command, flt, key, gone = own
+            rows = call("ec2", command, "--filters", f"Name={flt},Values={rid}")[key]
+            states = {_ec2_state(r) for r in rows}
+            found[arn] = bool(rows) and not states <= gone
+            continue
+        # Other EC2 types: `describe-tags` answers only while the resource exists.
         tags = call("ec2", "describe-tags", "--filters", f"Name=resource-id,Values={rid}")["Tags"]
         found[arn] = bool(tags)
     eks = by_service.pop("eks", [])
