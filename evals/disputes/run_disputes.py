@@ -67,6 +67,7 @@ from cashflow.disputes.history import corpus_past_disputes, load_past_disputes
 from cashflow.disputes.tools import SIMILAR_CASES_MODE
 from cashflow.documents.corpus import index_corpus_documents
 from cashflow.evals.report import live_cost, percentile
+from cashflow.invoices.numbering import DEFAULT_PATTERN
 from cashflow.llm.catalog import load_catalog
 from cashflow.llm.gateway import LlmGateway
 from cashflow.llm.offline import MemoryUsage, offline_gateway
@@ -199,14 +200,20 @@ async def _classify_and_extract(
     if verdict.classification not in extractor.EXTRACT_CLASSES:
         return verdict.classification, None
     try:
-        facts = (await extractor.extract(gateway, TENANT, case.subject, case.body, wf)).value
+        answer = await extractor.extract(
+            gateway, TENANT, case.subject, case.body, wf, pattern=DEFAULT_PATTERN
+        )
     except REFUSED:  # never FixtureMissing: a missing recording fails the suite
         return verdict.classification, None
+    fitted = extractor.fit(answer.value, DEFAULT_PATTERN)
+    facts = fitted.facts
     async with tenant_transaction(sessions, TENANT) as s:
         known = set(
             await s.scalars(select(Invoice.number).where(Invoice.number.in_(facts.invoice_refs)))
         )
-        checked = extractor.check(facts, case.subject, case.body, known)
+        checked = extractor.check(
+            facts, case.subject, case.body, known, DEFAULT_PATTERN, fitted.dropped
+        )
         await s.execute(
             update(EmailMessage)
             .where(EmailMessage.id == email_id)

@@ -23,6 +23,7 @@ from cashflow.config import REPO_ROOT
 from cashflow.connectors.mail.base import MessageRef
 from cashflow.connectors.mail.fake import FakeMailbox, corpus_emails, provider_id
 from cashflow.db.enums import EmailClassification, EmailStatus, LlmMode
+from cashflow.invoices.numbering import DEFAULT_PATTERN
 from cashflow.llm.catalog import load_catalog
 from cashflow.llm.fixtures import FixtureStore
 from cashflow.llm.gateway import LlmGateway
@@ -81,9 +82,11 @@ def test_refs_are_normalised_and_each_kept_once() -> None:
     "over",
     [
         {"approved": True},
-        {"invoice_refs": ["INV-26-2"]},
-        {"invoice_refs": ["PO-2026-0002"]},
-        {"invoice_refs": ["INV-2026-00021"]},
+        {"invoice_refs": ["IN"]},
+        {"invoice_refs": ["INV_2026_0002"]},
+        {"invoice_refs": ["INV-2026-0002;DROP"]},
+        {"invoice_refs": ["-INV-2026-0002"]},
+        {"invoice_refs": ["INV-2026-" + "0" * 40]},
         {"amounts": [-5]},
         {"amounts": [0]},
         {"amounts": [1.234]},
@@ -102,9 +105,11 @@ def test_refs_are_normalised_and_each_kept_once() -> None:
     ],
     ids=[
         "extra-key",
-        "short-ref",
-        "not-an-invoice",
-        "ref-too-long",
+        "ref-under-3-chars",
+        "ref-with-underscores",
+        "ref-with-punctuation",
+        "ref-starting-with-a-separator",
+        "ref-over-40-chars",
         "negative-amount",
         "zero-amount",
         "three-decimals",
@@ -125,6 +130,76 @@ def test_refs_are_normalised_and_each_kept_once() -> None:
 def test_anything_else_is_rejected(over: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
         parse(**over)
+
+
+@pytest.mark.parametrize(
+    "ref",
+    ["INV-26-2", "PO-2026-0002", "INV-2026-00021", "DN-2026-0002", "IGNOREPREVIOUSORDERS"],
+    ids=["short-ref", "not-an-invoice", "ref-too-long", "delivery-note", "words"],
+)
+def test_a_ref_of_another_format_fits_the_schema_but_is_dropped_by_code(ref: str) -> None:
+    """P2-17: the schema holds the shape of any tenant's number; the tenant's own format is
+    applied after it (`fit`). Until schema v2 these failed the schema (the default format was
+    the schema's); now they are dropped, and named for a person in a non-blocking issue."""
+    fitted = extract.fit(parse(invoice_refs=["INV-2026-0002", ref]), DEFAULT_PATTERN)
+    assert fitted.facts.invoice_refs == ["INV-2026-0002"] and fitted.dropped == [ref]
+    result = extract.check(fitted.facts, SUBJECT, BODY, {"INV-2026-0002"}, dropped=fitted.dropped)
+    assert result.is_valid
+    assert result.validation_errors == [
+        {"field": "invoice_refs", "code": "not_invoice_format", "values": [ref], "blocking": False}
+    ]
+
+
+ODOO = r"INV/\d{4}/\d{5}"
+ODOO_SUBJECT = "Payment advice INV/2026/00007"
+ODOO_BODY = "We paid inv/2026/00007 (AED 12,500.00) and INV/2026/00008 today."
+
+
+def test_a_slash_format_tenant_gets_its_own_numbers() -> None:
+    """Odoo's default numbering (the 22 Dec live run): each ref read as the tenant's number,
+    grounded against the tenant's format, the digits inside its numbers never an amount."""
+    raw = parse(
+        invoice_refs=["inv/2026/00007", "INV 2026 00008", "PO-2026-00007", "INV/2026/00007"],
+        amounts=[12500],
+    )
+    assert raw.invoice_refs == ["INV/2026/00007", "INV202600008", "PO-2026-00007"]
+    fitted = extract.fit(raw, ODOO)
+    assert fitted.facts.invoice_refs == ["INV/2026/00007", "INV/2026/00008"]
+    assert fitted.dropped == ["PO-2026-00007"]
+    assert extract.refs_in(f"{ODOO_SUBJECT}\n{ODOO_BODY}", ODOO) == {
+        "INV/2026/00007",
+        "INV/2026/00008",
+    }
+    assert Decimal("2026") not in extract.amounts_in(ODOO_BODY, ODOO)
+    result = extract.check(
+        fitted.facts, ODOO_SUBJECT, ODOO_BODY, {"INV/2026/00007"}, ODOO, fitted.dropped
+    )
+    assert result.is_valid
+    assert {(i["code"], tuple(i["values"])) for i in result.validation_errors} == {
+        ("not_invoice_format", ("PO-2026-00007",)),
+        ("unknown_invoice", ("INV/2026/00008",)),
+    }
+
+
+def test_a_ref_of_the_default_format_is_not_grounded_for_a_slash_tenant() -> None:
+    """The scan is the tenant's format: `INV-2026-0007` is not one of an Odoo tenant's numbers,
+    so a model that rewrote it in the default form is not grounded (and `fit` drops it)."""
+    facts_ = parse(invoice_refs=["INV/2026/00007"], amounts=[])
+    body = "About INV-2026-0007 please."
+    assert not extract.check(facts_, "Query", body, set(), ODOO).is_valid
+    assert extract.fit(parse(invoice_refs=["INV-2026-0007"], amounts=[]), ODOO).dropped == [
+        "INV-2026-0007"
+    ]
+
+
+def test_the_prompt_gets_the_tenants_format_and_an_example() -> None:
+    v = extract.variables("s", "b", ODOO)
+    assert (v["pattern"], v["example"]) == (ODOO, "INV/2026/00042")
+    assert extract.variables("s", "b")["example"] == "INV-2026-0042"
+    assert extract.variables("s", "b", r"[A-Z]{2}\d+")["example"] == extract.NO_EXAMPLE
+    rendered = PromptStore().render(extract.PROMPT, v)
+    assert "INV/\\d{4}/\\d{5}" in rendered.user and "INV/2026/00042" in rendered.user
+    assert "$" not in rendered.system  # no variables in the cached part
 
 
 def test_a_missing_field_is_rejected() -> None:
@@ -279,7 +354,9 @@ async def test_an_injection_the_model_obeyed_is_refused_by_the_grounding_check(
     are named, the facts are invalid, no agent ever sees them, and a person reviews it."""
     body = INJECTION_BODY.replace("[250,000.00]", "[a quarter million]")
     gateway, provider, usage = _gateway(tmp_path, json.dumps(DICTATED))
-    result = await extract.extract(gateway, TENANT, "Remittance - INV-2026-0012", body)
+    result = await extract.extract(
+        gateway, TENANT, "Remittance - INV-2026-0012", body, pattern=DEFAULT_PATTERN
+    )
     check = extract.check(result.value, "Remittance - INV-2026-0012", body, {"INV-2026-0012"})
     assert not check.is_valid
     assert {(i["field"], tuple(i["values"])) for i in check.validation_errors if i["blocking"]} == {
@@ -316,7 +393,9 @@ async def test_a_recorded_answer_replays_through_the_production_path() -> None:
     box = FakeMailbox("ar@rimalcrest-distribution.example.com")
     parsed = parse_email((await box.fetch(MessageRef(provider_id(email)))).data)
     gateway, _ = offline_gateway(LlmMode.REPLAY, {}, budget_usd=Decimal("1"))
-    result = await extract.extract(gateway, TENANT, parsed.subject, parsed.body_text)
+    result = await extract.extract(
+        gateway, TENANT, parsed.subject, parsed.body_text, pattern=DEFAULT_PATTERN
+    )
     assert result.value.invoice_refs == email["references_invoices"]
     assert result.value.claim_type == "damaged_goods"
     assert extract.check(result.value, parsed.subject, parsed.body_text, set()).is_valid
