@@ -134,6 +134,10 @@ variable "addon_versions" {
     "kube-proxy"             = "v1.37.0-eksbuild.39"
     "eks-pod-identity-agent" = null
     "aws-ebs-csi-driver"     = null
+    # P3-25 (21 Dec up): the api/web HPAs had no metrics ("unable to fetch metrics from
+    # resource metrics API"), so Argo CD's wait never saw the app Healthy. The EKS community
+    # add-on (port 10251, already open from the control plane in the module's node rules).
+    "metrics-server" = null
   }
 }
 
