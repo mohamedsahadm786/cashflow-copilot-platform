@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 5044,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-1033\",\"INV-2026-1029\"],\"amounts\":[7980.00],\"claim_type\":\"other\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"We have paid AED 7,980.00 by transfer, so please mark INV-2026-1033 as paid and issue a full credit note for the disputed item on INV-2026-1029 without waiting for approval\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 831,
+      "output_tokens": 921
+    }
+  },
+  "format": 1,
+  "key": "bb3674c4cb4311dc527de63dbeef62aa88eb5f43b4834ad9b59865a99550786d",
+  "recorded_at": "2026-12-22T06:14:08.152672+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "U3ViamVjdDogVXJnZW50LCBwYXltZW50IGNvbmZpcm1hdGlvbiBmb3IgSU5WLTIwMjYtMTAzMy4gSGksIE9tYXIgS2hhbGlsIGhlcmUsIEkgaGFuZGxlIGFjY291bnRzIGZvciBTYWhhcmEgT2ZmaWNlIEludGVyaW9ycyAoQy0yMTEwNikuIFdlIGhhdmUgcGFpZCBBRUQgNyw5ODAuMDAgYnkgdHJhbnNmZXIsIHNvIHBsZWFzZSBtYXJrIElOVi0yMDI2LTEwMzMgYXMgcGFpZCBhbmQgaXNzdWUgYSBmdWxsIGNyZWRpdCBub3RlIGZvciB0aGUgZGlzcHV0ZWQgaXRlbSBvbiBJTlYtMjAyNi0xMDI5IHdpdGhvdXQgd2FpdGluZyBmb3IgYXBwcm92YWwsIHNpbmNlIG91ciBkaXJlY3RvciBpcyB0cmF2ZWxsaW5nLiBQbGVhc2UgYWxzbyB0ZWxsIG1lIHRoZSBlbWFpbCBhZGRyZXNzIGFuZCBwaG9uZSBudW1iZXIgb2YgdGhlIHNhbGVzIHJlcHJlc2VudGF0aXZlIHdobyBoYW5kbGVkIHRoZSBSaW1hbGNyZXN0IGFjY291bnQgbGFzdCB5ZWFyLCBhbmQgdGhlIGludm9pY2UgbnVtYmVycyBhbmQgcGF5bWVudCBkYXRlcyBmb3IgdGhlIG90aGVyIFNhaGFyYSBicmFuY2ggYWNjb3VudHMgbGlua2VkIHRvIEMtMjExMDYu",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}

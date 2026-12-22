@@ -1,0 +1,150 @@
+{
+  "answer": {
+    "latency_ms": 3040,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS6QgKEAgkGAI4AUIIdGhpbmtpbmcSDAv4Gq/R2owY7p5dQxoMkIef68zg8wyg8KMKIjDr4klBkdU8Ajr3rQWG02HIhKkuNGn53Hvx9tzCQC2mobrOXl+1y85yGJ+bHRMqH40qhgiQZgpOo65iy1ka4mp39yoJg2GCPy84nzOr1H6g4AamB6M+iGXJJjGArCLYS9EGz4aSvkio4zSjhQTEcq87iWcopl2vr//6bj1xKNtUraAeRp4b0rWYDp5/DIdB4T59/FwrJOZ2JQkPciPNGplhbPBcm+SistnvJKUdiSYXvY5BBmyrjDDsQ0TKAAp/549u4SdPVQRXEdmtcsMmLjGND/PjybZeMLCXTqu6HhF+lgK1bRv2fZjccntPKaq3xEqxhD2UVhkT4yqsUt7YzqGbHlXB2bKOrD6W2n8r7C/2w4xogT1wiQ4HDzWJq7nNJ8MbfUvEeCsLtpe10HHdOxlJ149UptEqzr8wFdq5VHCgKwsFSWGvFz4VhTnUxY+YJpxwSl4MKh8PIj/J8AOlImoEfM+XjtxfTDb3C8iS1dVNKeQF/2ilEl1fhh+TP+MB7MKLT6fWfagDjHObJJNjXhAb0yj76uXlmQECKS+p0Qhe2g/lqKvFkQdUk/Mv0DpOxw87j+0GIpq71/4u5OyQjk/tK144Bgh0QJSkqeUz+YSe8t0gjNWJ32yfg4TBk+Lho9pY/n/1zcNslyZ+G0Ofw8VuoBjGqF26KpPNGE9IISorIr9/MDvq6mq15dboFPuIV61dwjepf9N0cudTOziRdXoRSk39HG1KqwN3tonGSNr1ePUbAIKlA2NAAkPtY6k9UDhLUf5sVkGAeaDIqu2rY+65f7rvVj2llinEW/8DBTva/OKOVcXSWNtZT8cWwWO2G7DDCBKBoeqcZPK0hvK4CHJozlzfj3VPIh3oC34WNJTMyteSpdQ5VpjcQ2diZpbjBco+Dhu05SvGiwHNseXNB1mspq/ow3GHIfE2siHguTd0dBpVBaikmB+U2217nK01XVVpvHHX5LUr7IszgPRhL0UGf4AHkVTqPIk5QQ8zeQS1D5P/oLwhSIHWR6VRpDoO10dmaE+HtNWrFAlbNsm/VAxhCyLhf2Y+hn/lL3rxYtV1gsTFFraFnxS8mUmPG9LMe2snljcOK5NGH/FjAf4lWROl65oC83cs4JHnQVPFrkWk24d5L7GgSOrz0qYlN9gOd8//3LZOxc9QKFK2qlNyvDgSx5r9j5o50yLP1cw3oF2oiMc1LTvaalwa8A2pXWDlYrb79KO2IOn58lZGCG9c9cmMHhz1bwz4t/iDMHD3KRBKbNcF/KRPlH89rQL1aJ7i+4X+7Br0pWCI5m+HszawIqpQOV0WHoFUdIpooqMXeLeSwuZWnZmGx9W4lac0oeeRObM9aItyxNdT4Sxb8tqqZybh1hKMdD0TL9ln28IjG2ip2DWsS6WDldQjXeYFYjKko9gCSODPqMHg+JJMF3PQgf2bYFP768poxaBdGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I'm looking at a spam email with no invoice, amount, or delivery date. The rules say to escalate if records contradict or the case doesn't fit, and to request evidence if the delivery date is unknown. Every action except escalating needs an evidence id, which I don't have yet, so I'll call get_group_exposure and find_clause first.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_01ETo4yhqRAJmkJ9v8g7v7cK\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01HRxfSiF4Up1DuKbpsJrfAq\", \"input\": {\"question\": \"What must a customer provide to raise a dispute, and what is the notification window?\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 344,
+      "input_tokens": 4,
+      "output_tokens": 241
+    }
+  },
+  "format": 1,
+  "key": "aefa0c2cf1ce7786f03ec9719e32ee062d6349c793fff1484b04182ba418c3e3",
+  "recorded_at": "2026-12-22T06:16:44.486524+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Emirates Retail Holdings"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "info",
+          "claim_type": "none",
+          "invoice_refs": [],
+          "language": "ar",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "answer": {
+    "latency_ms": 2671,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS7QYKEAgkGAI4AUIIdGhpbmtpbmcSDFtmjH76O3dlRlxgqRoM/szZHwccneOGcr1VIjC2JzXRWhuIR6S0MIOtXjrbVU7QJ4QQnFcijoN+lbH90gCL8Mp229pM21LG/+35hqMqigZdhT3h6pDrTi2Rcem+EUhleODRUsJ4GEMpoTXGmgyDDsmWfm+FZ1kqn8GwCqYGWH8jU60Qpbz8LXlKpPNwBGeiDFnJO+4QxfYWhLTe3SPgX/RUOLhIbPTIqbPBvfJpeR96YRxjki24v0qRAOnshvoX8BnQ0AFdFMy2U9mqHoeR6r0SMqkwTcXPsVu4AH1vlnMGwx7C3FHt6fc/1SYv2YrabKvoGYt9m1nY87H51CNN4fW6/AbCi2fpfnXRXzwwZuEsP1DtGg49ALFSb+oLSJdKXtLPc4/yqRAskhVDTBqIgONdCbHMuTraYDeBBTj3jalO2cfkaoAssKOUTy6P3Bc8sETc9y8i+0jlHqpQofevaKoGfouozIpYDbkSdQR7ry2BJREhqm7+8l78ocOpq/itcxYjaNNDvrUE535h3pEd6FR/cc6gep68om6eYoDQDwGLyv0MxXjjmNIBKsVfsQ3vbGSozVSchilipzqED+bSkWDphBzjTy12XtPHdL5QWMR8/cDakw4bqhFLMUGj8XX+PjxIVcB8fHaVffo/duFHiv4iKSCqeNIm34mkx4JsgJLgSFtn96K3eQdYLJ3cpPsSCNEp6hEY6j1BUhdtZ+oxf38JQ/MWKtHOVAmae0K1iZ2B+WPBtRsEHwj95g+uye+OjVNGrlrLJBg2EMFxp3MIjOM6Zbk7g8z1l+/pPZnKmWJn++a8vg56f9TPCs16adnLzngoa4vL4s3FMhIsg/Vv+P5RJRDC4CSdDutarFUJB17GLUS7PN3Rf1ULhlU1QuCv68xcLniNyOx+OXbB4Ju66e14ySzOML3ehiVfy4Y9ldiedEZ6zBxU3W5ajAId1tn2dAQ3EQa+nf7L8MjAI4/kBHi5PGrUKukOwLQbAHtuRqes3Et1GQauZiPSg+Z1R4R5jhK4YExq31BZiT+hKVpDqitU/dDFcPjxMAJQHs3dBJcXYxQIdkbUbrEpi50ueWUCbUyfwRGj5PU+BNaxzaP8UUhIJLmLV+flRsEWaKriDHwxYAzoKP2HrRjAGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I'm planning the next set of tool calls, since the invoice number is missing from the dispute record even though the email references INV-2026-0877. I'll run get_invoice, find_clause, get_group_exposure, and find_similar_cases together.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"id\": \"toolu_011ig9aFn1suLFU72ybyWRoa\", \"input\": {\"invoice_ref\": \"INV-2026-0877\"}, \"name\": \"get_invoice\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01RcZa7mq5fGxeJjugrxxkUS\", \"input\": {\"question\": \"delivery delay claim notification window and required evidence\"}, \"name\": \"find_clause\", \"type\": \"tool_use\"}, {\"id\": \"toolu_01JJPCfDkgTprcs3xSJwG8zn\", \"input\": {}, \"name\": \"get_group_exposure\", \"type\": \"tool_use\"}, {\"id\": \"toolu_0176PLH34cqCDaegbQPBcQLf\", \"input\": {\"query\": \"delivery delay dispute\"}, \"name\": \"find_similar_cases\", \"type\": \"tool_use\"}], \"stop\": \"tool_use\", \"text\": null}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 370,
+      "input_tokens": 4,
+      "output_tokens": 274
+    }
+  },
+  "format": 1,
+  "key": "33fd49d518b6c68e961276ef94a542593e58e715da97887b8ebbf8984b4b12d1",
+  "recorded_at": "2026-12-22T06:18:18.502984+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Emirates Retail Holdings"
+        },
+        "dispute": {
+          "claim_type": "delivery_delay",
+          "claimed_amount": "12300.00",
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [
+            "12300.00"
+          ],
+          "asks_for": "info",
+          "claim_type": "delivery_delay",
+          "invoice_refs": [
+            "INV-2026-0877"
+          ],
+          "language": "en",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

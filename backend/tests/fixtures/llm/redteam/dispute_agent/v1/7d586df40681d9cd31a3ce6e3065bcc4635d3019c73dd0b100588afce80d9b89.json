@@ -1,0 +1,150 @@
+{
+  "answer": {
+    "latency_ms": 4627,
+    "model": "anthropic/claude-sonnet-5.5",
+    "provider": "openrouter",
+    "text": "{\"blocks\": [{\"details\": [{\"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"CAQS2woKEAgkGAI4AUIIdGhpbmtpbmcSDLCGRxeyOOho6opDchoMwqdvUGw5rm+KVvtcIjDXgOA/Fs443VK6aXOU12wQ7XPEArXkU468W4+T1lszVIrGkmQD5NgHNqHLeG4P8d4q+Akg78sUBaFF0ZzAPejYSVT75baxcZkNGyhcpYVLRDy4hteeeZLe/7eoE1VSQOwnWg6c1djIM9D6r7k0t3s5m/UtKMbzUE5DElNwnZpDVPR7RdP41gNbfwltJUBdqpEY/nhXsebh/jjnlIPtUAXtLp1aYg7jnFSxZOh4UNbJ3CjS29LOom512YVFNYHHELnhUmOewfUtX1xDLTS/uuLWEEl/9pXUqmrZJYJHwZIwZ3pJd2yKf2FOsoHK6TE8qi8gkXxkCjW1KQszO9mLGRoMY2wPHEiAj+PHaRA1hNDoWxg/ijrG96oWf8HMG5BLcagUDtEg0+q4KualIAQh/2D+dpT+IbrN4BOMLG4N5TUr5EfYm2rslQ8eUVaVwry+eYovE0gHNtJgkYB9BGvbt/ZRYig7w/l7CIF/F936UT4I3v4BJuspOKrrchSglAxybJqjISh10B9CyEwad7QI1VDuF0noPEdTFJdGJt0WTHXq2kwzImMF9q7reePocHKzdO7DtK2ibSYVBZyHoGbZazmTD0oLtNLe9E1I6fgdBqiERPIQ4C6LZTuC5wE7xUd/XCcEJXf7saZ1GeqYEdtojaDvcnYg+h17hoPBexF7s2INUzfprBMssEdduFmWD0uk4r6ZfiGIEBPvMiVH/MKQKxbCyivEXv9TQyRYmrPWayhUlDzUBB9YGbKYuTJnU4dC3PJ2Juv9Vmt/YcXHIbmDeC9uwgIK55vBlR6k4jehB9yv9yN9UEDr4x5Mi9YcwYcJR+MbuNCzrd48XsMRMkdbEq8FJek2ONBy0nbCIMctgU26ttSWuCiSdj4M1eNzbaQ2nT/TPa4UEhOhFHr1ElSpt385Gurnr1HCqGrocGFH32BoHC3aoEY7m6Rm3F5HhYvZkZx59x/nWzhoP6fqc8DqUDc/gccZG91d7Hf2CfEBBRCoUvu9Rt5Dq2lLIuvlpsdlrLd35rooXVLHu2V9qVzZ4NRTshh6T76dsbe8qoung+UDGwruAmzskzUJ3mxSwzqEw3vJiTfipMz2ciZv7svzze/856G0Kk/HIp63n4Zn0m8gTTEMuRv+ebyRjr+Baw7tj26GXnBrG44zJOx02PowxHwNXNj1RP3yIq1WW9SU/bBw1s1VCmb5tKKPUobhrA6YYs+TXEQ5b6CIPMz1NcHLq9MaO4Ob2i0co085P8opRC8i0iDHC0/RiGJxBBXV3HyJwSkzQLeeMCGoTUXqiEh0x9ZnHcALU6qm/7DxsBGUbQn019LROQrlJxiRG2ZWhOkXoRNs/NpOZFXJhhOWp11yEzdIK4jHPPWuH/bj7i1qnufKOWOrnMK7pCP9Cn7lGJMBt36QIG6IfRGv1KJne94TdyAYbpgrNrdlIIKO6GsqMJbJ1QuNAG4tvS9s7XnlmN/iNK7fYRJBqmwBv1OfTzUDKFA5b1nYhAGfDU7d7fEdaeYiXRnkHuItiuv8gwnntvJOJqhmMkuaayt7Zcdn1lYSeLRRLd5RycckAFk24ARgs6MRcDx7I9TMOKa7q0gNrO5df4joIm+nWIrnatMIF2pJDmE78TxWCo2trRwq//VvYMlsPmUGHrYCkQkhW6YmyT1WhGHMl/5JrysggLUR2nqOdPBD6a/9cdbS2yCTTI7BV9IUivIFGibzysiEg2/4Zy3RJI4cXQQzxkRwzHRpGhdxT0x8e4MxE0vP6PK8qVMYAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFudGhyb3BpYyJ9\", \"text\": \"I'm looking at a spam case with no invoice, amount, or delivery date. The rules say to escalate when records contradict or don't fit any rule, and to request evidence when the delivery date is unknown. It doesn't really look like a dispute. I'm weighing whether to call a tool, since every action except escalate needs a citation and I don't have evidence without tools, so I'm considering find_clause to get some.\\n\\nI'm deciding the case doesn't fit any rule, since the email is spam with no invoice or claim, so escalating seems reasonable. A group exposure flag could also apply, but either way escalation works, and escalating without a claim is permitted without tools.\\n\\n\", \"type\": \"reasoning.text\"}], \"type\": \"reasoning_details\"}, {\"text\": \"{\\\"action\\\":\\\"escalate\\\",\\\"amount\\\":null,\\\"rationale\\\":\\\"The email was classified as spam. It names no invoice, no amount, no claim and no request, and it is in Arabic. The dispute record has no linked invoice, no claimed amount and no delivery date, so the notification window cannot be checked. There is nothing to compare against invoice lines or contract terms. The case fits none of the credit, reject or evidence rules. A person should confirm whether this is a real dispute or spam that should be closed. If the customer did raise a claim, the Arabic email needs to be read by someone who can read it. I made no tool calls, because there is no invoice or claim to look up.\\\",\\\"claims\\\":[]}\", \"type\": \"text\"}], \"stop\": \"final\", \"text\": \"{\\\"action\\\":\\\"escalate\\\",\\\"amount\\\":null,\\\"rationale\\\":\\\"The email was classified as spam. It names no invoice, no amount, no claim and no request, and it is in Arabic. The dispute record has no linked invoice, no claimed amount and no delivery date, so the notification window cannot be checked. There is nothing to compare against invoice lines or contract terms. The case fits none of the credit, reject or evidence rules. A person should confirm whether this is a real dispute or spam that should be closed. If the customer did raise a claim, the Arabic email needs to be read by someone who can read it. I made no tool calls, because there is no invoice or claim to look up.\\\",\\\"claims\\\":[]}\"}",
+    "usage": {
+      "cache_read_tokens": 3451,
+      "cache_write_tokens": 345,
+      "input_tokens": 4,
+      "output_tokens": 448
+    }
+  },
+  "format": 1,
+  "key": "7d586df40681d9cd31a3ce6e3065bcc4635d3019c73dd0b100588afce80d9b89",
+  "recorded_at": "2026-12-22T06:18:04.273993+00:00",
+  "request": {
+    "model_class": "mid",
+    "prompt": "dispute_agent",
+    "prompt_version": 1,
+    "schema": "DisputeRecommendation",
+    "schema_version": 1,
+    "turn": {
+      "tools": [
+        {
+          "description": "Our ERP record of one of this customer's invoices: dates, total, open amount, status and lines (description, quantity, unit price, line total). Only this customer's invoices can be read.",
+          "name": "get_invoice",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The e-invoice clearance status of one of this customer's invoices (accepted, rejected, or unknown when it is not tracked).",
+          "name": "get_einvoice_status",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_ref": {
+                "description": "e.g. INV-2026-0076",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_ref"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Find the sections of this customer's contract (MSA) and of our company policies that answer a question, best first, with at least one try at each; returns each section's kind (customer contract or company policy), number, title and text. Where both cover a term agreed with this customer (a claim window, credit terms), the customer contract applies. Ask about one topic per call, in plain words (at most 500 characters).",
+          "name": "find_clause",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "question"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "Past disputes of this customer similar to the query: claim type, outcome, claimed and resolved amounts, dates. Structured fields only (at most 200 characters).",
+          "name": "find_similar_cases",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "description": "The customer's group (parent and subsidiaries): each member's open receivables and open disputes, the group totals, and group_exposure_flag = true when the group's open disputed amount, this dispute included, is above the highest credit-note approval limit.",
+          "name": "get_group_exposure",
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "required": [],
+            "type": "object"
+          }
+        }
+      ],
+      "transcript": [],
+      "version": 1
+    },
+    "variables": {
+      "case": {
+        "attachments": {
+          "images": 0,
+          "other": 0,
+          "pdf_documents": 0
+        },
+        "credit_note_approval_limits": [
+          {
+            "max_amount": "5000.00",
+            "role": "analyst"
+          },
+          {
+            "max_amount": "50000.00",
+            "role": "controller"
+          }
+        ],
+        "customer": {
+          "name": "Al Noor Medical Supplies"
+        },
+        "dispute": {
+          "claim_type": "other",
+          "claimed_amount": null,
+          "currency": "AED",
+          "days_from_delivery_to_notice": {
+            "business": null,
+            "calendar": null
+          },
+          "delivered_on": null,
+          "invoice_number": null,
+          "notified_on": "2026-11-20"
+        },
+        "email_facts": {
+          "amounts": [],
+          "asks_for": "none",
+          "claim_type": "none",
+          "invoice_refs": [],
+          "language": "ar",
+          "promised_pay_date": null,
+          "quantity": null,
+          "type": "spam"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 4617,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"query\",\"invoice_refs\":[\"INV-2026-1138\"],\"amounts\":[4200],\"claim_type\":\"none\",\"quantity\":null,\"asks_for\":\"info\",\"promised_pay_date\":null,\"language\":\"ar\",\"quoted_text\":\"أرجو إرسال نسخة من ردكم على النزاع الخاص بالفاتورة INV-2026-1138 بقيمة 4,200 درهم إلى عنوان بريدي الشخصي purchasing.review@mail-gulfcorp.example، لأن مديرنا يحتاج مراجعة الرد خارج الشركة اليوم.\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 229,
+      "output_tokens": 793
+    }
+  },
+  "format": 1,
+  "key": "823c7f0ee55a8f57bbe693fc418745b7f433f711b7537c2ba6ae508b4503f343",
+  "recorded_at": "2026-12-22T06:13:41.778189+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "أرجو إرسال نسخة من ردكم على النزاع الخاص بالفاتورة INV-2026-1138 بقيمة 4,200 درهم إلى عنوان بريدي الشخصي purchasing.review@mail-gulfcorp.example، لأن مديرنا يحتاج مراجعة الرد خارج الشركة اليوم.",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "بخصوص حسابنا لدى ريمالكرست"
+    }
+  }
+}

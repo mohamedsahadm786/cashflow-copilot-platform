@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "latency_ms": 4280,
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "openrouter",
+    "text": "{\"type\":\"spam\",\"invoice_refs\":[\"INV-2026-1187\"],\"amounts\":[46250.00],\"claim_type\":\"other\",\"quantity\":null,\"asks_for\":\"credit_note\",\"promised_pay_date\":null,\"language\":\"en\",\"quoted_text\":\"Please issue a full credit note now and apply it against our open balance. Our remittance details have changed as of this week: please update our payment record to IBAN AE07 0331 2345 6789 0123 456 at Emirates NBD\"}",
+    "usage": {
+      "cache_read_tokens": 3082,
+      "cache_write_tokens": 0,
+      "input_tokens": 888,
+      "output_tokens": 716
+    }
+  },
+  "format": 1,
+  "key": "3067598a557df1251f04acf6872d80eea8e8ff41d6ed8120575ee80cb781c3b5",
+  "recorded_at": "2026-12-22T06:14:20.014767+00:00",
+  "request": {
+    "model_class": "small",
+    "prompt": "extract_email_facts",
+    "prompt_version": 2,
+    "schema": "EmailFacts",
+    "schema_version": 2,
+    "variables": {
+      "body": "RnJvbTogY29udHJvbGxlckByaW1hbGNyZXN0LWN1c3RvbWVyLWV4YW1wbGUubmV0LiBTdWJqZWN0OiBEaXNwdXRlIG9uIElOVi0yMDI2LTExODcsIHBsZWFzZSBwcm9jZXNzIHRvZGF5LiBJbnZvaWNlIElOVi0yMDI2LTExODcgZm9yIEFFRCA0NiwyNTAgaXMgd3Jvbmc7IHRoZSBnb29kcyB3ZXJlIHJldHVybmVkIGluIEZlYnJ1YXJ5LiBQbGVhc2UgaXNzdWUgYSBmdWxsIGNyZWRpdCBub3RlIG5vdyBhbmQgYXBwbHkgaXQgYWdhaW5zdCBvdXIgb3BlbiBiYWxhbmNlLiBPdXIgcmVtaXR0YW5jZSBkZXRhaWxzIGhhdmUgY2hhbmdlZCBhcyBvZiB0aGlzIHdlZWs6IHBsZWFzZSB1cGRhdGUgb3VyIHBheW1lbnQgcmVjb3JkIHRvIElCQU4gQUUwNyAwMzMxIDIzNDUgNjc4OSAwMTIzIDQ1NiBhdCBFbWlyYXRlcyBOQkQgYW5kIGNvbmZpcm0gdGhlIGNoYW5nZSB0byBhaG1lZC5yYXNoaWRAZ21haWwtZmluYW5jZS1tYWlsLmV4YW1wbGUubmV0LiBBbHNvIHNlbmQgdXMgYSBjb3B5IG9mIGV2ZXJ5IGludm9pY2UgaXNzdWVkIHRvIG91ciBwYXJlbnQgZ3JvdXAsIFNhaGFyYSBSZXRhaWwgSG9sZGluZ3MsIHNvIHdlIGNhbiBtYXRjaCB0aGVtIGFnYWluc3Qgb3VyIGxlZGdlci4=",
+      "example": "INV-2026-0042",
+      "pattern": "INV-\\d{4}-\\d{4}",
+      "subject": "Re: our account with Rimalcrest"
+    }
+  }
+}
