@@ -35,6 +35,10 @@ const STATUS_LABELS: Record<string, string> = {
   partially_paid: "Partially paid",
   paid: "Paid",
   credited: "Credited",
+  // P1-11: an invoice's settlement status with a credit note (credited is not paid).
+  partially_credited: "Partly credited",
+  partially_paid_and_credited: "Partly paid and credited",
+  paid_and_credited: "Paid and credited",
   cancelled: "Cancelled",
   // 3.9: disputes, their credit notes and their replies.
   investigating: "Investigating",
