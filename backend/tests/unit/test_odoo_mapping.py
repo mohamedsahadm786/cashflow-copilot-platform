@@ -1,6 +1,7 @@
 """Odoo → our DTOs for the cases the demo data never has: money registered but not yet
 reconciled (`in_payment`), a reversed (credited) and a cancelled invoice, 5 % VAT lines,
-capital letters in an e-mail, a month-end payment term. A fake Odoo answers by URL."""
+capital letters in an e-mail, a month-end payment term; P2-18: the company's own e-mail as a
+contact (deduplicated with a child's). A fake Odoo answers by URL."""
 
 from __future__ import annotations
 
@@ -10,7 +11,9 @@ from decimal import Decimal
 from typing import Any
 
 import httpx2
+import pytest
 
+from cashflow.connectors.base import ContactDTO
 from cashflow.connectors.odoo import OdooConnector
 from cashflow.connectors.odoo.client import OdooClient
 from cashflow.db.enums import InvoiceStatus, Language
@@ -56,10 +59,11 @@ PARTNER = {
     "write_date": "2026-11-14 09:00:00",
     "property_payment_term_id": [6, "End of Following Month"],
     "child_ids": [70],
+    "email": False,
 }
 
 
-def _odoo(request: httpx2.Request) -> httpx2.Response:
+def _odoo(request: httpx2.Request, partner: dict[str, Any] = PARTNER) -> httpx2.Response:
     body = json.loads(request.content)
     path = request.url.path.removeprefix("/json/2/")
     if path == "account.move/search":
@@ -73,7 +77,7 @@ def _odoo(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(200, json=[7])
     if path == "res.partner/search_read":
         if body["domain"][0][2] == [7]:
-            return httpx2.Response(200, json=[PARTNER])
+            return httpx2.Response(200, json=[partner])
         contact = {
             "id": 70,
             "name": "Hana",
@@ -89,9 +93,10 @@ def _odoo(request: httpx2.Request) -> httpx2.Response:
     return httpx2.Response(404, json={"name": "werkzeug.NotFound"})
 
 
-def _connector() -> OdooConnector:
-    client = OdooClient("http://odoo.test", "db", "k", transport=httpx2.MockTransport(_odoo))
-    return OdooConnector(client)
+def _connector(**partner: Any) -> OdooConnector:
+    record = {**PARTNER, **partner}
+    transport = httpx2.MockTransport(lambda request: _odoo(request, record))
+    return OdooConnector(OdooClient("http://odoo.test", "db", "k", transport=transport))
 
 
 async def test_invoice_states_map_to_our_statuses() -> None:
@@ -133,3 +138,62 @@ async def test_customer_mapping() -> None:
     (contact,) = customer.contacts
     assert contact.email == "hana.alblooshi@example.ae"  # stored lower-case
     assert contact.title is None and contact.phone is None  # Odoo's false → None
+
+
+# ------------------------------------------------------------------ P2-18: the company's e-mail
+async def _contacts(**partner: Any) -> tuple[ContactDTO, ...]:
+    erp = _connector(**partner)
+    (customer,) = [c async for c in erp.fetch_customers(None)]
+    await erp.aclose()
+    return customer.contacts
+
+
+async def test_the_company_email_alone_becomes_a_contact() -> None:
+    """The live case (22 Dec): a new company with its address on the company record and no
+    child contact. Its address is a contact (lower-cased, trimmed), named after the company."""
+    contacts = await _contacts(child_ids=[], email=" Accounts@AlNoor-Medical.Example.com ")
+    assert contacts == (
+        ContactDTO("7", "Al Noor Medical", "accounts@alnoor-medical.example.com", None, None),
+    )
+
+
+async def test_the_company_email_comes_after_the_children() -> None:
+    contacts = await _contacts(email="accounts@alnoor-medical.example.com")
+    assert [(c.erp_id, c.email) for c in contacts] == [
+        ("70", "hana.alblooshi@example.ae"),
+        ("7", "accounts@alnoor-medical.example.com"),
+    ]
+
+
+async def test_one_contact_per_address_the_child_wins() -> None:
+    """The company's e-mail is a child's address (any case): one contact, the child's."""
+    (contact,) = await _contacts(email="HANA.AlBlooshi@example.ae")
+    assert (contact.erp_id, contact.name, contact.email) == (
+        "70",
+        "Hana",
+        "hana.alblooshi@example.ae",
+    )
+
+
+@pytest.mark.parametrize("empty", [False, "", "   "])
+async def test_no_company_email_no_extra_contact(empty: Any) -> None:
+    assert [c.erp_id for c in await _contacts(email=empty)] == ["70"]
+    assert await _contacts(child_ids=[], email=empty) == ()
+
+
+async def test_the_company_email_is_read() -> None:
+    """`email` is in the fields the customer read asks for (else Odoo would not send it)."""
+    asked: list[list[str]] = []
+
+    def spy(request: httpx2.Request) -> httpx2.Response:
+        body = json.loads(request.content)
+        if request.url.path.endswith("res.partner/search_read") and body["domain"][0][2] == [7]:
+            asked.append(body["fields"])
+        return _odoo(request)
+
+    erp = OdooConnector(
+        OdooClient("http://odoo.test", "db", "k", transport=httpx2.MockTransport(spy))
+    )
+    _ = [c async for c in erp.fetch_customers(None)]
+    await erp.aclose()
+    assert asked and "email" in asked[0]

@@ -11,7 +11,10 @@ so rows from that same second come again (harmless: the sync upserts) and none a
 
 Odoo → our model:
 - customers: companies with `customer_rank > 0`; contacts = their child partners with an
-  e-mail; payment terms → days (see `_terms_days`);
+  e-mail, **plus the company's own e-mail** (P2-18: a new company often has no child
+  contact, only an address on the company record; without it the customer's first dispute
+  was held by the sender gate as "unknown sender"); one contact per address, a child first;
+  payment terms → days (see `_terms_days`);
 - invoices: posted or cancelled `out_invoice`s; `amount_residual` → open amount;
   `payment_state` → our status (`in_payment` counts as paid: the money is registered,
   only the bank reconciliation is pending).
@@ -61,6 +64,7 @@ _CUSTOMER_FIELDS = [
     "write_date",
     "property_payment_term_id",
     "child_ids",
+    "email",
 ]
 _INVOICE_FIELDS = [
     "name",
@@ -97,6 +101,25 @@ def _id(many2one: Any) -> int | None:
 
 def _text(value: Any) -> str | None:
     return value if isinstance(value, str) and value.strip() else None
+
+
+def _email(value: Any) -> str | None:
+    """`" Hana.AlBlooshi@Example.AE "` → `"hana.alblooshi@example.ae"`; Odoo's false → None."""
+    return e.strip().lower() if (e := _text(value)) else None
+
+
+def with_company_email(
+    partner_id: int, name: str, email: Any, children: tuple[ContactDTO, ...]
+) -> tuple[ContactDTO, ...]:
+    """The child contacts, then the company's own address as one more contact (P2-18), unless
+    it is empty or a child already has it (one contact per address: the child's name and
+    title are the better record). Its `erp_id` is the company's own partner id: children are
+    other `res.partner` records, so their ids differ (and `contacts` is keyed by customer +
+    address, not by this id: `sync/erp.py`)."""
+    address = _email(email)
+    if address is None or any(c.email == address for c in children):
+        return children
+    return (*children, ContactDTO(str(partner_id), name, address, None, None))
 
 
 class OdooConnector:
@@ -149,7 +172,9 @@ class OdooConnector:
                 payment_terms_days=terms.get(term_id, 0) if term_id else 0,
                 preferred_language=Language.AR if str(p["lang"]).startswith("ar") else Language.EN,
                 updated_at=_utc(p["write_date"]),
-                contacts=await self._contacts(p["child_ids"]),
+                contacts=with_company_email(
+                    p["id"], p["name"], p.get("email"), await self._contacts(p["child_ids"])
+                ),
                 code=_text(p.get("ref")),
             )
 
@@ -165,7 +190,7 @@ class OdooConnector:
             ContactDTO(
                 erp_id=str(r["id"]),
                 name=r["name"],
-                email=e.lower() if (e := _text(r["email"])) else None,
+                email=_email(r["email"]),
                 title=_text(r["function"]),
                 phone=_text(r["phone"]),
             )
