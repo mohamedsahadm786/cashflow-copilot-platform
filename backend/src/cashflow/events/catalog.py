@@ -40,6 +40,9 @@ EVENT_AGGREGATES: dict[str, frozenset[str]] = {
     "ar.email.received": frozenset({"email"}),
     "ar.email.classified": frozenset({"email"}),
     "ar.email.facts_extracted": frozenset({"email"}),
+    # P2-18: a held email released when the ERP sync added its sender (no consumer yet: the
+    # re-run is started by the sync itself; the event is the record).
+    "ar.email.sender_verified": frozenset({"email"}),
     "ar.dispute.opened": frozenset({"dispute"}),
     "ar.dispute.recommended": frozenset({"dispute"}),
     "ar.dispute.decided": frozenset({"dispute"}),

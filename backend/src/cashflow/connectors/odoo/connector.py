@@ -8,10 +8,16 @@ compare against a cut-off value and could skip or repeat forever. Instead each f
 2. reads those ids in chunks of `page_size`.
 The caller keeps the newest `updated_at` as its cursor and asks "at or after" it next time,
 so rows from that same second come again (harmless: the sync upserts) and none are missed.
+Customers (P2-18): an incremental read also brings the customer companies whose **contacts**
+changed since (a contact created on its own does not touch the company's `write_date`),
+each once, dated by its newest change so the cursor only moves forward.
 
 Odoo → our model:
 - customers: companies with `customer_rank > 0`; contacts = their child partners with an
-  e-mail; payment terms → days (see `_terms_days`);
+  e-mail, **plus the company's own e-mail** (P2-18: a new company often has no child
+  contact, only an address on the company record; without it the customer's first dispute
+  was held by the sender gate as "unknown sender"); one contact per address, a child first;
+  payment terms → days (see `_terms_days`);
 - invoices: posted or cancelled `out_invoice`s; `amount_residual` → open amount;
   `payment_state` → our status (`in_payment` counts as paid: the money is registered,
   only the bank reconciliation is pending).
@@ -61,6 +67,7 @@ _CUSTOMER_FIELDS = [
     "write_date",
     "property_payment_term_id",
     "child_ids",
+    "email",
 ]
 _INVOICE_FIELDS = [
     "name",
@@ -99,6 +106,25 @@ def _text(value: Any) -> str | None:
     return value if isinstance(value, str) and value.strip() else None
 
 
+def _email(value: Any) -> str | None:
+    """`" Hana.AlBlooshi@Example.AE "` → `"hana.alblooshi@example.ae"`; Odoo's false → None."""
+    return e.strip().lower() if (e := _text(value)) else None
+
+
+def with_company_email(
+    partner_id: int, name: str, email: Any, children: tuple[ContactDTO, ...]
+) -> tuple[ContactDTO, ...]:
+    """The child contacts, then the company's own address as one more contact (P2-18), unless
+    it is empty or a child already has it (one contact per address: the child's name and
+    title are the better record). Its `erp_id` is the company's own partner id: children are
+    other `res.partner` records, so their ids differ (and `contacts` is keyed by customer +
+    address, not by this id: `sync/erp.py`)."""
+    address = _email(email)
+    if address is None or any(c.email == address for c in children):
+        return children
+    return (*children, ContactDTO(str(partner_id), name, address, None, None))
+
+
 class OdooConnector:
     def __init__(self, client: OdooClient, *, page_size: int = PAGE_SIZE) -> None:
         self._odoo = client
@@ -126,18 +152,68 @@ class OdooConnector:
         ids: list[int] = await self._odoo.call(
             model, "search", domain=domain, order="write_date asc, id asc"
         )
+        async for row in self._read_in_order(model, ids, fields):
+            yield row
+
+    async def _read_in_order(
+        self, model: str, ids: Sequence[int], fields: list[str]
+    ) -> AsyncIterator[dict[str, Any]]:
         for start in range(0, len(ids), self._page):
             chunk = ids[start : start + self._page]
-            rows = await self._odoo.search_read(model, [["id", "in", chunk]], fields)
+            rows = await self._odoo.search_read(model, [["id", "in", list(chunk)]], fields)
             by_id = {r["id"]: r for r in rows}
-            for record_id in chunk:  # keep the write_date order of the snapshot
+            for record_id in chunk:  # keep the order of the snapshot
                 if record_id in by_id:  # deleted since the snapshot: gone, skip it
                     yield by_id[record_id]
+
+    async def _customers_changed(
+        self, domain: list[Any], since: dt.datetime
+    ) -> tuple[list[int], dict[int, dt.datetime]]:
+        """The customer ids to read after `since`, oldest change first, and when each changed.
+
+        A company changes when its own record does **or when one of its contacts does**
+        (P2-18): a contact created or edited on its own, not from the company's form, leaves
+        the company's `write_date` alone, so the sync would never see it. Such a company's
+        change time is its newest contact's `write_date` (later than its own), so the
+        caller's cursor (the last record's time) still only moves forward. Both reads are
+        small (ids, dates); the records are then read in pages as before."""
+        after = ["write_date", ">=", _odoo_time(since)]
+        own = await self._odoo.search_read(
+            "res.partner", [*domain, after], ["write_date"], order="write_date asc, id asc"
+        )
+        changed = {int(r["id"]): _utc(r["write_date"]) for r in own}
+        children = await self._odoo.search_read(
+            "res.partner",
+            [["parent_id", "!=", False], ["type", "=", "contact"], after],
+            ["parent_id", "commercial_partner_id", "write_date"],
+        )
+        via_contact: dict[int, dt.datetime] = {}
+        for c in children:
+            company = _id(c.get("commercial_partner_id")) or _id(c["parent_id"])
+            if company is not None:
+                at = _utc(c["write_date"])
+                via_contact[company] = max(at, via_contact.get(company, at))
+        if via_contact:  # only customer companies (the same domain), whatever their own date
+            found = await self._odoo.search_read(
+                "res.partner", [*domain, ["id", "in", sorted(via_contact)]], ["write_date"]
+            )
+            for r in found:
+                company, own_at = int(r["id"]), _utc(r["write_date"])
+                changed[company] = max(changed.get(company, own_at), via_contact[company])
+        ids = sorted(changed, key=lambda i: (changed[i], i))
+        return ids, changed
 
     async def fetch_customers(self, since: dt.datetime | None) -> AsyncIterator[CustomerDTO]:
         domain = [["is_company", "=", True], ["customer_rank", ">", 0]]
         terms: dict[int, int] = {}
-        async for p in self._changed("res.partner", domain, _CUSTOMER_FIELDS, since):
+        changed_at: dict[int, dt.datetime] = {}
+        if since is None:  # the first sync: every customer, as it always was
+            rows = self._changed("res.partner", domain, _CUSTOMER_FIELDS, None)
+        else:
+            ids, changed_at = await self._customers_changed(domain, since)
+            rows = self._read_in_order("res.partner", ids, _CUSTOMER_FIELDS)
+        async for p in rows:
+            own_at = _utc(p["write_date"])
             term_id = _id(p["property_payment_term_id"])
             if term_id is not None and term_id not in terms:
                 terms[term_id] = await self._terms_days(term_id)
@@ -148,8 +224,10 @@ class OdooConnector:
                 parent_erp_id=str(pid) if (pid := _id(p["parent_id"])) else None,
                 payment_terms_days=terms.get(term_id, 0) if term_id else 0,
                 preferred_language=Language.AR if str(p["lang"]).startswith("ar") else Language.EN,
-                updated_at=_utc(p["write_date"]),
-                contacts=await self._contacts(p["child_ids"]),
+                updated_at=max(own_at, changed_at.get(p["id"], own_at)),
+                contacts=with_company_email(
+                    p["id"], p["name"], p.get("email"), await self._contacts(p["child_ids"])
+                ),
                 code=_text(p.get("ref")),
             )
 
@@ -165,7 +243,7 @@ class OdooConnector:
             ContactDTO(
                 erp_id=str(r["id"]),
                 name=r["name"],
-                email=e.lower() if (e := _text(r["email"])) else None,
+                email=_email(r["email"]),
                 title=_text(r["function"]),
                 phone=_text(r["phone"]),
             )
