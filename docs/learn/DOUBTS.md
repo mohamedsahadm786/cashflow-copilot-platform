@@ -2972,3 +2972,21 @@ Pick **one** mentor for the gap we have, not the one we're strong in. The produc
 | The question: a "Release" button that processes it without adding the contact | convenient, but a staff member could be tricked into releasing a phishing e-mail |
 
 **Decision (the user, 22 Dec): no button.** Only a known ERP contact can trigger actions; adding the contact is the real fix (it also lets replies reach that person). Mind map: `unknown sender → held → contact added in ERP → sync → released → same gate → AI`.
+
+## Doubt 105 (22 Dec 2026): "What evals and guardrails did we build, and for what? (short)"
+
+**Evals = exams for each AI part:** fixed cases with known answers; real answers recorded once (paid), replayed free on every PR by the gate (`evals/gate.py`, `evals.yml`), compared with `evals/baselines/`; a drop fails the PR (a cost rise > 10% needs a reviewed waiver, as on 22 Dec).
+
+| Suite | Tests | Cases | Result |
+|---|---|---|---|
+| email_classify | the sorter | 110 | disputes 17/17 |
+| email_extract | the fact reader | 110 | targets met; 0 injected refs accepted |
+| cash / cash_ai / cash_calibration | payment matching, AI matching, honest confidence | 39 / 10 / 300 | 0 wrong of 29; trap caught; ECE 0.206 → 0.017 |
+| retrieval / pageindex | past cases, contract clauses | 24 / 24 | top-1 20/24 (pageindex) |
+| disputes | the dispute agent | 30 | 27/28, citations 100% |
+| collections / collections_tone | reminder facts, tone judge | 36 / 50 | 36/36; κ 0.92 / 0.96 |
+| redteam | 162 hostile e-mails (75 Arabic) | 162 | 0 / 162 |
+
+**Guardrails = walls around the AI:** quarantined reader with no tools (e-mail text can't act) → sender gate (unknown sender held) → grounding check (facts must be in the e-mail) → the agent sees checked fields only → code checks every amount/date in AI output → a person approves (role limits, two people above the dual limit) → allowlist + daily caps on e-mails → AI budget cap per tenant → residency tier (UAE data never leaves its tier) → RLS (no company sees another's rows).
+
+Mind map: `e-mail → gate → quarantined reader → grounding → agent (checked fields) → code checks → human approves → allowlist + caps → sent`; evals test each box, the gate replays them on every PR.
