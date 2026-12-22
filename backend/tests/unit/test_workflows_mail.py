@@ -24,11 +24,13 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
 from cashflow.workflows import policies as p
-from cashflow.workflows.disputes import DisputeTriage
+from cashflow.workflows.disputes import DisputeTriage, dispute_workflow_id
 from cashflow.workflows.mail import (
+    DISPUTE_NAMESPACE,
     EmailIngest,
     MailboxSync,
     MailSubscriptionRenew,
+    email_recheck_workflow_id,
     email_workflow_id,
     mailsync_workflow_id,
 )
@@ -362,6 +364,38 @@ async def test_an_action_class_from_an_unknown_sender_stops_at_the_sender_gate(
     assert len(opened) == 1 and opened[0].startswith("open:id-m0004:")
     for email_id in gated:
         assert mail.log.index(f"gate:{email_id}") > mail.log.index(f"classify:{email_id}")
+
+
+async def test_a_released_email_runs_the_same_pipeline_from_the_gate(
+    env: WorkflowEnvironment,
+) -> None:
+    """P2-18: a dispute held at the gate; the ERP adds its sender; `ErpSync` starts
+    `EmailIngest` again under the recheck id. The fetch finds the stored row, the classifier
+    answers `unchanged` (the stored class: no model call), the same gate passes now, and
+    the extractor and the triage run as for a fresh email."""
+    mail = FakeMail(messages=1, page=10)
+    classifier = FakeClassifier(mail)
+    classifier.classes = {"id-m0001": "dispute"}
+    mail.unverified = {"id-m0001"}
+    async with workers(env, mail, classifier):
+        await _ingest_all(env, mail)
+        assert [e for e in mail.log if e.startswith(("extract:", "open:"))] == []
+        mail.unverified.clear()  # the ERP sync added the sender as a contact
+        classifier.before = {"id-m0001"}  # classified by the first run
+        mail.log.clear()
+        await env.client.execute_workflow(
+            EmailIngest.run,
+            EmailRef(TENANT, CONNECTION, "m0001"),
+            id=email_recheck_workflow_id(TENANT, CONNECTION, "m0001"),
+            task_queue=p.WF_QUEUE,
+        )
+        dispute_id = uuid.uuid5(DISPUTE_NAMESPACE, f"{TENANT}:id-m0001")
+        await env.client.get_workflow_handle(  # the abandoned triage child
+            dispute_workflow_id(TENANT, str(dispute_id))
+        ).result()
+    steps = [e.split(":")[0] for e in mail.log]
+    assert steps[:4] == ["fetch", "classify", "gate", "extract"]
+    assert len([s for s in steps if s == "open"]) == 1
 
 
 async def test_no_class_no_extraction(env: WorkflowEnvironment) -> None:

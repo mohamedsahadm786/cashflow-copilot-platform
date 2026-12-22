@@ -41,7 +41,8 @@ UNKNOWN = "needs_review"  # a needs_review email whose audit row is missing (nev
 EMAIL_ADVICE: Mapping[str, str] = {
     "unverified_sender": (
         "Check who sent it (call the customer on a number you already have). If the sender "
-        "is a real contact, add them to the customer's contacts; nothing starts until then."
+        "is a real contact, add them to the customer's contacts in the ERP: the next sync "
+        "re-checks this email (if it is under 30 days old) and closes this task."
     ),
     "classifier_refused": (
         "The classifier gave no valid answer. Read the original and handle it by hand "
