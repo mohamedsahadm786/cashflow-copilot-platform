@@ -102,3 +102,24 @@
 | [02_WINNING_STRATEGY.md](02_WINNING_STRATEGY.md) | Re-weight to the official 20/20/20/15/15/10 | W1 |
 | New `09_CANVAS_AND_AGENT_CARD.md` | Our answers to the 48 Canvas questions + 13 Agent Card prompts (the portal answers) | v0 W1, final W5 |
 | New `10_USER_VALIDATION_LOG.md` | Each interview: who (role, company size, no names), what we learned, what we changed | W1–W4 |
+
+## 7. Mentor session (booked 22 Dec 2026)
+
+**Who / when:** Moeen Ahmad (Pay10 UAE; business, go-to-market, legal & compliance, pitching, AI agents, cloud cost), **28 Dec 2026, 9:00 am, Google Meet, 30 minutes** (the link is kept privately). Track: Business, Ideation & Full-Stack Development (mentor exam 10/10). No brief uploaded (the field was optional).
+
+**One goal:** a sharper business case and pitch, and if possible a path to a first pilot. No "how to" questions.
+
+| Minutes | What |
+|---|---|
+| 0–2 | 60-second intro: the problem, what is built and live, no pilot yet |
+| 2–25 | The 5 questions below, most valuable first |
+| 25–30 | "Who should I talk to next?", thanks |
+
+**Questions (as sent on the booking form):**
+1. **Buyer:** in a UAE mid-market company, who signs for AR automation (CFO or finance controller), and what makes them say yes?
+2. **Channel:** we plan to sell through e-invoicing providers (ASPs) and ERP partners. From the payments side, is that the fastest route, or direct / banks / payment providers?
+3. **Pilot:** what is the fastest honest way to get one design-partner pilot in the next 4–8 weeks?
+4. **Trust and compliance:** a person approves every action and it can run in the customer's own UAE cloud. What will a UAE finance team ask first that we have not answered?
+5. **Pitch:** for judges, what weighs most: live demo, business case or technical depth?
+
+Background for the answers: Doubt 86; the live results of 21–22 Dec (BUILD_LOG #076: a second company onboarded and run end to end on EKS). Claim only ✅ rows of `06_PROOF_TRACKER.md`.
