@@ -78,7 +78,7 @@
 |---|---|---|
 | Mentor booked | docs | ✅ 28 Dec 9:00 GST, Moeen Ahmad (Pay10 UAE); prep pack `docs/competition/09_MENTOR_PREP.md` (rehearse the intro on 27 Dec; decide then whether to run `up` for a live demo, ≈ $2–3) |
 | P1-11 credit ≠ payment | #158 | ✅ merged (CI green first run; $0) |
-| P2-17 own invoice numbering | #159 | built, evals re-recorded ($0.413: extract all targets, disputes 27/28, red team 0/162), CI running |
+| P2-17 own invoice numbering | #159 | ✅ merged (evals re-recorded $0.413: extract all targets, disputes 27/28, red team 0/162; waivers removed in the docs PR) |
 | P2-18 company e-mail as contact + held e-mails re-checked | #162 | built by a helper, CI running (release under row locks at the end of every ERP sync → `EmailIngest` re-run; ERP contacts only, ≤ 30 days); adding: incremental Odoo sync sees a child contact created on its own. No manual "Release" button (a security choice left to the user) |
 | P3-25 EKS metrics-server add-on | #160 | ✅ merged; read-only `plan` from main: metrics-server v0.9.2-eksbuild.1 will be created ($0). Live proof at the next `up` |
 | P3-17b cost-check after `down` | #161 | ✅ merged (NAT gateway / VPC endpoint / SG rule / instance by their own state). Live proof at the next `down` |

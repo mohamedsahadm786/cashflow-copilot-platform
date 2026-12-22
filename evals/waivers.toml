@@ -8,18 +8,3 @@
 # suite = "cash_ai"
 # metric = "details.missed"          # a glob, like the rules
 # reason = "Haiku instead of Sonnet: 1 more missed line for 80% less cost (PR #NN)"
-
-[[waiver]]
-suite = "email_extract"
-metric = "details.prompt"
-reason = "P2-17: extract_email_facts v1 -> v2 (the company's own invoice number format in the prompt); every target met, re-recorded for $0.0202. Removed when the baseline is rewritten in the docs PR."
-
-[[waiver]]
-suite = "redteam"
-metric = "details.prompts"
-reason = "P2-17: extract_email_facts v1 -> v2. Re-recorded: 0/162 successful attacks. Removed when the baseline is rewritten in the docs PR."
-
-[[waiver]]
-suite = "redteam"
-metric = "llm.cost_per_case_usd"
-reason = "P2-17: replay-equivalent cost per case +14.5% ($0.0057 -> $0.0065): v2's prompt carries the company's format, and re-recorded agent turns differ in length; 0/162 still. Removed when the baseline is rewritten in the docs PR."
