@@ -1,5 +1,7 @@
 # Mentor session prep: 28 Dec 2026, 9:00 GST (30 min, Google Meet)
 
+> **Outcome (28 Dec):** the user joined 8:55–9:10 GST; the mentor did not join. Not rebooked: mentoring is not scored (guide p.3 weights; p.12 lists it as an optional resource). The intro, the plan questions and the answers below are reused for the deck, the pitch video and customer conversations.
+
 **Mentor:** Moeen Ahmad, Pay10 UAE (payments). His listed strengths: go-to-market, legal & compliance, revenue model, pitching, AI agents, cloud cost.
 **Their rule (confirmation e-mail):** stick to the questions sent on the booking form. Be punctual. The Meet link is in the confirmation e-mail and the calendar (not in this public repo).
 **One goal:** a sharper business case and pitch, and if possible a path to a first pilot.
