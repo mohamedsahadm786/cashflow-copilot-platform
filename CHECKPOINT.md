@@ -71,7 +71,14 @@
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
 
-## Session hand-off (22 Dec 2026, day, autonomous): fix list part 3 — READ THIS FIRST
+## Session hand-off (31 Dec 2026): the competition submission — READ THIS FIRST
+
+**Only one job now: submit before 4 Jan 2027, 23:59 GST.** Read `docs/competition/submission/00_START_HERE.md` first (a local folder, gitignored: this repo is public). It holds the state, the user's rules, the claims sheet, the three portal videos second by second, the terms and the full research.
+- Done: the real portal form (17 text fields), answers inside the word limits, deck v2 (14 slides), video script, competitor and demand research. **The user wants the plan and the evidence agreed before the deck is changed again.**
+- One MP4: 4-minute pitch + 2-minute demo. Prototype link optional, to 29 Jan. Deck in PowerPoint format.
+- Open: PR #165 (pypdf 7.2.0) is red (stale contract recordings): the user decides waiver or upgrade. PR #164 is red only for the same scan. Branch `docs/submission` is pushed without a PR.
+
+## Session hand-off (22 Dec 2026, day, autonomous): fix list part 3
 
 **Status (updated after each item; BUILD_LOG #077):**
 | Item | PR | State |

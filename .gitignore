@@ -82,3 +82,4 @@ evals/reports/latest.md
 # The pitch deck: built files and private inputs (contact, photo, video) stay local
 docs/competition/deck/out/
 docs/competition/deck/local/
+docs/competition/submission/
