@@ -68,20 +68,20 @@ FOUNDER_WHY = (
 )
 
 NOTES = [  # the spoken script, slide by slide (cover, 1-12, closing)
-    'Hello. I am Mohamed Sahad, founder and CEO of Cashflow Copilot. Let me start with one question. You sent the invoice. Did you get paid?',
-    'Imagine Omar. He runs finance at a trading company in Dubai. From 2027, e-invoicing is the law. It tells Omar his invoice was delivered. It does not tell him it was paid. Then his customer e-mails: "The goods arrived damaged." And the payment stops. Our three AI agents help: payments, disputes and reminders.',
-    "This problem is common. In the UAE, about two in five business invoices are paid late. And look at Omar's day: bank file, mailbox, contracts, all in separate windows. We bring them into one place. The AI does the first work, and Omar decides.",
+    'Hello. I am Mohamed Sahad, founder and CEO of Cashflow Copilot. One question. You sent the invoice. Did you get paid?',
+    'Imagine Omar. He runs finance at a trading company in Dubai. From 2027, e-invoicing is the law. It tells Omar his invoice was delivered. It does not tell him it was paid. Then his customer e-mails: "The goods arrived damaged." The payment stops. Our three AI agents help: payments, disputes and reminders.',
+    'This is common. In the UAE, about two in five business invoices are paid late. Omar works in many windows: bank file, mailbox, contracts. We bring them into one place.',
     'How big is this? The UAE has thirteen thousand medium-sized companies. At our planned price, that is up to four hundred and fifty-two million dirhams a year. Our goal is fifty customers in three years.',
-    'So how do we help? Back to that damaged-goods e-mail. The agent finds the invoice, opens the signed contract, and shows Omar the exact clause. Then Omar decides. Not the AI.',
-    'Why? Because this is money. Every AI suggestion waits for a person. Large amounts need two people. And every approval is recorded.',
-    'Does it work? On our own test data, twenty-seven of twenty-eight disputes were handled correctly, in about nine seconds each. Then we attacked it with one hundred and sixty-two hostile e-mails. None succeeded.',
-    'Then we started again as a brand-new company, twice. Things broke, and we fixed them. For example, a new company can now upload its own contracts. Our next step is a first pilot.',
-    'Are there other tools? Yes, good ones, like OCTA and Chaser. But among the tools we reviewed for the UAE, we did not find one that checks a complaint against the signed contract, and then creates the credit note. That is our place.',
-    'What is that worth? Take a company that sells sixty million a year on credit, and borrows at nine percent. If its money comes about two and a half days sooner, that covers our fee: two thousand nine hundred dirhams a month. And AI costs us less than one percent of that.',
-    'How do we reach these companies? First, one free pilot. Then, through partners. The UAE has ninety-three accredited e-invoicing providers. They deliver the invoice. We help it get paid.',
-    'For 2027, inshallah, I have three goals: a company in Dubai, one pilot with before-and-after numbers, and an outside security test. The prize would help me get there.',
-    "Why me? I am an AI engineer with a master's in statistics. I found this gap, and I built the whole product myself. Next, I need a finance expert and a sales partner. Built in Dubai, to help UAE companies get paid sooner.",
-    'So, back to my question. You sent the invoice. Did you get paid? Cashflow Copilot. From delivered, to paid. Now, watch it work.',
+    'Back to that e-mail. The agent finds the invoice, opens the signed contract, and shows Omar the exact clause. Then Omar decides. Not the AI.',
+    'This is money. So every AI suggestion waits for a person. Large amounts need two people. Every approval is recorded.',
+    'Does it work? On our own test data, twenty-seven of twenty-eight disputes were handled correctly, in about nine seconds each. We attacked it with one hundred and sixty-two hostile e-mails. None succeeded.',
+    'We also set it up as a brand-new company, twice. Things broke, and we fixed them. Our next step is a first pilot.',
+    'Are there other tools? Yes, good ones, like OCTA and Chaser. But in our UAE review, we did not find one that checks a complaint against the signed contract, then creates the credit note. That is our place.',
+    'What is that worth? Take a company with sixty million in credit sales, borrowing at nine percent. If its money comes about two and a half days sooner, that covers our fee: two thousand nine hundred dirhams a month. And AI costs us less than one percent of that.',
+    'How do we sell? First, one free pilot. Then, through partners. The UAE has ninety-three accredited e-invoicing providers. They deliver the invoice. We help it get paid.',
+    'For 2027, inshallah, I have three goals: a company in Dubai, one pilot with before-and-after numbers, and an outside security test. The prize would help.',
+    "Why me? I am an AI engineer with a master's in statistics. I found this gap, and I built the whole product myself. Next, I need a finance expert and a sales partner.",
+    'So, you sent the invoice. Did you get paid? Cashflow Copilot. From delivered, to paid. Now, watch it work.',
 ]
 
 
