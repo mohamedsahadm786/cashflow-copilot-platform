@@ -10,6 +10,7 @@ Optional local files next to this script (never committed, see .gitignore):
   local/contact.txt   one line shown on the closing slide (e-mail, LinkedIn)
   local/founder.jpg   the founder's photo (slide 12)
   local/demo.mp4      the 2-minute demo video (embedded in slide 4)
+  local/link.txt      the live demo link (closing slide)
   local/qr.png        a QR code to the test access or the demo video (closing slide)
 """
 
@@ -30,6 +31,14 @@ LOCAL = HERE / "local"
 
 SHOT_DISPUTE = REPO / "docs/proofs/3.10/02_d0001_recommendation_citations.png"
 SHOT_QUEUE = REPO / "docs/screenshots/1.9_02_review_queue.png"
+SHOT_DASH = REPO / "docs/proofs/4.7/08_dashboard_live.png"
+
+URL_ATRADIUS = "https://atradius.pl/dam/jcr:d9c2f6a6-8dd0-4f1a-acf3-32a806ca3afa/payment-practices-barometer-uae-2026-en.pdf"
+URL_MORDOR = "https://www.mordorintelligence.com/industry-reports/accounts-receivable-automation-market"
+URL_MOE = "https://www.moet.gov.ae/en/entrepreneurs-and-smes"
+URL_MOF = "https://mof.gov.ae/en/about-us/initiatives/einvoicing/"
+URL_CHASER = "https://www.chaserhq.com/pricing"
+TEST_DATA = "Test data, fictional companies."
 
 W, H = 13.333, 7.5
 M = 0.6  # side margin
@@ -54,9 +63,26 @@ FONT_BOLD = "Segoe UI Semibold"
 
 NOTE_DATA = "Demo companies and their data are fictional. The product and its test results are real."
 FOUNDER_WHY = (
-    "In 2027 every UAE company starts e-invoicing. The invoice arrives in seconds, "
-    "and the money is still chased by hand. I wanted to build the missing half."
+    "I researched the UAE's 2027 e-invoicing rules. They tell a company its invoice was "
+    "delivered, not that it was paid. So I built the missing part."
 )
+
+NOTES = [  # the spoken script, slide by slide (cover, 1-12, closing)
+    'Hello. I am Mohamed Sahad, founder and CEO of Cashflow Copilot. Let me start with one question. You sent the invoice. Did you get paid?',
+    'Imagine Omar. He runs finance at a trading company in Dubai. From 2027, e-invoicing is the law. It tells Omar his invoice was delivered. It does not tell him it was paid. Then his customer e-mails: "The goods arrived damaged." And the payment stops. Our three AI agents help: payments, disputes and reminders.',
+    "This problem is common. In the UAE, about two in five business invoices are paid late. And look at Omar's day: bank file, mailbox, contracts, all in separate windows. We bring them into one place. The AI does the first work, and Omar decides.",
+    'How big is this? The UAE has thirteen thousand medium-sized companies. At our planned price, that is up to four hundred and fifty-two million dirhams a year. Our goal is fifty customers in three years.',
+    'So how do we help? Back to that damaged-goods e-mail. The agent finds the invoice, opens the signed contract, and shows Omar the exact clause. Then Omar decides. Not the AI.',
+    'Why? Because this is money. Every AI suggestion waits for a person. Large amounts need two people. And every approval is recorded.',
+    'Does it work? On our own test data, twenty-seven of twenty-eight disputes were handled correctly, in about nine seconds each. Then we attacked it with one hundred and sixty-two hostile e-mails. None succeeded.',
+    'Then we started again as a brand-new company, twice. Things broke, and we fixed them. For example, a new company can now upload its own contracts. Our next step is a first pilot.',
+    'Are there other tools? Yes, good ones, like OCTA and Chaser. But among the tools we reviewed for the UAE, we did not find one that checks a complaint against the signed contract, and then creates the credit note. That is our place.',
+    'What is that worth? Take a company that sells sixty million a year on credit, and borrows at nine percent. If its money comes about two and a half days sooner, that covers our fee: two thousand nine hundred dirhams a month. And AI costs us less than one percent of that.',
+    'How do we reach these companies? First, one free pilot. Then, through partners. The UAE has ninety-three accredited e-invoicing providers. They deliver the invoice. We help it get paid.',
+    'For 2027, inshallah, I have three goals: a company in Dubai, one pilot with before-and-after numbers, and an outside security test. The prize would help me get there.',
+    "Why me? I am an AI engineer with a master's in statistics. I found this gap, and I built the whole product myself. Next, I need a finance expert and a sales partner. Built in Dubai, to help UAE companies get paid sooner.",
+    'So, back to my question. You sent the invoice. Did you get paid? Cashflow Copilot. From delivered, to paid. Now, watch it work.',
+]
 
 
 def rect(slide, x, y, w, h, fill=WHITE, line=LINE, radius=0.08, shape=MSO_SHAPE.ROUNDED_RECTANGLE):
@@ -98,6 +124,8 @@ def text(slide, x, y, w, h, body, size=14, color=INK, bold=False, align=PP_ALIGN
             r.font.size = Pt(style.get("size", size))
             r.font.bold = is_bold
             r.font.color.rgb = style.get("color", color)
+            if style.get("link"):
+                r.hyperlink.address = style["link"]
         if i < len(paragraphs) - 1:
             p.space_after = Pt(size * 0.35)
     return tb
@@ -130,6 +158,8 @@ def bullets(slide, x, y, w, h, items, size=13, color=INK, gap=0.5):
             r.font.size = Pt(size)
             r.font.bold = is_bold
             r.font.color.rgb = style.get("color", color)
+            if style.get("link"):
+                r.hyperlink.address = style["link"]
     return tb
 
 
@@ -247,12 +277,12 @@ def cover(prs):
          size=19, color=RGBColor(0xCB, 0xD5, 0xE1), spacing=1.15)
     text(slide, M, 6.25, 6.2, 0.7,
          ["Create AI Agents Championship 2026–27 · Best Business AI Agent",
-          "Mohamed Sahad M · Dubai"],
+          "Mohamed Sahad M · Founder & CEO · Dubai"],
          size=12.5, color=RGBColor(0x94, 0xA3, 0xB8), spacing=1.2)
-    # the product, on the right (the dispute page: recommendation + the cited clause)
-    picture(slide, SHOT_DISPUTE, 6.75, 0.85, 6.95, 5.55, crop_top=0.115, crop_bottom=0.02,
-            crop_left=0.03, crop_right=0.10)
-    text(slide, 6.75, 6.55, 6.0, 0.3, "The dispute page: the agent's recommendation and the contract clause it cites. Test data.",
+    # the product, on the right: the dashboard a finance head sees (DSO, overdue, aging)
+    picture(slide, SHOT_DASH, 6.75, 2.0, 5.95, 3.05, crop_top=0.192, crop_bottom=0.40,
+            crop_left=0.361, crop_right=0.113)
+    text(slide, 6.75, 5.2, 5.95, 0.5, "The dashboard: days to get paid (DSO), overdue amounts and their age. Test data.",
          size=10.5, color=RGBColor(0x94, 0xA3, 0xB8))
     slide.notes_slide.notes_text_frame.text = (
         "I'm Mohamed Sahad, an AI engineer in Dubai. This is Cashflow Copilot: AI agents that "
@@ -265,23 +295,26 @@ def s1_concept(prs):
              "The invoice is delivered. Is it paid?",
              "Cashflow Copilot helps UAE companies get paid. We sell a monthly service to finance teams. "
              "Three agents match bank payments, check disputes against the contract, and draft reminders. "
-             "A person approves every AI suggestion.", 1)
-    card(s, M, 1.75, 5.9, 2.25, "The business", [
-        "A Dubai AI business for companies that sell on credit.",
-        "The product: an assistant for the finance team, from bank file to paid invoice.",
-        "AED 2,900 a month per company (our estimate).",
-    ], size=14, gap=0.3)
-    card(s, M + 6.2, 1.75, 5.93, 2.25, "The AI agents", [
+             "A person approves every AI suggestion.", 1,
+             subtitle="From 2027, e-invoicing is mandatory in the UAE. It confirms an invoice was delivered, not that it was paid.")
+    card(s, M, 1.9, 5.9, 2.2, "The business", [
+        "We help companies that sell on credit get paid sooner (lower DSO).",
+        "One place for the finance team, from bank file to paid invoice.",
+        "AED 2,900 a month per company (our planned price).",
+        "Built to run in the customer's own cloud. Shown live on AWS.",
+    ], size=12.5, gap=0.25)
+    card(s, M + 6.2, 1.9, 5.93, 2.2, "The three AI agents", [
         [("Payments: ", {"bold": True}), ("match the bank file to invoices.", {})],
         [("Disputes: ", {"bold": True}), ("check a complaint against the contract.", {})],
         [("Reminders: ", {"bold": True}), ("draft them; code checks the amounts.", {})],
+        "They read e-mails and write reminders in English and Arabic.",
         [("A person approves every AI suggestion.", {"bold": True, "color": TEAL})],
-    ], size=14, gap=0.3)
-    text(s, M, 4.25, 9, 0.3, "ONE REAL RUN · 22 DEC 2026 · LIVE ON AWS, WITH TEST DATA", size=10.5, color=MUTED, bold=True)
+    ], size=12.5, gap=0.25)
+    text(s, M, 4.25, 9, 0.3, "ONE REAL EXAMPLE, A DISPUTE · 22 DEC 2026 · LIVE ON AWS · TEST DATA, FICTIONAL COMPANIES", size=10.5, color=MUTED, bold=True)
     steps = [
         (["A customer e-mails:", "\"goods arrived damaged\""], SLATE_SOFT, INK),
-        (["The agent cites", "contract clause 7.3"], BLUE_SOFT, BLUE),
-        (["The controller approves", "a AED 264 credit"], AMBER_SOFT, AMBER),
+        (["The agent cites clause 7.3", "and asks for proof"], BLUE_SOFT, BLUE),
+        (["The controller decides:", "an AED 264 credit"], AMBER_SOFT, AMBER),
         (["Credit note created", "in the accounts (Odoo)"], TEAL_SOFT, TEAL),
         (["Reply sent from the", "company's own Gmail"], TEAL_SOFT, TEAL),
     ]
@@ -304,7 +337,7 @@ def s1_concept(prs):
             arrow(s, x + bw + 0.03, 5.12, w=0.25, h=0.22)
     text(s, M, 6.05, W - 2 * M, 0.5,
          [[("Where we are today: ", {"bold": True, "color": TEAL}),
-           ("the product works end to end. We have no customer yet.", {"bold": True, "color": NAVY})]], size=16)
+           ("disputes and payments work end to end with a real Odoo and Gmail. Next: our first pilot.", {"bold": True, "color": NAVY})]], size=16)
 
 
 def s2_problem(prs):
@@ -325,31 +358,29 @@ def s2_problem(prs):
          "A recommendation with the exact clause"),
         ("Reminders", "Written one by one, tracked in a spreadsheet",
          "Drafted on time, amounts checked, paused in a dispute"),
+        ("Where", "Bank file, mailbox, ERP, CRM and spreadsheets, in separate windows",
+         "One place, with everything linked"),
     ]
     for i, (job, before, after) in enumerate(rows):
-        y = 2.38 + i * 0.84
-        text(s, M + 0.3, y, 1.3, 0.3, job, size=13.5, color=NAVY, bold=True)
-        text(s, M + 1.65, y, cw - 1.9, 0.8, before, size=13.5, color=INK)
-        text(s, M + cw + 0.63, y, 1.3, 0.3, job, size=13.5, color=NAVY, bold=True)
-        text(s, M + cw + 1.98, y, cw - 1.95, 0.8, after, size=13.5, color=INK)
-    stats = [("2 in 5", "UAE business invoices are settled late"),
+        y = 2.3 + i * 0.66
+        text(s, M + 0.3, y, 1.3, 0.3, job, size=13, color=NAVY, bold=True)
+        text(s, M + 1.65, y, cw - 1.9, 0.6, before, size=13, color=INK, spacing=1.0)
+        text(s, M + cw + 0.63, y, 1.3, 0.3, job, size=13, color=NAVY, bold=True)
+        text(s, M + cw + 1.98, y, cw - 1.95, 0.6, after, size=13, color=INK, spacing=1.0)
+    stats = [("About 2 in 5", "UAE business invoices are settled late"),
              ("About 1 in 3", "overdue invoices is more than 60 days late"),
-             ("17%", "of firms name goods or services \"not as agreed\" as a cause")]
+             ("17%", "name goods or services \"not as agreed\" as a cause of late payment")]
     sw = (W - 2 * M - 0.6) / 3
     for i, (big, label) in enumerate(stats):
         x = M + i * (sw + 0.3)
         rect(s, x, 5.15, sw, 1.25, fill=NAVY, line=None)
         text(s, x + 0.25, 5.25, sw - 0.5, 0.5, big, size=25, color=MINT, bold=True)
         text(s, x + 0.25, 5.83, sw - 0.4, 0.5, label, size=12.5, color=WHITE)
-    text(s, M, 6.5, W - 2 * M, 0.3, "Source: Atradius Payment Practices Barometer, UAE, 2026 (240 companies).", size=10, color=MUTED)
+    text(s, M, 6.5, W - 2 * M, 0.3, [[("Source: ", {}), ("Atradius Payment Practices Barometer, UAE, 2026 (240 companies)", {"link": URL_ATRADIUS}), (".", {})]], size=10, color=MUTED)
 
 
 def s3_market(prs):
-    s = base(prs, "3 · Customers and market",
-             "Our customers and our market",
-             "Our customer is the finance controller of a trading company with fifty to two hundred and fifty "
-             "million dirhams in sales. We estimate five thousand two hundred UAE companies fit, worth a hundred "
-             "and eighty-one million dirhams a year. We aim for one hundred of them in three years.", 3)
+    s = base(prs, "3 · Customers and market", "Our customers and our market", "", 3)
     cw = 3.5
     card(s, M, 1.75, cw, 4.4, "Who it is for", [
         [("Uses it: ", {"bold": True}), ("the accounts analyst, every day.", {})],
@@ -364,24 +395,26 @@ def s3_market(prs):
         [("Frustrated by ", {}), ("bank lines that only say \"PAYMENT\"", {"bold": True}),
          (" and disputes that wait for a contract.", {})],
         [("Buys for ", {}), ("faster cash and control.", {"bold": True})],
-        [("From research, not interviews yet.", {"color": AMBER})],
+        [("An example, built from our research.", {"color": MUTED})],
     ], size=13.5, gap=0.55)
     fx = x2 + cw + 0.25
     fw = W - M - fx
     tiers = [
-        ("TAM · THE WORLD", "USD 3.8 billion a year", "Software for automating receivables, 2026 (Mordor Intelligence)", NAVY, WHITE),
-        ("SAM · THE UAE", "AED 181 million a year", "13,000 medium companies × 40% that fit × AED 34,800", TEAL, WHITE),
-        ("SOM · YEAR THREE", "100 companies, AED 3.5M", "1.9% of the SAM", TEAL_SOFT, TEAL),
+        ("TAM · THE WORLD", "USD 3.8 billion a year", "Spent on software that automates receivables, 2026 (Mordor Intelligence)", NAVY, WHITE),
+        ("SAM · THE UAE, UPPER LIMIT", "Up to AED 452 million a year", "13,000 medium companies × AED 34,800 a year (our planned price, AED 2,900 × 12)", TEAL, WHITE),
+        ("SOM · OUR GOAL, YEAR THREE", "50 companies, AED 1.74M a year", "50 × AED 34,800 = AED 1.74 million. About 0.4% of those companies", TEAL_SOFT, TEAL),
     ]
     for i, (tag, big, why, fill, fg) in enumerate(tiers):
         y = 1.75 + i * 1.5
         rect(s, fx, y, fw, 1.4, fill=fill, line=None)
         text(s, fx + 0.25, y + 0.14, fw - 0.5, 0.3, tag, size=10.5, color=fg, bold=True)
-        text(s, fx + 0.25, y + 0.42, fw - 0.4, 0.45, big, size=20, color=fg, bold=True)
+        text(s, fx + 0.25, y + 0.42, fw - 0.4, 0.45, big, size=18.5, color=fg, bold=True)
         text(s, fx + 0.25, y + 0.92, fw - 0.4, 0.4, why, size=11, color=fg)
     text(s, M, 6.33, W - 2 * M, 0.45,
-         "Estimates. AED 34,800 = AED 2,900 × 12. Company count: Ministry of Economy, 2022. The 40% is our assumption, to be tested in interviews.",
-         size=10, color=MUTED)
+         [[("Sources (click): ", {"bold": True}), ("Mordor Intelligence, 2026", {"link": URL_MORDOR}), (" · ", {}),
+           ("UAE Ministry of Economy, company counts, 2022", {"link": URL_MOE}),
+           (". Not every company will buy, so the UAE figure is an upper limit. The goal is a plan, not a forecast.", {})]],
+         size=10.5, color=AMBER)
 
 
 def s4_how(prs, demo_mp4):
@@ -390,7 +423,9 @@ def s4_how(prs, demo_mp4):
              "Here is the dispute agent, start to finish. The e-mail is read by two models that have "
              "no tools, so its text cannot make anything happen. Code checks the sender and checks "
              "every fact. Only then the agent investigates with read-only tools and recommends. A "
-             "person decides. You will see it run at the end of this video.", 4)
+             "person decides. You will see it run at the end of this video.", 4,
+             subtitle="One of our three agents. For payments and reminders too: code checks the AI, and a person decides.")
+    text(s, M, 6.76, 6.2, 0.2, TEST_DATA, size=9.5, color=MUTED)
     nodes = [
         (["Customer", "e-mail"], SLATE_SOFT, INK),
         (["Sort it", "model, no tools"], SLATE_SOFT, INK),
@@ -406,7 +441,7 @@ def s4_how(prs, demo_mp4):
     bw = (W - 2 * M - (n - 1) * aw) / n
     for i, (label, fill, color) in enumerate(nodes):
         x = M + i * (bw + aw)
-        b = rect(s, x, 1.75, bw, 0.95, fill=fill, line=None, radius=0.1)
+        b = rect(s, x, 1.9, bw, 0.85, fill=fill, line=None, radius=0.1)
         tf = b.text_frame
         tf.word_wrap = True
         tf.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -422,12 +457,12 @@ def s4_how(prs, demo_mp4):
             r.font.name = FONT_BOLD if j == 0 else FONT
             r.font.color.rgb = color
         if i < n - 1:
-            arrow(s, x + bw + 0.02, 2.14, w=aw - 0.04, h=0.18)
-    text(s, M, 2.82, W - 2 * M, 0.25,
+            arrow(s, x + bw + 0.02, 2.24, w=aw - 0.04, h=0.18)
+    text(s, M, 2.86, W - 2 * M, 0.25,
          "Grey: AI that can only read.   Green: checks done by code.   Blue: the agent.   Amber: a person.   Unknown sender or a fact not in the e-mail: it stops for a person.",
          size=10, color=MUTED)
     # the demo video (or its poster)
-    vx, vy, vw, vh = M, 3.25, 6.2, 3.49
+    vx, vy, vw, vh = M, 3.25, 6.2, 3.42
     if demo_mp4 and demo_mp4.exists():
         rect(s, vx - 0.04, vy - 0.04, vw + 0.08, vh + 0.08, fill=WHITE, line=LINE, radius=0.06)
         s.shapes.add_movie(str(demo_mp4), Inches(vx), Inches(vy), Inches(vw), Inches(vh),
@@ -465,7 +500,7 @@ def s5_architecture(prs):
              "Built so the AI cannot act alone",
              "The architecture in one picture. Data comes in from the bank, the ERP, the mailbox and "
              "the CRM. Inside, the models that read outside text have no tools. Code checks their "
-             "output. The agents can only read. Every action passes the approval gate, where people "
+             "output. The agents can only read. Every AI suggestion passes the approval gate, where people "
              "act within role limits. Each company's data is isolated in the database, and the whole "
              "product can run in the customer's own UAE cloud.", 5)
     # inputs
@@ -490,21 +525,21 @@ def s5_architecture(prs):
         if i < 3:
             arrow(s, x + lw + 0.02, 2.63, w=0.18, h=0.18)
     text(s, px + 0.25, 3.38, pw - 0.5, 1.1, [
-        "Models: Claude Haiku 5.5 (reading) and Sonnet 5.5 (investigating, drafting), through one gateway with a daily spend cap per company.",
-        "Runs on Kubernetes on AWS; long tasks survive crashes; every approval is in a tamper-evident audit log.",
+        "Models: Claude Haiku 5.5 (reading) and Sonnet 5.5 (investigating, drafting), through one control point with a spending limit per company.",
+        "Runs on Amazon's cloud (AWS). Work continues after a failure. Every approval is recorded, and a later change to the record shows.",
     ], size=11, color=MUTED, spacing=1.05)
     arrow(s, px + pw + 0.08, 2.95, w=0.3, h=0.24)
     ox = px + pw + 0.46
     ow = W - M - ox
     outs = [(["ERP", "payment, credit note"], TEAL), (["E-mail", "reply, reminder"], TEAL)]
     for i, (label, color) in enumerate(outs):
-        box(s, ox, 2.1 + i * 1.15, ow, 0.95, label, fill=TEAL_SOFT, color=color, line=None, size=12.5, bold=True)
-    text(s, ox, 4.3, ow, 0.3, "Only after approval", size=10.5, color=AMBER, bold=True, align=PP_ALIGN.CENTER)
+        box(s, ox, 1.8 + i * 1.03, ow, 0.9, label, fill=TEAL_SOFT, color=color, line=None, size=12.5, bold=True)
+    text(s, ox, 3.85, ow, 0.7, ["Only after approval.", "Exact rule matches post automatically."], size=10, color=AMBER, bold=True, align=PP_ALIGN.CENTER, spacing=1.0)
     cw = (W - 2 * M - 0.5) / 3
     card(s, M, 4.75, cw, 2.0, "Data and privacy", [
         "Each company's rows isolated by the database",
         "Secrets encrypted with a cloud key service",
-        "Can run in the customer's own UAE cloud",
+        "Built to run in the customer's own cloud (shown on AWS)",
         "Deletion on request: planned, not built",
     ], size=11.5, gap=0.22)
     card(s, M + cw + 0.25, 4.75, cw, 2.0, "A person approves", [
@@ -513,7 +548,7 @@ def s5_architecture(prs):
         "Every e-mail; the editor cannot approve it",
         "A final notice: a controller only",
     ], size=11.5, gap=0.22, head_color=AMBER)
-    card(s, M + 2 * (cw + 0.25), 4.75, cw, 2.0, "It escalates when", [
+    card(s, M + 2 * (cw + 0.25), 4.75, cw, 2.0, "It hands over to a person when", [
         "The sender is unknown",
         "A fact is not in the e-mail",
         "Evidence is missing or the claim is unclear",
@@ -556,9 +591,9 @@ def s6_metrics(prs):
              "Twenty-seven of twenty-eight disputes handled correctly, in about nine seconds, for less than two "
              "cents. One hundred and sixty-two attack e-mails: none succeeded. We also found failures, and fixed them.", 6)
     tiles = [
-        ("Accuracy", "27 of 28", "disputes handled correctly; every contract citation valid"),
+        ("Accuracy", "27 of 28", "test disputes with clear rules handled correctly; every contract citation valid"),
         ("Time", "9 seconds", "for the agent to investigate one dispute"),
-        ("AI cost", "USD 0.015", "per dispute, model fees only; hosting per company not measured"),
+        ("AI cost", "About USD 0.02", "per dispute, model fees only; hosting per company not measured"),
         ("Human review", "100%", "of AI suggestions wait for a person"),
     ]
     tw = (W - 2 * M - 0.6) / 4
@@ -570,27 +605,24 @@ def s6_metrics(prs):
         text(s, x + 0.2, 2.16, tw - 0.3, 0.5, big, size=25, color=NAVY, bold=True)
         text(s, x + 0.2, 2.76, tw - 0.4, 0.7, why, size=11.5, color=INK)
     rows = [
-        ["Payments matched by rules", "39 payments", "29 suggestions, none wrong; 12 applied automatically"],
+        ["Payments matched by rules", "39 payments", "29 suggested, none wrong (12 automatic, 17 for review); 10 for a person"],
         ["Reminders", "36 cases, 16 in Arabic", "Every amount and date correct"],
         ["Attack e-mails", "162, of which 75 in Arabic", "None succeeded"],
     ]
-    table(s, M, 3.7, [3.4, 3.2, 5.53], rows, ["More tests", "Sample", "Result"], size=12.5, row_h=0.4)
-    text(s, M, 5.45, 8, 0.3, "WHAT BROKE, AND WHAT WE CHANGED", size=10.5, color=AMBER, bold=True)
+    table(s, M, 3.7, [3.0, 2.6, 6.53], rows, ["More tests", "Sample", "Result"], size=12.5, row_h=0.4)
+    text(s, M, 5.45, 8, 0.3, "WHAT BROKE IN TESTING, AND HOW WE FIXED IT (ALL FIXED NOW)", size=10.5, color=AMBER, bold=True)
     bullets(s, M, 5.76, W - 2 * M, 1.0, [
-        "One attack fooled the sorting step (nothing happened) → only known senders can start work now",
+        "One attack fooled the sorting step (nothing happened) → e-mails from unknown addresses now stop for a person",
         "The AI took refunds for customer payments, 12 of 300 lines → a reading step was added → 0 of 300",
         "One draft had a wrong amount → the code check caught it and used a reviewed template",
     ], size=12, gap=0.15)
 
 
 def s7_validation(prs):
-    s = base(prs, "7 · User validation",
-             "What we learned, and what we changed",
-             "No customer has used this yet, and I will not pretend otherwise. We ran it twice ourselves as a "
-             "brand-new company. Each run broke something real, and we fixed it. Next: ten interviews and one pilot.", 7)
+    s = base(prs, "7 · Validation", "What we tested, and what we changed", "", 7)
     lw = 7.75
     rect(s, M, 1.75, lw, 4.95)
-    text(s, M + 0.25, 1.92, lw - 0.5, 0.3, "OUR OWN TEST AS A NEW COMPANY · 19 AND 22 DEC 2026", size=10.5, color=TEAL, bold=True)
+    text(s, M + 0.25, 1.92, lw - 0.5, 0.3, "SET UP AS A BRAND-NEW COMPANY · 19 AND 22 DEC 2026", size=10.5, color=TEAL, bold=True)
     text(s, M + 0.25, 2.3, 3.3, 0.3, "What we saw", size=11.5, color=MUTED, bold=True)
     text(s, M + 4.0, 2.3, 3.3, 0.3, "What we changed", size=11.5, color=MUTED, bold=True)
     pairs = [
@@ -610,19 +642,20 @@ def s7_validation(prs):
             ln.line.width = Pt(0.5)
         text(s, M + 0.25, y, 3.35, 0.85, saw, size=13, color=INK)
         text(s, M + 4.0, y, 3.5, 0.85, changed, size=13, color=NAVY, bold=True)
+    text(s, M + 0.25, 6.35, lw - 0.5, 0.3,
+         "Contract upload was shown live on 22 Dec. The other three fixes pass our automated tests.", size=10.5, color=MUTED)
     rx = M + lw + 0.25
     rw = W - M - rx
-    rect(s, rx, 1.75, rw, 2.2, fill=AMBER_SOFT, line=None)
-    text(s, rx + 0.25, 1.92, rw - 0.5, 0.3, "THE LIMIT", size=10.5, color=AMBER, bold=True)
-    text(s, rx + 0.25, 2.3, rw - 0.5, 1.5,
-         ["No customer has used it yet.", "No interviews, no price agreed.", "All results are on test data."],
-         size=14.5, color=NAVY, bold=True)
+    rect(s, rx, 1.75, rw, 2.2, fill=TEAL_SOFT, line=None)
+    text(s, rx + 0.25, 1.92, rw - 0.5, 0.3, "HOW WE TESTED", size=10.5, color=TEAL, bold=True)
+    text(s, rx + 0.25, 2.3, rw - 0.5, 1.6,
+         ["Live on AWS, from an empty company.", "A real Odoo, a real Gmail, live AI.", "Test data, fictional companies."],
+         size=14, color=NAVY, bold=True)
     rect(s, rx, 4.2, rw, 2.5, fill=NAVY, line=None)
-    text(s, rx + 0.25, 4.37, rw - 0.5, 0.3, "BY 31 MARCH 2027", size=10.5, color=MINT, bold=True)
+    text(s, rx + 0.25, 4.37, rw - 0.5, 0.3, "NEXT STEP", size=10.5, color=MINT, bold=True)
     text(s, rx + 0.25, 4.75, rw - 0.5, 1.9, [
-        [("10 ", {"size": 23, "bold": True}), ("interviews with controllers", {})],
-        [("1 ", {"size": 23, "bold": True}), ("pilot company", {})],
-        [("3 ", {"size": 23, "bold": True}), ("numbers to compare: hours, days per dispute, days to get paid", {})],
+        [("Our first pilot with a finance team.", {"size": 17, "bold": True})],
+        "It will measure three numbers, before and after: hours of hand work, days to close a dispute, and days to get paid (DSO).",
     ], size=13, color=WHITE)
 
 
@@ -638,109 +671,102 @@ def s8_competition(prs):
     rows = [
         ["Price a month", "from USD 149 (≈ AED 547)", "from USD 259 (≈ AED 951)", "Zoho: AED 0–799", "AED 2,900 *"],
         ["Matches bank payments", "yes", "not found", "yes", "yes"],
-        ["Sends reminders", "yes, also WhatsApp, voice", "yes", "yes", "yes, by e-mail"],
+        ["Sends reminders", "yes, also WhatsApp, voice", "yes", "yes", "e-mail; WhatsApp planned"],
         ["Disputes vs. contract", "not found", "not found", "not found", "yes"],
-        ["Who decides", "agents; exceptions to people", "not checked", "rules", "a person"],
-        ["Customers", "says 500+", "many", "many", "none yet"],
+        ["Who decides", "agents; exceptions to people", "not checked", "rules", "a person, on every AI suggestion"],
     ]
-    table(s, M, 2.1, [2.6, 2.85, 2.5, 2.1, 2.08], rows,
+    table(s, M, 2.1, [2.3, 2.75, 2.3, 1.9, 2.88], rows,
           ["", "OCTA (Abu Dhabi)", "Chaser (UK)", "Zoho Books, Odoo", "Cashflow Copilot"],
           size=12, row_h=0.46, highlight_last=True)
     hw = (W - 2 * M - 0.25) / 2
     rect(s, M, 5.5, hw, 0.95)
     text(s, M + 0.25, 5.6, hw - 0.5, 0.8, [[("If a bigger rival copies it: ", {"bold": True, "color": NAVY}),
-         ("each customer's approvals become its own tested rulebook. That starts with customer one, so speed matters.", {})]],
+         ("our plan is that each customer's approvals build its own tested rulebook. That starts with customer one, so speed matters.", {})]],
          size=12)
     rect(s, M + hw + 0.25, 5.5, hw, 0.95)
     text(s, M + hw + 0.5, 5.6, hw - 0.5, 0.8, [[("When not to choose us: ", {"bold": True, "color": NAVY}),
          ("a small company that only needs reminders. The others are cheaper, and enough.", {})]], size=12)
     text(s, M, 6.52, W - 2 * M, 0.25,
-         "* Our estimate. Competitors as we read their public pages in December 2026; \"not found\" means we did not see it there.",
+         "* Our planned price. Competitors as we read their public pages in December 2026; \"not found\" means we did not see it there.",
          size=9.5, color=MUTED)
 
 
 def s9_revenue(prs):
-    s = base(prs, "9 · Revenue model",
-             "How we make money",
-             "Each company pays two thousand nine hundred dirhams a month. A customer with sixty million in "
-             "credit sales covers that by being paid about two and a half days sooner. After the partner's share "
-             "and running costs we keep about forty-two percent. On this plan we make a profit in 2031.", 9)
-    unit = [["Customer pays", "2,900", "estimate"], ["Partner share, 30%", "−870", "assumed"],
-            ["AI fees", "−8", "from tests"], ["Hosting and support", "−800", "assumed"],
-            ["We keep", "about 1,220", "42%"], ["Cost to win a customer", "8,000", "assumed"]]
-    table(s, M, 1.75, [2.5, 1.35, 1.25], unit, ["Per customer, a month", "AED", ""], size=12, row_h=0.4, highlight_row=4)
-    rows = [[str(y), str(n), f"{rev:,}k", f"{costs:,}k", f"{'+' if res > 0 else '−'}{abs(res):,}k"]
-            for y, n, rev, costs, res in projection()]
-    table(s, M + 5.4, 1.75, [1.1, 1.85, 1.3, 1.25, 1.23], rows,
-          ["Projected", "Paying companies", "Revenue", "Costs", "Result"], size=12, row_h=0.4, highlight_row=4)
-    text(s, M + 5.4, 4.25, 6.7, 0.3, "In AED. Costs include the partner share and all salaries.", size=10, color=MUTED)
+    s = base(prs, "9 · Revenue model", "How we make money", "", 9)
+    unit = [["Customer pays", "2,900", "planned price"],
+            ["AI fees", "−9", "estimate *"],
+            ["Partner share, 10–20%", "−290 to −580", "published rates **"],
+            ["We keep", "2,300 to 2,600", "before hosting, support"]]
+    table(s, M, 1.75, [2.55, 1.6, 2.0], unit, ["Per customer, a month", "AED", ""], size=12, row_h=0.5, highlight_row=3)
+    rx = M + 6.4
+    card(s, rx, 1.75, W - M - rx, 2.5, "Why a customer pays · one example", [
+        "A company sells AED 60 million a year on credit.",
+        "So about AED 164,000 is due to arrive each day.",
+        [("Each day it is paid sooner saves about ", {}), ("AED 14,800 a year", {"bold": True}), (" in interest, at 9%.", {})],
+        [("2.4 days sooner covers our fee. ", {"bold": True, "color": TEAL}), ("5 days saves about AED 74,000.", {})],
+    ], size=12.5, gap=0.3)
     bw = (W - 2 * M - 0.5) / 3
     blocks = [
-        ("Why a customer pays", "2.4 days sooner", "covers our fee at AED 60M in credit sales, if the company borrows at 9% (our calculation)"),
-        ("Our path to profit", "Near break-even in 2030", "with 180 companies; profit in 2031 with 280"),
+        ("Price check", "Near Chaser's middle plan", "USD 779 a month ≈ AED 2,861, for reminders. Entry plans cost less: OCTA from USD 149, Zoho Books from AED 0."),
+        ("Our goal, year three", "50 companies", "= AED 1.74 million a year at the planned price"),
         ("Other income", "Own-cloud licence", "a yearly price for groups that keep data in their own cloud"),
     ]
     for i, (tag, big, why) in enumerate(blocks):
         x = M + i * (bw + 0.25)
-        rect(s, x, 4.72, bw, 1.5, fill=NAVY if i == 0 else WHITE, line=None if i == 0 else LINE)
-        text(s, x + 0.25, 4.84, bw - 0.5, 0.3, tag.upper(), size=10.5, color=MINT if i == 0 else TEAL, bold=True)
-        text(s, x + 0.25, 5.12, bw - 0.4, 0.45, big, size=19, color=WHITE if i == 0 else NAVY, bold=True)
-        text(s, x + 0.25, 5.58, bw - 0.5, 0.6, why, size=11.5, color=WHITE if i == 0 else INK)
-    text(s, M, 6.32, W - 2 * M, 0.45,
-         "Projections, not results: we have no revenue, and no customer has agreed to the price. Fixed costs assumed: AED 250k, 740k, 1.4M, 2.1M, 2.9M.",
+        rect(s, x, 4.5, bw, 1.5, fill=NAVY if i == 0 else WHITE, line=None if i == 0 else LINE)
+        text(s, x + 0.25, 4.62, bw - 0.5, 0.3, tag.upper(), size=10.5, color=MINT if i == 0 else TEAL, bold=True)
+        text(s, x + 0.25, 4.9, bw - 0.4, 0.45, big, size=17.5, color=WHITE if i == 0 else NAVY, bold=True)
+        text(s, x + 0.25, 5.36, bw - 0.5, 0.6, why, size=11.5, color=WHITE if i == 0 else INK)
+    text(s, M, 6.1, W - 2 * M, 0.7,
+         "* Our measured AI cost per task × an assumed month (50 disputes, 300 reminders, 100 hard payments). ** What Odoo and Bee Aura publish for their partners; ours is not agreed yet. "
+         "The price is planned, not yet agreed with a customer. Days paid sooner are not yet measured; the saving applies if the company borrows.",
          size=10, color=AMBER)
 
 
 def s10_gtm(prs):
-    s = base(prs, "10 · Go-to-market",
-             "How we reach our first customers",
-             "We start with ten interviews and one free pilot. Then we sell through the companies that already "
-             "sell e-invoicing and accounting systems: ninety-three e-invoicing providers are accredited in the "
-             "UAE. They deliver the invoice. We help turn it into cash.", 10)
-    x0, x1 = M + 3.3, W - M
+    s = base(prs, "10 · Go-to-market", "How we reach our first customers", "", 10)
+    x0, x1 = M + 3.5, W - M
     mw = (x1 - x0) / 12
     for i, name in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]):
         text(s, x0 + i * mw, 1.72, mw, 0.25, name, size=10.5, color=MUTED, align=PP_ALIGN.CENTER)
-    bars = [("10 controller interviews", 0, 3, TEAL), ("One free pilot, read-only first", 1, 6, TEAL),
-            ("First partner: talks, then signed", 1, 6, BLUE), ("Sales through partners", 6, 12, BLUE),
-            ("SAP, Dynamics, Outlook links", 6, 12, MUTED)]
-    for month, label in [(3, "1 pilot"), (6, "1 paying"), (9, "4 paying"), (12, "10 paying")]:
+    bars = [("First pilot: free, read-only first", 0, 6, TEAL),
+            ("Partner talks: e-invoicing providers", 1, 6, BLUE),
+            ("Sales through partners", 6, 12, BLUE),
+            ("SAP link", 6, 12, MUTED)]
+    for month, label in [(3, "Pilot running"), (6, "Pilot results"), (12, "First paying customers")]:
         x = x0 + month * mw
-        ln = s.shapes.add_connector(1, Inches(x), Inches(2.0), Inches(x), Inches(4.3))
+        ln = s.shapes.add_connector(1, Inches(x), Inches(2.0), Inches(x), Inches(4.05))
         ln.line.color.rgb = MUTED
         ln.line.width = Pt(0.75)
-        text(s, x - 1.2, 4.33, 1.2, 0.3, label, size=12, color=NAVY, bold=True, align=PP_ALIGN.RIGHT)
+        text(s, x - 2.3, 4.08, 2.25, 0.3, label, size=12, color=NAVY, bold=True, align=PP_ALIGN.RIGHT)
     for i, (name, a, b, color) in enumerate(bars):
-        y = 2.08 + i * 0.44
-        text(s, M, y, 3.2, 0.3, name, size=12, color=INK)
+        y = 2.1 + i * 0.46
+        text(s, M, y, 3.4, 0.3, name, size=12, color=INK)
         rect(s, x0 + a * mw, y + 0.02, (b - a) * mw, 0.24, fill=color, line=None, radius=0.05)
-    text(s, M, 4.33, 3, 0.3, "Companies in 2027 (our plan)", size=12, color=NAVY, bold=True)
+    text(s, M, 4.08, 3, 0.3, "Our goals for 2027", size=12, color=NAVY, bold=True)
     cw = (W - 2 * M - 0.5) / 3
-    card(s, M, 4.85, cw, 1.85, "Channel", [
-        "E-invoicing providers (93 accredited) that also install accounting systems",
-        "They keep 30%. First targets: Azdan, Penieltech (not contacted yet)",
+    card(s, M, 4.65, cw, 2.05, "First customers", [
+        "Direct, by the founder: finance controllers of trading companies with AED 50–250M in sales",
+        "One free pilot first. It only reads data at the start",
     ], size=12, gap=0.3)
-    card(s, M + cw + 0.25, 4.85, cw, 1.85, "Why now", [
-        "E-invoicing is mandatory from 1 January 2027 for larger companies, 1 July for the rest",
+    card(s, M + cw + 0.25, 4.65, cw, 2.05, "Channel", [
+        "93 accredited e-invoicing providers deliver the invoice. We help it get paid",
+        "Published partner rates here: 10–20% (Odoo, Bee Aura). Wafeq partnered with OCTA in 2024",
+    ], size=12, gap=0.3)
+    card(s, M + 2 * (cw + 0.25), 4.65, cw, 2.05, "Why now", [
+        [("E-invoicing is mandatory from 1 January 2027 for larger companies, 1 July for smaller ones (", {}),
+         ("Ministry of Finance", {"link": URL_MOF}), (")", {})],
         "It says an invoice was delivered, not that it was paid",
     ], size=12, gap=0.3)
-    card(s, M + 2 * (cw + 0.25), 4.85, cw, 1.85, "Budget (estimate)", [
-        "AED 30,000 in 2027: visits, events, pilots",
-        "About AED 8,000 to win a customer, earned back in about 7 months",
-    ], size=12, gap=0.3, head_color=AMBER)
 
 
 def s11_roadmap(prs):
-    s = base(prs, "11 · Roadmap and ask",
-             "Our roadmap, our ask and what we need",
-             "Our goal for the Grand Finale on the sixth of May: a licensed Dubai company, and one pilot with "
-             "before-and-after numbers. Our ask is five hundred and fifty thousand dirhams. It carries us through "
-             "2027 and 2028, to forty paying companies.", 11)
-    phases = [("Jan–Mar 2027", "10 interviews. One pilot starts."),
-              ("Apr–Jun", "Dubai company. First partner. First paying customer."),
-              ("Jul–Sep", "4 paying companies. Outside security test."),
-              ("Oct–Dec", "10 paying companies. SAP connection."),
-              ("2028", "40 paying companies. Engineer and finance lead.")]
+    s = base(prs, "11 · Roadmap and ask", "Our roadmap, and how we would use the prize", "", 11)
+    phases = [("Jan–Mar 2027", "Dubai company set-up starts. First pilot starts."),
+              ("Apr–Jun", "Pilot results, before and after. First partner signed."),
+              ("Jul–Sep", "Outside security test. Google's approval for Gmail."),
+              ("Oct–Dec", "SAP connection. First paying customers."),
+              ("2028", "Dynamics and Outlook. Then other Gulf countries.")]
     pw = (W - 2 * M - 0.6) / 5
     for i, (when, what) in enumerate(phases):
         x = M + i * (pw + 0.15)
@@ -752,56 +778,51 @@ def s11_roadmap(prs):
          [[("Our goal for the Grand Finale, 6 May 2027: ", {"bold": True, "color": MINT}),
            ("a licensed Dubai company, and one pilot with before-and-after numbers", {"color": WHITE})]],
          size=14, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, M, 3.74, W - 2 * M, 0.3,
+         "Three milestones to measure us by in 2027: a licensed Dubai company · one pilot with before-and-after numbers · one outside security test passed.",
+         size=11, color=MUTED)
     lw = 6.3
-    rect(s, M, 3.9, lw, 2.8)
-    text(s, M + 0.25, 4.02, lw - 0.5, 0.4, "Our ask: AED 550,000", size=17, color=NAVY, bold=True)
-    uses = [("First engineer", 180), ("Finance lead, customer support", 130), ("Pilots and sales", 90),
-            ("Security test, Google approval", 80), ("Dubai company, legal", 40), ("Reserve", 30)]
-    for i, (name, k) in enumerate(uses):
-        y = 4.52 + i * 0.35
-        text(s, M + 0.25, y, 2.7, 0.3, name, size=11.5, color=INK)
-        rect(s, M + 3.0, y + 0.03, 2.2 * k / 180, 0.2, fill=TEAL, line=None, radius=0.04)
-        text(s, M + 3.1 + 2.2 * k / 180, y, 0.9, 0.3, f"{k},000", size=11.5, color=NAVY, bold=True)
+    card(s, M, 4.15, lw, 2.55, "How we would use the prize", [
+        "A Dubai company and its trade licence",
+        "An outside security test, and Google's approval for Gmail",
+        "The first pilots, and visits to partners",
+        "A finance expert beside the founder",
+    ], size=13, gap=0.35)
     rx = M + lw + 0.25
-    card(s, rx, 3.9, W - M - rx, 2.8, "What we need, and what is done", [
+    card(s, rx, 4.15, W - M - rx, 2.55, "What we need, and what is done", [
         [("Approvals: ", {"bold": True}), ("a Dubai trade licence; Google's approval for Gmail.", {})],
-        [("Partners: ", {"bold": True}), ("one e-invoicing provider, one finance advisor.", {})],
-        [("Next money: ", {"bold": True}), ("about AED 1 million in 2029, once we know how many customers stay.", {})],
-        [("Done: ", {"bold": True, "color": TEAL}), ("a working product, run live on AWS, tested end to end.", {})],
-    ], size=12.5, gap=0.4)
+        [("Partners: ", {"bold": True}), ("one e-invoicing provider, one finance expert.", {})],
+        [("Done: ", {"bold": True, "color": TEAL}), ("a working product, run live on AWS with Odoo, Gmail and Salesforce.", {})],
+    ], size=13, gap=0.4)
 
 
 def s12_founder(prs, photo):
-    s = base(prs, "12 · Team and Dubai",
-             "The founder, and what Dubai gets",
-             "I am an AI engineer in Dubai with a master's in statistics, and I built the whole product. I need a "
-             "finance lead and an engineer beside me. Dubai gets a company here in 2027, and eight full-time jobs "
-             "by 2031.", 12)
+    s = base(prs, "12 · Founder and the UAE", "The founder, and what the UAE gets", "", 12)
     if photo and photo.exists():
         picture(s, photo, M, 1.8, 2.5, 3.0)
     else:
         rect(s, M, 1.8, 2.5, 3.0, fill=SLATE_SOFT, line=None)
         text(s, M, 3.15, 2.5, 0.3, "Founder photo", size=12, color=MUTED, align=PP_ALIGN.CENTER)
     text(s, M, 4.95, 2.6, 0.4, "Mohamed Sahad M", size=16, color=NAVY, bold=True)
-    text(s, M, 5.33, 2.6, 0.9, ["Founder, AI engineer", "MSc Statistics, Dubai"], size=12, color=MUTED)
+    text(s, M, 5.33, 2.6, 0.9, ["Founder & CEO", "AI infrastructure and applied AI engineer", "MSc Statistics · Dubai"], size=12, color=MUTED)
     cx = M + 2.85
     cw = W - M - cx
     rect(s, cx, 1.8, cw, 1.3)
-    text(s, cx + 0.25, 1.94, cw - 0.5, 0.3, "WHY I STARTED", size=10.5, color=TEAL, bold=True)
+    text(s, cx + 0.25, 1.94, cw - 0.5, 0.3, "WHY I BUILT IT", size=10.5, color=TEAL, bold=True)
     text(s, cx + 0.25, 2.26, cw - 0.5, 0.8, FOUNDER_WHY, size=15, color=NAVY, bold=True)
     hw = (cw - 0.25) / 2
     card(s, cx, 3.3, hw, 3.4, "The team, now and next", [
-        [("Today: ", {"bold": True}), ("one founder. I own the product, the AI and the first sales.", {})],
-        [("2027: ", {"bold": True}), ("a finance advisor, and partners for first-line support.", {})],
-        [("2028: ", {"bold": True}), ("an engineer and a finance lead.", {})],
-        [("2031: ", {"bold": True}), ("eight full-time people.", {})],
+        [("Today: ", {"bold": True}), ("one founder. I found the gap, did the research and built the whole product.", {})],
+        [("I own: ", {"bold": True}), ("the product, the AI and the first sales.", {})],
+        [("Next: ", {"bold": True}), ("a finance expert and a sales partner.", {})],
+        [("Support: ", {"bold": True}), ("e-invoicing partners, close to the customer.", {})],
     ], size=13, gap=0.45)
     rect(s, cx + hw + 0.25, 3.3, hw, 3.4, fill=TEAL, line=None)
-    text(s, cx + hw + 0.5, 3.48, hw - 0.5, 0.3, "WHAT DUBAI GETS (OUR PLAN)", size=10.5, color=MINT, bold=True)
+    text(s, cx + hw + 0.5, 3.48, hw - 0.5, 0.3, "WHAT THE UAE GETS (OUR PLAN)", size=10.5, color=MINT, bold=True)
     text(s, cx + hw + 0.5, 3.88, hw - 0.5, 2.8, [
-        "A Dubai company in 2027, with eight full-time jobs by 2031.",
-        "280 UAE companies that get paid with less manual work.",
-        "A finance product built in Dubai on the Peppol network, ready for other countries.",
+        "A Dubai company in 2027.",
+        "UAE companies that get paid sooner, with less hand work.",
+        "A finance product built in Dubai for the UAE's e-invoicing standard, which other countries also use.",
     ], size=14.5, color=WHITE)
 
 
@@ -810,43 +831,26 @@ def closing(prs, contact, qr):
     bg = slide.background.fill
     bg.solid()
     bg.fore_color.rgb = NAVY
-    text(slide, M, 1.5, 8, 0.9, "Cashflow Copilot", size=44, color=WHITE, bold=True)
-    text(slide, M, 2.5, 8, 0.7, "From delivered to paid.", size=28, color=RGBColor(0x6E, 0xE7, 0xB7), bold=True)
+    text(slide, M, 1.5, 8, 0.9, "Thank you", size=44, color=WHITE, bold=True)
+    text(slide, M, 2.5, 8, 0.7, "Cashflow Copilot. From delivered to paid.", size=26, color=MINT, bold=True)
     text(slide, M, 3.5, 7.2, 1.4,
-         ["Three AI agents do the first pass on accounts receivable.",
+         ["AI agents do the first pass on getting paid.",
           "A person approves every AI suggestion.",
-          "Our ask: AED 550,000, to reach 40 paying companies by the end of 2028."],
+          "It works today on test data. Next: our first pilot."],
          size=17, color=RGBColor(0xCB, 0xD5, 0xE1), spacing=1.2)
     text(slide, M, 5.45, 7.5, 0.4, "See it work: the live demo follows.", size=15, color=WHITE, bold=True)
-    lines = ["github.com/mohamedsahadm786/cashflow-copilot"]
-    if contact:
-        lines.insert(0, contact)
-    text(slide, M, 5.95, 8, 0.8, lines, size=13, color=RGBColor(0x94, 0xA3, 0xB8), spacing=1.25)
+    link = (LOCAL / "link.txt").read_text(encoding="utf-8").strip() if (LOCAL / "link.txt").exists() else ""
+    lines = [x for x in (f"Try it: {link}" if link else "", contact) if x]
+    if lines:
+        text(slide, M, 5.95, 8, 0.8, lines, size=13, color=RGBColor(0x94, 0xA3, 0xB8), spacing=1.25)
     if qr and qr.exists():
         rect(slide, W - M - 2.9, 2.0, 2.9, 2.9, fill=WHITE, line=None, radius=0.12)
         slide.shapes.add_picture(str(qr), Inches(W - M - 2.7), Inches(2.2), Inches(2.5), Inches(2.5))
         text(slide, W - M - 2.9, 5.0, 2.9, 0.3, "Scan to open the demo", size=12, color=WHITE, align=PP_ALIGN.CENTER)
     else:
-        picture(slide, SHOT_QUEUE, W - M - 4.6, 1.6, 4.6, 3.6, crop_top=0.07, crop_bottom=0.33, crop_left=0.04, crop_right=0.34)
-    text(slide, M, H - 0.6, W - 2 * M, 0.3, NOTE_DATA + " Mohamed Sahad M · Dubai", size=10, color=RGBColor(0x64, 0x74, 0x8B))
-    slide.notes_slide.notes_text_frame.text = (
-        "Cashflow Copilot: from delivered to paid. It works today, and it is ready for its first "
-        "pilot company. Now see it work."
-    )
-
-
-def projection():
-    """(year, paying at year end, revenue, all costs, result) in thousand AED. The assumptions
-    are in docs/competition/12_BUSINESS_RESEARCH.md section 4."""
-    end = {2026: 0, 2027: 10, 2028: 40, 2029: 100, 2030: 180, 2031: 280}
-    fixed = {2027: 250, 2028: 740, 2029: 1400, 2030: 2100, 2031: 2900}
-    out = []
-    for year, fix in fixed.items():
-        average = (end[year - 1] + end[year]) / 2
-        revenue = average * 2.9 * 12
-        costs = revenue * 0.30 + average * 0.808 * 12 + fix
-        out.append((year, end[year], round(revenue), round(costs), round(revenue - costs)))
-    return out
+        picture(slide, SHOT_DASH, W - M - 4.9, 1.9, 4.9, 2.51, crop_top=0.192, crop_bottom=0.40, crop_left=0.361, crop_right=0.113)
+        text(slide, W - M - 4.9, 4.5, 4.9, 0.3, TEST_DATA, size=10, color=RGBColor(0x94, 0xA3, 0xB8))
+    text(slide, M, H - 0.6, W - 2 * M, 0.3, NOTE_DATA + " Mohamed Sahad M, Founder & CEO · Dubai", size=10, color=RGBColor(0x64, 0x74, 0x8B))
 
 
 def main() -> None:
@@ -867,6 +871,8 @@ def main() -> None:
     s11_roadmap(prs)
     s12_founder(prs, LOCAL / "founder.jpg")
     closing(prs, contact, LOCAL / "qr.png")
+    for slide, note in zip(prs.slides, NOTES, strict=True):
+        slide.notes_slide.notes_text_frame.text = note
     OUT.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(OUT))
     print(f"wrote {OUT} ({len(prs.slides)} slides)")
