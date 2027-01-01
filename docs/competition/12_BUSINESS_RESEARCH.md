@@ -17,13 +17,14 @@ Three research passes: competitors, demand, pricing and channel. **P** = primary
 |---|---|---|---|---|
 | Price | from USD 149/month P | from USD 259/month P | Zoho AED 0-799/month P | AED 2,900 (A) |
 | Bank matching | yes (claims 95%) P | none found | yes P | yes |
-| Dispute against the contract | none found | none found | none found | yes |
+| Dispute against the contract | none found, but it has a **dispute workspace** ("handles mismatches end-to-end") P | none found | none found | yes |
 | UAE e-invoicing | module P | none found | Zoho accredited; Odoo via ClearTax P | reads the status (mock provider) |
 | Who acts | agents, exceptions to people P | - | rules | a person approves every AI suggestion |
 | Customers | claims 500+ P | many | many | 0 |
 
 - OCTA: https://weareocta.com/core · https://weareocta.com/compare/stampli · USD 3.5M seed Sept 2026: https://fintechnews.ae/33409/fintechdubai/octa-ai-accounting-funding/
 - Chaser: https://www.chaserhq.com/pricing · Zoho: https://www.zoho.com/ae/books/pricing/ · Constient: https://constient.com/products/ar-automation/ · Cygnet: https://www.cygnet.one/ae/products/cygnet-receivables/
+- **Rechecked 1 Jan 2027:** OCTA's USD 149 is on its Stampli comparison page (June 2026); its /core page says 500+ customers, the comparison page 900+. Never say OCTA has no dispute handling. Chaser USD 259 / 779, Zoho AED 0-799, 93 providers (25 Dec 2026), the Atradius figures and Ministerial Decision 66 of 2026 (AED 50M+: go live by 1 January 2027) all confirmed on the primary pages.
 - HighRadius does claim dispute validation, so ours is not unique worldwide (S).
 - 2026 funding: Stuut USD 52.5M https://techfundingnews.com/stuut-raises-52-5m-from-insight-partners-and-a16z-to-let-ai-agents-chase-enterprises-unpaid-invoices/ · Monk USD 25M https://www.prnewswire.com/news-releases/monk-raises-25m-series-a-to-automate-accounts-receivable-with-ai-302748872.html · Fazeshift USD 17M https://fintech.global/2026/05/08/fazeshift-raises-22m-to-automate-accounts-receivable/
 

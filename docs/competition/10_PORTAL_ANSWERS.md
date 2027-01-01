@@ -11,9 +11,9 @@ A UAE company sells goods on credit, then waits. Roughly two in five business in
 
 The finance team does this by hand. They compare the bank statement with the invoices, line by line. They search for the contract when a customer says "ten items arrived damaged". They write reminders one by one. In the same survey, 17% of firms named goods or services "not as agreed" as a cause of late payment, and 27% named banking delays.
 
-From 2027, e-invoicing becomes mandatory. It confirms that an invoice was validated, delivered and reported to the tax authority. It does not say whether it was paid. That work stays with the finance team.
+E-invoicing became mandatory for larger UAE companies on 1 January 2027. It confirms that an invoice was validated, delivered and reported to the tax authority. It does not say whether it was paid. That work stays with the finance team.
 
-Our first pilot will measure how many hours and days this costs a real team.
+Our first pilot will measure the hours this costs.
 
 ## Proposed AI Agent Business Solution [200]
 Three agents do the first pass, and a person decides.
@@ -28,14 +28,14 @@ On its own, the system reads, checks and drafts. It also applies payments that m
 
 After approval, the system finishes the job: it records the payment or creates the credit note in the accounting system, and sends the reply from the company's own mailbox.
 
-The value is faster cash, fewer lost disputes, and a record of who approved what.
+The goal is faster cash, less hand work, and a record of who approved what.
 
 ## Existing Solutions [150]
 Today: the bank statement beside the accounting system, a shared mailbox, and spreadsheets for follow-up.
 
 Accounting software (Odoo, Zoho Books, SAP Business One): includes bank matching and automatic reminders, and is often already paid for. We found no feature that checks a dispute against the contract.
 
-Collection tools (OCTA in Abu Dhabi, Chaser in the UK): strong at reminders. OCTA also matches payments and has a UAE e-invoicing module. We found no contract-based dispute step in what they publish.
+Collection tools (OCTA in Abu Dhabi, Chaser in the UK): strong at reminders. OCTA also matches payments, has a dispute workspace and a UAE e-invoicing module. We found no mention of checking a dispute against the signed contract.
 
 Large-company suites (HighRadius): cover disputes too, but are aimed at large enterprises.
 
@@ -63,7 +63,7 @@ Inputs: bank files (MT940, camt.053, CSV), customer e-mails, invoices and contac
 
 Outputs: a payment match with its reason, a dispute recommendation with the contract clause it relies on, a reminder draft, a credit note, and a reply.
 
-Decisions: for each dispute the agent chooses which of its five read-only tools to use, then picks one of five actions. If evidence is missing, it asks for it instead of guessing. If it needs more than eight look-ups or 60 seconds, it passes the case to a person.
+Decisions: for each dispute the agent chooses which of its five read-only tools to use, then picks one of five actions. If evidence is missing, it recommends asking for it instead of guessing. If it needs more than eight look-ups or 60 seconds, it passes the case to a person.
 
 Independence: reading, checking and drafting are automatic. Payments that match exactly on invoice number, amount and customer are applied automatically. Every AI suggestion, credit note and e-mail waits for a person.
 
@@ -71,7 +71,7 @@ Time for one action: about 9 seconds to investigate a dispute (28 test cases) an
 
 Cost of one action, in AI fees: about USD 0.02 for a dispute, USD 0.004 for a reminder, USD 0.003 for a hard payment match. A rule match costs nothing.
 
-External systems, all used live in December 2026: Odoo (accounting), Salesforce (sales), Gmail (reading and sending), and Claude as an assistant that can answer questions from the ledger but cannot change it.
+External systems, all used live: Odoo (accounting), Salesforce (sales), Gmail (reading and sending), and Claude as an assistant that can answer questions from the ledger but cannot change it.
 
 Memory: each company has its own invoices, contracts, policies and past disputes. The agent searches past disputes of the same customer and the exact sections of that customer's contract.
 
@@ -105,14 +105,14 @@ Businesses lose time to it. In a UK government-funded survey of 1,455 businesses
 
 Investors are backing this category. In 2026, Stuut raised USD 52.5 million, Monk 25 million and Fazeshift 17 million. In Abu Dhabi, OCTA raised USD 3.5 million.
 
-What we did ourselves: we set the product up as a brand-new company, twice, live on AWS with test data. It showed four gaps, and we fixed them. Next is a first pilot, to measure hours saved, days to close a dispute and days to get paid.
+What we did ourselves: we set the product up as a brand-new company three times, live on AWS with test data. The first two runs showed four gaps, and we fixed them. Next is a first pilot, to measure hours saved, days to close a dispute and days to get paid.
 
 What software cannot fix: the most common reason for late payment is that the customer has no cash (49%). We help with the rest: disputes, approvals, unmatched payments and missing follow-up.
 
 Why now: e-invoicing is mandatory from 1 January 2027 for companies with revenue of AED 50 million or more, and from 1 July 2027 for the others. Companies are reviewing their invoicing systems now, and invoices become structured data that an agent can use.
 
 ## Competitors [250]
-OCTA (Abu Dhabi, direct): reminders by e-mail, WhatsApp and AI voice, bank matching, and a UAE e-invoicing module. From USD 149 a month. Says it has more than 500 customers. Its agents run the work and pass exceptions to people. We found no step that checks a dispute against the contract. It is ahead of us on price, customers and funding.
+OCTA (Abu Dhabi, direct): reminders by e-mail, WhatsApp and AI voice, bank matching, and a UAE e-invoicing module. From USD 149 a month. Says it has more than 500 customers. Its agents run the work and pass exceptions to people. It has a dispute workspace, but we found no mention of checking a dispute against the signed contract. It is ahead of us on price, customers and funding.
 
 Chaser (UK, direct for reminders): from USD 259 a month, mature and well known. We found no payment matching, no contract-based disputes and no sign of UAE e-invoicing.
 
@@ -188,7 +188,7 @@ Funding: the prize would pay for the Dubai company, the outside security test, t
 ## Scalability and Future Development [250]
 Cost at scale: rules settle the easy payments for free, so AI fees grow only with the hard cases. Every company has a daily AI spending limit.
 
-Performance at scale: the product runs on AWS and adds capacity as work grows. Long jobs survive a crash: in our test we stopped a worker during an approval and no step was lost or repeated. We have not run a large load test yet.
+Performance at scale: the product runs on AWS. The web and API parts add copies when they are busy, and other work waits in a queue, so we add workers. A Kafka event system is built and tested, and stays off until the load needs it. Long jobs survive a crash. A large load test is still to do.
 
 Quality at scale: every AI part has its own test set. Any change to a prompt or a model is tested before release, and a drop in quality blocks it.
 
@@ -218,9 +218,11 @@ Main risks: bigger competitors adding the same features, slow partner sales, and
 7. Approve: a person approves, changes or rejects, within their limit.
 8. Act: the credit note is created once in Odoo, and the reply is sent after its own approval.
 
+Example, 1 January 2027: a test customer asked for AED 660 for four damaged cartons. The agent cited clause 7.3, saw that there were no photos, and recommended asking for evidence. The controller decided on a partial credit of AED 330, and the credit note was created in Odoo.
+
 If a step fails, only that step runs again. Payments and reminders follow the same pattern: rules and code first, AI for the hard part, then a person.
 
-A diagram is in the pitch deck and the technical document.
+Flowcharts are in the technical document.
 
 ## Data Sources and Integrations [-]
 Accounting system (Odoo 19): invoices, customers and contacts are read; approved payments and credit notes are written back.
@@ -257,7 +259,7 @@ An attack fooled the sorting step once. Nothing happened, because later checks h
 The AI took refunds for customer payments in 12 of 300 test lines. We added a reading step: 0 of 300.
 An early reminder had a wrong amount by 80 fils. The code check caught it and used a reviewed template.
 
-Live run, 22 December 2026, on AWS with Odoo and Gmail: we set up a new company from the web page and took one dispute from e-mail to credit note.
+Live runs on AWS with Odoo and Gmail, 22 December 2026 and 1 January 2027: each time we set up a new company from the web page and took one dispute from e-mail to credit note. The second run is in our demo video.
 
 When it fails: the case goes to a person with the reason. Every test set runs again before each release.
 
