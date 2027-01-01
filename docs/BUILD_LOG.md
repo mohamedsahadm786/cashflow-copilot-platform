@@ -2459,3 +2459,17 @@ The four gaps the 22 Dec live session found (BUILD_LOG #076), one PR each; docs 
 **Fix list part 3 done:** P1-11, P2-17, P2-18, P3-25, P3-17b. **Cost:** OpenRouter $0.413 (P2-17); cloud $0 (one read-only plan). **Live proof still to do** (next `up`, the user's call): P1-11 in Claude.ai, P2-17 with an Odoo-numbered company, P2-18 with a company-only e-mail, P3-25 Argo CD's wait, P3-17b cost-check after `down`.
 
 **Lesson.** Tests written without a database to run them against fail on schema details (a column name, a parameter type); the fix is cheap, but each costs a CI round: before writing raw SQL in a test, read the model.
+
+## #078 · Competition: the live demo session of 1 Jan 2027 (a new company from zero, recorded)
+
+**`up`** run 52949328099: Terraform 16 min + Argo CD 14 min, all 10 Applications Synced + Healthy on the first try (the metrics-server add-on of #160 is now proven live). Images are still those of 21 Dec (#156), so the fixes #158, #159 and #162 were not in this run.
+
+**Live, in the user's browser (synthetic data, Stockholm):** platform admin + authenticator app → e-mail sender → new company → invitation → empty dashboard → Odoo (the existing demo database: 79 open invoices), bank account, Gmail, 4 documents Ready, controller invited. Dispute: known sender → MSA §7.3 cited → "Ask for evidence" → the controller changed it to a partial credit of AED 330.00 → credit note RINV/2027/00001 in Odoo → approved reply received in Gmail. An unknown sender's "already approved" credit order was held. Bank file → AI match AED 24,085.00 → INV-2026-0076 (0.600, by amount) → approved → Paid in Odoo; the VAT refund stayed unmatched. Claude.ai: the customer owes AED 262,870.00 (= our own sum).
+
+**Problems → cause → fix**
+- Odoo's login page showed "database manager disabled" → two databases on one host → open `/web/login?db=<name>`.
+- "Pick a PDF file" → the **Choose File** control looks like plain text, so the user missed it → to do: style it as a button.
+- No reminder draft for a new company → the collections scan runs every 24 h only → to do: run it once after the first ERP sync.
+- First recording was soft → OBS output was 1280x720 → set canvas and output to 1920x1080.
+
+**Lesson.** A first-time user finds the screens that only look finished: a file picker without a button shape, and a feature that stays empty until tomorrow.

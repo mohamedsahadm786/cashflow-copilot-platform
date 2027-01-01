@@ -90,7 +90,7 @@ Assumptions: the company count is from 2022, the latest official split we found.
 
 Why not smaller companies: at AED 20 million in sales, a customer would have to be paid about seven days sooner to cover our price. At AED 60 million it is about 2.4 days (our calculation, 9% borrowing rate). So we start above AED 50 million.
 
-After the UAE, the same product can serve other countries on the Peppol e-invoicing network.
+Next: other countries on the Peppol e-invoicing network.
 
 ## Market Opportunity / Market Demand [250]
 The unmet need: the e-invoice proves delivery. Nobody hands the finance team the matched payment, the answered dispute or the approved reminder.

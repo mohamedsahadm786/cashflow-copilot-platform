@@ -31,11 +31,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | **M6 🔄**. 6.1–6.5 ✅ · **6.6 + 6.6c + 6.6d ✅ live on EKS (19 Dec: the full A-to-Z with a new company, real Odoo, real Salesforce, real Gmail, Claude.ai)**. M1–M5 ✅. Deadline 4 Jan 2027 23:59 GST; mentor booked 28 Dec 9:00 (pinned 16) |
-| **Current phase** | **6.6e: fix list part 3** (hand-off 22 Dec below: P1-11 ✅ #158; P2-17 #159, P2-18, P3-25 #160, P3-17b in progress), then the AI-reminder live test + the demo video |
-| **Last finished step** | 22 Dec (day, autonomous): **fix list part 3 done** — P1-11 #158, P2-17 #159, P3-25 #160, P3-17b #161, P2-18 #162 (BUILD_LOG #077); mentor booked 28 Dec 9:00 GST (prep pack `docs/competition/09_MENTOR_PREP.md`); ADR-042..045 Accepted. OpenRouter $0.413; cloud $0 |
-| **Next step** | **0.** RAM line; `gh pr list` (merge the docs PR `docs/fix-list-3` if green). **1.** The user said (22 Dec): **finish development, no AWS `up`, no buying (domain etc.)** → ask the user what dev work comes next (candidates: P3-24 Outlook mailbox, removed-ERP-contacts cleanup, pinned exams), or the release + digests for the next live session when the user chooses. **2.** When the user decides: one live session (AI payment reminder by Gmail + live proofs of fix list 3) + **the 2-min video**. **3.** Mentor 28 Dec 9:00 (rehearse the intro 27 Dec); deck + 6-min pitch; submit before 4 Jan 2027 23:59 GST |
-| **Waiting on** | The user: mentor session **28 Dec 9:00** (booked); what dev work comes next; when to run the next live session (money); pinned 1–16. Decided 22 Dec: **no manual Release button** for held e-mails |
-| **Last updated** | 22 Dec 2026 (day). **Environment:** laptop: Docker Desktop quit (dev DB volume migrated to 0034 by the P2-17 recordings); helper worktrees under `.claude/worktrees/` (removable); AWS: nothing running (only a read-only plan ran); repo PUBLIC |
+| **Current phase** | **Competition submission** (deadline 4 Jan 2027, 23:59 GST). Everything else waits |
+| **Last finished step** | 1 Jan 2027: pitch video final (4:06), deck and 17 portal answers final, **all demo recordings done live on AWS** with a brand-new company (BUILD_LOG #078) |
+| **Next step** | **Claude edits the silent demo video (max 1:50)** from the cut list in `docs/competition/submission/06_DEMO_VIDEO_HANDOFF.md` (local, gitignored) → the user talks over it → join with the pitch (max 6:00) → judges' link on a small server → technical PDF → submit |
+| **Waiting on** | The user: OK on the silent cut, then the voice-over; a yes before AWS is destroyed |
+| **Last updated** | 1 Jan 2027, 14:00. **AWS demo env is RUNNING** (up run 52949328099, about USD 0.52/h; nothing destroys it automatically: run `down` + `cost-check` after the cut is approved). Repo PUBLIC |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -71,7 +71,14 @@
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
 
-## Session hand-off (31 Dec 2026): the competition submission — READ THIS FIRST
+## Session hand-off (1 Jan 2027): videos — READ THIS FIRST
+
+Read `docs/competition/submission/06_DEMO_VIDEO_HANDOFF.md` (local, gitignored): the files, the cut list with times, the editing rules, what must never be shown, AWS and the judges' link.
+- Done: pitch video, deck (rebuilt to proven claims, independently fact-checked), portal answers, spoken script, all demo recordings.
+- Left: edit the demo, voice-over, join, link, technical PDF, submit, AWS `down`.
+- Raw recordings contain a password and private inboxes: never upload or commit them.
+
+## Session hand-off (31 Dec 2026): the competition submission (older)
 
 **Only one job now: submit before 4 Jan 2027, 23:59 GST.** Read `docs/competition/submission/00_START_HERE.md` first (a local folder, gitignored: this repo is public). It holds the state, the user's rules, the claims sheet, the three portal videos second by second, the terms and the full research.
 - Done: the real portal form (17 text fields), answers inside the word limits, deck v2 (14 slides), video script, competitor and demand research. **The user wants the plan and the evidence agreed before the deck is changed again.**

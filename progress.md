@@ -306,3 +306,7 @@ Last updated: 10 Nov 2026
 ### Session 22 Dec 2026 (day, autonomous): mentor booked + fix list part 3
 - Mentor exam 10/10; booked Moeen Ahmad (Pay10 UAE), 28 Dec 9:00 GST; prep pack `docs/competition/09_MENTOR_PREP.md`; judge Q&A no longer claims design partners.
 - Fix list part 3, one PR each, all green and merged: P1-11 credit ≠ payment (#158), P2-17 own invoice numbering (#159, evals re-recorded $0.413, red team 0/162), P3-25 EKS metrics-server (#160), P3-17b cost-check (#161), P2-18 company e-mail as contact + held e-mails re-checked (#162). User: no manual Release button; finish dev, no AWS up, no buying. BUILD_LOG #077; Doubts 103–104.
+
+### Session 31 Dec 2026 – 1 Jan 2027: competition videos
+- Deck rebuilt: unproven targets removed (five-year table, 280 customers, jobs, funding round), market and price with sources, an independent fact-check (28 findings, most fixed). Portal answers and spoken script matched to it.
+- The user recorded the pitch (4:06; two false lines removed after review, two clips added). All demo scenes recorded live on AWS with a new company. Next: edit the demo. BUILD_LOG #078.
