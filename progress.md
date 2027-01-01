@@ -310,3 +310,4 @@ Last updated: 10 Nov 2026
 ### Session 31 Dec 2026 – 1 Jan 2027: competition videos
 - Deck rebuilt: unproven targets removed (five-year table, 280 customers, jobs, funding round), market and price with sources, an independent fact-check (28 findings, most fixed). Portal answers and spoken script matched to it.
 - The user recorded the pitch (4:06; two false lines removed after review, two clips added). All demo scenes recorded live on AWS with a new company. Next: edit the demo. BUILD_LOG #078.
+- 1 Jan, afternoon: silent demo edited, the user's voice-over added, joined with the pitch (5:54); deck, technical PDF and the public link page finished. Left: judges' login, portal, Submit, then the small judge server. BUILD_LOG #079.

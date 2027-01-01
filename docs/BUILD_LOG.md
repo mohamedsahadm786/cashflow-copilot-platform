@@ -2473,3 +2473,15 @@ The four gaps the 22 Dec live session found (BUILD_LOG #076), one PR each; docs 
 - First recording was soft → OBS output was 1280x720 → set canvas and output to 1920x1080.
 
 **Lesson.** A first-time user finds the screens that only look finished: a file picker without a button shape, and a feature that stays empty until tomorrow.
+
+## #079 · Competition: the demo video, the final deck, the technical PDF and the link page · 1 Jan 2027
+
+**Built:** a 1:48 silent demo from the live recordings (each scene its own file, then joined), the user's voice and face over it, joined after the pitch (5:54 of 6:00). Deck: the demo video on page 4, the live link on the last slide, a cover picture made from the live dashboard. A 3-page technical PDF (`docs/competition/technical/technical_summary.html`, printed with Edge). A public one-page repo `cashflow-copilot-demo` (GitHub Pages) that opens the app: the submitted address stays the same when the server behind it changes. Zoho price rechecked on 1 Jan: AED 0 (free plan) to AED 799.
+
+**Problems → cause → fix**
+- A text search of the video for private words found nothing, but it had also missed a word known to be on screen → the reader (Tesseract) skips small text → crop and enlarge, plus a control frame that must be caught (3 of 3) → then 0 hits means something.
+- The first transcript had the user saying "Omar is trying the prompt injection" (a false statement) → a small speech model mishears → listening again to that part gave "someone" → no re-recording.
+- The deck's link was dark blue on navy → PowerPoint colours text links itself → the link is now on the shape.
+- The deck's file details named a stranger as author → the library's default template → set in `build_deck.py`.
+
+**Lesson.** A check that returns zero needs a positive control before it counts as a check.

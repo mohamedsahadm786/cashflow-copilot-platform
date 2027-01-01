@@ -11,6 +11,8 @@ Optional local files next to this script (never committed, see .gitignore):
   local/founder.jpg   the founder's photo (slide 12)
   local/demo.mp4      the 2-minute demo video (embedded in slide 4)
   local/link.txt      the live demo link (closing slide)
+  local/cover.png     a sharp dashboard picture (cover and closing; else the 2 Dec screenshot)
+  local/demo_poster.png  the picture shown before the demo video plays
   local/qr.png        a QR code to the test access or the demo video (closing slide)
 """
 
@@ -224,6 +226,15 @@ def picture(slide, path, x, y, w, h, crop_top=0.0, crop_bottom=0.0, crop_left=0.
     return pic
 
 
+def dashboard(slide, x, y, w):
+    """The product's dashboard: the sharp local picture, else the 2 December screenshot."""
+    sharp = LOCAL / "cover.png"
+    if sharp.exists():
+        return picture(slide, sharp, x, y, w, w * 1046 / 2100)
+    return picture(slide, SHOT_DASH, x, y, w, w * 0.512, crop_top=0.192, crop_bottom=0.40,
+                   crop_left=0.361, crop_right=0.113)
+
+
 def base(prs, kicker, title, notes, number, subtitle=None):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     bg = slide.background.fill
@@ -280,8 +291,7 @@ def cover(prs):
           "Mohamed Sahad M · Founder & CEO · Dubai"],
          size=12.5, color=RGBColor(0x94, 0xA3, 0xB8), spacing=1.2)
     # the product, on the right: the dashboard a finance head sees (DSO, overdue, aging)
-    picture(slide, SHOT_DASH, 6.75, 2.0, 5.95, 3.05, crop_top=0.192, crop_bottom=0.40,
-            crop_left=0.361, crop_right=0.113)
+    dashboard(slide, 6.75, 2.0, 5.95)
     text(slide, 6.75, 5.2, 5.95, 0.5, "The dashboard: days to get paid (DSO), overdue amounts and their age. Test data.",
          size=10.5, color=RGBColor(0x94, 0xA3, 0xB8))
     slide.notes_slide.notes_text_frame.text = (
@@ -425,7 +435,9 @@ def s4_how(prs, demo_mp4):
              "every fact. Only then the agent investigates with read-only tools and recommends. A "
              "person decides. You will see it run at the end of this video.", 4,
              subtitle="One of our three agents. For payments and reminders too: code checks the AI, and a person decides.")
-    text(s, M, 6.76, 6.2, 0.2, TEST_DATA, size=9.5, color=MUTED)
+    has_demo = bool(demo_mp4 and demo_mp4.exists())
+    text(s, M, 6.74, 6.2, 0.2, ("▶ Click the picture to play the demo (1:48). " if has_demo else "") + TEST_DATA,
+         size=10, color=TEAL if has_demo else MUTED, bold=has_demo)
     nodes = [
         (["Customer", "e-mail"], SLATE_SOFT, INK),
         (["Sort it", "model, no tools"], SLATE_SOFT, INK),
@@ -463,10 +475,11 @@ def s4_how(prs, demo_mp4):
          size=10, color=MUTED)
     # the demo video (or its poster)
     vx, vy, vw, vh = M, 3.25, 6.2, 3.42
-    if demo_mp4 and demo_mp4.exists():
-        rect(s, vx - 0.04, vy - 0.04, vw + 0.08, vh + 0.08, fill=WHITE, line=LINE, radius=0.06)
+    if has_demo:
+        poster = LOCAL / "demo_poster.png"
+        vw = vh * 16 / 9
         s.shapes.add_movie(str(demo_mp4), Inches(vx), Inches(vy), Inches(vw), Inches(vh),
-                           poster_frame_image=str(SHOT_DISPUTE), mime_type="video/mp4")
+                           poster_frame_image=str(poster if poster.exists() else SHOT_DISPUTE), mime_type="video/mp4")
     else:
         picture(s, SHOT_DISPUTE, vx, vy, vw, vh, crop_top=0.115, crop_bottom=0.135, crop_left=0.03, crop_right=0.10)
         tag = rect(s, vx + 0.2, vy + vh - 0.6, 2.9, 0.42, fill=NAVY, line=None, radius=0.21)
@@ -843,17 +856,18 @@ def closing(prs, contact, qr):
           "A person approves every AI suggestion.",
           "It works today on test data. Next: our first pilot."],
          size=17, color=RGBColor(0xCB, 0xD5, 0xE1), spacing=1.2)
-    text(slide, M, 5.45, 7.5, 0.4, "See it work: the live demo follows.", size=15, color=WHITE, bold=True)
+    text(slide, M, 5.45, 7.5, 0.4, "See it work: the demo video is on page 4. Or try it live:", size=15, color=WHITE, bold=True)
     link = (LOCAL / "link.txt").read_text(encoding="utf-8").strip() if (LOCAL / "link.txt").exists() else ""
-    lines = [x for x in (f"Try it: {link}" if link else "", contact) if x]
-    if lines:
-        text(slide, M, 5.95, 8, 0.8, lines, size=13, color=RGBColor(0x94, 0xA3, 0xB8), spacing=1.25)
+    if link:  # the link sits on the shape: a text link turns dark blue, unreadable on navy
+        text(slide, M, 5.88, 8, 0.4, link, size=16, color=MINT, bold=True).click_action.hyperlink.address = link
+    if contact:
+        text(slide, M, 6.3, 8, 0.4, contact, size=13, color=RGBColor(0x94, 0xA3, 0xB8))
     if qr and qr.exists():
         rect(slide, W - M - 2.9, 2.0, 2.9, 2.9, fill=WHITE, line=None, radius=0.12)
         slide.shapes.add_picture(str(qr), Inches(W - M - 2.7), Inches(2.2), Inches(2.5), Inches(2.5))
         text(slide, W - M - 2.9, 5.0, 2.9, 0.3, "Scan to open the demo", size=12, color=WHITE, align=PP_ALIGN.CENTER)
     else:
-        picture(slide, SHOT_DASH, W - M - 4.9, 1.9, 4.9, 2.51, crop_top=0.192, crop_bottom=0.40, crop_left=0.361, crop_right=0.113)
+        dashboard(slide, W - M - 4.9, 1.9, 4.9)
         text(slide, W - M - 4.9, 4.5, 4.9, 0.3, TEST_DATA, size=10, color=RGBColor(0x94, 0xA3, 0xB8))
     text(slide, M, H - 0.6, W - 2 * M, 0.3, NOTE_DATA + " Mohamed Sahad M, Founder & CEO · Dubai", size=10, color=RGBColor(0x64, 0x74, 0x8B))
 
@@ -878,6 +892,9 @@ def main() -> None:
     closing(prs, contact, LOCAL / "qr.png")
     for slide, note in zip(prs.slides, NOTES, strict=True):
         slide.notes_slide.notes_text_frame.text = note
+    meta = prs.core_properties  # else the library's author stays in the file
+    meta.author = meta.last_modified_by = "Mohamed Sahad M"
+    meta.title = "Cashflow Copilot: pitch deck"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(OUT))
     print(f"wrote {OUT} ({len(prs.slides)} slides)")

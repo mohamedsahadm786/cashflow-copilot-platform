@@ -32,10 +32,10 @@
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | **M6 🔄**. 6.1–6.5 ✅ · **6.6 + 6.6c + 6.6d ✅ live on EKS (19 Dec: the full A-to-Z with a new company, real Odoo, real Salesforce, real Gmail, Claude.ai)**. M1–M5 ✅. Deadline 4 Jan 2027 23:59 GST; mentor booked 28 Dec 9:00 (pinned 16) |
 | **Current phase** | **Competition submission** (deadline 4 Jan 2027, 23:59 GST). Everything else waits |
-| **Last finished step** | 1 Jan 2027: pitch video final (4:06), deck and 17 portal answers final, **all demo recordings done live on AWS** with a brand-new company (BUILD_LOG #078) |
-| **Next step** | **Claude edits the silent demo video (max 1:50)** from the cut list in `docs/competition/submission/06_DEMO_VIDEO_HANDOFF.md` (local, gitignored) → the user talks over it → join with the pitch (max 6:00) → judges' link on a small server → technical PDF → submit |
-| **Waiting on** | The user: OK on the silent cut, then the voice-over; a yes before AWS is destroyed |
-| **Last updated** | 1 Jan 2027, 14:00. **AWS demo env is RUNNING** (up run 52949328099, about USD 0.52/h; nothing destroys it automatically: run `down` + `cost-check` after the cut is approved). Repo PUBLIC |
+| **Last finished step** | 1 Jan 2027: the joined video (pitch + demo, 5:54), the final deck (demo video, live link, sharp cover), the technical PDF (`docs/competition/technical/`) and the public link page https://mohamedsahadm786.github.io/cashflow-copilot-demo (BUILD_LOG #079) |
+| **Next step** | The user fills the portal and clicks Submit (files in the local `docs/competition/submission/upload/`) → the small judge server with the same login → point the link page to it → only then destroy the big setup |
+| **Waiting on** | The user: the judges' login, the portal, then a yes before AWS is destroyed |
+| **Last updated** | 1 Jan 2027, 16:00. **AWS demo env is RUNNING and is the judges' link** (up run 52949328099, about USD 0.52/h): do NOT destroy it before the small server works. Gmail's test-mode connection ends after 7 days: reconnect the mailbox by 7 Jan. Repo PUBLIC |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -75,7 +75,7 @@
 
 Read `docs/competition/submission/06_DEMO_VIDEO_HANDOFF.md` (local, gitignored): the files, the cut list with times, the editing rules, what must never be shown, AWS and the judges' link.
 - Done: pitch video, deck (rebuilt to proven claims, independently fact-checked), portal answers, spoken script, all demo recordings.
-- Left: edit the demo, voice-over, join, link, technical PDF, submit, AWS `down`.
+- Left: judges' login, portal, Submit, the small judge server, AWS `down`.
 - Raw recordings contain a password and private inboxes: never upload or commit them.
 
 ## Session hand-off (31 Dec 2026): the competition submission (older)
