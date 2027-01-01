@@ -13,7 +13,7 @@ The finance team does this by hand. They compare the bank statement with the inv
 
 From 2027, e-invoicing becomes mandatory. It confirms that an invoice was validated, delivered and reported to the tax authority. It does not say whether it was paid. That work stays with the finance team.
 
-We have not yet measured the hours. Our pilot will.
+Our first pilot will measure how many hours and days this costs a real team.
 
 ## Proposed AI Agent Business Solution [200]
 Three agents do the first pass, and a person decides.
@@ -54,7 +54,7 @@ What makes him buy: cash arriving sooner, and control. Nothing leaves without hi
 
 Who uses it: his accounts-receivable analyst, daily. Who approves: Omar. Who pays: we expect the CFO or owner.
 
-This persona comes from our research, not from interviews. Ten interviews with finance controllers are our first step in 2027.
+This persona is built from our research. Our first pilot will test it.
 
 ## AI Agent Functionality and Capabilities [350]
 Tasks: match bank payments to invoices, investigate customer disputes, and draft payment reminders.
@@ -69,24 +69,24 @@ Independence: reading, checking and drafting are automatic. Payments that match 
 
 Time for one action: about 9 seconds to investigate a dispute (28 test cases) and about 4 seconds to draft a reminder (36 test cases).
 
-Cost of one action, in AI fees: USD 0.015 for a dispute, USD 0.004 for a reminder, USD 0.003 for a hard payment match. A rule match costs nothing.
+Cost of one action, in AI fees: about USD 0.02 for a dispute, USD 0.004 for a reminder, USD 0.003 for a hard payment match. A rule match costs nothing.
 
 External systems, all used live in December 2026: Odoo (accounting), Salesforce (sales), Gmail (reading and sending), and Claude as an assistant that can answer questions from the ledger but cannot change it.
 
 Memory: each company has its own invoices, contracts, policies and past disputes. The agent searches past disputes of the same customer and the exact sections of that customer's contract.
 
-Known limits: all results are on test data, and no customer has used it yet. It works with Gmail only. The e-invoicing provider in our tests is our own simulation. The agent applies clear policy rules; unclear claims go to a person.
+Known limits: all results are on our own test data. It works with Gmail only. The e-invoicing provider in our tests is our own simulation. The agent applies clear policy rules; unclear claims go to a person.
 
 ## Target Market and Market Size [250]
-Our customers are UAE companies that sell to other companies on credit, with yearly sales of AED 50 to 250 million, starting with trading and distribution. Each pays AED 2,900 a month, AED 34,800 a year (our estimate, not yet tested with customers).
+Our target customers are UAE companies that sell to other companies on credit, with yearly sales of AED 50 to 250 million, starting with trading and distribution. The accounts team uses it, the finance controller approves, and the CFO or owner pays. Our planned price is AED 2,900 a month, AED 34,800 a year.
 
 TAM: global software for automating receivables, about USD 3.8 billion in 2026 (Mordor Intelligence). Other analysts say up to USD 4.8 billion.
 
-SAM: about AED 181 million a year. Working: 13,000 medium-sized companies in the UAE (Ministry of Economy, 2022) x 40% that sell on credit and run accounting software we can connect to = 5,200 companies x AED 34,800.
+SAM: up to AED 452 million a year. Working: 13,000 medium-sized companies in the UAE (Ministry of Economy, 2022) x AED 34,800. This is an upper limit, because not every company sells on credit or will buy.
 
-SOM: 100 paying companies by the end of year three, 1.9% of the SAM. That is AED 3.5 million a year before our partners' share, and about AED 2.4 million after it.
+SOM: 50 paying companies by the end of year three. Working: 50 x AED 34,800 = AED 1.74 million a year, about 0.4% of those companies. This is our goal. For comparison, OCTA in Abu Dhabi says it has 500+ customers.
 
-Assumptions: the 40% is ours and is the weakest number here; our interviews will test it. The company count is from 2022, the latest official split by size that we found. In trade, "medium" means up to AED 250 million in sales. Our price could change after the first pilot.
+Assumptions: the company count is from 2022, the latest official split we found. In trade, "medium" means up to AED 250 million in sales. The price is planned and will be tested in our first pilot.
 
 Why not smaller companies: at AED 20 million in sales, a customer would have to be paid about seven days sooner to cover our price. At AED 60 million it is about 2.4 days (our calculation, 9% borrowing rate). So we start above AED 50 million.
 
@@ -105,7 +105,7 @@ Businesses lose time to it. In a UK government-funded survey of 1,455 businesses
 
 Investors are backing this category. In 2026, Stuut raised USD 52.5 million, Monk 25 million and Fazeshift 17 million. In Abu Dhabi, OCTA raised USD 3.5 million.
 
-What we do not have: customer interviews, a pilot or a signed letter. We tested the product ourselves as a new company, twice, on test data. It found gaps, and we fixed them.
+What we did ourselves: we set the product up as a brand-new company, twice, live on AWS with test data. It showed four gaps, and we fixed them. Next is a first pilot, to measure hours saved, days to close a dispute and days to get paid.
 
 What software cannot fix: the most common reason for late payment is that the customer has no cash (49%). We help with the rest: disputes, approvals, unmatched payments and missing follow-up.
 
@@ -118,11 +118,11 @@ Chaser (UK, direct for reminders): from USD 259 a month, mature and well known. 
 
 Zoho Books and Odoo (indirect): often already paid for. Zoho costs AED 0 to 799 a month in the UAE and is an accredited e-invoicing provider. Both offer bank matching and automatic reminders. We found no contract-based dispute step.
 
-Cashflow Copilot: AED 2,900 a month (estimate). It matches payments, investigates disputes against the signed contract through to the credit note, and drafts reminders. A person approves every AI suggestion. It can be installed in the customer's own cloud. On our test data: no wrong suggestion on 39 payments by rules, and 27 of 28 disputes handled correctly.
+Cashflow Copilot: AED 2,900 a month (planned). It matches payments, investigates disputes against the signed contract through to the credit note, and drafts reminders in English and Arabic. A person approves every AI suggestion. On our test data: no wrong suggestion on 39 payments by rules, and 27 of 28 disputes handled correctly.
 
-We have no customers yet, so we have no head-to-head result. The competitor facts come from their public pages in December 2026.
+Performance: we have not run a head-to-head test. The competitor facts come from their public pages in December 2026, and "not found" means we did not see it there.
 
-When a buyer should not choose us: a small company that only needs reminders. OCTA, Chaser or Zoho is cheaper and enough.
+Where the others fit better: a small company that only needs reminders. Our focus is the larger company where disputes and approvals are the slow part.
 
 ## Key Differentiators and Unique Value Proposition [250]
 What the customer gets: disputes answered with evidence, payments matched, reminders sent on time, and control over every step.
@@ -145,45 +145,45 @@ Attacks: 162 hostile e-mails, 75 of them in Arabic, and none succeeded.
 
 Cost: less than two US cents in AI fees to investigate a dispute.
 
-Hard to copy: each approval, correction and outcome becomes part of that company's own rulebook, tested before every change. Add the contract library, the approval limits and the partners who own the customer relationship, and switching away gets harder every month.
+Hard to copy: our plan is that each approval, correction and outcome becomes part of that company's own rulebook, tested before every change. Add the contract library, the approval limits and the partners who own the customer relationship, and switching away gets harder over time.
 
-The honest weak point: that data only starts to build with our first customer. Today we have a working product and a head start in design, not yet a moat. A funded competitor could build the same features, so speed to the first pilots matters most.
+This starts with the first customer, so speed to the first pilot matters most. We already have a working product.
 
 ## Go-to-Market Plan [250]
-First customers: direct talks with finance controllers. Ten interviews, then one free pilot that only reads data at first.
+First customers: the founder talks directly to finance controllers of trading companies. We start with one free pilot that only reads data at first.
 
-Main channel: the companies that already sell e-invoicing and accounting systems. The UAE has 93 accredited e-invoicing providers. Their customers get a delivered invoice; we help turn it into cash. Our first targets are providers that also implement accounting systems, such as Azdan and Penieltech (not contacted yet). Planned partner share: 30%.
+Main channel: the companies that already sell e-invoicing and accounting systems. The UAE has 93 accredited e-invoicing providers. They deliver the invoice; we help it get paid. Our first targets are providers that also install accounting systems, such as Azdan and Penieltech. Published partner rates here are 10 to 20% (Odoo, Bee Aura), and we plan a similar share.
 
-This channel already works here: Wafeq, a UAE accounting provider, partnered with OCTA in 2024.
+Others already use this channel here: Wafeq, a UAE accounting provider, partnered with OCTA in 2024.
 
 Twelve months:
 
-January to March 2027: ten interviews, one pilot, first talks with three partners.
+January to March 2027: the Dubai company set-up starts, the first pilot starts, and we begin talks with partners.
 
-April to June: the pilot becomes a paying customer, our first partner signs, and the price is confirmed or changed.
+April to June: pilot results, before and after. First partner signed. The price is confirmed or changed.
 
-July to September: e-invoicing becomes mandatory for smaller companies. Four paying companies. Connection to SAP Business One.
+July to September: e-invoicing becomes mandatory for smaller companies. Outside security test, and Google's approval for Gmail.
 
-October to December: ten paying companies. Connections to Dynamics and Outlook.
+October to December: connection to SAP Business One, and our first paying customers, through partners.
 
 Keeping customers: a monthly report in their own numbers, showing days to get paid, disputes closed and payments matched. We set up each company together with its partner.
 
-Budget: about AED 30,000 in 2027 for visits, events and pilots. We assume it costs about AED 8,000 to win one company, paid back in about seven months (both to be measured).
+Budget: small and founder-led. The main costs in 2027 are the company set-up, the security test and visits to customers and partners. We will measure what it costs to win one company during the first sales.
 
 The founder leads sales in the first year. No paid advertising until the pilot has proven results.
 
 ## Revenue Model [250]
-Price: AED 2,900 a month per company, including 1,000 invoices, then AED 1 per extra invoice. Large or regulated groups can buy a yearly licence and run it in their own cloud. This price is our estimate; no customer has agreed to it yet.
+Price: AED 2,900 a month per company, a simple subscription. Large groups can buy a yearly licence and run it in their own cloud. This is our planned price; the first pilot will test it.
 
-Why this price: it equals the middle plan of Chaser (USD 779) and covers three jobs instead of one. A UAE accounts-receivable role costs roughly AED 4,000 to 10,000 a month. The real return is faster cash: a company with AED 60 million in credit sales covers our fee if it is paid about 2.4 days sooner (at a 9% borrowing rate).
+Why this price: it is close to the middle plan of Chaser (USD 779, about AED 2,861), which we found for reminders only. The real return is faster cash. A company with AED 60 million in credit sales receives about AED 164,000 a day. If it borrows at 9%, each day sooner saves about AED 14,800 a year, so about 2.4 days sooner covers our fee. We have not yet measured how many days we save.
 
-One customer, per month (projection): AED 2,900 revenue; 870 to the partner (30%); about 8 for AI, from our measured cost per task; 300 for hosting and 500 for support, both assumed. That leaves about AED 1,220, or 42%.
+One customer, per month: AED 2,900 revenue; about AED 9 for AI, from our measured cost per task and an assumed volume; AED 290 to 580 to the partner, if a partner sells it. That leaves about AED 2,300 to 2,600 before hosting, support and salaries.
 
-Main costs: people. AI fees are the smallest cost.
+Main costs: people, then hosting and support. AI fees are the smallest cost, so the margin holds as usage grows.
 
-Path to profit (projection, not results): 10 paying companies at the end of 2027, 40 in 2028, 100 in 2029, 180 in 2030 and 280 in 2031. On this plan we lose about AED 550,000 in 2027 and 2028 together, come close to break-even in 2030, and make about AED 470,000 in 2031.
+Path to profit: one founder and low fixed costs in the first year. We hire only when paying customers cover it. Our goal of 50 customers in year three is AED 1.74 million a year at the planned price.
 
-Funding: the prize would cover the first two years. We would raise about AED 1 million in 2029, once we have measured how many customers stay and what it costs to win one.
+Funding: the prize would pay for the Dubai company, the outside security test, the first pilots and a finance expert.
 
 ## Scalability and Future Development [250]
 Cost at scale: rules settle the easy payments for free, so AI fees grow only with the hard cases. Every company has a daily AI spending limit.
@@ -204,7 +204,7 @@ Later: AI matches applied automatically, only after we prove 99% accuracy on at 
 
 New markets: larger UAE groups that must keep data in their own cloud, then other Gulf countries, then countries on the Peppol e-invoicing network. We enter each one through a local partner.
 
-Team: one founder today. The plan is an engineer and a finance lead in 2028, and eight full-time jobs in Dubai by 2031.
+Team: one founder today, who built the whole product. Next: a finance expert and a sales partner.
 
 Main risks: bigger competitors adding the same features, slow partner sales, and depending on one founder.
 
@@ -274,6 +274,6 @@ A person must approve: every AI payment match, every credit note, every outgoing
 
 Record: every approval is written to a log that shows if anyone changes it later.
 
-Location: the product can run in the customer's own UAE cloud. Our demo runs in Stockholm with fictional data.
+Location: the product is built to run in the customer's own cloud. Our demo runs on AWS in Stockholm with fictional data; a UAE region is planned.
 
 Not done yet: deleting data on request, and a security test by an outside company. Both are planned before the first paying customer.

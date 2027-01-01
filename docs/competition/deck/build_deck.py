@@ -678,14 +678,19 @@ def s8_competition(prs):
     table(s, M, 2.1, [2.3, 2.75, 2.3, 1.9, 2.88], rows,
           ["", "OCTA (Abu Dhabi)", "Chaser (UK)", "Zoho Books, Odoo", "Cashflow Copilot"],
           size=12, row_h=0.46, highlight_last=True)
-    hw = (W - 2 * M - 0.25) / 2
-    rect(s, M, 5.5, hw, 0.95)
-    text(s, M + 0.25, 5.6, hw - 0.5, 0.8, [[("If a bigger rival copies it: ", {"bold": True, "color": NAVY}),
-         ("our plan is that each customer's approvals build its own tested rulebook. That starts with customer one, so speed matters.", {})]],
+    cw = (W - 2 * M - 0.5) / 3
+    for i, (head, why) in enumerate([
+        ("One place", "Bank file, mailbox, ERP and CRM together, not in separate windows"),
+        ("English and Arabic", "Reads customer e-mails and writes reminders in both"),
+        ("Just ask", "Ask Claude \"what does this customer owe?\" It can answer, not pay or send"),
+    ]):
+        x = M + i * (cw + 0.25)
+        rect(s, x, 5.0, cw, 0.95, fill=TEAL_SOFT, line=None)
+        text(s, x + 0.2, 5.07, cw - 0.35, 0.25, head, size=13, color=TEAL, bold=True)
+        text(s, x + 0.2, 5.35, cw - 0.35, 0.55, why, size=11.5, color=INK, spacing=1.0)
+    text(s, M, 6.1, W - 2 * M, 0.3, [[("If a bigger rival copies it: ", {"bold": True, "color": NAVY}),
+         ("our plan is that each customer's approvals build its own tested rulebook, so we start early.", {})]],
          size=12)
-    rect(s, M + hw + 0.25, 5.5, hw, 0.95)
-    text(s, M + hw + 0.5, 5.6, hw - 0.5, 0.8, [[("When not to choose us: ", {"bold": True, "color": NAVY}),
-         ("a small company that only needs reminders. The others are cheaper, and enough.", {})]], size=12)
     text(s, M, 6.52, W - 2 * M, 0.25,
          "* Our planned price. Competitors as we read their public pages in December 2026; \"not found\" means we did not see it there.",
          size=9.5, color=MUTED)
