@@ -31,11 +31,11 @@
 |---|---|
 | **Stage** | Building (started 10 Nov 2026). |
 | **Current milestone** | **M6 🔄**. 6.1–6.5 ✅ · **6.6 + 6.6c + 6.6d ✅ live on EKS (19 Dec: the full A-to-Z with a new company, real Odoo, real Salesforce, real Gmail, Claude.ai)**. M1–M5 ✅. Deadline 4 Jan 2027 23:59 GST; mentor booked 28 Dec 9:00 (pinned 16) |
-| **Current phase** | **Competition submission** (deadline 4 Jan 2027, 23:59 GST). Everything else waits |
-| **Last finished step** | 1 Jan 2027: the joined video (pitch + demo, 5:54), the final deck (demo video, live link, sharp cover), the technical PDF (`docs/competition/technical/`) and the public link page https://mohamedsahadm786.github.io/cashflow-copilot-demo (BUILD_LOG #079) |
-| **Next step** | The user fills the portal and clicks Submit (files in the local `docs/competition/submission/upload/`) → the small judge server with the same login → point the link page to it → only then destroy the big setup |
-| **Waiting on** | The user: the judges' login, the portal, then a yes before AWS is destroyed |
-| **Last updated** | 1 Jan 2027, 16:00. **AWS demo env is RUNNING and is the judges' link** (up run 52949328099, about USD 0.52/h): do NOT destroy it before the small server works. Gmail's test-mode connection ends after 7 days: reconnect the mailbox by 7 Jan. Repo PUBLIC |
+| **Current phase** | **Competition entry SUBMITTED on 1 Jan 2027, 20:44 GST.** Results on 29 January. Now: keep the judges' link alive until then |
+| **Last finished step** | 1 Jan 2027: the entry was submitted on the portal (video 5:54 with English captions, deck as PDF without video, technical document, live link + login). The portal shows "Your AI agent submission is in!" |
+| **Next step** | The small judge server: deploy the app on it, same company and same login, test every feature, point https://mohamedsahadm786.github.io/cashflow-copilot-demo to it → then ask the user before the big setup is destroyed |
+| **Waiting on** | The user: a yes to start the small server (it costs money), later a yes to destroy the big setup |
+| **Last updated** | 1 Jan 2027, 20:50. **AWS demo env is RUNNING and is the judges' link** (up run 52949328099, about USD 12.50 a day; the AWS credit does not last to 29 January at that rate): do NOT destroy it before the small server works. Keep the controller's password unchanged until 29 January. Gmail's test-mode connection ends after 7 days: reconnect the mailbox by 7 Jan. Repo PUBLIC |
 
 ## Pre-M0 decisions (needed before 0.1 / 0.2)
 - [x] Repo plan: **public `cashflow-copilot`** (showcase README only, copied from `docs/public/README.md`; contact details filled in) + **private `cashflow-copilot-platform`** (the real code; a commercial product).
@@ -75,7 +75,7 @@
 
 Read `docs/competition/submission/06_DEMO_VIDEO_HANDOFF.md` (local, gitignored): the files, the cut list with times, the editing rules, what must never be shown, AWS and the judges' link.
 - Done: pitch video, deck (rebuilt to proven claims, independently fact-checked), portal answers, spoken script, all demo recordings.
-- Left: judges' login, portal, Submit, the small judge server, AWS `down`.
+- Submitted on 1 Jan, 20:44. Left: the small judge server, then AWS `down`.
 - Raw recordings contain a password and private inboxes: never upload or commit them.
 
 ## Session hand-off (31 Dec 2026): the competition submission (older)
