@@ -4,7 +4,7 @@
 > **Other fields:** name = Cashflow Copilot · category = Best Business AI Agent · industry = Financial Services & Insurance · members = 1 · UAE company = No · development = Full-Stack / Custom · technology stack = tick languages and frameworks, AI models, automation and workflow tools, APIs and integrations, databases and cloud.
 
 ## AI Agent Business Description / Hook [80]
-Cashflow Copilot helps finance teams at UAE companies get paid. Its AI agents match bank payments to invoices, check customer disputes against the signed contract, and draft payment reminders. A person approves every AI suggestion before money moves or an e-mail goes out. In a live test, a customer's e-mail about damaged goods became a credit note in the company's accounting system, with the contract clause cited.
+Cashflow Copilot helps finance teams at UAE companies get paid: its AI agents match bank payments to invoices, check customer disputes against the signed contract, and draft payment reminders. A person approves every AI suggestion before money moves or an e-mail goes out. In a live test, a customer's e-mail about damaged goods became a credit note in the company's accounting system, with the contract clause cited.
 
 ## Problem Statement [150]
 A UAE company sells goods on credit, then waits. Roughly two in five business invoices in the UAE are settled late (Atradius, 2026, 240 firms). Of the overdue ones, about a third are more than 60 days late.
@@ -50,7 +50,7 @@ His day: he approves credit notes and large payments, answers sales about unhapp
 
 His frustrations: bank lines that say only "PAYMENT"; disputes that sit for days because nobody has the contract; reminders sent to a customer who has already complained.
 
-What makes him buy: cash arriving sooner, and control. Nothing leaves without his approval, and every decision is recorded.
+What makes him buy: cash arriving sooner, and control. Nothing leaves without a person's approval, and every decision is recorded.
 
 Who uses it: his accounts-receivable analyst, daily. Who approves: Omar. Who pays: we expect the CFO or owner.
 
@@ -93,7 +93,7 @@ Why not smaller companies: at AED 20 million in sales, a customer would have to 
 Next: other countries on the Peppol e-invoicing network.
 
 ## Market Opportunity / Market Demand [250]
-The unmet need: the e-invoice proves delivery. Nobody hands the finance team the matched payment, the answered dispute or the approved reminder.
+The unmet need: the e-invoice proves delivery. It does not give the finance team a matched payment, an answered dispute or an approved reminder.
 
 Evidence of demand:
 
@@ -125,29 +125,29 @@ Performance: we have not run a head-to-head test. The competitor facts come from
 Where the others fit better: a small company that only needs reminders. Our focus is the larger company where disputes and approvals are the slow part.
 
 ## Key Differentiators and Unique Value Proposition [250]
-What the customer gets: disputes answered with evidence, payments matched, reminders sent on time, and control over every step.
+What the customer gets: one place to get invoices paid, with control over every step.
 
-Three things make us different:
+Four things make us different:
 
-The contract decides. The agent reads the customer's signed contract, cites the clause, and after approval creates the credit note in the accounting system. We found no UAE-facing product that shows this.
+1. The contract decides. The agent reads the customer's signed contract, cites the exact clause, and after approval creates the credit note in the accounting system. We found no UAE-facing product that shows this.
 
-People stay in charge. Every AI suggestion waits for a person. Limits depend on the role, large amounts need two people, and whoever edits a message cannot approve it.
+2. One place. Bank files, the accounts mailbox, the accounting system (ERP), the sales system (CRM) and the contracts come together in one app, instead of separate windows.
 
-Safe with outside e-mail. The part that reads customer e-mails has no power to act, and only known contacts can start work.
+3. English and Arabic. It reads customer e-mails and writes reminders in both languages.
 
-Measured on test data:
+4. People stay in charge. Every AI suggestion waits for a person, within a money limit, and large amounts need two people. The AI that reads outside e-mails has no power to act.
 
-Disputes: 27 of 28 correct, and every contract citation was valid.
+Measured advantages, on our test data:
 
-Reminders: every amount and date correct in 36 of 36.
+Speed: about 9 seconds to investigate a dispute.
 
-Attacks: 162 hostile e-mails, 75 of them in Arabic, and none succeeded.
+Cost: about two US cents in AI fees for a dispute.
 
-Cost: less than two US cents in AI fees to investigate a dispute.
+Accuracy: 27 of 28 disputes correct, and every contract citation valid. Every amount and date right in 36 of 36 reminders, 16 of them in Arabic.
 
-Hard to copy: our plan is that each approval, correction and outcome becomes part of that company's own rulebook, tested before every change. Add the contract library, the approval limits and the partners who own the customer relationship, and switching away gets harder over time.
+Safety: 162 hostile e-mails, 75 of them in Arabic, and none succeeded.
 
-This starts with the first customer, so speed to the first pilot matters most. We already have a working product.
+Hard to copy: our plan is that each approval and correction becomes part of that company's own tested rulebook. With its contracts, limits and connections in place, switching away gets harder over time. A big company could copy the features, so speed to the first pilot matters most. We already have a working product.
 
 ## Go-to-Market Plan [250]
 First customers: the founder talks directly to finance controllers of trading companies. We start with one free pilot that only reads data at first.
@@ -211,6 +211,9 @@ Team: one founder today, who built the whole product. Next: a finance expert and
 Main risks: bigger competitors adding the same features, slow partner sales, and depending on one founder.
 
 ## AI Agent Architecture and Workflow [-]
+Three agents share one pattern: rules and code first, AI for the hard part, then a person decides.
+
+Disputes, step by step:
 1. Trigger: a customer e-mail reaches the company's mailbox, and Gmail notifies us within seconds.
 2. Sort: a small model (Claude Haiku 5.5) labels it: dispute, payment promise, question or spam. It has no tools, so it cannot act.
 3. Sender check: code confirms the sender is a known contact from the accounting system. If not, it stops for a person.
@@ -222,7 +225,13 @@ Main risks: bigger competitors adding the same features, slow partner sales, and
 
 Example, 1 January 2027: a test customer asked for AED 660 for four damaged cartons. The agent cited clause 7.3, saw that there were no photos, and recommended asking for evidence. The controller decided on a partial credit of AED 330, and the credit note was created in Odoo.
 
-If a step fails, only that step runs again. Payments and reminders follow the same pattern: rules and code first, AI for the hard part, then a person.
+Payments: six fixed rules check each bank line first. Only an exact match on invoice number, amount and customer is applied without a click. If no rule fits, AI first checks that it is a customer payment, then suggests an invoice with its reason. A person approves, and the payment is posted to Odoo once.
+
+Reminders: a daily check finds overdue invoices. AI writes a friendly reminder on day 1, a firm one on day 15 and a final notice on day 30. Code checks every amount, date and account number. A person approves. After day 45, a person calls instead. Reminders pause during a dispute and stop when the customer pays.
+
+If a step fails, only that step runs again.
+
+Built with Python (FastAPI), React, Temporal for the workflows, PostgreSQL, Redis, and Kubernetes on AWS.
 
 Flowcharts are in the technical document.
 
