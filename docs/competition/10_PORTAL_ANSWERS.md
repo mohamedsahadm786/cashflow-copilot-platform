@@ -9,7 +9,7 @@ Cashflow Copilot helps finance teams at UAE companies get paid. Its AI agents ma
 ## Problem Statement [150]
 A UAE company sells goods on credit, then waits. Roughly two in five business invoices in the UAE are settled late (Atradius, 2026, 240 firms). Of the overdue ones, about a third are more than 60 days late.
 
-The finance team does this by hand. They compare the bank statement with the invoices, line by line. They search for the contract when a customer says "ten items arrived damaged". They write reminders one by one. In the same survey, 17% of firms named goods or services "not as agreed" as a cause of late payment, and 27% named banking delays.
+The finance team compares the bank statement with the invoices, line by line. It searches for the contract when a customer says "ten items arrived damaged". It writes reminders one by one. In the same survey, 17% of firms named goods or services "not as agreed" as a cause of late payment, and 27% named banking delays.
 
 E-invoicing became mandatory for larger UAE companies on 1 January 2027. It confirms that an invoice was validated, delivered and reported to the tax authority. It does not say whether it was paid. That work stays with the finance team.
 
@@ -39,7 +39,7 @@ Collection tools (OCTA in Abu Dhabi, Chaser in the UK): strong at reminders. OCT
 
 Large-company suites (HighRadius): cover disputes too, but are aimed at large enterprises.
 
-Where they fall short for our customer: the dispute is the slow part. Someone still has to find the contract, read it, decide, issue the credit note and answer the customer.
+Where they fall short for our customer: the dispute is the slow part. Someone still has to find and read the contract, decide, issue the credit note and answer.
 
 This is our own review of public pages in December 2026. We may have missed features that vendors do not publish.
 
@@ -109,7 +109,7 @@ What we did ourselves: we set the product up as a brand-new company three times,
 
 What software cannot fix: the most common reason for late payment is that the customer has no cash (49%). We help with the rest: disputes, approvals, unmatched payments and missing follow-up.
 
-Why now: e-invoicing is mandatory from 1 January 2027 for companies with revenue of AED 50 million or more, and from 1 July 2027 for the others. Companies are reviewing their invoicing systems now, and invoices become structured data that an agent can use.
+Why now: e-invoicing is mandatory from 1 January 2027 for companies with revenue of AED 50 million or more, and from 1 July 2027 for the others. Companies are reviewing their invoicing systems now.
 
 ## Competitors [250]
 OCTA (Abu Dhabi, direct): reminders by e-mail, WhatsApp and AI voice, bank matching, and a UAE e-invoicing module. From USD 149 a month. Says it has more than 500 customers. Its agents run the work and pass exceptions to people. It has a dispute workspace, but we found no mention of checking a dispute against the signed contract. It is ahead of us on price, customers and funding.
@@ -166,7 +166,7 @@ July to September: e-invoicing becomes mandatory for smaller companies. Outside 
 
 October to December: connection to SAP Business One, and our first paying customers, through partners.
 
-Keeping customers: a monthly report in their own numbers, showing days to get paid, disputes closed and payments matched. We set up each company together with its partner.
+Keeping customers: a monthly report showing days to get paid, disputes closed and payments matched.
 
 Budget: small and founder-led. The main costs in 2027 are the company set-up, the security test and visits to customers and partners. We will measure what it costs to win one company during the first sales.
 
@@ -188,17 +188,19 @@ Funding: the prize would pay for the Dubai company, the outside security test, t
 ## Scalability and Future Development [250]
 Cost at scale: rules settle the easy payments for free, so AI fees grow only with the hard cases. Every company has a daily AI spending limit.
 
-Performance at scale: the product runs on AWS. The web and API parts add copies when they are busy, and other work waits in a queue, so we add workers. A Kafka event system is built and tested, and stays off until the load needs it. Long jobs survive a crash. A large load test is still to do.
+Performance at scale: the product runs on AWS. The web and API parts add copies when they are busy, and other work waits in a queue, so we add workers. A Kafka event system is built and tested, and stays off until the load needs it. A large load test is still to do.
 
-Quality at scale: every AI part has its own test set. Any change to a prompt or a model is tested before release, and a drop in quality blocks it.
+Quality at scale: every AI part has its own test set. Every change is tested before release, and a drop in quality blocks it.
 
 Setting up a company needs no programming. The customer connects its accounting system, mailbox and contracts from the settings page.
 
-Planned in 2027:
+Planned:
 
-First half: a pilot on real data, Google's approval for Gmail, and an outside security test.
+First half of 2027: a pilot on real data, and our first partner.
 
-Second half: connections to SAP Business One, Microsoft Dynamics and Outlook, and a live e-invoicing provider.
+Second half: an outside security test, Google's approval for Gmail, and a connection to SAP Business One.
+
+2028: Microsoft Dynamics and Outlook.
 
 Later: AI matches applied automatically, only after we prove 99% accuracy on at least 300 real payments.
 
