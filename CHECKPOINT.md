@@ -71,7 +71,16 @@
 | **M8** | 8.1 ⬜ · 8.2a ⬜ · 8.2b ⬜ · 8.3 ⬜ · 8.4 ⬜ · 8.5 ⬜ |
 | **M9** | 9.1 ⬜ · 9.2 ⬜ · 9.3 ⬜ · 9.4 ⬜ · 9.5 ⬜ |
 
-## Session hand-off (1 Jan 2027): videos — READ THIS FIRST
+## Session hand-off (1 Jan 2027, evening): the entry is SUBMITTED — READ THIS FIRST
+
+Submitted 1 Jan 2027, 20:44 GST; results 29 Jan. Full hand-off: `docs/competition/submission/08_HANDOFF_AFTER_SUBMIT.md` (local, gitignored). The entry word for word: `docs/competition/13_SUBMITTED_ENTRY.md` (frozen).
+1. **Keep the judges' link alive to 29 Jan:** the address https://mohamedsahadm786.github.io/cashflow-copilot-demo never changes; the demo controller's password stays as it is; the company mailbox is reconnected by 7 Jan.
+2. **Next: the small judge server** (after the user's yes): the Terraform only makes an empty k3s box; HTTPS without a domain, 8 GB of memory and moving the data are open. The big setup costs about USD 12.50 a day: destroy it only after the small one works and the user says yes.
+3. **Then: prepare the face-to-face round** from file 13.
+4. Product gaps to build later: an approved "ask for evidence" sends no e-mail; the file picker looks like text; no reminder scan right after a new company's first sync; a reminder through Gmail not shown live.
+5. Branch `docs/submission` has no PR yet; PRs #164 and #165 are red (the pypdf decision).
+
+## Session hand-off (1 Jan 2027, day): videos (older)
 
 Read `docs/competition/submission/06_DEMO_VIDEO_HANDOFF.md` (local, gitignored): the files, the cut list with times, the editing rules, what must never be shown, AWS and the judges' link.
 - Done: pitch video, deck (rebuilt to proven claims, independently fact-checked), portal answers, spoken script, all demo recordings.

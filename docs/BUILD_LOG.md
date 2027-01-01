@@ -2485,3 +2485,5 @@ The four gaps the 22 Dec live session found (BUILD_LOG #076), one PR each; docs 
 - The deck's file details named a stranger as author → the library's default template → set in `build_deck.py`.
 
 **Lesson.** A check that returns zero needs a positive control before it counts as a check.
+
+**Later the same day:** the portal had a newer rule than its own video (deck as PDF, no embedded video) → read each live page before uploading. OCTA has a dispute workspace, which our text did not say → answers corrected at the source. Submitted at 20:44 GST.

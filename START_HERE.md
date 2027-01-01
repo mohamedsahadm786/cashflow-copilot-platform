@@ -10,38 +10,13 @@ Claude Code reads `CLAUDE.md` by itself, and `CLAUDE.md` points here. If you wan
 
 ```text
 We are continuing the Cashflow Copilot project in this repo (a new chat; the last one filled up).
-Repo: GitHub mohamedsahadm786/cashflow-copilot-platform (PUBLIC for CI minutes; make it private
-again after the competition). Everything is saved in the repo.
-0. First: a read-only RAM check in ONE line (assume >= 3 GB usable even if it shows ~1 GB; never
-   stop or shrink scope because it looks low).
-1. Read, in order: START_HERE.md; CHECKPOINT.md (the "Now" table, PINNED, the phase tracker and
-   the hand-off "21–22 Dec 2026: the live session with a second company — READ THIS FIRST" with
-   the next fix list and how the session ran); CLAUDE.md; docs/learn/HOW_TO_TEACH_ME.md;
-   docs/BUILD_LOG.md #074–#076; the end of progress.md; docs/competition/06_PROOF_TRACKER.md
-   (only ✅ rows may be claimed); docs/runbooks/aws.md §10–12 + §11b; ADR-042..045.
-2. Check against the repo: git log --oneline -10, git status, branch, open PRs (merge any green
-   one: squash, delete branch). The repo wins if anything disagrees: tell me.
-3. Report in at most 8 lines: milestone/phase, last finished step, exact next fix-list item,
-   what's waiting on me, any mismatch.
-
-WHERE WE ARE: M1–M5 done; M6 6.1–6.6d + fix lists 1–2 done; semantic search ON; staff MFA on.
-22 Dec: live on EKS with a second company end to end (BUILD_LOG #076). NEXT: fix list part 3
-(P1-11 credit ≠ payment in MCP/UI, P2-17 per-company invoice numbering, P2-18 contacts + held
-e-mails, P3-25 EKS metrics add-on), then one session for the AI payment reminder by Gmail + the
-2-min video, the mentor (book by 29 Dec), deck + 6-min pitch, submit before 4 Jan 2027 23:59 GST.
-
-AI CREDIT: OpenRouter key in .env; put LLM_GLOBAL_PRIMARY=openrouter on every record command
-(.env has it EMPTY); AI spend for evals/demos is pre-approved — tell me the real cost after.
-
-HOW WE WORK (keep exactly): plan + values WITH real references → my OK → build (helper agent for
-big items) → PR via gh REST (JSON body from a FILE) → green CI (by head_sha; never cancel; rerun a
-flaky job only after the run ends) → merge (squash, delete branch) → docs (BUILD_LOG, proof
-tracker with honest caveats, INTERVIEW_PREP, CHECKPOINT, progress, DOUBTS). Use common sense for
-limits whose reason is gone; ask only for money, security or product decisions. AWS only via
-`gh workflow run aws-apply.yml`; up/down need MY Approve (send the link, state the money);
-destroy after every session; cost-check after. Guide me click by click, one step per reply, as a
-NEW CUSTOMER. Repo is public: no real e-mails, account IDs, keys or local paths in commits. Short,
-simple English; warn me when about 50k context is left.
+1. Read, in order: CHECKPOINT.md (the "Now" table and the newest hand-off),
+   docs/competition/submission/08_HANDOFF_AFTER_SUBMIT.md (local), CLAUDE.md, the last entries of
+   docs/BUILD_LOG.md.
+2. Check against the repo (git log, git status, open PRs). The repo wins if anything disagrees.
+3. Report in at most 8 lines: where we are, what is next, what waits on me, any mismatch.
+Do not spend money, destroy AWS or change anything the judges use before I say yes.
+Very short answers, simple English, click-by-click steps with links and values.
 ```
 
 ---
