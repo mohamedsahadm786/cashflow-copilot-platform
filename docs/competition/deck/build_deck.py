@@ -436,8 +436,8 @@ def s4_how(prs, demo_mp4):
              "person decides. You will see it run at the end of this video.", 4,
              subtitle="One of our three agents. For payments and reminders too: code checks the AI, and a person decides.")
     has_demo = bool(demo_mp4 and demo_mp4.exists())
-    text(s, M, 6.74, 6.2, 0.2, ("▶ Click the picture to play the demo (1:48). " if has_demo else "") + TEST_DATA,
-         size=10, color=TEAL if has_demo else MUTED, bold=has_demo)
+    caption = "Click the picture to play the demo (1:48). " if has_demo else "The clause the agent found, 1 January 2027. "
+    text(s, M, 6.74, 6.2, 0.2, caption + TEST_DATA, size=10, color=TEAL, bold=True)
     nodes = [
         (["Customer", "e-mail"], SLATE_SOFT, INK),
         (["Sort it", "model, no tools"], SLATE_SOFT, INK),
@@ -481,16 +481,11 @@ def s4_how(prs, demo_mp4):
         s.shapes.add_movie(str(demo_mp4), Inches(vx), Inches(vy), Inches(vw), Inches(vh),
                            poster_frame_image=str(poster if poster.exists() else SHOT_DISPUTE), mime_type="video/mp4")
     else:
-        picture(s, SHOT_DISPUTE, vx, vy, vw, vh, crop_top=0.115, crop_bottom=0.135, crop_left=0.03, crop_right=0.10)
-        tag = rect(s, vx + 0.2, vy + vh - 0.6, 2.9, 0.42, fill=NAVY, line=None, radius=0.21)
-        tf = tag.text_frame
-        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-        p = tf.paragraphs[0]
-        p.alignment = PP_ALIGN.CENTER
-        r = p.add_run()
-        r.text = "▶  Demo video · 2 minutes"
-        r.font.size, r.font.bold, r.font.name = Pt(12), True, FONT_BOLD
-        r.font.color.rgb = WHITE
+        still = LOCAL / "demo_poster.png"  # a still from the demo video (the portal: no video inside)
+        if still.exists():
+            picture(s, still, vx, vy, vh * 16 / 9, vh)
+        else:
+            picture(s, SHOT_DISPUTE, vx, vy, vw, vh, crop_top=0.115, crop_bottom=0.135, crop_left=0.03, crop_right=0.10)
     rx = M + 6.5
     rw = W - M - rx
     card(s, rx, 3.25, rw, 1.25, "The agent's tools (read-only)", None)
@@ -856,7 +851,7 @@ def closing(prs, contact, qr):
           "A person approves every AI suggestion.",
           "It works today on test data. Next: our first pilot."],
          size=17, color=RGBColor(0xCB, 0xD5, 0xE1), spacing=1.2)
-    text(slide, M, 5.45, 7.5, 0.4, "See it work: the demo video is on page 4. Or try it live:", size=15, color=WHITE, bold=True)
+    text(slide, M, 5.45, 7.5, 0.4, "See it work in our demo video, or try it live:", size=15, color=WHITE, bold=True)
     link = (LOCAL / "link.txt").read_text(encoding="utf-8").strip() if (LOCAL / "link.txt").exists() else ""
     if link:  # the link sits on the shape: a text link turns dark blue, unreadable on navy
         text(slide, M, 5.88, 8, 0.4, link, size=16, color=MINT, bold=True).click_action.hyperlink.address = link
