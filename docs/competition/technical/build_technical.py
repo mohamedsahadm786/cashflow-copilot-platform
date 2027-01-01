@@ -356,20 +356,38 @@ def payment_flow() -> str:
     return s.out()
 
 
+def reminder_days() -> str:
+    s = Svg(104)
+    days = [
+        ("Day 1", "friendly reminder", "by an analyst or higher", BLUE),
+        ("Day 15", "firm reminder", "by an analyst or higher", BLUE),
+        ("Day 30", "final notice", "by a controller or higher", AMBER),
+        ("Day 45", "no more e-mails", "a person calls", RED),
+    ]
+    for i, (day, what, who, style) in enumerate(days):
+        x = i * 256
+        s.box(x, 8, 232, 84, f"{day}: {what}", who, style, 17)
+        if i < 3:
+            s.go((x + 232, 50), (x + 254, 50))
+    return s.out()
+
+
 def reminder_flow() -> str:
     s = Svg(262)
-    s.box(0, 6, 168, 74, "Invoice is late", ["day 1, 15 and 30"], GREY)
-    s.go((168, 43), (196, 43))
-    s.ask(316, 43, 238, 86, ["A reason", "to wait?"], 15.5)
-    s.go((435, 43), (480, 43), label="no", at=(456, 43))
-    s.box(482, 6, 160, 74, "AI writes it", ["English or Arabic"], BLUE)
-    s.go((642, 43), (668, 43))
-    s.box(670, 6, 150, 74, "Code checks", ["amounts, dates"], GREEN)
-    s.go((820, 43), (846, 43))
-    s.box(848, 6, 152, 74, "Approval", ["by a person"], AMBER)
-    s.go((316, 86), (316, 132), label="yes", at=(338, 108))
+    s.box(0, 6, 150, 74, "Daily check", ["finds late invoices"], GREY, 16)
+    s.go((150, 43), (172, 43))
+    s.ask(270, 43, 194, 86, ["A reason", "to wait?"], 15.5)
+    s.go((367, 43), (412, 43), label="no", at=(388, 43))
+    s.box(414, 6, 138, 74, "AI writes it", ["English, Arabic"], BLUE, 16)
+    s.go((552, 43), (574, 43))
+    s.box(576, 6, 138, 74, "Code checks", ["amounts, dates"], GREEN, 16)
+    s.go((714, 43), (736, 43))
+    s.box(738, 6, 118, 74, "Approval", ["by a person"], AMBER, 16)
+    s.go((856, 43), (878, 43))
+    s.box(880, 6, 120, 74, "E-mail", ["company mailbox"], DARK, 16)
+    s.go((270, 86), (270, 132), label="yes", at=(292, 108))
     s.box(
-        150,
+        104,
         134,
         332,
         112,
@@ -381,9 +399,9 @@ def reminder_flow() -> str:
         ],
         GREY,
     )
-    s.go((745, 80), (745, 132), label="a mistake", at=(745, 106))
-    s.box(620, 134, 250, 74, "Our fixed text instead", ["reviewed, no AI"], AMBER)
-    s.go((870, 171), (924, 171), (924, 82))
+    s.go((645, 80), (645, 132), label="a mistake", at=(645, 106))
+    s.box(520, 134, 250, 74, "Our fixed text instead", ["reviewed, no AI"], AMBER)
+    s.go((770, 171), (797, 171), (797, 82))
     return s.out()
 
 
@@ -507,7 +525,7 @@ def page() -> str:
             [
                 "3",
                 "AI agents",
-                "Payments, disputes and reminders. They suggest. They cannot pay, credit or send",
+                "Payments, disputes, reminders. They only suggest: they cannot pay, credit or send",
             ],
             [
                 "4",
@@ -597,6 +615,34 @@ def page() -> str:
         ],
         [30, 27, 43],
     )
+    rules = table(
+        ["Rule", "The bank line says", "What happens"],
+        [
+            [
+                "1",
+                "One invoice number, its exact open amount, and the right customer",
+                "Applied at once",
+            ],
+            [
+                "2",
+                "One invoice number and its exact open amount, but the payer is unknown",
+                "Suggested",
+            ],
+            ["3", "Several invoice numbers, and together they make the amount", "Suggested"],
+            ["4", "One invoice number, but less money: a part payment", "Suggested"],
+            [
+                "5",
+                "No number, but the customer has just one open invoice with that amount",
+                "Suggested",
+            ],
+            [
+                "6",
+                "No number, but just one group of 2 to 5 open invoices adds up to it",
+                "Suggested",
+            ],
+        ],
+        [8, 70, 22],
+    )
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Cashflow Copilot: how it works</title><meta name="author" content="Mohamed Sahad M"><style>{CSS}</style></head><body>
 <header><h1>Cashflow Copilot: how it works</h1><p>Technical document</p>
@@ -606,22 +652,33 @@ def page() -> str:
 <p>An e-invoice says that an invoice was delivered, not that it was paid. Cashflow Copilot does the work in between: it matches payments, checks disputes against the contract and writes reminders. AI suggests, code checks, a person approves.</p>
 {system_map()}{KEY}{parts}</section>
 
-<section><h2>2. One dispute, step by step</h2>
+<section><h2>2. Disputes, step by step</h2>
 <p>Middle: the steps. Left: what happened in our live run. Right: where it stops.</p>
 {dispute_flow()}
 <h3>How the agent finds the right clause</h3>
 <p>It reads the contract like a person: first the table of contents, then only the section it needs. It sees only this customer’s contract and the company’s own policies.</p>
 {contract_tree()}</section>
 
-<section><h2>3. One payment</h2>
+<section><h2>3. Payments (cash application)</h2>
 <p>Fixed rules go first, because they are free and exact. AI gets only what the rules cannot solve.</p>
 {payment_flow()}
-<h3>One reminder</h3>
-<p>After day 45 there are no more e-mails: a person gets a task to call the customer.</p>
-{reminder_flow()}
-<p>The third reminder is a final notice, and only a controller or higher can approve it. Whoever edits a message cannot approve it.</p></section>
+<h3>The six rules</h3>
+<p>Only the first rule is safe enough to work without a click. For all the others a person approves.</p>{rules}</section>
 
-<section><h2>4. Where it runs, and how it grows</h2>
+<section><h2>4. Reminders (dunning e-mails)</h2>
+<p>Every day the system looks for late invoices. The tone gets stronger with time. The days below are our defaults, and each company can change them.</p>
+{reminder_days()}
+<h3>What happens before a reminder goes out</h3>
+{reminder_flow()}
+<ul><li><b>It stops when the customer pays.</b> Reminders for that invoice end.</li>
+<li><b>It pauses by itself</b> when one of the five reasons above is true, and continues when the reason is gone.</li>
+<li><b>Never a flood of e-mails.</b> At most one reminder every 7 days for an invoice. An invoice that is already 20 days late gets the day 15 reminder, not two at once.</li>
+<li><b>What the code checks:</b> every amount, date and invoice number, the bank account number, the language, the tone, and that there are no threats.</li>
+<li><b>If a person edits it,</b> the same checks run again, and another person must approve it.</li></ul>
+<table><tr><th>A real draft</th></tr><tr><td style="font-weight:400"><b>Final notice: invoice INV-2026-0076</b><br>Dear Maryam Haddad,<br>This is our final notice regarding invoice INV-2026-0076, which was due on 16 October 2026. The open amount of AED 24,085.00 remains unpaid. […] If there is a problem with the invoice, please let us know so that we can help resolve it.</td></tr></table>
+<p class="key">Written by the AI in our test run on 2 December 2026, with test data. Approval and the pauses were shown in that run. Sending a reminder through Gmail is built, but we have not shown it live yet.</p></section>
+
+<section><h2>5. Where it runs, and how it grows</h2>
 <h3>Running today on AWS</h3>{aws()}
 <h3>How the parts tell each other what changed</h3>
 <p>We built this two ways. Kafka is in the code, but it is <b>switched off</b>. Our traffic is small today and PostgreSQL does the job. When many systems need the same events, we add the Kafka servers and switch one setting (<b>EVENTS_BACKEND</b>). The three jobs use the same code both ways, and an event that arrives twice is used once.</p>
@@ -629,7 +686,7 @@ def page() -> str:
 <p class="key">We tested Kafka on a laptop and in a test cluster, with one Kafka server. It has not run on AWS yet, and we have not tested three servers.</p>
 <h3>When the load grows</h3>{grow}</section>
 
-<section><h2>5. What we tested</h2><p>All tests use our own test data.</p>{tests}
+<section><h2>6. What we tested</h2><p>All tests use our own test data.</p>{tests}
 <h3>What broke, and what we changed</h3>
 <ul><li>One attack fooled the sorting step. We added the “known sender?” check, and it stops there now.</li>
 <li>The AI took refunds for customer payments in 12 of 300 test lines. We added the “is it a customer payment?” step: 0 of 300.</li>
