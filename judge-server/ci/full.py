@@ -250,7 +250,7 @@ DECLARE a uuid; b uuid := gen_random_uuid(); r record;
 BEGIN
   SELECT id INTO a FROM tenants WHERE slug = 'rimalcrest';
   INSERT INTO tenants SELECT (jsonb_populate_record(t, jsonb_build_object('id', b, 'slug', 'second-co', 'name', 'شركة ثانية LLC'))).* FROM tenants t WHERE id = a;
-  INSERT INTO customers SELECT (jsonb_populate_record(c, jsonb_build_object('id', gen_random_uuid(), 'tenant_id', b))).* FROM customers c WHERE tenant_id = a;
+  INSERT INTO customers SELECT (jsonb_populate_record(c, jsonb_build_object('id', gen_random_uuid(), 'tenant_id', b, 'parent_customer_id', NULL))).* FROM customers c WHERE tenant_id = a;
   INSERT INTO connections (tenant_id, kind, display_name, config) VALUES (a, 'gmail', 'AR mailbox', '{"mailbox": "ar@example.com"}');
   INSERT INTO connections (tenant_id, kind, display_name, config) VALUES (b, 'odoo', 'Odoo by its public address',
     '{"url": "https://old-odoo.example", "database": "company2", "login": "x"}');
