@@ -256,7 +256,7 @@ cmd_status() {
 }
 
 cmd_measure() {
-  local id cg now anon peak max oom sum=0
+  local id cg now peak max oom sum=0
   printf '%-18s %10s %10s %10s %10s %6s\n' part "now MiB" "peak MiB" "limit MiB" "swap MiB" "killed"
   for id in $(dc ps -q); do
     cg=/sys/fs/cgroup$(awk -F: '$1 == 0 {print $3}' "/proc/$(docker inspect -f '{{.State.Pid}}' "$id")/cgroup")

@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared by the export (in a pod next to RDS), the backup and the restore (on the server): the
 # SAME code counts and fingerprints the rows on every side, so equal files mean equal data.
 # Needs bash and psql; the caller sets PGHOST / PGUSER / PGPASSWORD / PGDATABASE.
