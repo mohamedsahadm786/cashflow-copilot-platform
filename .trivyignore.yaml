@@ -41,3 +41,16 @@ secrets:
       - "app/.venv/lib/python3.13/site-packages/anthropic/**"
     statement: "False positive: an example JSON value in Anthropic SDK docstrings; no credential"
     expired_at: 2027-03-31
+
+vulnerabilities:
+  # CVE-2026-150312 (HIGH, pypdf before 7.2.0: uncontrolled resource consumption on a crafted
+  # PDF). The owner's decision of 2 Jan 2027: a 30-day waiver now, the real upgrade to 7.2.0
+  # later (PR #165: it changes the parsed text, so the recorded contract evals must be recorded
+  # again). Scoped to this one package; after the date the finding fails the scan again.
+  - id: CVE-2026-150312
+    # Both path forms, as above: an image scan may report "/app/..." or "app/...".
+    paths:
+      - "/app/.venv/lib/python3.13/site-packages/pypdf-6.21.4.dist-info/METADATA"
+      - "app/.venv/lib/python3.13/site-packages/pypdf-6.21.4.dist-info/METADATA"
+    statement: "Owner's decision 2 Jan 2027: 30-day exception; the upgrade to pypdf 7.2.0 follows in PR #165"
+    expired_at: 2027-02-01
