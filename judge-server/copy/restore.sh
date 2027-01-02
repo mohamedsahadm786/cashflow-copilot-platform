@@ -26,11 +26,11 @@ load() { pg_restore --exit-on-error --no-password -d "$1" "${@:2}"; }
 same() {  # database
   local now="/tmp/$1.now"
   if ! diff -q "$FROM/$1.manifest" "$now" > /dev/null; then
-    echo "STOP: $1 is NOT the same as the source (source '<', here '>'; table, rows, fingerprint):" >&2
-    diff "$FROM/$1.manifest" "$now" | grep '^[<>]' | sed 's/^\([<>]\) [^|]*|/\1 /' | head -20 >&2 || true
+    echo "STOP: $1 is NOT the same as the source (source '<', here '>'; table and number of rows):" >&2
+    diff "$FROM/$1.manifest" "$now" | grep '^[<>]' | sed 's/^\([<>]\) [^|]*|\([^|]*\)|\([0-9]*\)|.*/\1 \2 \3 rows, other content or count/' | head -20 >&2 || true
     exit 1
   fi
-  echo "$1: every table has the same rows and the same content ($(rows "$now") rows)"
+  echo "$1: PASS, every table has the same content ($(wc -l < "$now") table checksums, $(rows "$now") rows)"
 }
 
 # ---------------------------------------------------------------- the app

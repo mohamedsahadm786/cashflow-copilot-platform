@@ -148,15 +148,25 @@ cmd_restore() {
   docker exec --env-file "$(roles_env)" -e ODOO_DATABASES="$ODOO_DATABASES" \
     -e OLD_ODOO_URL="$old" -e NEW_ODOO_URL="https://$ODOO_HOST" -u postgres "$(db)" \
     bash /restore/restore.sh /restore/in "$mode"
-  say "Odoo's files: $(docker run --rm -i --network none --user 0 --entrypoint sh -v judge_odoo:/data "$ODOO_IMAGE" -ec \
-    'rm -rf /data/filestore /data/sessions; tar xzf - -C /data; chown -R 10001:10001 /data; find /data/filestore -type f | wc -l' \
-    < "$work/filestore.tgz")"
+  docker run --rm -i --network none --user 0 --entrypoint sh -v judge_odoo:/data "$ODOO_IMAGE" -ec \
+    'rm -rf /data/filestore /data/sessions; tar xzf - -C /data; chown -R 10001:10001 /data' < "$work/filestore.tgz"
+  hash_filestore > "$work/filestore.now"
+  cmp -s "$work/filestore.sha256" "$work/filestore.now" \
+    || { echo "STOP: Odoo's files are NOT the same as the source"; exit 1; }
+  say "Odoo's files: $(wc -l < "$work/filestore.now") files, every one the same by SHA-256"
   docker exec "$(db)" rm -rf /restore
   rm -rf "$work"
   dc restart redis > /dev/null 2>&1   # no cache or counter of the data that was here before
+  say "secrets sealed on the big setup, opened here with the same key"
+  dc run --rm -T -v "$HERE/copy:/copy:ro" schedules python /copy/open_sealed.py \
+    || { echo "STOP: a copied connection can't be opened here"; exit 1; }
   if [ "$mode" = rehearsal ]; then temporal_schema; fi
   set_state data "$mode"
   say "restored and checked: $mode. Nothing runs yet: use start"
+}
+hash_filestore() {
+  docker run --rm --network none --user 0 --entrypoint bash -v judge_odoo:/data:ro -v "$HERE/copy:/copy:ro" \
+    "$ODOO_IMAGE" -c '. /copy/lib.sh; hash_files /data'
 }
 fetch() {
   if [ -n "${LOCAL_COPIES:-}" ]; then cp "$LOCAL_COPIES/$1/"* "$2/"; else python3 host/s3.py get "$OPS_BUCKET" "$1" "$2"; fi
@@ -231,6 +241,9 @@ cmd_backup() {
   docker exec "$(db)" rm -rf /backup
   docker run --rm --network none --user 0 --entrypoint tar -v judge_odoo:/data:ro "$ODOO_IMAGE" \
     czf - -C /data filestore > "$work/filestore.tgz"
+  (mkdir "$work/x" && tar xzf "$work/filestore.tgz" -C "$work/x" && . copy/lib.sh && hash_files "$work/x") \
+    > "$work/filestore.sha256"
+  rm -rf "$work/x"
   echo "ODOO_URL=https://$ODOO_HOST" > "$work/source.env"
   if [ -n "${LOCAL_COPIES:-}" ]; then
     mkdir -p "$LOCAL_COPIES/backups/$stamp"
@@ -279,7 +292,7 @@ cmd_diagnose() {
   local id
   for id in $(dc ps -aq); do
     echo "== $(service_of "$id") $(docker inspect -f 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "$id")"
-    docker logs --tail 400 "$id" 2>&1 | grep -iE 'error|fatal|traceback|panic|refused' | tail -8 | cut -c1-400 || true
+    docker logs --tail 400 "$id" 2>&1 | grep -iE 'error|fatal|emerg|traceback|panic|refused' | grep -v bf-error-rate | tail -8 | cut -c1-400 || true
   done
   journalctl -k --since -2h --no-pager 2>/dev/null | grep -iE 'out of memory|oom-kill' | tail -5 || true
 }

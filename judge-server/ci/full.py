@@ -102,6 +102,7 @@ def prepare() -> dict[str, str]:
         "OPS_BUCKET": BUCKET_OPS,
         "CGROUP_PARENT": "judge.slice",
         "SKIP_PULL": "yes",
+        "WAIT_S": "420",
         "BACKEND_IMAGE": "cashflow-backend:ci",
         "BACKEND_EMBED_IMAGE": "cashflow-backend-embed:ci",
         "WEB_IMAGE": "cashflow-web:ci",
@@ -286,6 +287,9 @@ def export(x: dict[str, str]) -> str:
     with open(out / "filestore.tgz", "wb") as f:
         subprocess.run(["docker", "compose", "-p", "judge", "exec", "-T", "odoo", "tar", "czf", "-", "-C", "/var/lib/odoo", "filestore"],
                        stdout=f, check=True, cwd=CURRENT, env={**os.environ, **images_env(), "ENV_DIR": "/etc/judge-server"})  # fmt: skip
+    hashes = sh("docker", "run", "--rm", "--network", "none", "-u", "0", "--entrypoint", "bash", "-v", "judge_odoo:/data:ro",
+                "-v", f"{JS / 'copy'}:/copy:ro", images_env()["ODOO_IMAGE"], "-c", ". /copy/lib.sh; hash_files /data", quiet=True)
+    (out / "filestore.sha256").write_text(hashes, encoding="utf-8")
     (out / "source.env").write_text("ODOO_URL=https://old-odoo.example\n", encoding="utf-8")
     sh("aws", "s3", "cp", str(out), f"s3://{BUCKET_OPS}/copies/{copy_id}/", "--recursive", "--only-show-errors")
     manifest = (out / "cashflow.manifest").read_text(encoding="utf-8").splitlines()
@@ -305,7 +309,7 @@ def restores(copy_id: str) -> None:
     lines = (broken / "cashflow.manifest").read_text(encoding="utf-8").splitlines()
     i = next(n for n, y in enumerate(lines) if "|invoices|" in y and y.split("|")[2] != "0")
     scope, table, n, mark = lines[i].split("|")
-    lines[i] = f"{scope}|{table}|{n}|{int(mark) + 1}"  # the same number of rows, other content
+    lines[i] = f"{scope}|{table}|{n}|{mark[::-1]}"  # the same number of rows, other content
     (broken / "cashflow.manifest").write_text("\n".join(lines) + "\n", encoding="utf-8")
     sums = [f"{hashlib.sha256((broken / y.split()[1]).read_bytes()).hexdigest()}  {y.split()[1]}"
             for y in (broken / "SHA256SUMS").read_text(encoding="utf-8").splitlines()]  # fmt: skip
@@ -317,12 +321,29 @@ def restores(copy_id: str) -> None:
 
     title("restore: the real copy, rehearsal mode")
     log = verb("restore", f"copies/{copy_id}", "rehearsal")
-    check("every database arrived the same", log.count("every table has the same rows") == 3)
+    check("every database arrived the same", log.count("PASS, every table has the same content") == 3)
+    check("Odoo's files: every one the same by SHA-256", "every one the same by SHA-256" in log)
+    check("the sealed Odoo login opens with the key", "PASS odoo login: 1 opened, 0 not" in log)
     check("the mailbox is off in a rehearsal", "mailboxes switched on in this copy: 0" in log)
     url = psql("SELECT config->>'url' FROM connections WHERE display_name = 'Odoo by its public address'").strip()
     check("an Odoo connection by public address follows to the new one", url == f"https://{ODOO}", url)
     base = psql("SELECT value FROM ir_config_parameter WHERE key = 'web.base.url'", "rimalcrest").strip()
     check("Odoo's own links use the new address", base == f"https://{ODOO}", base)
+
+
+def documents() -> None:
+    title("documents: bucket to bucket, every file by SHA-256; a wrong key opens nothing")
+    sh("aws", "s3api", "create-bucket", "--bucket", "documents2", quiet=True)
+    a, b = f"s3://{BUCKET_DOCS}/tenants/", "s3://documents2/tenants/"
+    js.copy_objects(a, b)
+    first = sorted(js.object_hashes(a))
+    check("there were documents to copy", len(first) > 10, str(len(first)))
+    sh("aws", "s3", "cp", "-", f"{b}{first[0]}", stdin="changed", quiet=True)
+    check("one changed document is noticed", js.object_hashes(a) != js.object_hashes(b))
+    other = base64.b64encode(secrets.token_bytes(32)).decode()
+    out = dc("run", "--rm", "-T", "-e", f"LOCAL_MASTER_KEY={other}", "-v", f"{CURRENT}/copy:/copy:ro", "schedules",
+             "python", "/copy/open_sealed.py", quiet=True, check=False)  # fmt: skip
+    check("with another key the sealed login does NOT open (so the check means something)", "FAIL odoo login" in out)
 
 
 # ------------------------------------------------------------------ the app
@@ -522,6 +543,7 @@ def main() -> None:
     seed_source(x)
     copy_id = export(x)
     restores(copy_id)
+    documents()
     title("start: everything, all features on")
     log = verb("start")
     check("the schedules were made", "schedules: 0" not in log)
@@ -542,11 +564,11 @@ def main() -> None:
           not {"worker-workflows", "worker-agents", "events"} & set(running) and {"api", "web", "proxy", "odoo"} <= set(running))  # fmt: skip
     check("the pages still open with the jobs off", web.login("omar") == 200)
     log = verb("restore", f"backups/{stamp}", "rehearsal")
-    check("the backup came back the same", log.count("every table has the same rows") == 3)
+    check("the backup came back the same", log.count("PASS, every table has the same content") == 3)
 
     title("cutover: the live copy, with Temporal's history and the mailbox on")
     log = verb("restore", f"copies/{copy_id}", "live")
-    check("all five databases arrived the same", log.count("every table has the same rows") == 5)
+    check("all five databases arrived the same", log.count("PASS, every table has the same content") == 5)
     check("the mailbox is on in a live copy", "mailboxes switched on in this copy: 1" in log)
     verb("start")
     check("sign-in works on the live copy", web.login("omar") == 200)

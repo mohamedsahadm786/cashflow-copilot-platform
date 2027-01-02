@@ -24,13 +24,14 @@ tables() {
       AND NOT c.relispartition AND c.relrowsecurity = '$1'::boolean ORDER BY 1"
 }
 
-# One line per table: <scope>|<table>|<rows>|<fingerprint>. The fingerprint adds up a hash of
-# every row, so order doesn't matter and one changed character in one row changes it.
+# One line per table: <scope>|<table>|<rows>|<checksum>. The checksum is an MD5 over the sorted
+# MD5s of every row's full content, so order doesn't matter and one changed character in one
+# row (a password hash, a name, a sealed key) changes it.
 #   $1 scope (a tenant id, or "shared")   $2 t|f: which tables   $3 a snapshot id, or ""
 fingerprint() {
   local scope="$1" rls="$2" snapshot="$3" query
   query=$(psql -qAtX -v ON_ERROR_STOP=1 -c "SELECT string_agg(format(
-      'SELECT %L, %L, count(*), coalesce(sum((''x'' || substr(md5(t::text), 1, 12))::bit(48)::bigint), 0) FROM public.%I AS t',
+      'SELECT %L, %L, count(*), md5(coalesce(string_agg(md5(t::text), '''' ORDER BY md5(t::text)), '''')) FROM public.%I AS t',
       '$scope', c.relname, c.relname), ' UNION ALL ' ORDER BY c.relname)
     FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
       AND NOT c.relispartition AND c.relrowsecurity = '$rls'::boolean")
@@ -46,5 +47,8 @@ fingerprint() {
     echo "COMMIT;"
   } | psql -qAtX -v ON_ERROR_STOP=1 | LC_ALL=C sort
 }
+
+# The files under $1 (Odoo's filestore), one "<sha256>  <path>" line each, sorted.
+hash_files() { (cd "$1" && find filestore -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum); }
 
 rows() { awk -F'|' '{n += $3} END {print n + 0}' "$1"; }

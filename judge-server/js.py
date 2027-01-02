@@ -458,23 +458,14 @@ def export(mode: str) -> None:
     finally:
         kubectl("-n", NS, "delete", "pod", COPY_POD, "--ignore-not-found", "--wait=false", check=False)
     check_sums(folder)
-    (folder / "filestore.tgz").write_bytes(
-        kubectl("-n", "odoo", "exec", "deploy/odoo", "-c", "odoo", "--", "tar", "czf", "-", "-C",
-                "/var/lib/odoo", "filestore", timeout=900)  # fmt: skip
-    )
-    infra.run(["gzip", "-t", str(folder / "filestore.tgz")], timeout=300)
+    big_filestore(folder)
     (folder / "source.env").write_text(f"ODOO_URL={big_odoo_url()}\n", encoding="utf-8")
     infra.run([infra.aws_cli(), "s3", "cp", str(folder), f"s3://{site['ops_bucket']}/copies/{copy_id}/",
                "--recursive", "--only-show-errors", "--region", REGION], timeout=1800)  # fmt: skip
     # The uploaded documents, bank files and contracts: bucket to bucket.
     source = f"s3://cashflow-demo-documents-{infra.account_id()}/tenants/"
     target = f"s3://{site['documents_bucket']}/tenants/"
-    infra.run([infra.aws_cli(), "s3", "sync", source, target, "--delete", "--only-show-errors",
-               "--region", REGION], timeout=1800)  # fmt: skip
-    a, b = (count_objects(x) for x in (source, target))
-    if a != b:
-        sys.exit(f"STOP: {a} documents in the big setup, {b} in the copy")
-    print(f"documents: {b[0]} files, {b[1]} bytes, the same on both sides")
+    copy_objects(source, target)
     (WORK / "last-copy").write_text(f"{mode} copies/{copy_id}", encoding="utf-8")
 
 
@@ -486,11 +477,40 @@ def check_sums(folder: Path) -> None:
             sys.exit(f"STOP: {name} was damaged on the way out of the cluster")
 
 
-def count_objects(url: str) -> tuple[int, int]:
-    bucket, prefix = url.removeprefix("s3://").split("/", 1)
-    found = infra.aws("s3api", "list-objects-v2", "--bucket", bucket, "--prefix", prefix) or {}
-    items = found.get("Contents", [])
-    return len(items), sum(x["Size"] for x in items)
+def big_filestore(folder: Path) -> None:
+    """Odoo's files and the SHA-256 of each, from the running Odoo. Hashed before and after
+    the archive is made: if a file came or went in between, it is made again."""
+    odoo = ("-n", "odoo", "exec", "deploy/odoo", "-c", "odoo", "--")
+    hashes = (*odoo, "bash", "-c", (HERE / "copy/lib.sh").read_text(encoding="utf-8") + "\nhash_files /var/lib/odoo")
+    for _ in range(3):
+        before = kubectl(*hashes, timeout=600)
+        data = kubectl(*odoo, "tar", "czf", "-", "-C", "/var/lib/odoo", "filestore", timeout=900)
+        if before == kubectl(*hashes, timeout=600):
+            (folder / "filestore.tgz").write_bytes(data)
+            (folder / "filestore.sha256").write_bytes(before)
+            print(f"Odoo's files: {len(before.splitlines())}")
+            return
+    sys.exit("STOP: Odoo's files kept changing during the copy; try again")
+
+
+def copy_objects(source: str, target: str) -> None:
+    """Every object from bucket to bucket, then both sides read back and compared by SHA-256."""
+    infra.run([infra.aws_cli(), "s3", "sync", source, target, "--delete", "--exact-timestamps",
+               "--only-show-errors", "--region", REGION], timeout=1800)  # fmt: skip
+    a, b = object_hashes(source), object_hashes(target)
+    if a != b:
+        wrong = len({k for k in a.keys() | b.keys() if a.get(k) != b.get(k)})
+        sys.exit(f"STOP: {wrong} document(s) differ between the two buckets")
+    print(f"documents: PASS, {len(b)} files, every one the same by SHA-256")
+
+
+def object_hashes(url: str) -> dict[str, str]:
+    with tempfile.TemporaryDirectory() as tmp:
+        infra.run([infra.aws_cli(), "s3", "cp", url, tmp, "--recursive", "--only-show-errors",
+                   "--region", REGION], timeout=1800)  # fmt: skip
+        root = Path(tmp)
+        return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in root.rglob("*") if p.is_file()}  # fmt: skip
 
 
 def load(mode: str) -> None:
