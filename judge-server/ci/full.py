@@ -351,6 +351,7 @@ class Web:
     def __init__(self, origin_secret: str) -> None:
         self.secret = origin_secret
         self.token = ""
+        self.cookie = ""
 
     def call(self, path: str, host: str = APP, method: str = "GET", body: bytes | None = None,
              ctype: str = "application/json", header: bool = True) -> tuple[int, bytes]:  # fmt: skip
@@ -361,13 +362,38 @@ class Web:
             req.add_header("X-Origin-Verify", self.secret)
         if body is not None:
             req.add_header("Content-Type", ctype)
+        if self.cookie:
+            req.add_header("Cookie", self.cookie)
         if self.token:
             req.add_header("Authorization", f"Bearer {self.token}")
         try:
             with urllib.request.build_opener(NoRedirect).open(req, timeout=60) as r:
+                self.keep_session(r.headers)
                 return r.status, r.read()
         except urllib.error.HTTPError as exc:
+            self.keep_session(exc.headers)
             return exc.code, exc.read()
+
+    def keep_session(self, headers: Any) -> None:
+        for value in headers.get_all("Set-Cookie") or []:
+            if value.startswith("session_id="):
+                self.cookie = value.split(";")[0]
+
+    def odoo(self, path: str, params: dict[str, Any]) -> Any:
+        """One JSON call of Odoo's own web client."""
+        body = json.dumps({"jsonrpc": "2.0", "method": "call", "params": params}).encode()
+        code, raw = self.call(path, host=ODOO, method="POST", body=body)
+        answer = json.loads(raw) if code == 200 else {}
+        return answer.get("result")
+
+    def odoo_login(self, db: str) -> bool:
+        who = self.odoo("/web/session/authenticate", {"db": db, "login": "admin", "password": PASSWORD})
+        return bool(who and who.get("uid"))
+
+    def odoo_list(self, model: str, fields: list[str]) -> list[Any]:
+        found = self.odoo(f"/web/dataset/call_kw/{model}/search_read",
+                          {"model": model, "method": "search_read", "args": [[]], "kwargs": {"fields": fields, "limit": 80}})  # fmt: skip
+        return found or []
 
     def login(self, who: str) -> int:
         self.token = ""
@@ -387,9 +413,9 @@ _TENANT = json.loads((SRC / "corpus/master_data.json").read_text(encoding="utf-8
 DOMAIN = _TENANT["ar_mailbox"].split("@")[1]
 PAGES = {
     "omar": ["me", "dashboard", "invoices", "bank-lines", "bank-lines/counts", "disputes", "collections", "inbox/emails",
-             "inbox/tasks", "approval-limits", "audit", "sales-holds", "documents", "bank-accounts"],
+             "inbox/tasks", "approval-limits", "audit", "sales-holds", "documents"],
     "admin": ["me", "connections", "users", "documents", "connections/gmail", "onboarding/checklist", "settings/ai-apps",
-              "settings/dual-approval", "settings/dunning", "audit/verify"],
+              "settings/dual-approval", "settings/dunning", "audit/verify", "bank-accounts"],
 }  # fmt: skip
 
 
@@ -402,8 +428,14 @@ def exercise(web: Web) -> None:
     check("Ask in Claude: the connector's address card", code == 200 and APP.encode() in raw, str(code))
     code, _ = web.call("/mcp", method="POST", body=b"{}")
     check("Ask in Claude: no token, no answer (401)", code == 401, str(code))
-    code, raw = web.call("/web/login?db=rimalcrest", host=ODOO)
-    check("Odoo's sign-in page on its own address", code == 200 and b"oe_login_form" in raw, str(code))
+    o = Web(web.secret)
+    first, _ = o.call("/web/login?db=rimalcrest", host=ODOO)  # picks the database, then comes back
+    code, raw = o.call("/web/login", host=ODOO)
+    check("Odoo's sign-in page on its own address", first == 302 and code == 200 and b"oe_login_form" in raw, f"{first} {code}")
+    check("Odoo: the admin signs in with the old password", o.odoo_login("rimalcrest"))
+    invoices = o.odoo_list("account.move", ["name", "amount_total"])
+    check("Odoo: the invoices are there", len(invoices) == 80, f"{len(invoices)} on the first page")
+    check("Odoo: the second company's books open too", Web(web.secret).odoo_login("company2"))
     for who, paths in PAGES.items():
         code = web.login(who)
         check(f"sign-in as {who} with the old password", code == 200, str(code))
@@ -414,6 +446,10 @@ def exercise(web: Web) -> None:
             if path == "audit/verify" and code == 200:
                 check("the audit log's chain is unbroken after the copy", '"ok":true' in raw.decode().replace(" ", ""),
                       raw[:200].decode())  # fmt: skip
+    web.login("omar")
+    name = json.loads(web.call("/api/v1/me")[1])["display_name"]
+    check("Omar is still Omar", name == "Omar Haddad", name)
+    web.login("admin")
     conns = json.loads(web.call("/api/v1/connections")[1])["connections"]
     odoo = next(c for c in conns if c["kind"] == "odoo")
     code, raw = web.call(f"/api/v1/connections/{odoo['connection_id']}/sync", method="POST", body=b"{}")
@@ -422,7 +458,7 @@ def exercise(web: Web) -> None:
     synced = wait_for(lambda: next(c for c in json.loads(web.call("/api/v1/connections")[1])["connections"]
                                    if c["connection_id"] == odoo["connection_id"])["last_synced_at"] != before, 180)  # fmt: skip
     check("Odoo: the sync ran with the copied, sealed key", synced)
-    code, _ = web.call("/api/v1/auth/password-reset/request", method="POST",
+    code, _ = web.call("/api/v1/password-reset/request", method="POST",
                        body=json.dumps({"tenant": "rimalcrest", "email": f"omar@{DOMAIN}"}).encode())  # fmt: skip
     check("password reset: the request is accepted", code == 202, str(code))
     web.login("priya")
@@ -487,9 +523,20 @@ def load(web: Web) -> None:
                 time.sleep(0.15)
 
     api = [(APP, f"/api/v1/{p}") for p in ("dashboard", "invoices", "disputes", "collections", "bank-lines", "audit")]
-    odoo = [(ODOO, "/web/login?db=rimalcrest"), (ODOO, "/web/login?db=company2")]
+
+    def books(db: str) -> None:
+        w = Web(web.secret)
+        ok = w.odoo_login(db)
+        while ok and not stop.is_set():
+            for model, fields in (("account.move", ["name", "amount_total", "state"]), ("res.partner", ["name", "email"]),
+                                  ("account.move.line", ["name", "debit", "credit"]), ("account.account", ["name"])):  # fmt: skip
+                errors[0] += not w.odoo_list(model, fields) and model != "account.move.line" and db == "rimalcrest"
+                calls[0] += 1
+                time.sleep(0.1)
+        errors[0] += not ok
+
     threads = [threading.Thread(target=browse, args=(w, api), daemon=True) for w in tokens]
-    threads += [threading.Thread(target=browse, args=(Web(web.secret), odoo), daemon=True) for _ in range(2)]
+    threads += [threading.Thread(target=books, args=(db,), daemon=True) for db in ("rimalcrest", "rimalcrest", "company2")]
     for t in threads:
         t.start()
     line = next(x for x in Path("/etc/judge-server/app.env").read_text(encoding="utf-8").splitlines()
@@ -549,6 +596,12 @@ def main() -> None:
     check("the schedules were made", "schedules: 0" not in log)
     web = Web(x["ORIGIN_SECRET"])
     exercise(web)
+    # The model's file (~2.3 GB) is shared memory that counts for whoever read it first; empty
+    # the file cache and start that part again, so the table shows it where it belongs.
+    sh("sync")
+    Path("/proc/sys/vm/drop_caches").write_text("3", encoding="ascii")
+    dc("restart", "worker-agents", quiet=True)
+    dc("up", "-d", "--wait", "--no-deps", "worker-agents", quiet=True)
     time.sleep(30)
     report = [memory("everything on, nobody clicking")]
     load(web)

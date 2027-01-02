@@ -273,7 +273,7 @@ cmd_measure() {
   printf '%-18s %10s %10s %10s %10s %6s\n' part "now MiB" "peak MiB" "limit MiB" "swap MiB" "killed"
   for id in $(dc ps -q); do
     cg=/sys/fs/cgroup$(awk -F: '$1 == 0 {print $3}' "/proc/$(docker inspect -f '{{.State.Pid}}' "$id")/cgroup")
-    # now = without the file cache the kernel can take back; peak includes that cache.
+    # now = without the file cache the kernel can take back at once; peak includes all cache.
     now=$(($(cat "$cg/memory.current") - $(awk '/^inactive_file/ {print $2}' "$cg/memory.stat")))
     peak=$(cat "$cg/memory.peak")
     max=$(cat "$cg/memory.max")
