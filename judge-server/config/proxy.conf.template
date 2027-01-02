@@ -1,0 +1,79 @@
+# The ALB's listener rules (infra/aws/envs/demo/ingress.tf), in their order of priority:
+#   Host = Odoo's CloudFront name                         -> odoo:8069
+#   /mcp, /mcp/*, /.well-known/oauth-protected-resource*  -> mcp:8001
+#   everything else                                       -> web:8080 (which proxies the api)
+# Headers as the ALB sends them: Host and X-Forwarded-For kept, X-Forwarded-Proto = http.
+
+# A container that was recreated has a new address: ask Docker's DNS again.
+resolver 127.0.0.11 valid=5s ipv6=off;
+
+# Only CloudFront's own distributions of ours send this header.
+map $http_x_origin_verify $from_cloudfront {
+    default            0;
+    "${ORIGIN_SECRET}" 1;
+}
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ""      "";
+}
+
+# The caller's own copy of the secret header must not travel on to the apps.
+proxy_set_header X-Origin-Verify "";
+proxy_set_header Host $http_host;
+proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto http;
+proxy_set_header X-Forwarded-Port 80;
+proxy_set_header Upgrade $http_upgrade;
+proxy_set_header Connection $connection_upgrade;
+proxy_http_version 1.1;
+proxy_connect_timeout 5s;
+proxy_read_timeout 60s;
+proxy_send_timeout 60s;
+
+server {
+    listen 8080 default_server;
+    server_name _;
+    client_max_body_size 11m;
+
+    location = /proxy-healthz { access_log off; return 200 "ok\n"; }
+
+    location / {
+        if ($from_cloudfront = 0) { return 403; }
+        set $up http://web:8080;
+        proxy_pass $up;
+    }
+    location = /mcp {
+        if ($from_cloudfront = 0) { return 403; }
+        set $up http://mcp:8001;
+        proxy_buffering off;
+        proxy_pass $up;
+    }
+    location /mcp/ {
+        if ($from_cloudfront = 0) { return 403; }
+        set $up http://mcp:8001;
+        proxy_buffering off;
+        proxy_pass $up;
+    }
+    location = /.well-known/oauth-protected-resource {
+        if ($from_cloudfront = 0) { return 403; }
+        set $up http://mcp:8001;
+        proxy_pass $up;
+    }
+    location /.well-known/oauth-protected-resource/ {
+        if ($from_cloudfront = 0) { return 403; }
+        set $up http://mcp:8001;
+        proxy_pass $up;
+    }
+}
+
+server {
+    listen 8080;
+    server_name ${ODOO_HOST};
+    client_max_body_size 128m;
+
+    location / {
+        if ($from_cloudfront = 0) { return 403; }
+        set $up http://odoo:8069;
+        proxy_pass $up;
+    }
+}

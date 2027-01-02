@@ -1,0 +1,77 @@
+# enable-template
+# The chart's rendered config (temporal-1.8.0 with temporal-k3d.yaml + temporal-eks.yaml) for
+# one process with all four services; the database is this server's Postgres.
+log:
+  stdout: true
+  level: "warn"
+
+persistence:
+  defaultStore: default
+  visibilityStore: visibility
+  numHistoryShards: 4
+  datastores:
+    default:
+      sql:
+        pluginName: postgres12_pgx
+        databaseName: temporal
+        connectAddr: postgres:5432
+        connectProtocol: tcp
+        user: temporal
+        password: {{ env "TEMPORAL_DB_PASSWORD" | quote }}
+        maxConns: 10
+        maxIdleConns: 5
+        maxConnLifetime: 1h
+    visibility:
+      sql:
+        pluginName: postgres12_pgx
+        databaseName: temporal_visibility
+        connectAddr: postgres:5432
+        connectProtocol: tcp
+        user: temporal
+        password: {{ env "TEMPORAL_DB_PASSWORD" | quote }}
+        maxConns: 4
+        maxIdleConns: 2
+        maxConnLifetime: 1h
+
+global:
+  membership:
+    name: temporal
+    maxJoinDuration: 30s
+    broadcastAddress: "127.0.0.1"
+
+services:
+  frontend:
+    rpc: {grpcPort: 7233, httpPort: 7243, membershipPort: 6933, bindOnIP: "0.0.0.0"}
+  history:
+    rpc: {grpcPort: 7234, membershipPort: 6934, bindOnIP: "0.0.0.0"}
+  matching:
+    rpc: {grpcPort: 7235, membershipPort: 6935, bindOnIP: "0.0.0.0"}
+  worker:
+    rpc: {membershipPort: 6939, bindOnIP: "0.0.0.0"}
+
+clusterMetadata:
+  enableGlobalNamespace: false
+  failoverVersionIncrement: 10
+  masterClusterName: "active"
+  currentClusterName: "active"
+  clusterInformation:
+    active:
+      enabled: true
+      initialFailoverVersion: 1
+      rpcName: "temporal-frontend"
+      rpcAddress: "127.0.0.1:7233"
+      httpAddress: "127.0.0.1:7243"
+
+dcRedirectionPolicy:
+  policy: "noop"
+  toDC: ""
+
+archival:
+  status: "disabled"
+
+publicClient:
+  hostPort: "127.0.0.1:7233"
+
+dynamicConfigClient:
+  filepath: "/etc/temporal/dynamic_config/dynamic_config.yaml"
+  pollInterval: "60s"
