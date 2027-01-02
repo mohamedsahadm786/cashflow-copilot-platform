@@ -1,0 +1,163 @@
+name: judge-server
+
+# The single judge server (judge-server/README.md), by hand only. Every action that changes
+# something waits for the owner's approval (environment aws-apply, main only) and the costly or
+# risky ones need a phrase typed in `confirm`.
+#
+#   plan       what Terraform would create (reads only)
+#   up         create the server (costs money)            confirm: yes-i-accept-charges
+#   deploy     settings, images, model -> the server
+#   rehearsal  copy the big setup's data while it runs; start everything here, mailbox OFF
+#   cutover    stop the big setup's background jobs, copy everything, start here with the
+#              mailbox ON                                 confirm: yes-move-the-jobs
+#   rollback   this server's jobs off, the big setup's on again
+#                                                         confirm: yes-move-the-jobs-back
+#   start / stop-jobs / stop / backup / status / measure / diagnose
+#   down       destroy this server and its copies         confirm: yes-destroy-the-judge-server
+#
+# The submitted link is not touched here: the demo page is changed by hand, after the tests.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [plan, up, deploy, rehearsal, cutover, rollback, start, stop-jobs, stop, backup, status, measure, diagnose, down]
+        default: plan
+      confirm:
+        description: "the phrase for up, cutover, rollback, down (see the file)"
+        type: string
+        default: ""
+      origin_mode:
+        description: "how CloudFront reaches the server (plan, up, down): vpc, or public if vpc does not work"
+        type: choice
+        options: [vpc, public]
+        default: vpc
+
+# One at a time, and never together with a big-setup session (the same group as aws-apply's).
+concurrency:
+  group: aws-apply-demo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CASHFLOW_AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }}
+  CLUSTER: cashflow-demo
+  CONFIRM: ${{ inputs.confirm }}
+  ORIGIN_MODE: ${{ inputs.origin_mode }}
+  # The actions that talk to the big setup's cluster.
+  TALKS_TO_BIG: ${{ contains(fromJSON('["rehearsal", "cutover", "rollback", "start"]'), inputs.action) }}
+
+jobs:
+  run:
+    name: judge-server ${{ inputs.action }} (reviewed)
+    runs-on: ubuntu-24.04
+    environment: aws-apply
+    timeout-minutes: 170
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Refuse unless on main, with the right phrase
+        env:
+          ACTION: ${{ inputs.action }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "REFUSED: runs from main only"; exit 1; }
+          case "$ACTION" in
+            up) want=yes-i-accept-charges ;;
+            cutover) want=yes-move-the-jobs ;;
+            rollback) want=yes-move-the-jobs-back ;;
+            down) want=yes-destroy-the-judge-server ;;
+            *) want="" ;;
+          esac
+          test -z "$want" || test "$CONFIRM" = "$want" || { echo "REFUSED: $ACTION needs confirm=$want"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - name: Pinned tools
+        timeout-minutes: 8
+        run: make infra-tools k8s-tools
+
+      - &login
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          role-session-name: gha-judge-server-${{ github.run_id }}
+          aws-region: ${{ env.CASHFLOW_AWS_REGION }}
+          role-duration-seconds: 3600
+
+      - name: The big setup's cluster - this runner's address in, for this job only
+        id: big
+        if: ${{ env.TALKS_TO_BIG == 'true' }}
+        timeout-minutes: 25
+        run: |
+          if ! aws eks describe-cluster --name "$CLUSTER" > /dev/null 2>&1; then
+            echo "no cluster $CLUSTER (the big setup is gone)"; exit 0
+          fi
+          ip=$(curl -fsS --max-time 20 https://checkip.amazonaws.com | tr -d '[:space:]')
+          echo "$ip" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || { echo "no runner address"; exit 1; }
+          echo "cidr=$ip/32" >> "$GITHUB_OUTPUT"
+          uv run --no-project python scripts/aws_infra.py eks-access --cluster "$CLUSTER" --add "$ip/32"
+          aws eks update-kubeconfig --name "$CLUSTER" --alias "$CLUSTER" --region "$CASHFLOW_AWS_REGION"
+
+      - name: ${{ inputs.action }}
+        if: ${{ !contains(fromJSON('["rehearsal", "cutover"]'), inputs.action) }}
+        timeout-minutes: 100
+        env:
+          ACTION: ${{ inputs.action }}
+        run: |
+          js() { uv run --no-project python judge-server/js.py "$@"; }
+          case "$ACTION" in
+            plan|up|down|deploy) js "$ACTION" ;;
+            rollback) js start-big ;;
+            stop-jobs) js verb stop jobs ;;
+            stop) js verb stop all ;;
+            *) js verb "$ACTION" ;;
+          esac
+
+      # ---------------------------------------------------------------- the two copies
+      - name: Cutover 1/3 - the big setup's background jobs off (its pages stay up)
+        if: ${{ inputs.action == 'cutover' }}
+        timeout-minutes: 15
+        run: uv run --no-project python judge-server/js.py stop-big
+
+      - name: Copy the data out (read only)
+        if: ${{ contains(fromJSON('["rehearsal", "cutover"]'), inputs.action) }}
+        timeout-minutes: 40
+        run: uv run --no-project python judge-server/js.py export ${{ inputs.action == 'cutover' && 'live' || 'rehearsal' }}
+
+      - *login  # a fresh hour for the restore
+
+      - name: Restore it on the server, check every row, start everything
+        if: ${{ contains(fromJSON('["rehearsal", "cutover"]'), inputs.action) }}
+        timeout-minutes: 55
+        run: uv run --no-project python judge-server/js.py load ${{ inputs.action == 'cutover' && 'live' || 'rehearsal' }}
+
+      - name: If the cutover failed
+        if: ${{ failure() && inputs.action == 'cutover' }}
+        run: |
+          echo "## The cutover did not finish" >> "$GITHUB_STEP_SUMMARY"
+          echo "The judges' page still points at the big setup and its pages work, but its background jobs may be off. Run **rollback** now (confirm \`yes-move-the-jobs-back\`)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The copies on this runner are deleted
+        if: ${{ always() }}
+        run: rm -rf var/judge-server
+
+      # ---------------------------------------------------------------- always: the door closes
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5  # v6.3.1
+        if: ${{ always() && steps.big.outputs.cidr != '' }}
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          role-session-name: gha-judge-close-${{ github.run_id }}
+          aws-region: ${{ env.CASHFLOW_AWS_REGION }}
+          role-duration-seconds: 3600
+
+      - name: Always - this runner's address out of the cluster's allowlist
+        if: ${{ always() && steps.big.outputs.cidr != '' }}
+        timeout-minutes: 25
+        run: uv run --no-project python scripts/aws_infra.py eks-access --cluster "$CLUSTER" --remove "${{ steps.big.outputs.cidr }}"

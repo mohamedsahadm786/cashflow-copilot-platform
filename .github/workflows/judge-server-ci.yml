@@ -1,0 +1,131 @@
+name: judge-server-ci
+
+# The free proof of judge-server/ (README there): runs only when that folder changes. No AWS,
+# no secret, nothing created outside this runner.
+on:
+  push:
+    branches: [main, "feat/judge-server*"]
+    paths:
+      - "judge-server/**"
+      - ".github/workflows/judge-server*.yml"
+
+concurrency:
+  group: judge-server-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The version the big setup runs (deploy/argocd/envs/eks-demo/cashflow.yaml, image tags).
+  RUNNING_VERSION: 9d104a62b834f0be9dfb79c4223d10215f6cffb6
+
+jobs:
+  checks:
+    name: judge-server · terraform · trivy · shellcheck · same as the big setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - name: Pinned tools (terraform, tflint, trivy, helm; SHA-256 checked)
+        timeout-minutes: 8
+        run: make infra-tools k8s-tools
+
+      - name: Trivy on the Terraform (MEDIUM and above)
+        run: >-
+          var/tools/linux/trivy config --quiet --exit-code 1 --severity MEDIUM,HIGH,CRITICAL
+          --ignorefile .trivyignore.yaml judge-server/infra
+
+      - name: terraform fmt, validate, tflint
+        working-directory: judge-server/infra
+        env:
+          CHECKPOINT_DISABLE: "1"
+        run: |
+          T="$GITHUB_WORKSPACE/var/tools/linux"
+          "$T/terraform" fmt -check -diff -no-color .
+          "$T/terraform" init -backend=false -input=false -lockfile=readonly -no-color
+          "$T/terraform" validate -no-color
+          TFLINT_PLUGIN_DIR="$T/tflint-plugins" "$T/tflint" --config "$GITHUB_WORKSPACE/infra/aws/.tflint.hcl" --format compact
+
+      - name: shellcheck (the runner's own)
+        run: shellcheck -x -P SCRIPTDIR judge-server/host/*.sh judge-server/copy/*.sh
+
+      - name: The agent's rules, the boot file, the same images / settings / commands as the big setup
+        run: |
+          python3 judge-server/ci/test_agent.py
+          uv run --no-project --with pyyaml==6.0.3 python judge-server/ci/check_cloud_init.py
+          uv run --no-project --with pyyaml==6.0.3 python judge-server/ci/check_same.py
+          python3 judge-server/js.py cost
+
+      - name: Argo CD never looks at this folder
+        run: |
+          if grep -rn "judge-server" deploy/; then echo "deploy/ names judge-server"; exit 1; fi
+          echo "no file under deploy/ (all that Argo CD reads) names judge-server"
+
+  full:
+    name: judge-server · everything on, 8 GB, copy and restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: new
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ env.RUNNING_VERSION }}
+          path: running
+
+      - name: Free disk space
+        timeout-minutes: 5
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      # The running version's own Dockerfiles. (The server itself pulls the signed images by
+      # digest from ECR; CI has no AWS login, so it builds the same commit.)
+      - name: Build the backend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 15
+        with:
+          context: running/backend
+          target: runtime
+          tags: cashflow-backend:ci
+          load: true
+          cache-from: type=gha,scope=backend
+
+      - name: Build the backend with the embedding library
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 20
+        with:
+          context: running/backend
+          target: runtime-embed
+          tags: cashflow-backend-embed:ci
+          load: true
+          cache-from: type=gha,scope=backend-embed
+
+      - name: Build the web app
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        timeout-minutes: 10
+        with:
+          context: running/frontend
+          tags: cashflow-web:ci
+          load: true
+          cache-from: type=gha,scope=web
+
+      - name: The server's own packages (Ubuntu 24.04, as its boot file installs them)
+        timeout-minutes: 5
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-boto3
+          free -m; docker version --format '{{.Server.Version}}'; docker compose version
+
+      - name: Everything on, in 8 GB
+        timeout-minutes: 75
+        working-directory: new
+        run: sudo -E /usr/bin/python3 judge-server/ci/full.py ../running

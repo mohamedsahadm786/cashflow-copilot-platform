@@ -1,0 +1,289 @@
+# Cashflow Copilot on ONE machine: the same images, settings and features as the big setup
+# (EKS + RDS + ElastiCache), one copy of each part. Started by host/manage.sh, which writes
+# the variables and /etc/judge-server/*.env from the server's secret.
+#
+# Memory: every part has a limit; together with the system they fit 8 GB (README, measured).
+name: judge
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+x-hardening: &hardening
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  pids_limit: 256
+  restart: unless-stopped
+  logging: *logging
+  cgroup_parent: ${CGROUP_PARENT:-}
+
+x-backend: &backend
+  <<: *hardening
+  image: ${BACKEND_IMAGE:?}
+  user: "10001:10001"
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  env_file: ["${ENV_DIR:-/etc/judge-server}/app.env"]
+  networks: [data, egress]
+  stop_grace_period: 60s
+
+x-jwt: &jwt
+  - ${ENV_DIR:-/etc/judge-server}/jwt:/run/secrets/cashflow:ro
+
+x-needs-data: &needs-data
+  postgres: {condition: service_healthy}
+  redis: {condition: service_healthy}
+
+x-live: &live
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 120s
+
+services:
+  # ---------------------------------------------------------------- entrance (the ALB's rules)
+  proxy:
+    <<: *hardening
+    image: ${PROXY_IMAGE:?}
+    user: "101:101"
+    networks: [edge, data]
+    ports: ["${HTTP_PORT:-80}:8080"]
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    env_file: ["${ENV_DIR:-/etc/judge-server}/proxy.env"]
+    environment:
+      NGINX_ENVSUBST_OUTPUT_DIR: /tmp
+      NGINX_ENVSUBST_FILTER: ^(ODOO_HOST|ORIGIN_SECRET)$$
+    volumes:
+      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/proxy.conf.template:/etc/nginx/templates/proxy.conf.template:ro
+    healthcheck:
+      <<: *live
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/proxy-healthz"]
+      start_period: 5s
+    mem_limit: 64m
+
+  web:
+    <<: *hardening
+    image: ${WEB_IMAGE:?}
+    user: "101:101"
+    networks: [data]
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    environment: {API_UPSTREAM: "http://api:8000"}
+    mem_limit: 64m
+
+  # ---------------------------------------------------------------- the app
+  api:
+    <<: *backend
+    volumes: *jwt
+    environment: {SERVICE_NAME: api}
+    depends_on: *needs-data
+    healthcheck:
+      <<: *live
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=4)"]
+    mem_limit: 512m
+
+  mcp:
+    <<: *backend
+    command: ["python", "-m", "cashflow.mcp"]
+    volumes: *jwt
+    environment: {SERVICE_NAME: mcp, MCP_HOST: 0.0.0.0, MCP_PORT: "8001"}
+    depends_on: *needs-data
+    healthcheck:
+      <<: *live
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/healthz', timeout=4)"]
+    mem_limit: 320m
+
+  worker-workflows:
+    <<: *backend
+    command: ["python", "-m", "cashflow.workflows.worker"]
+    environment: {SERVICE_NAME: worker-workflows, HEALTH_PORT: "8090"}
+    depends_on:
+      <<: *needs-data
+      temporal: {condition: service_healthy}
+    healthcheck:
+      <<: *live
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/readyz', timeout=4)"]
+    mem_limit: 512m
+
+  # Search by meaning in past cases: the local embedding model (bge-m3) stays ON.
+  worker-agents:
+    <<: *backend
+    image: ${BACKEND_EMBED_IMAGE:?}
+    command: ["python", "-m", "cashflow.workflows.agents_worker"]
+    environment:
+      SERVICE_NAME: worker-agents
+      HEALTH_PORT: "8090"
+      LOCAL_EMBEDDINGS: "true"
+      HF_HOME: /models
+      HF_HUB_OFFLINE: "1"
+    volumes: ["models:/models"]
+    depends_on:
+      <<: *needs-data
+      temporal: {condition: service_healthy}
+      models: {condition: service_completed_successfully}
+    healthcheck:
+      <<: *live
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/readyz', timeout=4)"]
+      start_period: 240s
+    mem_limit: 3584m
+
+  # Fills the model volume once (the big setup's init container); later runs find it there.
+  models:
+    <<: *backend
+    image: ${BACKEND_EMBED_IMAGE:?}
+    command: ["python", "-m", "cashflow.llm.prefetch"]
+    restart: "no"
+    environment: {SERVICE_NAME: prefetch, LOCAL_EMBEDDINGS: "true", HF_HOME: /models}
+    volumes: ["models:/models"]
+    mem_limit: 3584m
+
+  events:
+    <<: *backend
+    command: ["python", "-m", "cashflow.events.run"]
+    environment: {SERVICE_NAME: events, HEALTH_PORT: "8090"}
+    depends_on:
+      <<: *needs-data
+      temporal: {condition: service_healthy}
+    healthcheck:
+      <<: *live
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/readyz', timeout=4)"]
+    mem_limit: 384m
+
+  # One-shot tools (`docker compose run`): the schema, the schedules.
+  migrate:
+    <<: *backend
+    profiles: [tools]
+    restart: "no"
+    env_file: ["${ENV_DIR:-/etc/judge-server}/migrator.env"]
+    command: ["alembic", "-c", "/app/alembic.ini", "upgrade", "head"]
+    mem_limit: 256m
+
+  schedules:
+    <<: *backend
+    profiles: [tools]
+    restart: "no"
+    environment: {SERVICE_NAME: schedules}
+    command: ["python", "-m", "cashflow.workflows.schedules"]
+    mem_limit: 384m
+
+  # ---------------------------------------------------------------- Odoo (the demo ERP)
+  odoo:
+    <<: *hardening
+    image: ${ODOO_IMAGE:?}
+    user: "10001:10001"
+    command: ["odoo", "-c", "/run/odoo/odoo.conf"]
+    networks:
+      data:
+        # The address the big setup's stored connections use: they keep working unchanged.
+        aliases: [odoo.odoo.svc.cluster.local]
+    env_file: ["${ENV_DIR:-/etc/judge-server}/odoo.env"]
+    environment: {HOME: /var/lib/odoo, LOGNAME: odoo, PGAPPNAME: odoo}
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    volumes:
+      - odoo:/var/lib/odoo
+      - ${ENV_DIR:-/etc/judge-server}/odoo:/run/odoo:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      <<: *live
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8069/web/health"]
+    mem_limit: 1g
+
+  # ---------------------------------------------------------------- data
+  # No host port: only the containers of `data` reach these.
+  postgres:
+    image: ${POSTGRES_IMAGE:?}
+    command:
+      - postgres
+      - -c
+      - max_connections=100
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=512MB
+    env_file: ["${ENV_DIR:-/etc/judge-server}/postgres.env"]
+    networks: [data]
+    volumes: ["pgdata:/var/lib/postgresql"]
+    shm_size: 128m
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+    cgroup_parent: ${CGROUP_PARENT:-}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 768m
+
+  redis:
+    <<: *hardening
+    image: ${REDIS_IMAGE:?}
+    user: "999:1000"
+    command: ["redis-server", "/run/redis/redis.conf"]
+    networks: [data]
+    volumes: ["${ENV_DIR:-/etc/judge-server}/redis:/run/redis:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qE 'PONG|NOAUTH'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 192m
+
+  # Temporal 1.32.2, the big setup's four services in one process, the same database schema
+  # and the same 4 history shards (fixed for the life of the data: never change it).
+  temporal:
+    <<: *hardening
+    read_only: false # the image renders its config file at start
+    image: ${TEMPORAL_IMAGE:?}
+    networks:
+      data:
+        aliases: [temporal-frontend]
+    env_file: ["${ENV_DIR:-/etc/judge-server}/temporal.env"]
+    environment:
+      TEMPORAL_SERVER_CONFIG_FILE_PATH: /etc/temporal/config/config_template.yaml
+    volumes:
+      - ./config/temporal.yaml.tmpl:/etc/temporal/config/config_template.yaml:ro
+      - ./config/temporal-dynamic.yaml:/etc/temporal/dynamic_config/dynamic_config.yaml:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 7233 || wget -q --spider http://127.0.0.1:7243/"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+    mem_limit: 512m
+
+  temporal-tools:
+    <<: *hardening
+    profiles: [tools]
+    image: ${TEMPORAL_TOOLS_IMAGE:?}
+    restart: "no"
+    networks: [data]
+    env_file: ["${ENV_DIR:-/etc/judge-server}/temporal.env"]
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      SQL_PLUGIN: postgres12_pgx
+      SQL_HOST: postgres
+      SQL_PORT: "5432"
+      SQL_USER: temporal
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    mem_limit: 256m
+
+networks:
+  # Everything talks here; no way out to the internet or the metadata service.
+  data:
+    internal: true
+    ipam: {config: [{subnet: "${DATA_NET:-10.77.0.0/24}"}]}
+  # The backend's way out (LLM, Gmail, Salesforce, S3, KMS). The host firewall lets only this
+  # network reach the metadata service.
+  egress:
+    ipam: {config: [{subnet: "${EGRESS_NET:-10.77.1.0/24}"}]}
+  # Only so that the proxy can publish port 80.
+  edge:
+    ipam: {config: [{subnet: "${EDGE_NET:-10.77.2.0/24}"}]}
+
+volumes:
+  pgdata:
+  odoo:
+  models:
