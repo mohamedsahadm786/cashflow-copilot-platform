@@ -54,3 +54,13 @@ vulnerabilities:
       - "app/.venv/lib/python3.13/site-packages/pypdf-6.21.4.dist-info/METADATA"
     statement: "Owner's decision 2 Jan 2027: 30-day exception; the upgrade to pypdf 7.2.0 follows in PR #165"
     expired_at: 2027-02-01
+  # CVE-2026-145808 (HIGH, transformers before 5.25.0: `transformers serve` lets a caller load
+  # another model than the pinned one). Only the embed image has the package, and the app never
+  # runs that server: it only loads bge-m3 through sentence-transformers, in
+  # llm/providers/local_embed.py. The version already running in the demo is this one.
+  - id: CVE-2026-145808
+    paths:
+      - "/app/.venv/lib/python3.13/site-packages/transformers-5.22.2.dist-info/METADATA"
+      - "app/.venv/lib/python3.13/site-packages/transformers-5.22.2.dist-info/METADATA"
+    statement: "Affects `transformers serve`, which the app never runs (it only loads the model through sentence-transformers in llm/providers/local_embed.py); 30-day exception of 2 Jan 2027, upgrade later"
+    expired_at: 2027-02-01
