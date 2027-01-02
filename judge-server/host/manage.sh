@@ -241,6 +241,7 @@ cmd_backup() {
   docker exec "$(db)" rm -rf /backup
   docker run --rm --network none --user 0 --entrypoint tar -v judge_odoo:/data:ro "$ODOO_IMAGE" \
     czf - -C /data filestore > "$work/filestore.tgz"
+  # shellcheck source=../copy/lib.sh
   (mkdir "$work/x" && tar xzf "$work/filestore.tgz" -C "$work/x" && . copy/lib.sh && hash_files "$work/x") \
     > "$work/filestore.sha256"
   rm -rf "$work/x"
