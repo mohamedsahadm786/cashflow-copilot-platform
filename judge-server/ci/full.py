@@ -36,7 +36,7 @@ from typing import Any
 SRC = Path(sys.argv[1]).resolve()
 JS = Path(__file__).resolve().parents[1]
 ROOT = JS.parent
-sys.path.insert(0, str(JS))
+sys.path[:0] = [str(JS), str(JS / "host")]
 import js  # noqa: E402
 
 SLICE_MIB = 7100
@@ -419,6 +419,28 @@ PAGES = {
 }  # fmt: skip
 
 
+def effective_settings() -> None:
+    """What each running part really sees = what check_same.py compared with the big setup's
+    chart (host/render.py) + the chart's own lines for that part. Nothing added, nothing lost."""
+    import render  # host/render.py, as the server ran it
+
+    overrides = json.loads(Path("/root/ci-overrides.json").read_text(encoding="utf-8"))
+    want = render.app_settings(render.site(CURRENT), render.secret({}))
+    own = {"api": {}, "mcp": {"MCP_HOST", "MCP_PORT"}, "worker-workflows": {"HEALTH_PORT"}, "events": {"HEALTH_PORT"},
+           "worker-agents": {"HEALTH_PORT", "LOCAL_EMBEDDINGS", "HF_HOME", "HF_HUB_OFFLINE"}}  # fmt: skip
+    for part, extra in own.items():
+        box = json.loads(sh("docker", "inspect", f"judge-{part}-1", quiet=True))[0]["Config"]
+        image = json.loads(sh("docker", "image", "inspect", box["Image"], quiet=True))[0]["Config"]["Env"]
+        seen = dict(y.split("=", 1) for y in box["Env"])
+        base = dict(y.split("=", 1) for y in image)
+        for key in {"SERVICE_NAME", *extra}:
+            seen.pop(key, None)
+        seen = {k: v for k, v in seen.items() if base.get(k) != v}
+        wrong = sorted(k for k in seen.keys() | want.keys() if seen.get(k) != want.get(k) and base.get(k) != want.get(k))
+        check(f"{part} runs with exactly the compared settings", not wrong, f"{len(want)} settings {wrong or ''}")
+    print("test-only settings in this proof (never on the server):", ", ".join(sorted(overrides)))
+
+
 def exercise(web: Web) -> None:
     title("the features, through the entrance")
     check("without CloudFront's header: 403", web.call("/", header=False)[0] == 403)
@@ -594,6 +616,7 @@ def main() -> None:
     title("start: everything, all features on")
     log = verb("start")
     check("the schedules were made", "schedules: 0" not in log)
+    effective_settings()
     web = Web(x["ORIGIN_SECRET"])
     exercise(web)
     # The model's file (~2.3 GB) is shared memory that counts for whoever read it first; empty

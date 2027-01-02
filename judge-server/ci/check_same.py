@@ -64,6 +64,12 @@ def main() -> None:
     same("backend image", images["BACKEND_DIGEST"], big["backend"]["digest"])
     same("embedding image", images["BACKEND_EMBED_DIGEST"], big["backendEmbed"]["digest"])
     same("web image", images["WEB_DIGEST"], big["web"]["digest"])
+    # One commit made all three, so prompts, models.toml and limits (they are inside the images)
+    # are the big setup's too; the CI proof builds exactly that commit.
+    ci = (ROOT / ".github/workflows/judge-server-ci.yml").read_text(encoding="utf-8")
+    built = re.search(r"RUNNING_VERSION: (\w+)", ci)[1]  # type: ignore[index]
+    for part in big.values():
+        same("the version CI builds and tests", built, part["tag"])
     odoo = yaml.safe_load((ROOT / "deploy/helm/odoo/values.yaml").read_text(encoding="utf-8"))
     same("Odoo image", images["ODOO_IMAGE"], odoo["image"])
     temporal = yaml.safe_load((ROOT / "deploy/helm/values/temporal-k3d.yaml").read_text(encoding="utf-8"))
