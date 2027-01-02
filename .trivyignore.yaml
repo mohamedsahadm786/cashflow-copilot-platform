@@ -41,3 +41,26 @@ secrets:
       - "app/.venv/lib/python3.13/site-packages/anthropic/**"
     statement: "False positive: an example JSON value in Anthropic SDK docstrings; no credential"
     expired_at: 2027-03-31
+
+vulnerabilities:
+  # CVE-2026-150312 (HIGH, pypdf before 7.2.0: uncontrolled resource consumption on a crafted
+  # PDF). The owner's decision of 2 Jan 2027: a 30-day waiver now, the real upgrade to 7.2.0
+  # later (PR #165: it changes the parsed text, so the recorded contract evals must be recorded
+  # again). Scoped to this one package; after the date the finding fails the scan again.
+  - id: CVE-2026-150312
+    # Both path forms, as above: an image scan may report "/app/..." or "app/...".
+    paths:
+      - "/app/.venv/lib/python3.13/site-packages/pypdf-6.21.4.dist-info/METADATA"
+      - "app/.venv/lib/python3.13/site-packages/pypdf-6.21.4.dist-info/METADATA"
+    statement: "Owner's decision 2 Jan 2027: 30-day exception; the upgrade to pypdf 7.2.0 follows in PR #165"
+    expired_at: 2027-02-01
+  # CVE-2026-145808 (HIGH, transformers before 5.25.0: `transformers serve` lets a caller load
+  # another model than the pinned one). Only the embed image has the package, and the app never
+  # runs that server: it only loads bge-m3 through sentence-transformers, in
+  # llm/providers/local_embed.py. The version already running in the demo is this one.
+  - id: CVE-2026-145808
+    paths:
+      - "/app/.venv/lib/python3.13/site-packages/transformers-5.22.2.dist-info/METADATA"
+      - "app/.venv/lib/python3.13/site-packages/transformers-5.22.2.dist-info/METADATA"
+    statement: "Affects `transformers serve`, which the app never runs (it only loads the model through sentence-transformers in llm/providers/local_embed.py); 30-day exception of 2 Jan 2027, upgrade later"
+    expired_at: 2027-02-01
