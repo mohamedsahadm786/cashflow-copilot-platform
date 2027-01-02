@@ -27,6 +27,10 @@ storage. The big setup costs about $10.4 (fixed part) to $12.5 a day. While both
 
 ## The steps
 
+> The owner's rule (2 January 2027): nothing touches the big setup, not even the read-only copy of
+> step 4, without the owner's own yes. And the big setup is not destroyed before this server is
+> made, tested, and the demo page points to it. No action here can destroy the big setup.
+
 Run them in GitHub: **Actions → judge-server → Run workflow** (branch `main`). Each run waits for
 the owner's approval.
 
@@ -87,20 +91,65 @@ Claude users must add the connector again with the new address `<app>/mcp`.
 
 ## How the copy is checked
 
+The copy must be the same, not only as long. Every check stops the copy when it fails, and the
+log shows pass or fail and counts, never a value.
+
+| What | How it is compared |
+|---|---|
+| The app's database (logins, names, invoices, disputes, contracts' text, audit log, settings) | one checksum per table and company, over the full content of every row |
+| Both Odoo databases | one checksum per table |
+| Temporal's two databases (cutover only) | one checksum per table |
+| Uploaded files (contracts, bank files) | SHA-256 of every file, read back from both buckets |
+| Odoo's own files | SHA-256 of every file |
+| The sealed logins (Odoo, Gmail, Salesforce, mail sender, staff phone codes) | each is opened with the app's own code and the same AWS key |
+| The wall between companies | row-level security forced on every table; the app sees one company at a time |
+
 The app's database forces row-level security and AWS gives nobody the right to skip it, so an
 ordinary dump stops. `copy/export.sh` reads the data as the owner, company by company, from one
-frozen moment. For every table and company it writes the number of rows and a fingerprint of their
-content. After the restore the same code runs here, and one different character stops it. It also
-checks that the wall between companies still stands.
+frozen moment.
 
-## Differences from the big setup (not features)
+**Changed on purpose, after the checks:** Odoo's own web address; the address inside a connection
+that used Odoo's old public address; Temporal's list of running machines (emptied); and in a
+rehearsal the mailbox is off and Temporal starts empty.
 
-- One copy of each part: if the machine restarts, the page is down for some minutes.
-- The database and cache are on the same machine, without TLS between the parts; they have no
-  address outside it. Backups once a day, no restore to an exact minute.
-- All backend parts share the machine's AWS role. Other parts (Odoo, web) can't reach it.
-- Images are pulled by exact digest, but nothing checks their signature again at start.
-- Temporal's four services run as one process.
+## Every difference from the big setup
+
+None of these is a feature.
+
+- **Addresses:** new ones for the app and Odoo (the submitted link stays). So: Google's two
+  settings change, Claude must be connected again, and links in e-mails sent before the switch
+  (invitations, password resets) open the old address.
+- **Not copied:** Redis (counters for rate limits, short caches; the AI spending counter is rebuilt
+  from the database). New passwords for the databases and Redis; nobody types them.
+- **One copy of each part.** If the machine restarts, the page is down for some minutes.
+- **Database and cache on the same machine**, without TLS between the parts; no address outside it.
+  Backup once a day, no restore to an exact minute. pgvector 0.8.7 here, 0.8.6 on RDS.
+- **One AWS role** for all backend parts. Other parts (Odoo, web) can't reach it.
+- **No signature check at start.** Images are pulled by exact digest from our private registry.
+- **No Kubernetes, Argo CD or automatic scaling.** Temporal's four services run as one process.
+
+## Memory
+
+Measured on a GitHub machine limited to what the real one leaves for the product (7,100 MiB, 2
+CPUs), on 2 January 2027, with every feature on. "Busy" = four minutes of 100 embeddings, real
+Odoo sign-ins and lists, and every page of the app at once: 9,982 requests, no server error.
+
+| Part | Quiet, MiB | Busy, MiB | Highest, MiB | Limit, MiB |
+|---|---|---|---|---|
+| worker-agents (search by meaning) | 903 | 2,187 | 2,410 | 3,584 |
+| postgres | 268 | 283 | 615 | 768 |
+| api | 211 | 213 | 322 | 512 |
+| worker-workflows | 133 | 133 | 147 | 512 |
+| odoo | 120 | 124 | 131 | 1,024 |
+| events | 106 | 106 | 120 | 384 |
+| mcp | 102 | 102 | 122 | 320 |
+| temporal | 98 | 106 | 111 | 512 |
+| redis, web, proxy | 19 | 19 | 35 | 320 |
+| **together** | **1,960** | **3,273** | | |
+| together, highest moment, file cache included | | | **4,861 of 7,100** | |
+
+No swap was used and nothing was stopped for memory. Docker and the agent need about 600 MiB more.
+Not in this measurement: the real AI calls, Gmail and Salesforce (small), and your real data.
 
 ## Checklist (big next to small)
 
